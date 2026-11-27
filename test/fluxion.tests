@@ -1320,6 +1320,10 @@ simplify; integral((2X+3)/((X_1)*(X^2+4)),X); ln(abs(-1+X))+atan(X/2)/2_(ln(abs(
 simplify; integral((X+1)/(X*(X^2+1)),X); ln(abs(X))+atan(X)_(ln(abs(1+X^2)))/2
 #a number out front of the bottom
 simplify; integral(1/(2X^3+2X),X); ln(abs(X))/2_(ln(abs(1+X^2)))/4
+#a repeated factor next to a linear one with a number on its x (the lead didn't have to be 1)
+simplify; integral(1/(X^2*(4+6X)),X); (3ln(abs(X+2/3)/abs(X)))/8_1/(4X)
+simplify; integral(1/(X*(1+3X)^2),X); 1/(3X+1)+ln(abs(X)/abs(X+1/3))
+simplify; integral(1/((2X+1)^2*(3X_1)),X); 1/(10X+5)+(3ln(abs(X_1/3)/abs(X+1/2)))/25
 #repeated factors, a term for each power: x^2 (x+1) is A/x + B/x^2 + C/(x+1)
 simplify; integral(1/(X*(X_1)^2),X); ln(abs(X)/abs(-1+X))_1/(-1+X)
 simplify; integral((X^2+1)/(X*(X_1)^2),X); ln(abs(X))_2/(-1+X)

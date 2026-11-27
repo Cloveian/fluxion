@@ -1065,7 +1065,7 @@ static pcas_ast_t *factor_power(pcas_ast_t *b, int p) {
     return p == 1 ? ast_Copy(b) : ast_MakeBinary(OP_POW, ast_Copy(b), ast_MakeInt(p));
 }
 
-/*P/Q with Q a product of monic factors of degree 1 or 2 to a power, at most 4 in all (x^2 (x+1), (x-1)(x^2+4), (x^2+1)^2): a term for each power, A/(x-r)^j or (Bx+C)/(x^2+..)^j. the numbers come from the identity P = sum of numerators times the rest of Q, taken at deg Q points. new, NULL when it isn't that*/
+/*P/Q with Q a product of factors of degree 1 or 2 to a power, a number for each lead, at most 4 in all (x^2 (x+1), (x-1)(x^2+4), (x^2+1)^2, x^2 (4+6x)): a term for each power, A/(x-r)^j or (Bx+C)/(x^2+..)^j. the numbers come from the identity P = sum of numirators times the rest of Q, taken at deg Q points. new, NULL when it isn't that*/
 static pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var) {
     static const int at[SYSTEM_MAX] = { 0, 1, -1, 2 };
     pcas_ast_t *g = ast_Copy(bottom), *lead = NULL, *base[SYSTEM_MAX], *scale = ast_MakeInt(1), *x = ast_MakeSymbol(var), *c, *sum = NULL, *total, *term, *eqs[SYSTEM_MAX] = { NULL };
@@ -1094,7 +1094,7 @@ static pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol v
                 goto done;
         }
         d = poly_degree(b, var, &lead);
-        if(d < 1 || d > 2 || nf == SYSTEM_MAX || !is_ast_int(lead, 1)) /*monic, 5x-5 and x^2+4 over 25 is the same fraction told badly*/
+        if(d < 1 || d > 2 || nf == SYSTEM_MAX || lead == NULL || lead->type != NODE_NUMBER) /*3x+1 is fine, a letter in the lead isn't*/
             goto done;
         ast_Cleanup(lead);
         lead = NULL;
