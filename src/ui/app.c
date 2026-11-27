@@ -1823,7 +1823,7 @@ static ed_row_t *row_from_text(const char *text) {
             prev = 'a';
             continue;
         }
-        engine[n++] = *text == '-' && (isalnum((unsigned char)prev) || prev == ')' || prev == '.') ? '_' : *text;
+        engine[n++] = *text == '-' && (isalnum((unsigned char)prev) || prev == ')' || prev == '.' || prev == '!' || prev == '%') ? '_' : *text;
         prev = *text;
     }
     engine[n] = '\0';

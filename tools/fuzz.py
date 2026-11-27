@@ -1,7 +1,8 @@
 # random expressions through build-pc/fluxion, checked numerically against sympy
-# usage: python3 tools/fuzz.py [count] [seed] [pos|any] [simplify|expand|factor|derivative|integral|solve|limit|critical|system|tangent|extrema|inflect|increasing|implicit|average|area|mvt|continuous|volume|absolute|initial|normal|riemann|linear|newton] [-v]   (pos = letters only get positive test points)
-# the last sixteen run the app itself (build-pc/fluxion-app, FLX_ANSWER prints what it says) and check that against sympy
+# usage: python3 tools/fuzz.py [count] [seed] [pos|any] [simplify|expand|factor|derivative|integral|solve|limit|critical|system|tangent|extrema|inflect|increasing|implicit|average|area|mvt|continuous|volume|absolute|initial|normal|riemann|linear|newton|paste] [-v]   (pos = letters only get positive test points)
+# the last seventeen run the app itself (build-pc/fluxion-app, FLX_ANSWER prints what it says) and check that against sympy
 import os, random, re, subprocess, sys, tempfile
+from fractions import Fraction
 import sympy as sp
 from sympy.parsing.sympy_parser import parse_expr, standard_transformations, implicit_multiplication_application, convert_xor
 
@@ -273,7 +274,7 @@ def critical_check(f_str, roots):
         return f"missed or extra: want {tv}"
     return None
 
-APP = ("tangent", "extrema", "inflect", "increasing", "implicit", "average", "area", "mvt", "continuous", "volume", "absolute", "initial", "normal", "riemann", "linear", "newton")
+APP = ("tangent", "extrema", "inflect", "increasing", "implicit", "average", "area", "mvt", "continuous", "volume", "absolute", "initial", "normal", "riemann", "linear", "newton", "paste")
 
 def gen_implicit():
     a, b = nz(2, 9), nz(2, 9)
@@ -558,6 +559,33 @@ def linear_check(f, a, x0, lines):
             return f"want {w}, got {got[1]}"
     return None
 
+def gen_paste(depth):
+    # plain arithmetic as someone would paste it: + - * / ^, brackets, 2! 3! 4!
+    if depth == 0 or random.random() < 0.25:
+        return str(random.choice([1, 1, 2, 3, 4, 5, 7, 10, 12]))
+    op = random.choice(["+", "-", "*", "*", "/", "^", "(", "!"])
+    if op == "(":
+        return "(" + gen_paste(depth - 1) + ")"
+    if op == "!":
+        return random.choice(["2", "3", "4"]) + "!"
+    a, b = gen_paste(depth - 1), gen_paste(depth - 1)
+    return f"({a})^{random.choice([2, 3])}" if op == "^" else a + op + b
+
+def paste_value(e):
+    # the same text worked out with exact fractions, None when it isn't a small number
+    py = re.sub(r"(\d)!", lambda m: str({2: 2, 3: 6, 4: 24}[int(m.group(1))]), e).replace("^", "**")
+    try:
+        v = eval(re.sub(r"(\d+)", r"Fraction(\1)", py), {"Fraction": Fraction})
+    except ZeroDivisionError:
+        return None
+    return v if abs(v) < 10 ** 12 else None
+
+def paste_check(want, lines):
+    # one integer or fraction line that is the value of the text
+    m = re.match(r"^(-?\d+)(?:\)/\((\d+))?$", lines[0][1].replace("((", "").replace("))", "")) if len(lines) == 1 else None
+    got = Fraction(int(m.group(1)), int(m.group(2) or 1)) if m else None
+    return None if got == want else f"want {want}, got {lines}"
+
 def newton_check(f, x1, n, lines):
     # x2 to xn by the same ituration in floats. a refusal is fine where f' is 0 or it ran off
     x, d, want = float(x1), sp.diff(f, X), []
@@ -724,6 +752,13 @@ for i in range(count):
                 lines = app_answers(f"linear({app_text(label)},{a},{x0 if x0.q == 1 else float(x0)})")
                 label = f"{label} at {a}, estimate at {x0}"
                 problem = linear_check(f, a, x0, lines)
+            elif cmd == "paste":
+                label = gen_paste(3)
+                want = paste_value(label)
+                if want is None:
+                    skipped += 1
+                    continue
+                problem = paste_check(want, app_answers(label))
             elif cmd == "newton":
                 label = gen_poly(random.choice([2, 3, 3, 4]))
                 f = to_sympy(label)

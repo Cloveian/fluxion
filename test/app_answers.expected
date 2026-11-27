@@ -145,6 +145,10 @@ answer: 2
 answer: 1
 == 5*1*1*7
 answer: 35
+== 4!-4
+answer: 20
+== 50%-2
+answer: ((-3)/(2))
 == integral(x^2,x,0,3)
 answer: 9
 == limit(sin(x)/x+2,x,inf)
