@@ -1,6 +1,6 @@
 # random expressions through build-pc/fluxion, checked numerically against sympy
-# usage: python3 tools/fuzz.py [count] [seed] [pos|any] [simplify|expand|factor|derivative|integral|solve|limit|critical|system|tangent|extrema|inflect|increasing|implicit|average|area|mvt|continuous|volume|absolute|initial|normal|riemann|linear|newton|paste|pastex|definition] [-v]   (pos = letters only get positive test points)
-# the last nineteen run the app itself (build-pc/fluxion-app, FLX_ANSWER prints what it says) and check that against sympy
+# usage: python3 tools/fuzz.py [count] [seed] [pos|any] [simplify|expand|factor|derivative|integral|solve|limit|critical|system|tangent|extrema|inflect|increasing|implicit|average|area|mvt|continuous|volume|absolute|initial|normal|riemann|linear|newton|paste|pastex|definition|delta] [-v]   (pos = letters only get positive test points)
+# the last twenty run the app itself (build-pc/fluxion-app, FLX_ANSWER prints what it says) and check that aggainst sympy
 import os, random, re, subprocess, sys, tempfile
 from fractions import Fraction
 import sympy as sp
@@ -274,7 +274,7 @@ def critical_check(f_str, roots):
         return f"missed or extra: want {tv}"
     return None
 
-APP = ("tangent", "extrema", "inflect", "increasing", "implicit", "average", "area", "mvt", "continuous", "volume", "absolute", "initial", "normal", "riemann", "linear", "newton", "paste", "definition")
+APP = ("tangent", "extrema", "inflect", "increasing", "implicit", "average", "area", "mvt", "continuous", "volume", "absolute", "initial", "normal", "riemann", "linear", "newton", "paste", "definition", "delta")
 
 def gen_implicit():
     a, b = nz(2, 9), nz(2, 9)
@@ -598,6 +598,17 @@ def definition_check(f, lines):
             return f"want {d}, got {lines[2][1]}"
     return None
 
+def delta_check(f, a, dx, lines):
+    # dy and the real change, constants
+    if len(lines) != 2:
+        return f"want 2 lines, got {lines}"
+    want = [sp.diff(f, X).subs(X, a) * dx, f.subs(X, a + dx) - f.subs(X, a)]
+    for line, w in zip(lines, want):
+        v = fval(to_sympy(re.sub(r"(?i)^[a-z ]*=", "", line[1])), 0)
+        if v is None or far(v, float(w), 1e-6):
+            return f"want {w}, got {line[1]}"
+    return None
+
 def newton_check(f, x1, n, lines):
     # x2 to xn by the same ituration in floats. a refusal is fine where f' is 0 or it ran off
     x, d, want = float(x1), sp.diff(f, X), []
@@ -768,6 +779,13 @@ for i in range(count):
                 lines = app_answers(f"linear({app_text(label)},{a},{x0 if x0.q == 1 else float(x0)})")
                 label = f"{label} at {a}, estimate at {x0}"
                 problem = linear_check(f, a, x0, lines)
+            elif cmd == "delta":
+                label = gen_poly(random.choice([2, 3, 3, 4]))
+                f = to_sympy(label)
+                a, dx = nz(-3, 3), sp.Rational(nz(-9, 9), 10)
+                lines = app_answers(f"delta({app_text(label)},{a},{float(dx)})")
+                label = f"{label} at {a}, dx {dx}"
+                problem = delta_check(f, a, dx, lines)
             elif cmd == "definition":
                 label = gen_poly(random.choice([2, 3, 3, 4]))
                 lines = app_answers(f"definition({app_text(label)},x)")

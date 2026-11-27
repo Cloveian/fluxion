@@ -19,7 +19,7 @@
 
 #define ARGS_MAX 7
 
-enum { P_AVERAGE, P_AREA, P_MVT, P_CONTINUOUS, P_VOLUME, P_ABSOLUTE, P_INITIAL, P_RIEMANN, P_LINEAR, P_NEWTON, P_DEFINITION, P_COUNT };
+enum { P_AVERAGE, P_AREA, P_MVT, P_CONTINUOUS, P_VOLUME, P_ABSOLUTE, P_INITIAL, P_RIEMANN, P_LINEAR, P_NEWTON, P_DEFINITION, P_DIFFERENTIAL, P_COUNT };
 
 static const struct {
     const char *name, *usage;
@@ -36,6 +36,7 @@ static const struct {
     { "linear", "linear(f, a, x0, x)", 3, 4 },
     { "newton", "newton(f, x1, n, x)", 3, 4 },
     { "definition", "definition(f, x) or definition(f, a, x)", 2, 3 },
+    { "delta", "delta(f, a, dx, x)", 3, 4 }, /* "differential" is a letter too long for the editor's function node */
 };
 
 /* is there an op node anywere in e, an integral the engine couldn't do or a limit it couldn't finish */
@@ -280,6 +281,33 @@ static box_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
     ast_Cleanup(line);
     ast_Cleanup(est);
     ast_Cleanup(real);
+    return col;
+}
+
+/* dy = f'(a) dx and the real change f(a+dx) - f(a) beside it */
+static box_t *differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol var, const char **message) {
+    pcas_ast_t *m = slope_at(f, var, a, message), *dy, *to, *change;
+    box_t *col = NULL;
+
+    if(m == NULL)
+        return NULL;
+    dy = ast_MakeBinary(OP_MULT, m, ast_Copy(dx));
+    to = ast_MakeBinary(OP_ADD, ast_Copy(a), ast_Copy(dx));
+    simplify(to, SIMP_ALL);
+    if(bottom_zero(f, var, to)) {
+        *message = "f isn't defined at a + dx";
+    } else if(!pcas_cancelled) {
+        change = minus(value_at(f, var, to), value_at(f, var, a));
+        simplify(dy, SIMP_ALL);
+        simplify(change, SIMP_ALL);
+        col = layout_box(BOX_COL, 0);
+        layout_add(col, labelled("dy =", value_box(dy)));
+        layout_add(col, labelled("change in y =", value_box(change)));
+        layout_finish(col, &draw_font);
+        ast_Cleanup(change);
+    }
+    ast_Cleanup(dy);
+    ast_Cleanup(to);
     return col;
 }
 
@@ -737,6 +765,8 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         out = newton(a[0], a[1], a[2], var, &message);
     else if(c == P_DEFINITION)
         out = definition(a[0], parsed > 1 ? a[1] : NULL, var, &message);
+    else if(c == P_DIFFERENTIAL)
+        out = differential(a[0], a[1], a[2], var, &message);
     else if(c == P_INITIAL) {
         double order;
 

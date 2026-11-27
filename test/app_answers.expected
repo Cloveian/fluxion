@@ -96,6 +96,16 @@ answer: F'(A) =6
 answer: F(A+H) =abs(H)
 answer: F(A+H)-F(A) =abs(H)
 answer: F'(A) =DNe
+== delta(x^2,3,0.1)
+answer: DY =((3)/(5))
+answer: CHANGe iN Y =((61)/(100))
+== delta(e^x,0,0.6)
+answer: DY =((3)/(5))
+answer: CHANGe iN Y =-1+e^(((3)/(5)))
+== delta(1/x,1,-1)
+message: f isn't defined at a + dx
+== delta(sqrt(x),0,1)
+message: f isn't defined there, or has no slope there
 == tangent(x^2,3)
 answer: Y =6X_9
 == normal(x^2,3)

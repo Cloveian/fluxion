@@ -55,6 +55,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Limits                       | yes\* |
 | Tangent line, normal line    | yes   |
 | Linear approximation         | yes\* |
+| Differentials (dy)           | yes\* |
 | Newton's method              | yes\* |
 | *Dih*rivative by definition  | yes\* |
 | Implicit derivatives         | yes\* |
