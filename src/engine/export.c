@@ -43,6 +43,7 @@ pcas_ast_t *rightmost(pcas_ast_t *e) {
     if(e->type == NODE_OPERATOR) {
         switch(optype(e)) {
         case OP_POW:
+        case OP_DIV: /*Fluxion: (x-2)/2 times 5tan(5) came out (x-2)/25tan(5)*/
             return rightmost(ast_ChildGetLast(e));
         default:
             break;
