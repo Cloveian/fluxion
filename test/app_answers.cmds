@@ -69,5 +69,7 @@ critical(x(x+68),x)
 5*1*1*7
 4!-4
 50%-2
+deriv(x^2,x,x)
+deriv(x^2,x,3)
 integral(x^2,x,0,3)
 limit(sin(x)/x+2,x,inf)

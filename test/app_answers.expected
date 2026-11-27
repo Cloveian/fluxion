@@ -171,6 +171,9 @@ answer: 35
 answer: 20
 == 50%-2
 answer: ((-3)/(2))
+== deriv(x^2,x,x)
+answer: 2X
+== deriv(x^2,x,3)
 == integral(x^2,x,0,3)
 answer: 9
 == limit(sin(x)/x+2,x,inf)

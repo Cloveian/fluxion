@@ -1803,6 +1803,7 @@ static ed_row_t *row_from_text(const char *text) {
     pcas_ast_t *e;
     box_t *b;
     size_t n = 0;
+    int i;
 
     if(engine == NULL)
         return NULL;
@@ -1831,10 +1832,16 @@ static ed_row_t *row_from_text(const char *text) {
     free(engine);
     if(e != NULL && err == E_SUCCESS) {
         pcas_ast_t *found[STEPS_FOUND_MAX];
+        int found_n;
 
         /* integral( and limit( are typed out like a command, laid out as math they'd lose their bounds */
         if(steps_find(e, OP_INTEGRAL, found, 0) > 0 || steps_find(e, OP_LIMIT, found, 0) > 0)
             err = E_GENERIC;
+        /* the d/dx template has no point, deriv(f,x,3) laid out would export as nonsense */
+        found_n = steps_find(e, OP_DERIV, found, 0);
+        for(i = 0; i < found_n; i++)
+            if(ast_ChildLength(found[i]) >= 3 && ast_ChildGet(found[i], 2)->type == NODE_NUMBER)
+                err = E_GENERIC;
     }
     if(e == NULL || err != E_SUCCESS) {
         ast_Cleanup(e);
