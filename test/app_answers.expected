@@ -137,6 +137,14 @@ answer: F(A) iS UNDeFiNeD
 answer: iNFiNiTe DiSCONTiNUiTY
 == critical(x(x+68),x)
 answer: X=-34
+== 2*3*4
+answer: 24
+== 2*1
+answer: 2
+== 3-(2*1)
+answer: 1
+== 5*1*1*7
+answer: 35
 == integral(x^2,x,0,3)
 answer: 9
 == limit(sin(x)/x+2,x,inf)

@@ -210,13 +210,14 @@ static bool parens_as_base(pcas_ast_t *e) {
 
 /* what's drawn first / last on the baseline */
 static pcas_ast_t *first_drawn(pcas_ast_t *e) {
-    while(isoptype(e, OP_POW) || isoptype(e, OP_FACTORIAL))
+    /* mult too, 2*3*4 parses as (2*3)*4 */
+    while(isoptype(e, OP_POW) || isoptype(e, OP_FACTORIAL) || isoptype(e, OP_MULT))
         e = ast_ChildGet(e, 0);
     return e;
 }
 
 static pcas_ast_t *last_drawn(pcas_ast_t *e) {
-    while(isoptype(e, OP_POW))
+    while(isoptype(e, OP_POW) || isoptype(e, OP_MULT))
         e = ast_ChildGetLast(e);
     return e;
 }
@@ -379,8 +380,15 @@ static box_t *build_add(pcas_ast_t *e, unsigned char level) {
     return row;
 }
 
+/* next factor after c that gets drawn, 1s are skipped */
+static pcas_ast_t *next_drawn(pcas_ast_t *c) {
+    for(c = c->next; c != NULL && is_ast_int(c, 1); c = c->next)
+        ;
+    return c;
+}
+
 static box_t *build_mult(pcas_ast_t *e, unsigned char level) {
-    pcas_ast_t *child;
+    pcas_ast_t *child, *after;
     box_t *row = new_box(BOX_ROW, level);
     int real = 0;   /* factors that aren't 1 or -1 */
 
@@ -411,7 +419,8 @@ static box_t *build_mult(pcas_ast_t *e, unsigned char level) {
         add(row, build_parens(child, level, parens_as_factor(child) || (child != ast_ChildGet(e, 0) && starts_negative(child))
                                             || (child->next != NULL && isoptype(child, OP_INTEGRAL))));
 
-        if(child->next != NULL && needs_dot(child, child->next))
+        after = next_drawn(child);
+        if(after != NULL && needs_dot(child, after))
             add(row, new_text(STR_CDOT, level));
     }
 
