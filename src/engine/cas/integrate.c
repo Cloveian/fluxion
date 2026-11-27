@@ -34,6 +34,11 @@ static pcas_ast_t *linear(pcas_ast_t *u, pcas_ast_t *x) {
     return a;
 }
 
+/*e^something*/
+static bool is_e_power(pcas_ast_t *n) {
+    return isoptype(n, OP_POW) && ast_ChildGet(n, 0)->type == NODE_SYMBOL && ast_ChildGet(n, 0)->op.symbol == SYM_EULER;
+}
+
 /*F/a, both taken. a = 1 is just F*/
 static pcas_ast_t *over(pcas_ast_t *F, pcas_ast_t *a) {
     if(a != NULL && is_ast_int(a, 1)) {
@@ -661,24 +666,34 @@ static const char *trig_power(pcas_ast_t *e) {
 
 /*e^E sin(T) in one go, E = ax+c and T = bx+d: e^E (a sin T - b cos T)/(a^2+b^2), and a cos T + b sin T on top for cos(T)*/
 static const char *exp_trig(pcas_ast_t *e) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *ex = NULL, *tr = NULL, *c, *a, *b, *num, *den, *s, *co;
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *ex = NULL, *tr = NULL, *c, *a, *b, *num, *den, *s, *co, *expo = NULL;
     bool sine;
 
-    if(!isoptype(f, OP_MULT) || ast_ChildLength(f) != 2)
-        return NULL;
-    for(c = ast_ChildGet(f, 0); c != NULL; c = c->next) {
-        if(isoptype(c, OP_POW) && ast_ChildGet(c, 0)->type == NODE_SYMBOL && ast_ChildGet(c, 0)->op.symbol == SYM_EULER)
-            ex = c;
-        else if(isoptype(c, OP_SIN) || isoptype(c, OP_COS))
-            tr = c;
+    if(isoptype(f, OP_DIV)) { /*sin(x)/e^(2x), the simplifier writes e^(-2x) that way*/
+        tr = ast_ChildGet(f, 0);
+        ex = ast_ChildGet(f, 1);
+        if((!isoptype(tr, OP_SIN) && !isoptype(tr, OP_COS)) || !is_e_power(ex))
+            return NULL;
+        expo = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(ast_ChildGet(ex, 1)));
+    } else {
+        if(!isoptype(f, OP_MULT) || ast_ChildLength(f) != 2)
+            return NULL;
+        for(c = ast_ChildGet(f, 0); c != NULL; c = c->next) {
+            if(is_e_power(c))
+                ex = c;
+            else if(isoptype(c, OP_SIN) || isoptype(c, OP_COS))
+                tr = c;
+        }
+        if(ex == NULL || tr == NULL)
+            return NULL;
+        expo = ast_Copy(ast_ChildGet(ex, 1));
     }
-    if(ex == NULL || tr == NULL)
-        return NULL;
-    a = linear(ast_ChildGet(ex, 1), x);
+    a = linear(expo, x);
     b = linear(ast_ChildGet(tr, 0), x);
     if(a == NULL || b == NULL) {
         ast_Cleanup(a);
         ast_Cleanup(b);
+        ast_Cleanup(expo);
         return NULL;
     }
     sine = isoptype(tr, OP_SIN);
@@ -688,7 +703,7 @@ static const char *exp_trig(pcas_ast_t *e) {
                                 ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_Copy(b), co)))
                : ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_Copy(a), co), ast_MakeBinary(OP_MULT, ast_Copy(b), s));
     den = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, a, ast_MakeInt(2)), ast_MakeBinary(OP_POW, b, ast_MakeInt(2)));
-    replace_node(e, ast_MakeBinary(OP_MULT, ast_Copy(ex), ast_MakeBinary(OP_DIV, num, den)));
+    replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER), expo), ast_MakeBinary(OP_DIV, num, den)));
     return "exponential times trig";
 }
 
@@ -1671,6 +1686,34 @@ static const char *tangent_half(pcas_ast_t *e, subs_t *subs) {
     return NULL;
 }
 
+/*(sin(x)+cos(x))/e^x as a term over the bottom each, only when every one comes out. the integrals side by side get put back over one bottom and it loops*/
+static const char *split_numerator(pcas_ast_t *e) {
+    static int depth;
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *sum, *t, *I, *v;
+    bool all;
+
+    if(depth > 0 || !isoptype(f, OP_DIV) || !isoptype(ast_ChildGet(f, 0), OP_ADD) || !has_symbol(ast_ChildGet(f, 1), x->op.symbol))
+        return NULL;
+    sum = ast_MakeOperator(OP_ADD);
+    all = sum != NULL;
+    depth++;
+    for(t = ast_ChildGet(ast_ChildGet(f, 0), 0); t != NULL && all && !pcas_cancelled; t = t->next) {
+        I = integral(ast_MakeBinary(OP_DIV, ast_Copy(t), ast_Copy(ast_ChildGet(f, 1))), x);
+        v = I != NULL ? integral_of(I, NULL) : NULL;
+        ast_Cleanup(I);
+        all = v != NULL;
+        if(all)
+            ast_ChildAppend(sum, v);
+    }
+    depth--;
+    if(all && !pcas_cancelled) {
+        replace_node(e, sum);
+        return "numerator terms";
+    }
+    ast_Cleanup(sum);
+    return NULL;
+}
+
 /*one rule on the integral node e, in place. its name, NULL when nothing fits*/
 static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *n, *c, *rest;
@@ -1770,7 +1813,7 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         }
         ast_Cleanup(n);
     }
-    return NULL;
+    return split_numerator(e);
 }
 
 /*sec, csc and cot as sin and cos, sin(2w) and cos(2w) as w, so the answer of a trig substitution goes back to x*/

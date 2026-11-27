@@ -1372,6 +1372,14 @@ antideriv; tan(X)sec(X)^2; X
 antideriv; 1/(X ln(X)); X
 antideriv; X^3 e^(X^4); X
 antideriv; sin(sqrt(X))/sqrt(X); X
+#e to a minus times a sin or cos, written over e^x by the simplifier, and a sum over e^x
+antideriv; sin(X)/e^X; X
+antideriv; cos(3X)/e^X; X
+antideriv; cos(2X+1)/e^(3X); X
+antideriv; e^(-2X)*sin(X); X
+antideriv; (sin(X)+cos(X))/e^X; X
+antideriv; X*e^(-X)*sin(X); X
+antideriv; X*cos(X)/e^X; X
 simplify; integral(U+2Xcos(X^2),X); UX+sin(X^2)
 decimal; 3root(-8); -2
 
