@@ -1,6 +1,6 @@
 # random expressions through build-pc/fluxion, checked numerically against sympy
-# usage: python3 tools/fuzz.py [count] [seed] [pos|any] [simplify|expand|factor|derivative|integral|solve|limit|critical|system|tangent|extrema|inflect|increasing|implicit|average|area|mvt|continuous|volume|absolute|initial|normal|riemann|linear|newton|paste] [-v]   (pos = letters only get positive test points)
-# the last seventeen run the app itself (build-pc/fluxion-app, FLX_ANSWER prints what it says) and check that against sympy
+# usage: python3 tools/fuzz.py [count] [seed] [pos|any] [simplify|expand|factor|derivative|integral|solve|limit|critical|system|tangent|extrema|inflect|increasing|implicit|average|area|mvt|continuous|volume|absolute|initial|normal|riemann|linear|newton|paste|pastex] [-v]   (pos = letters only get positive test points)
+# the last eighteen run the app itself (build-pc/fluxion-app, FLX_ANSWER prints what it says) and check that against sympy
 import os, random, re, subprocess, sys, tempfile
 from fractions import Fraction
 import sympy as sp
@@ -677,6 +677,10 @@ def run(expr):
     if cmd == "solve":
         p = subprocess.run(["build-pc/fluxion", "solve", expr], capture_output=True, text=True, timeout=20)
         return re.findall(r"^Root: (.*)$", p.stdout, re.M), re.findall(r"^Numeric: (.*)$", p.stdout, re.M)
+    if cmd == "pastex":
+        # simplify shapes pasted into the app, its one answer line
+        lines = app_answers(app_text(expr))
+        return lines[0][1] if len(lines) == 1 and lines[0][0] == "answer" else None
     if cmd == "integral":
         expr = f"integral({expr},X)"
     p = subprocess.run(["build-pc/fluxion", "simplify" if cmd in ("integral", "limit") else cmd, expr] + (["X"] if cmd == "derivative" else []), capture_output=True, text=True, timeout=20)
