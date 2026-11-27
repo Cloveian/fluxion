@@ -401,18 +401,23 @@ static bool algebraic_only(pcas_ast_t *e) {
     return true;
 }
 
-/*u = sqrt(a x + b), q still has an x (x/sqrt(x+1)) so x = (u^2 - b)/a goes in*/
+/*u = (a x + b)^(1/n), n 2 to 6, q still has an x (x/sqrt(x+1)) so x = (u^n - b)/a goes in*/
 static void x_from_root(pcas_ast_t *q, pcas_ast_t *cand, pcas_ast_t *u, pcas_ast_t *x, unsigned short how) {
     pcas_ast_t *a, *b, *zero, *back;
+    mp_small n;
 
-    if(!isoptype(cand, OP_POW) || !has_symbol(ast_ChildGet(cand, 0), x->op.symbol) || !is_value(ast_ChildGet(cand, 1), 1, 2))
+    if(!isoptype(cand, OP_POW) || !has_symbol(ast_ChildGet(cand, 0), x->op.symbol))
+        return;
+    for(n = 2; n <= 6 && !is_value(ast_ChildGet(cand, 1), 1, n); n++)
+        ;
+    if(n > 6)
         return;
     if((a = linear(ast_ChildGet(cand, 0), x)) == NULL)
         return;
     zero = ast_MakeInt(0);
     b = ast_Copy(ast_ChildGet(cand, 0));
     substitute(b, x, zero);
-    back = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_Copy(u), ast_MakeInt(2)), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), b)), a);
+    back = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_Copy(u), ast_MakeInt(n)), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), b)), a);
     substitute(q, x, back);
     expand(q, EXP_DISTRIB_NUMBERS | EXP_DISTRIB_MULTIPLICATION | EXP_EXPAND_POWERS | EXP_COLLECT_TERMS); /*x^2 comes out as (u^2-1)^2, multiplied out*/
     simplify(q, how);
