@@ -91,6 +91,16 @@ def sum_score(command, chk):
     got, want = lines[0][1], sym(chk["expr"]).doit()
     return ("right", got) if values_agree(from_cas(got), want) else ("wrong", f"{got}, want {want}")
 
+def says_score(command, chk):
+    # words the book key ends on (jump, removable, infinite), all of chk["want"] in the answer. a miss stays unscored like has
+    lines, why = app_lines(command)
+    if lines is None:
+        return "gaveup", why
+    text = " | ".join(t for _, t in lines).lower()
+    if all(w in text for w in chk["want"]):
+        return "right", text
+    return "unscored", f"MISMATCH {text}, want {chk['want']}"
+
 def solve_score(command, chk):
     # every root the app gives has to make the equation true, a numeric one close enough
     lines, why = app_lines(command)
@@ -319,6 +329,8 @@ def score(item):
             return ("right", out) if close(want, float(got.evalf())) else ("wrong", f"{out}, want {want}")
         if kind == "has":
             return has_score(cmds[0], chk)
+        if kind == "says":
+            return says_score(cmds[0], chk)
         if kind == "volume":
             return volume_score(cmds[0], chk)
         if kind == "absolute":
