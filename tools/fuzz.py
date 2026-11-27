@@ -197,6 +197,9 @@ def gen_lim():
         ("X^2/e^X", "inf"), ("X*e^(0_X)", "inf"), (f"sqrt(X^2+{a}X)_X", "inf"), (f"(1+{a}/X)^X", "inf"), ("ln(X)/X", "inf"),
         (f"{a}X*sin(1/X)", "inf"), (f"1/(X_{a})", str(a)), (f"1/(X_{a})^2", str(a)), (f"abs(X_{a})/(X_{a})", str(a)),
         (f"({a}X+{b})/(X_{c})", str(c)), (f"(sqrt(X+{a * a})_{a})/(X+{b})", "0"),
+        (f"(tan({a}X)_sin({a}X))/X^3", "0"), (f"(e^({a}X)_e^({b}X))/X", "0"), (f"({abs(a) + 1}^X_1)/X", "0"), (f"(1+{a}X)^(1/X)", "0"),
+        (f"ln(1+{a}X)/ln(1+{b}X)", "0"), (f"asin({a}X)/X", "0"), (f"(sin(X)_X)/X^3", "0"), (f"(cosh({a}X)_1)/X^2", "0"), (f"(sqrt(1+{a}X)_1)/X", "0"),
+        (f"atan({a}X)/({b}X)", "0"), (f"X^(1/X)", "inf"), (f"(1+{abs(a)}/X)^({abs(b)}X)", "inf"), (f"ln(X)/sqrt(X)", "inf"), (f"(X^2+{a}X)/(e^X)", "inf"),
         (f"({a}X+{b}sin(X))/({abs(c)}X+cos({a}X))", "inf"), (f"({a}X^2+sin(X))/({abs(c)}X+cos(X))", "inf"), (f"(X+sin(X))/({abs(c)}X^2+cos(X))", "inf"),
     ] + one_sided(a))
 
