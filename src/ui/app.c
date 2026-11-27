@@ -2055,8 +2055,11 @@ static bool edit_act(action_t a) {
         ed_row_t *row = theirs ? row_from_text(outside) : NULL;
 
         if(theirs && row == NULL) {
-            if(!paste_command(outside))
-                status = "can't read that as math";
+            if(!paste_command(outside)) {
+                bool template = strstr(outside, "integral(") != NULL || strstr(outside, "limit(") != NULL;
+
+                status = template ? "integral( and limit( paste on their own" : "can't read that as math";
+            }
         } else if(row == NULL && clipboard == NULL) {
             status = "nothing copied yet";
         } else {
