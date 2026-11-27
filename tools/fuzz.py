@@ -1,6 +1,6 @@
 # random expressions through build-pc/fluxion, checked numerically against sympy
-# usage: python3 tools/fuzz.py [count] [seed] [pos|any] [simplify|expand|factor|derivative|integral|solve|limit|critical|system|tangent|extrema|inflect|increasing|implicit|average|area|mvt|continuous|volume|absolute|initial|normal|riemann|linear] [-v]   (pos = letters only get positive test points)
-# the last fifteen run the app itself (build-pc/fluxion-app, FLX_ANSWER prints what it says) and check that against sympy
+# usage: python3 tools/fuzz.py [count] [seed] [pos|any] [simplify|expand|factor|derivative|integral|solve|limit|critical|system|tangent|extrema|inflect|increasing|implicit|average|area|mvt|continuous|volume|absolute|initial|normal|riemann|linear|newton] [-v]   (pos = letters only get positive test points)
+# the last sixteen run the app itself (build-pc/fluxion-app, FLX_ANSWER prints what it says) and check that against sympy
 import os, random, re, subprocess, sys, tempfile
 import sympy as sp
 from sympy.parsing.sympy_parser import parse_expr, standard_transformations, implicit_multiplication_application, convert_xor
@@ -273,7 +273,7 @@ def critical_check(f_str, roots):
         return f"missed or extra: want {tv}"
     return None
 
-APP = ("tangent", "extrema", "inflect", "increasing", "implicit", "average", "area", "mvt", "continuous", "volume", "absolute", "initial", "normal", "riemann", "linear")
+APP = ("tangent", "extrema", "inflect", "increasing", "implicit", "average", "area", "mvt", "continuous", "volume", "absolute", "initial", "normal", "riemann", "linear", "newton")
 
 def gen_implicit():
     a, b = nz(2, 9), nz(2, 9)
@@ -558,6 +558,22 @@ def linear_check(f, a, x0, lines):
             return f"want {w}, got {got[1]}"
     return None
 
+def newton_check(f, x1, n, lines):
+    # x2 to xn by the same ituration in floats. a refusal is fine where f' is 0 or it ran off
+    x, d, want = float(x1), sp.diff(f, X), []
+    for _ in range(n - 1):
+        slope = float(d.subs(X, x))
+        if abs(slope) < 1e-12 or abs(x) > 1e9:
+            return None if lines and lines[0][0] == "message" else f"want a refusal, got {lines}"
+        x -= float(f.subs(X, x)) / slope
+        want.append(x)
+    if len(lines) != len(want) or any(l[0] != "answer" for l in lines):
+        return f"want {want}, got {lines}"
+    for line, w in zip(lines, want):
+        if far(float(re.sub(r"(?i)^[a-z0-9 ]*=", "", line[1])), w, 1e-4):    # the app evaluates in floats, about 7 digits
+            return f"want {want}, got {lines}"
+    return None
+
 def volume_want(f, g, a, b, c, shells):
     # exact, a polynomial integrand a gap at a time (gaps cut at the crossings), the radius on top read off in the middle
     ds = [f - g] if shells else [f - g, f - c, g - c]
@@ -708,6 +724,13 @@ for i in range(count):
                 lines = app_answers(f"linear({app_text(label)},{a},{x0 if x0.q == 1 else float(x0)})")
                 label = f"{label} at {a}, estimate at {x0}"
                 problem = linear_check(f, a, x0, lines)
+            elif cmd == "newton":
+                label = gen_poly(random.choice([2, 3, 3, 4]))
+                f = to_sympy(label)
+                x1, n = nz(-4, 4), random.randint(2, 6)
+                lines = app_answers(f"newton({app_text(label)},{x1},{n})")
+                label = f"{label} from {x1}, up to x{n}"
+                problem = newton_check(f, x1, n, lines)
             elif cmd == "absolute":
                 label = gen_poly(random.choice([2, 3, 3, 4]))
                 f = to_sympy(label)

@@ -7,6 +7,7 @@
 #include "engine/cas/steps.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #include <time.h>
 
@@ -18,7 +19,7 @@
 
 #define ARGS_MAX 7
 
-enum { P_AVERAGE, P_AREA, P_MVT, P_CONTINUOUS, P_VOLUME, P_ABSOLUTE, P_INITIAL, P_RIEMANN, P_LINEAR, P_COUNT };
+enum { P_AVERAGE, P_AREA, P_MVT, P_CONTINUOUS, P_VOLUME, P_ABSOLUTE, P_INITIAL, P_RIEMANN, P_LINEAR, P_NEWTON, P_COUNT };
 
 static const struct {
     const char *name, *usage;
@@ -33,6 +34,7 @@ static const struct {
     { "initial", "initial(f', 1, a, A, x) or (f'', 2, a, A, B, x) or (f'', 2, a, A, b, B, x)", 4, 7 },
     { "riemann", "riemann(f, a, b, n, -1 left | 0 middle | 1 right, x)", 5, 6 },
     { "linear", "linear(f, a, x0, x)", 3, 4 },
+    { "newton", "newton(f, x1, n, x)", 3, 4 },
 };
 
 /* is there an op node anywere in e, an integral the engine couldn't do or a limit it couldn't finish */
@@ -277,6 +279,49 @@ static box_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
     ast_Cleanup(line);
     ast_Cleanup(est);
     ast_Cleanup(real);
+    return col;
+}
+
+#define NEWTON_MAX 10
+
+/* x2 to xn of Newton's method from x1, x - f(x)/f'(x), as decimals cuz the exact ones swell every step */
+static box_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol var, const char **message) {
+    pcas_ast_t *d = derive(f, var, 1), *letter;
+    char text[48];
+    double n, x, fx, dx;
+    box_t *col = NULL;
+    int k;
+
+    if(d == NULL)
+        return NULL;
+    if(!approx_double(count, &n) || n < 2 || n > NEWTON_MAX || n != floor(n)) {
+        *message = "n is a whole number from 2 to 10, the x it goes up to";
+    } else if(!approx_double(x1, &x)) {
+        *message = "the first guess has to be a number";
+    } else if((letter = ast_MakeSymbol((char)var)) != NULL) {
+        col = layout_box(BOX_COL, 0);
+        for(k = 2; k <= (int)n && col != NULL && *message == NULL && !pcas_cancelled; k++) {
+            if(!number_at(f, letter, x, &fx) || !number_at(d, letter, x, &dx))
+                *message = "f isn't a number there";
+            else if(fabs(dx) < 1e-12)
+                *message = "f' is 0 there, the tangent never reaches the axis";
+            else if(fabs(x) > 1e9)
+                *message = "it's heading off to infinity";
+            else {
+                x -= fx / dx;
+                snprintf(text, sizeof text, "x%d = %.8g", k, x);
+                layout_add(col, layout_text(text, 0));
+            }
+        }
+        ast_Cleanup(letter);
+        if(*message != NULL || pcas_cancelled) {
+            layout_free(col);
+            col = NULL;
+        } else {
+            layout_finish(col, &draw_font);
+        }
+    }
+    ast_Cleanup(d);
     return col;
 }
 
@@ -636,6 +681,8 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         out = riemann(a[0], a[1], a[2], a[3], a[4], var, &message);
     else if(c == P_LINEAR)
         out = linear(a[0], a[1], a[2], var, &message);
+    else if(c == P_NEWTON)
+        out = newton(a[0], a[1], a[2], var, &message);
     else if(c == P_INITIAL) {
         double order;
 

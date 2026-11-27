@@ -8,7 +8,7 @@
 #define BISECT 40 /*halvings, a float runs out of digits long before*/
 
 /*e with var = x as a number, false when it's not a real number there (a pole, a log of a negative, another letter)*/
-static bool value_at(pcas_ast_t *e, pcas_ast_t *var, double x, double *v) {
+bool number_at(pcas_ast_t *e, pcas_ast_t *var, double x, double *v) {
     mp_rat r = num_FromInt(0);
     pcas_ast_t *n;
     int k = 26;
@@ -64,7 +64,7 @@ int solve_numeric(pcas_ast_t *e, Symbol var, double *out, int max) {
             found = -1;
             goto done;
         }
-        ok[i] = value_at(e, x, xs[i], &fs[i]);
+        ok[i] = number_at(e, x, xs[i], &fs[i]);
         defined += ok[i];
     }
     if(defined == 0) {
@@ -86,7 +86,7 @@ int solve_numeric(pcas_ast_t *e, Symbol var, double *out, int max) {
         hi = xs[i + 1];
         for(j = 0; j < BISECT; j++) {
             mid = (lo + hi) / 2;
-            if(!value_at(e, x, mid, &fm))
+            if(!number_at(e, x, mid, &fm))
                 break;
             if((fm > 0) == (flo > 0)) {
                 lo = mid;
@@ -97,7 +97,7 @@ int solve_numeric(pcas_ast_t *e, Symbol var, double *out, int max) {
         }
         root = (lo + hi) / 2;
         /*a pole flips the sign too (tan, 1/x), there the value at the end is big, not small*/
-        if(value_at(e, x, root, &fm) && fabs(fm) <= 1e-3 * (fabs(fs[i]) < fabs(fs[i + 1]) ? fabs(fs[i]) : fabs(fs[i + 1])) && new_root(out, found, max, root))
+        if(number_at(e, x, root, &fm) && fabs(fm) <= 1e-3 * (fabs(fs[i]) < fabs(fs[i + 1]) ? fabs(fs[i]) : fabs(fs[i + 1])) && new_root(out, found, max, root))
             out[found++] = root;
     }
 done:
@@ -124,7 +124,7 @@ bool integral_numeric(pcas_ast_t *I, double *out) {
         return true;
     }
     h = b - a;
-    if(!value_at(f, x, a, &sum) || !value_at(f, x, b, &v)) /*an end that's a pole or a log of 0*/
+    if(!number_at(f, x, a, &sum) || !number_at(f, x, b, &v)) /*an end that's a pole or a log of 0*/
         return false;
     r[0][0] = h * (sum + v) / 2;
     for(i = 1; i < ROMBERG; i++) {
@@ -132,7 +132,7 @@ bool integral_numeric(pcas_ast_t *I, double *out) {
             return false;
         h /= 2;
         for(sum = 0, k = 1; k < (1 << i); k += 2) {
-            if(!value_at(f, x, a + k * h, &v))
+            if(!number_at(f, x, a + k * h, &v))
                 return false;
             sum += v;
         }
