@@ -52,7 +52,7 @@
 - [x] Linear approximation, the tangent line at a, its value at the number being estimated and the real f there, linear(
 - [x] Newton's method, x2 up to xn from a first guess as decimals, newton(
 - [x] Riemann sums, riemann(
-- [ ] The limit definition of the *dih*rivative
+- [x] The limit definition of the *dih*rivative, f(x+h), f(x+h)-f(x) and the limit of that over h, definition(
 
 ## later
 

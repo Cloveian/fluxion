@@ -19,7 +19,7 @@
 
 #define ARGS_MAX 7
 
-enum { P_AVERAGE, P_AREA, P_MVT, P_CONTINUOUS, P_VOLUME, P_ABSOLUTE, P_INITIAL, P_RIEMANN, P_LINEAR, P_NEWTON, P_COUNT };
+enum { P_AVERAGE, P_AREA, P_MVT, P_CONTINUOUS, P_VOLUME, P_ABSOLUTE, P_INITIAL, P_RIEMANN, P_LINEAR, P_NEWTON, P_DEFINITION, P_COUNT };
 
 static const struct {
     const char *name, *usage;
@@ -35,6 +35,7 @@ static const struct {
     { "riemann", "riemann(f, a, b, n, -1 left | 0 middle | 1 right, x)", 5, 6 },
     { "linear", "linear(f, a, x0, x)", 3, 4 },
     { "newton", "newton(f, x1, n, x)", 3, 4 },
+    { "definition", "definition(f, x) or definition(f, a, x)", 2, 3 },
 };
 
 /* is there an op node anywere in e, an integral the engine couldn't do or a limit it couldn't finish */
@@ -279,6 +280,57 @@ static box_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
     ast_Cleanup(line);
     ast_Cleanup(est);
     ast_Cleanup(real);
+    return col;
+}
+
+/* f' from the limit of (f(x+h) - f(x))/h, set up above the answer. a is NULL for f'(x), a number for f'(a) */
+static box_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
+    static const Symbol spare[] = { SYM_H, SYM_K, SYM_J, SYM_M };
+    static const char *const names[2][3] = { { "f(x+h) =", "f(x+h)-f(x) =", "f'(x) =" }, { "f(a+h) =", "f(a+h)-f(a) =", "f'(a) =" } };
+    pcas_ast_t *at, *plus, *shifted, *level, *letter, *lim, *setup;
+    const char *const *name = names[a != NULL];
+    box_t *col = NULL;
+    Symbol h = 0;
+    unsigned i;
+
+    for(i = 0; i < sizeof spare / sizeof spare[0] && h == 0; i++)
+        if(spare[i] != var && !has_symbol(f, spare[i]) && (a == NULL || !has_symbol(a, spare[i])))
+            h = spare[i];
+    if(h == 0) {
+        *message = "f already uses h, k, j and m";
+        return NULL;
+    }
+    at = a != NULL ? ast_Copy(a) : ast_MakeSymbol((char)var);
+    plus = ast_MakeBinary(OP_ADD, ast_Copy(at), ast_MakeSymbol((char)h));
+    shifted = ast_Copy(f);
+    level = ast_Copy(f);
+    letter = ast_MakeSymbol((char)var);
+    substitute(shifted, letter, plus);
+    substitute(level, letter, at);
+    simplify(shifted, SIMP_ALL);
+    setup = minus(ast_Copy(shifted), level); /* takes level */
+    simplify(setup, SIMP_ALL);
+    lim = ast_MakeOperator(OP_LIMIT);
+    ast_ChildAppend(lim, ast_MakeBinary(OP_DIV, ast_Copy(setup), ast_MakeSymbol((char)h)));
+    ast_ChildAppend(lim, ast_MakeSymbol((char)h));
+    ast_ChildAppend(lim, ast_MakeInt(0));
+    simplify(lim, SIMP_ALL);
+    if(has_op(lim, OP_LIMIT)) {
+        if(!pcas_cancelled)
+            *message = "can't work that limit out";
+    } else if(!pcas_cancelled) {
+        col = layout_box(BOX_COL, 0);
+        layout_add(col, labelled(name[0], value_box(shifted)));
+        layout_add(col, labelled(name[1], value_box(setup)));
+        layout_add(col, labelled(name[2], value_box(lim)));
+        layout_finish(col, &draw_font);
+    }
+    ast_Cleanup(shifted);
+    ast_Cleanup(at);
+    ast_Cleanup(plus);
+    ast_Cleanup(letter);
+    ast_Cleanup(lim);
+    ast_Cleanup(setup);
     return col;
 }
 
@@ -642,7 +694,7 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         return true;
     }
     /* a letter on the end is the variable, when there's room for one. area has two forms, f g x and f g a b x */
-    has_var = c == P_AREA ? n == 3 || n == 5 : c == P_INITIAL ? args_var(piece[n - 1], &var, &shown) : n == cmds[c].most;
+    has_var = c == P_AREA ? n == 3 || n == 5 : c == P_INITIAL ? args_var(piece[n - 1], &var, &shown) : c == P_DEFINITION ? true : n == cmds[c].most;
     parsed = has_var ? n - 1 : n;
     if(has_var && !args_var(piece[n - 1], &var, &shown))
         message = cmds[c].usage;
@@ -683,6 +735,8 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         out = linear(a[0], a[1], a[2], var, &message);
     else if(c == P_NEWTON)
         out = newton(a[0], a[1], a[2], var, &message);
+    else if(c == P_DEFINITION)
+        out = definition(a[0], parsed > 1 ? a[1] : NULL, var, &message);
     else if(c == P_INITIAL) {
         double order;
 

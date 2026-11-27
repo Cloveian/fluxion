@@ -84,6 +84,18 @@ answer: X3 = -0.68253968
 message: f' is 0 there, the tangent never reaches the axis
 == newton(x,1,1)
 message: n is a whole number from 2 to 10, the x it goes up to
+== definition(x/(x+7),x)
+answer: F(X+H) =((H+X)/(H+X+7))
+answer: F(X+H)-F(X) =((7H)/(HX+X^(2)+7H+14X+49))
+answer: F'(X) =((7)/((X+7)^(2)))
+== definition(x^2,3,x)
+answer: F(A+H) =(H+3)^(2)
+answer: F(A+H)-F(A) =(H+3)^(2)_9
+answer: F'(A) =6
+== definition(abs(x),0,x)
+answer: F(A+H) =abs(H)
+answer: F(A+H)-F(A) =abs(H)
+answer: F'(A) =DNe
 == tangent(x^2,3)
 answer: Y =6X_9
 == normal(x^2,3)

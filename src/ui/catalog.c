@@ -230,6 +230,9 @@ ITEM(it_linear, "linear", "linear", ITEM_COMMAND, "linear($)", HAVE_PARTLY,
 ITEM(it_newton, "newton", "newton", ITEM_COMMAND, "newton($)", HAVE_PARTLY,
      "newton(f,x1,n,x): Newton's method from the guess x1, x2 up to xn (n up to 10) as decimals, about 7 digits. the x is optional",
      "newton(x^2-2,1,4) -> x2 = 1.5, x3 = 1.4166667, x4 = 1.4142157")
+ITEM(it_definition, "definition", "definition", ITEM_COMMAND, "definition($)", HAVE_PARTLY,
+     "definition(f,x) or definition(f,a,x): f' as the limit of (f(x+h)-f(x))/h, set up above the answer, or f'(a) for a number a",
+     "the derivative from the definition. definition(x^2,x) -> f'(x) = 2x")
 ITEM(it_continuous, "continuous", "continuous", ITEM_COMMAND, "continuous($)", HAVE_PARTLY,
      "continuous(f,a,x): the limit from each side against f(a), and whether it's continuous, removable, a jump or infinite",
      "whether the curve breaks at x = a. continuous(abs(x)/x,0) -> a jump discontinuity")
@@ -381,7 +384,7 @@ const item_t *const catalog[] = {
     &it_cube, &it_box, &it_polygon, &it_pand, &it_por,
     &it_ellipse, &it_hyperbola,
     &it_deriv, &it_deriv_at, &it_integral, &it_limit, &it_tangent, &it_normal, &it_critical, &it_extrema, &it_inflect, &it_implicit, &it_increasing, &it_taylor,
-    &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton,
+    &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition,
     &it_id_basic, &it_id_trig, &it_id_hyp, &it_id_cplx, &it_id_tconst, &it_id_iconst, &it_clear, &it_steps
 };
 const unsigned catalog_count = sizeof catalog / sizeof catalog[0];
@@ -397,7 +400,7 @@ static const item_t *const shapes[] = { &it_triangle, &it_circle, &it_rect, &it_
 static const item_t *const solids[] = { &it_sphere, &it_cyl, &it_cone, &it_cube, &it_box };
 static const item_t *const conics[] = { &it_ellipse, &it_hyperbola };
 static const item_t *const prob[] = { &it_pand, &it_por };
-static const item_t *const applied[] = { &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton };
+static const item_t *const applied[] = { &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition };
 
 SUBFOLDER(it_fn_info, fn_info_folder, "Function info", fn_info)
 SUBFOLDER(it_lines, lines_folder, "Lines", lines)
