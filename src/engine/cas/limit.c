@@ -546,12 +546,38 @@ static int growth_ratio(deg_t dt, deg_t db, pcas_ast_t **lt, pcas_ast_t **lb, pc
     return s == 1 || s == -1 ? s : FAR_NONE;
 }
 
+/*factor of the top without var comes out front, x ln(k)/ln(k+1) is x times the rest (its sign alone stops far_product). only when the rest ends somewhere*/
+static int far_ratio_scaled(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_ast_t **v, int tries) {
+    pcas_ast_t *c, *k = NULL, *rest, *q, *qv = NULL;
+    int out = FAR_NONE;
+
+    if(!isoptype(top, OP_MULT))
+        return FAR_NONE;
+    for(c = ast_ChildGet(top, 0); c != NULL && k == NULL; c = c->next)
+        if(!has_symbol(c, var->op.symbol))
+            k = c;
+    if(k == NULL || (rest = ast_MakeOperator(OP_MULT)) == NULL)
+        return FAR_NONE;
+    for(c = ast_ChildGet(top, 0); c != NULL; c = c->next)
+        if(c != k)
+            ast_ChildAppend(rest, ast_Copy(c));
+    q = ast_MakeBinary(OP_DIV, rest, ast_Copy(bottom));
+    if(q != NULL && far(q, var, &qv, tries) == FAR_FIN)
+        out = fin(v, ast_MakeBinary(OP_MULT, ast_Copy(k), qv));
+    else
+        ast_Cleanup(qv);
+    ast_Cleanup(q);
+    return out;
+}
+
 static int far_ratio(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     pcas_ast_t *t = NULL, *b = NULL, *lt = NULL, *lb = NULL;
     deg_t dt, db;
     int ft, fb, out = FAR_NONE, s, sf;
 
     *v = NULL;
+    if((out = far_ratio_scaled(top, bottom, var, v, tries)) != FAR_NONE)
+        return out;
     /*x^(1/3)/(x+1)^(1/3) is (x/(x+1))^(1/3), l'hopital on two roots only makes more roots*/
     if(isoptype(top, OP_POW) && isoptype(bottom, OP_POW) && ast_Compare(ast_ChildGet(top, 1), ast_ChildGet(bottom, 1))) {
         pcas_ast_t *q = ast_MakeBinary(OP_DIV, ast_Copy(ast_ChildGet(top, 0)), ast_Copy(ast_ChildGet(bottom, 0)));

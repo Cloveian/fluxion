@@ -1178,6 +1178,10 @@ simplify; (2K)!/(2K+2)!; 1/(4K^2+6K+2)
 simplify; (X+1)!/(X_1)!; X^2+X
 simplify; limit((K+1)!/K!,K,inf); inf
 simplify; limit(K!/(K+1)!,K,inf); 0
+#a letter in the top of a ratio that ends somewhere (radius of x^k/ln(k) goes through it)
+simplify; limit(X*ln(K)/ln(K+1),K,inf); X
+simplify; limit(X*ln(2K)/ln(K),K,inf); X
+simplify; limit(3X*K^2/(K^2+1),K,inf); 3X
 #1 + sinh^2 is cosh^2 and cosh is over 0 (arclength of cosh)
 simplify; sinh(X)^2+1; cosh(X)^2
 simplify; sqrt(1+sinh(X)^2); cosh(X)

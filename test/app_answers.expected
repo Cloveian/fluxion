@@ -262,6 +262,11 @@ answer: radius = iNF, iT ADDS UP FOR eVeRY X
 == radius(k! (x-3)^k,k,x,0)
 answer: radius = 0, iT ADDS UP ONLY AT THe CeNTre
 answer: CeNTre3
+== radius(x^k/ln(k),k,x,2)
+answer: radius1
+answer: CeNTre0
+answer: LeFT eND -1 CONVeRGeS
+answer: RiGHT eND 1 CAN'T TeLL
 == radius(5,k,x)
 message: the ratio doesn't depend on x
 == sum((-2)^k/(k 2^k),k,1,inf)
