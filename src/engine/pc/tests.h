@@ -5,7 +5,7 @@
 #include <stdbool.h>
 
 /*Max length for one parameter*/
-#define MAX_PAR 256
+#define MAX_PAR 512 /*the sign chart rows with 4 test lines are ~300*/
 /*Max length for a line in the file*/
 #define MAX_LINE (MAX_PAR * 3)
 /*Max tests we will have*/

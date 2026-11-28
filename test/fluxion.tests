@@ -1650,6 +1650,10 @@ steps; X^2>=0; X; X^2>=0|where the top is 0|X=0|t-1|(-1)^2=1|t1|1^2=1|keep the g
 steps; X^2<0; X; X^2<0|where the top is 0|X=0|t-1|(-1)^2=1|t1|1^2=1
 steps; (X_1)^2>0; X; (X_1)^2>0|where the top is 0|X=1|t0|(0_1)^2=1|t2|(2_1)^2=1|keep the gaps that fit|X<1 or X>1
 steps; X^2<=1000000; X; X^2<=1000000|_1000000|X^2_1000000<=0|factor|(X_1000)(X+1000)<=0|wherethetopis0|X=-1000,X=1000|t-1001|(-1001_1000)(-1001+1000)=2001|t0|(0_1000)(0+1000)=-1000000|t1001|(1001_1000)(1001+1000)=2001|keepthegapsthatfit|-1000<=X<=1000
+#4 gaps and up: the test lines are working under the zeros line (~), its move says test a point and keep the gaps
+steps; (X_1)(X_2)(X_3)(X_4)>0; X; (X_4)(X_3)(X_1)(X_2)>0|wherethetopis0|X=1,X=2,X=3,X=4|testeachgap,keepthegapsthatfit|~(0_1)(0_2)(0_3)(0_4)=24|t3/2|~(3/2_1)(3/2_2)(3/2_3)(3/2_4)=-15/16|t5/2|~(5/2_1)(5/2_2)(5/2_3)(5/2_4)=9/16|t7/2|~(7/2_1)(7/2_2)(7/2_3)(7/2_4)=-15/16|t5|~(5_1)(5_2)(5_3)(5_4)=24|X<1or2<X<3orX>4
+steps; (X_1)(X_2)(X_3)<0; X; (X_3)(X_1)(X_2)<0|wherethetopis0|X=1,X=2,X=3|testeachgap,keepthegapsthatfit|~(0_1)(0_2)(0_3)=-6|t3/2|~(3/2_1)(3/2_2)(3/2_3)=3/8|t5/2|~(5/2_1)(5/2_2)(5/2_3)=-3/8|t4|~(4_1)(4_2)(4_3)=6|X<1or2<X<3
+steps; (X_1)(X_2)/((X_3)(X+4))>=0; X; ((X_1)(X_2))/((X_3)(X+4))>=0|wherethetopis0|X=1,X=2|wherethebottomis0,leftout|X=-4,X=3|testeachgap,keepthegapsthatfit|~((-5_1)(-5_2))/((-5_3)(-5+4))=21/4|t0|~((0_1)(0_2))/((0_3)(0+4))=-1/6|t3/2|~((3/2_1)(3/2_2))/((3/2_3)(3/2+4))=1/33|t5/2|~((5/2_1)(5/2_2))/((5/2_3)(5/2+4))=-3/13|t4|~((4_1)(4_2))/((4_3)(4+4))=3/4|X<-4or1<=X<=2orX>3
 #a polynomial past x^2 that factors: factor, each factor = 0, the lines first then each quadratic with its own steps, then every root together
 steps; X^3_2X^2_X+2=0; X; X^3_2X^2_X+2=0|factor|(X_1)(X+1)(X_2)=0|onefactorhastobe0|X_1=0orX+1=0orX_2=0|solveeach|X=1orX=-1orX=2|alltheroots|X=-1orX=1orX=2
 steps; X^4_5X^2+4=0; X; X^4_5X^2+4=0|factor|(X_1)(X+1)(X_2)(X+2)=0|onefactorhastobe0|X_1=0orX+1=0orX_2=0orX+2=0|solveeach|X=1orX=-1orX=2orX=-2|alltheroots|X=-2orX=-1orX=1orX=2

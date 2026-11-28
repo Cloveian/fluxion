@@ -8,6 +8,7 @@
 #define EDGES_MAX (STEP_EQS_MAX + 2)
 #define HUGE_X 1e300 /*no isinf in C89*/
 #define X_MAX 1e6 /*a zero past this and the test points don't fit a long*/
+#define FOLD_EDGES 3 /*4 gaps and up, the test lines fold under the zeros line*/
 
 static bool is_plain(double x) {
     return x == x && x < HUGE_X && x > -HUGE_X;
@@ -222,8 +223,8 @@ static bool chart(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, ste
     edge_t edges[EDGES_MAX];
     bool gap[EDGES_MAX + 1], edge[EDGES_MAX];
     pcas_ast_t *f = NULL, *g = NULL, *top, *bottom = NULL;
-    step_t *l;
-    int n = 0, i;
+    step_t *l, *zeros;
+    int n = 0, i, first_test;
     bool ok = false, any;
 
     l = steps_eq(out, ast_Copy(left), ast_Copy(right));
@@ -297,6 +298,8 @@ static bool chart(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, ste
         }
     }
 
+    zeros = l;
+    first_test = out->n;
     for(i = 0; i <= n; i++) { /*a test point in each gap, with no edges it's one point for the whole line*/
         pcas_ast_t *t = n == 0 ? ast_MakeInt(0) : test_point(edges, n, i), *v = ast_Copy(g), *at = ast_MakeSymbol(var), *shown;
         int s;
@@ -329,7 +332,17 @@ static bool chart(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, ste
         goto done;
     }
 
-    steps_rule(l, "keep the gaps that fit");
+    if(n >= FOLD_EDGES) { /*test lines are working, the zeros line says both moves*/
+        ast_Cleanup(zeros->by);
+        zeros->by = NULL;
+        zeros->move = 0;
+        steps_rule(zeros, "test each gap");
+        steps_rule(zeros, "keep the gaps that fit");
+        for(i = first_test; i < out->n; i++)
+            out->line[i].level = (unsigned char)(zeros->level + 1);
+    } else {
+        steps_rule(l, "keep the gaps that fit");
+    }
     l = steps_expr(out, ast_MakeSymbol(var));
     if(l == NULL)
         goto done;
