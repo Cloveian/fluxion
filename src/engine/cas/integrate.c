@@ -195,6 +195,14 @@ static const char *table_pow(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **F) {
             *F = over(ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeUnary(OP_COT, ast_Copy(u))), a);
             return "trig rule";
         }
+        if(op == OP_COSH && is_value(n, -2, 1)) { /*sech^2*/
+            *F = over(ast_MakeUnary(OP_TANH, ast_Copy(u)), a);
+            return "hyperbolic rule";
+        }
+        if(op == OP_SINH && is_value(n, -2, 1)) {
+            *F = over(ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_DIV, ast_MakeUnary(OP_COSH, ast_Copy(u)), ast_MakeUnary(OP_SINH, ast_Copy(u)))), a);
+            return "hyperbolic rule";
+        }
         ast_Cleanup(a);
     }
     /*1/(c + k u^2) is atan(sqrt(k/c) u)/sqrt(ck), (c - k u^2)^(-1/2) is asin(sqrt(k/c) u)/sqrt(k). each over a*/

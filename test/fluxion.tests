@@ -1350,6 +1350,9 @@ antideriv; 1/(2+cosh(X)); X
 antideriv; (sinh(X)+1)^2; X
 antideriv; sinh(2X)*cosh(3X); X
 antideriv; (e^X+e^(-X))^3; X
+antideriv; 1/cosh(X)^2; X
+antideriv; 1/cosh(2X)^2; X
+antideriv; 1/sinh(X)^2; X
 #csc(x)^2 over a function of cot(x), the slope of cot is already a csc^2 so nothing gets converted
 antideriv; sqrt(cot(X))*csc(X)^2; X
 antideriv; csc(X)^2/cot(X); X
