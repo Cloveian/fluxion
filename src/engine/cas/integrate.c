@@ -474,8 +474,8 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
             continue;
         }
         top = ast_Copy(f);
-        if(isoptype(cand[i], OP_TAN) || isoptype(cand[i], OP_COT))
-            to_sin_cos(top, false); /*slope of tan is 1/cos^2, sec^2 over it wouldn't cancel*/
+        if((isoptype(cand[i], OP_TAN) || isoptype(cand[i], OP_COT)) && d != NULL && !has_operator(d, OP_SEC) && !has_operator(d, OP_CSC))
+            to_sin_cos(top, false); /*sec^2 over tan's 1/cos^2 wouldn't cancel, cot's slope is csc^2 so those are left alone*/
         q = ast_MakeBinary(OP_DIV, top, d);
         g = ast_Copy(cand[i]);
         simplify(q, how);

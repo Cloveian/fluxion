@@ -1282,6 +1282,10 @@ simplify; integral(sin(X)*cos(X)*X^2,X); (-cos(2X)X^2)/4+(Xsin(2X))/4+cos(2X)/8
 #tan and sec (cot and csc) powers together go to sin and cos when u-substitution has nothing
 simplify; integral(tan(X)^3*sec(X),X); 1/(3cos(X)^3)_1/cos(X)
 simplify; integral(tan(X)^2*sec(X)^2,X); tan(X)^3/3
+#csc(x)^2 over a function of cot(x), the slope of cot is already a csc^2 so nothing gets converted
+antideriv; sqrt(cot(X))*csc(X)^2; X
+antideriv; csc(X)^2/cot(X); X
+antideriv; csc(X)^2*cot(X)^2; X
 #sec(x)^2 over a function of tan(x), u = tan(x)
 simplify; integral(sec(X)^2/tan(X),X); ln(abs(tan(X)))
 simplify; integral(sec(X)^2*tan(X)^3,X); tan(X)^4/4
