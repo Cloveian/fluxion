@@ -51,6 +51,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | *Dih*rivatives               | yes\* |
 | Derivative at a value        | yes\* |
 | Integrals                    | yes\* |
+| Improper integrals           | yes   |
 | Numeric integrals (6 digits) | yes\* |
 | Limits                       | yes\* |
 | Tangent line, normal line    | yes   |

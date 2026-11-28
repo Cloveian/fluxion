@@ -1762,14 +1762,30 @@ static const char *abs_times_poly(pcas_ast_t *e) {
     }
     zero = ast_MakeInt(0);
     at = ast_Copy(u);
+    if(zero == NULL || at == NULL) { /*oom*/
+        ast_Cleanup(zero);
+        ast_Cleanup(at);
+        ast_Cleanup(G);
+        ast_Cleanup(a);
+        return NULL;
+    }
     substitute(at, x, zero);
     root = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), at), a);
     simplify(root, SIMP_ALL);
     Gr = ast_Copy(G);
+    if(root == NULL || Gr == NULL) { /*oom*/
+        ast_Cleanup(root);
+        ast_Cleanup(zero);
+        ast_Cleanup(Gr);
+        ast_Cleanup(G);
+        return NULL;
+    }
     substitute(Gr, x, root);
     ast_Cleanup(root);
     ast_Cleanup(zero);
     G = ast_MakeBinary(OP_ADD, G, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), Gr));
+    if(G == NULL)
+        return NULL;
     expand(G, EXP_ALL);
     simplify(G, SIMP_LIGHT | SIMP_LIKE_TERMS);
     h = poly_quotient(G, u, x->op.symbol, &exact); /*G is 0 at r, so u goes into it*/
@@ -2329,16 +2345,22 @@ static bool continuous_at(pcas_ast_t *F, pcas_ast_t *x, pcas_ast_t *h, int k) {
     return beside_hole(F, x, h, k, -1, &l) && beside_hole(F, x, h, k, 1, &r) && fabs(r - l) <= 5e-2 * (1 + fabs(l));
 }
 
+/*a bound as a float, inf and -inf as +-1e300*/
+static bool bound_value(pcas_ast_t *p, double *v) {
+    if(inf_sign(p) == 0)
+        return approx_double(p, v);
+    *v = inf_sign(p) * 1e300;
+    return true;
+}
+
 /*F has a hole family of its own (tan(x/2) from 1/(2+cos(x))) and jumps at a member between a and b, so F(b) - F(a) isn't the area. tan(x) - sec(x) has holes too but no jump. a memeber right at a or b counts as one, F isnt there*/
-static bool jumps_between(pcas_ast_t *I, pcas_ast_t *F) {
-    pcas_ast_t *x = ast_ChildGet(I, 1);
+static bool jumps_between(pcas_ast_t *F, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb) {
     domain_t d;
     double a, b, v0, per, m, gap, lo, hi, slack;
     bool jump = false;
     int i, j, k;
 
-    if(!approx_double(ast_ChildGet(I, 2), &a) || !approx_double(ast_ChildGet(I, 3), &b)
-       || !domain(F, x->op.symbol, &d))
+    if(!bound_value(pa, &a) || !bound_value(pb, &b) || !domain(F, x->op.symbol, &d))
         return false;
     lo = a < b ? a : b;
     hi = a < b ? b : a;
@@ -2446,6 +2468,99 @@ static pcas_ast_t *without_odd_terms(pcas_ast_t *f, pcas_ast_t *x) {
     return rest;
 }
 
+/*the limit of F at p from inside (side 1 from above, -1 from below, nothing for an infinite p), worked out, new*/
+static pcas_ast_t *end_limit(pcas_ast_t *F, pcas_ast_t *x, pcas_ast_t *p, int side) {
+    pcas_ast_t *l = ast_MakeOperator(OP_LIMIT);
+
+    if(l == NULL) /*oom*/
+        return NULL;
+    ast_ChildAppend(l, ast_Copy(F));
+    ast_ChildAppend(l, ast_Copy(x));
+    ast_ChildAppend(l, ast_Copy(p));
+    if(inf_sign(p) == 0)
+        ast_ChildAppend(l, ast_MakeInt(side));
+    simplify(l, SIMP_ALL);
+    return l;
+}
+
+/*what a limit came to: 0 a finite value, 1 inf, -1 -inf, 2 no limit, 3 not worked out*/
+static int end_kind(pcas_ast_t *v) {
+    if(v == NULL || has_operator(v, OP_LIMIT))
+        return 3;
+    if(v->type == NODE_SYMBOL && v->op.symbol == SYM_DNE)
+        return 2;
+    if(inf_sign(v) != 0)
+        return inf_sign(v);
+    return has_symbol(v, SYM_INF) || has_symbol(v, SYM_DNE) ? 3 : 0;
+}
+
+/*the integral of f from a to b where f has a hole at an end or inside, or a bound is inf: F at each end as a limit from inside, a piece at a time between the holes. a piece that doesnt setle makes the whole thing inf, -inf (all the same way) or dne. NULL when it can't tell. new*/
+static pcas_ast_t *improper(pcas_ast_t *I) {
+    pcas_ast_t *f = ast_ChildGet(I, 0), *x = ast_ChildGet(I, 1), *pa = ast_ChildGet(I, 2), *pb = ast_ChildGet(I, 3);
+    pcas_ast_t *pts[SOLVE_MAX + 2], *J, *F, *hi, *lo, *total = NULL;
+    domain_t d;
+    double a, b, h;
+    int n = 0, i, ka, kb;
+    bool ok = true, unsure = false, none = false, up = false, down = false;
+
+    if(!bound_value(pa, &a) || !bound_value(pb, &b) || !(a < b) || !domain(f, x->op.symbol, &d))
+        return NULL;
+    if(d.empty || d.partial || (d.lower != NULL && (!approx_double(d.lower, &h) || h > a + 1e-9)) || (d.upper != NULL && (!approx_double(d.upper, &h) || h < b - 1e-9)))
+        ok = false;
+    pts[n++] = pa;
+    for(i = 0; ok && i < d.nholes; i++) {
+        if(has_symbol(d.holes[i], SYM_N) || !approx_double(d.holes[i], &h))
+            ok = false;
+        else if(h > a + 1e-9 && h < b - 1e-9 && n < SOLVE_MAX + 1)
+            pts[n++] = d.holes[i];
+    }
+    pts[n++] = pb;
+    if(!ok) {
+        domain_free(&d);
+        return NULL;
+    }
+    J = integral(ast_Copy(f), x);
+    F = J != NULL ? integral_of(J, NULL) : NULL;
+    ast_Cleanup(J);
+    for(i = 0; F != NULL && i + 1 < n && !pcas_cancelled && !unsure; i++) {
+        lo = end_limit(F, x, pts[i], 1);
+        hi = end_limit(F, x, pts[i + 1], -1);
+        ka = end_kind(lo);
+        kb = end_kind(hi);
+        if(ka == 3 || kb == 3 || jumps_between(F, x, pts[i], pts[i + 1])) { /*F's own jumps (tan(x/2)) aren't area*/
+            unsure = true;
+        } else if(ka == 2 || kb == 2 || (ka != 0 && ka == kb)) { /*no limit, or inf - inf*/
+            none = true;
+        } else if(ka != 0 || kb != 0) { /*one end runs off and so does the piece, F(b) - F(a) with the sign that comes out*/
+            if((ka != 0 ? -ka : kb) > 0)
+                up = true;
+            else
+                down = true;
+        } else {
+            total = ast_MakeBinary(OP_ADD, total == NULL ? ast_MakeInt(0) : total, ast_MakeBinary(OP_ADD, ast_Copy(hi), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(lo))));
+        }
+        ast_Cleanup(lo);
+        ast_Cleanup(hi);
+    }
+    domain_free(&d);
+    if(F == NULL || unsure || pcas_cancelled) {
+        ast_Cleanup(F);
+        ast_Cleanup(total);
+        return NULL;
+    }
+    ast_Cleanup(F);
+    if(none || (up && down)) {
+        ast_Cleanup(total);
+        return ast_MakeSymbol(SYM_DNE);
+    }
+    if(up || down) {
+        ast_Cleanup(total);
+        return up ? ast_MakeSymbol(SYM_INF) : ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeSymbol(SYM_INF));
+    }
+    simplify(total, SIMP_ALL);
+    return total;
+}
+
 bool eval_integral_nodes(pcas_ast_t *e) {
     pcas_ast_t *c, *F, *G;
     bool changed = false;
@@ -2458,9 +2573,14 @@ bool eval_integral_nodes(pcas_ast_t *e) {
         replace_node(e, ast_MakeInt(0));
         return true;
     }
-    if(!isoptype(e, OP_INTEGRAL) || ast_ChildGet(e, 1)->type != NODE_SYMBOL
-       || (ast_ChildLength(e) != 2 && ast_ChildLength(e) != 4) || (ast_ChildLength(e) == 4 && !defined_between(e)))
+    if(!isoptype(e, OP_INTEGRAL) || ast_ChildGet(e, 1)->type != NODE_SYMBOL || (ast_ChildLength(e) != 2 && ast_ChildLength(e) != 4))
         return changed;
+    if(ast_ChildLength(e) == 4 && !defined_between(e)) { /*a hole at an end or inside, or an infinite bound*/
+        if((G = improper(e)) == NULL)
+            return changed;
+        replace_node(e, G);
+        return true;
+    }
     if(ast_ChildLength(e) == 4 && symmetric_bounds(e) && (G = without_odd_terms(ast_ChildGet(e, 0), ast_ChildGet(e, 1))) != NULL) {
         if(is_ast_int(G, 0)) { /*all of it was odd*/
             ast_Cleanup(G);
@@ -2472,7 +2592,7 @@ bool eval_integral_nodes(pcas_ast_t *e) {
     }
     if((F = integral_of(e, NULL)) == NULL)
         return changed;
-    if(ast_ChildLength(e) == 4 && jumps_between(e, F)) {
+    if(ast_ChildLength(e) == 4 && jumps_between(F, ast_ChildGet(e, 1), ast_ChildGet(e, 2), ast_ChildGet(e, 3))) {
         ast_Cleanup(F);
         return changed;
     }
@@ -2494,7 +2614,7 @@ bool steps_integral(pcas_ast_t *I, steps_t *out) {
         steps_free(out);
         return false;
     }
-    if(k == 4 && jumps_between(I, F)) {
+    if(k == 4 && jumps_between(F, ast_ChildGet(I, 1), ast_ChildGet(I, 2), ast_ChildGet(I, 3))) {
         ast_Cleanup(F);
         steps_free(out);
         return false;

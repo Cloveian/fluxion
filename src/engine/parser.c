@@ -590,6 +590,8 @@ static bool inf_misplaced(pcas_ast_t *e) {
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next) {
         if(isoptype(e, OP_LIMIT) && c == ast_ChildGet(e, 2) && inf_sign(c) != 0)
             continue;
+        if(isoptype(e, OP_INTEGRAL) && ast_ChildLength(e) == 4 && (c == ast_ChildGet(e, 2) || c == ast_ChildGet(e, 3)) && inf_sign(c) != 0)
+            continue; /*an improper integral, from 1 to inf*/
         if(inf_misplaced(c))
             return true;
     }
