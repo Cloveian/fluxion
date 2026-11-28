@@ -8,6 +8,7 @@
 #define SUBS_MAX 4 /*u-substitutions in one integral*/
 #define CANDS_MAX 8 /*pieces tried as u, each one a d/dx and a full simplify*/
 #define ROUNDS_MAX 12 /*lines of rules before it gives up*/
+#define ROOT_MAX 12 /*biggest n for u = x^(1/n), and the biggest whole power of u*/
 
 /*each u and the x thing it stands for, put back at the end*/
 typedef struct {
@@ -379,7 +380,7 @@ static void power_of_u(pcas_ast_t *e, pcas_ast_t *cand, pcas_ast_t *u, Symbol x)
     if(isoptype(e, OP_POW) && ast_Compare(ast_ChildGet(e, 0), ast_ChildGet(cand, 0))) {
         ratio = ast_MakeBinary(OP_DIV, ast_Copy(ast_ChildGet(e, 1)), ast_Copy(ast_ChildGet(cand, 1)));
         simplify(ratio, SIMP_ALL);
-        if(!has_symbol(ratio, x) && approx_double(ratio, &kv) && kv == floor(kv) && kv != 0 && kv >= -6 && kv <= 6)
+        if(!has_symbol(ratio, x) && approx_double(ratio, &kv) && kv == floor(kv) && kv != 0 && kv >= -ROOT_MAX && kv <= ROOT_MAX)
             replace_node(e, ast_MakeBinary(OP_POW, ast_Copy(u), ast_MakeInt((long)kv)));
         ast_Cleanup(ratio);
     }
@@ -486,11 +487,33 @@ static bool mixed_angles(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t **first) {
     return false;
 }
 
+/*the lcm of the bottoms of the fractional exponents of x in e (x^(2/3) and sqrt(x) make 6), 1 for none, 0 when it's over ROOT_MAX*/
+static int root_index(pcas_ast_t *e, pcas_ast_t *x, int n) {
+    pcas_ast_t *c;
+    double v;
+    int q;
+
+    if(e->type != NODE_OPERATOR || n == 0)
+        return n;
+    if(isoptype(e, OP_POW) && ast_Compare(ast_ChildGet(e, 0), x) && approx_double(ast_ChildGet(e, 1), &v)) {
+        for(q = 1; q <= ROOT_MAX && fabs(v * q - floor(v * q + 0.5)) > 1e-9; q++)
+            ;
+        if(q > ROOT_MAX)
+            return 0;
+        n = n / (int)gcd_small(n, q) * q;
+        if(n > ROOT_MAX)
+            return 0;
+    }
+    for(c = ast_ChildGet(e, 0); c != NULL && n != 0; c = c->next)
+        n = root_index(c, x, n);
+    return n;
+}
+
 /*u = some piece g where f/g' is all g, 2x cos(x^2) is cos(u) with u = x^2. the integral of f dx becomes the one of f/g' du*/
 static const char *usub(pcas_ast_t *e, subs_t *subs) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *angle = NULL, *sq = NULL;
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *angle = NULL, *sq = NULL, *rt = NULL;
     unsigned short how = SIMP_ALL; /*the identity passes were most of the time on a plain fraction, nothing in it for them*/
-    int n, i;
+    int n, i, root;
 
     if(algebraic_only(f))
         how = SIMP_LIGHT | SIMP_LIKE_TERMS;
@@ -502,6 +525,9 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
     n = candidates(f, f, x, cand, 0);
     if(n < CANDS_MAX && high_even_power(f, x) && (sq = ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(2))) != NULL)
         cand[n++] = sq; /*tried last*/
+    root = root_index(f, x, 1);
+    if(n < CANDS_MAX && root > 1 && (rt = ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(root)))) != NULL)
+        cand[n++] = rt; /*x^(2/3) and x^(1/2) are u^4 and u^3 for u = x^(1/6)*/
     for(i = 0; i < n && !pcas_cancelled; i++) {
         d = slope_of(cand[i], x);
         if(d != NULL && is_ast_int(d, 0)) { /*sin(x)^2 + cos(x)^2 never moves, dividing by its slope is 1/0*/
@@ -540,11 +566,13 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
             subs->g[subs->n++] = ast_Copy(cand[i]);
             replace_node(e, integral(q, u));
             ast_Cleanup(sq);
+            ast_Cleanup(rt);
             return "u-substitution";
         }
         ast_Cleanup(q);
     }
     ast_Cleanup(sq);
+    ast_Cleanup(rt);
     ast_Cleanup(u);
     return NULL;
 }
