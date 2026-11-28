@@ -2099,7 +2099,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
     const char *name;
     step_t *l = NULL;
     subs_t subs;
-    int n = 0, i, had, rounds = 0;
+    int n = 0, i, had, rounds = 0, head = -1;
 
     subs.n = 0;
     subs.parts = 0;
@@ -2121,11 +2121,17 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
         if(i < n)
             break;
         simplify(cur, SIMP_LIGHT | SIMP_LIKE_TERMS);
+        if(had == 0 && subs.n > 0 && s != NULL && s->n > 0) { /*first u, working from its u = line on is under the line that took it*/
+            head = s->n - 1;
+            steps_in(s);
+        }
         for(i = had; i < subs.n && s != NULL; i++) /*u = x^2 on its own line*/
             steps_eq(s, ast_Copy(subs.u[i]), ast_Copy(subs.g[i]));
         if(s != NULL)
             l = steps_expr(s, ast_Copy(cur));
     }
+    if(head >= 0)
+        steps_out(s);
     if(pcas_cancelled || steps_find(cur, OP_INTEGRAL, found, 0) > 0) /*a piece with no rule*/
         n = -1;
     for(i = subs.n - 1; i >= 0 && n >= 0; i--) { /*the u's go back the other way round, a later u can have earlier one in it*/
@@ -2142,7 +2148,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
         return NULL;
     }
     if(subs.n > 0) {
-        steps_rule(l, "back to x");
+        steps_rule(head >= 0 ? &s->line[head] : l, "back to x"); /*a move on the last working line would hide with it*/
         if(s != NULL)
             steps_expr(s, ast_Copy(cur));
     }
