@@ -405,6 +405,14 @@ domain; (-2)^X; X; lower - | upper - | holes - | partial
 domain; 2^X; X; lower - | upper - | holes -
 domain; 1/(X_X); X; unknown
 domain; sqrt(X_5)+sqrt(2_X); X; empty
+domain; sqrt(1_X^2); X; lower -1 | upper 1 | holes -
+domain; 1/sqrt(1_X^2); X; lower -1o | upper 1o | holes -
+domain; sqrt(4_X^2)/X; X; lower -2 | upper 2 | holes 0
+domain; sqrt(1_X^2)/(1_X^2); X; lower -1o | upper 1o | holes -
+domain; asin(X^2); X; lower -1 | upper 1 | holes -
+domain; sqrt(X)+sqrt(1_X^2); X; lower 0 | upper 1 | holes -
+domain; sqrt(1_X^2)+sqrt(X_5); X; empty
+domain; sqrt(1_X^2)+sqrt(2X_4); X; empty
 
 #systems (system; eq,eq,...; vars; values in var order, sets split by |, or false / many / unknown)
 system; 2X_Y=7,-4X+2Y=2; XY; false
@@ -1154,7 +1162,9 @@ simplify; integral(tan(X),X,0,2); integral(tan(X),X,0,2)
 simplify; integral(csc(X)^2,X,-1,1); integral(csc(X)^2,X,-1,1)
 simplify; integral(sec(2X)^2,X,1,2); tan(4)/2_(tan(2))/2
 simplify; integral(X/sqrt(9_X^2),X,0,1); 3_2*2^(1/2)
-simplify; integral(1/sqrt(9_X^2),X,0,3); integral(1/(9_X^2)^(1/2),X,0,3)
+simplify; integral(1/sqrt(9_X^2),X,0,3); pi/2
+simplify; integral(1/sqrt(1_X^2),X,0,1); pi/2
+simplify; integral(X/sqrt(1_X^2),X,0,1); 1
 simplify; integral(sqrt(1_X^2),X,0,2); integral((1_X^2)^(1/2),X,0,2)
 simplify; integral(2^X,X,1,2); 2/ln(2)
 simplify; integral(ln(X),X,0,1); -1

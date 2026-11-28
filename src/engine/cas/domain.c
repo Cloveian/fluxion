@@ -4,10 +4,11 @@
     under an even root, a log wants more than 0, tan breaks every pi/2 + pi n.
 
     the tree is walked as typed, like asym does it, so x/x still loses x = 0.
-    roots and logs only give a bound when what's inside is linear (a x + b),
-    anything worse sets partial and the app owns up to it. two bounds on the
-    same side keep the tighter one, holes past a bound go, and a hole sitting
-    on a closed bound opens it instead (sqrt(x)/x is x > 0)
+    roots and logs only give a bound when what's inside is linear (a x + b) or a
+    quadratic with a negative lead (sqrt(1 - x^2)), anything worse sets partial
+    and the app owns up to it. two bounds on the same side keep the tighter one,
+    holes past a bound go, and a hole sitting on a closed bound opens it instead
+    (sqrt(x)/x is x > 0)
 */
 
 #include <string.h>
@@ -183,23 +184,55 @@ static bool always_positive(pcas_ast_t *u, Symbol var) {
     return positive;
 }
 
-/*u >= 0, or u > 0 when open, as a bound on var. only when u is a x + b and the
-  sign of a is known, a quadratic in there is the "and maybe more" case*/
+/*the two real roots of a quadratic with a negitive lead as a lower and an upper bound, u >= 0 between them. false when it isn't two real ones*/
+static bool between_roots(walk_t *w, pcas_ast_t *u, bool open) {
+    domain_t *d = w->d;
+    pcas_ast_t *r[SOLVE_MAX], *t;
+    int n, i;
+
+    for(i = 0; i < SOLVE_MAX; i++)
+        r[i] = NULL;
+    n = solve(u, w->var, r);
+    if(n != 2 || pcas_cancelled || has_symbol(r[0], SYM_IMAG) || has_symbol(r[1], SYM_IMAG)) {
+        for(i = 0; i < n; i++)
+            ast_Cleanup(r[i]);
+        return false;
+    }
+    if(compare(r[0], r[1]) == 1) { /*solve gives them in either order, letters in there stay as solve had them*/
+        t = r[0];
+        r[0] = r[1];
+        r[1] = t;
+    }
+    tighten(d, &d->lower, &d->lower_open, r[0], open, 1);
+    tighten(d, &d->upper, &d->upper_open, r[1], open, -1);
+    return true;
+}
+
+/*u >= 0, or u > 0 when open, as a bound on var. only when u is a x + b with the
+  sign of a known or a quadratic with a negative lead, any other quadratic is the "and maybe more" case*/
 static void bound(walk_t *w, pcas_ast_t *u, bool open) {
     domain_t *d = w->d;
     pcas_ast_t *lead = NULL, *r[SOLVE_MAX];
     int deg, s = UNSURE, n, i;
+    bool hump = false;
 
     if(u == NULL || !has_symbol(u, w->var))
         return;
     deg = poly_degree(u, w->var, &lead);
     if(deg == 1)
         s = sign_of(lead);
+    else if(deg == 2)
+        hump = sign_of(lead) == -1; /*sqrt(1 - x^2), over 0 between its two roots*/
     ast_Cleanup(lead);
     if(deg == 0) /*x - x + 1, the x went*/
         return;
-    if(deg >= 2 && always_positive(u, w->var))
+    if(deg >= 2 && !hump && always_positive(u, w->var))
         return;
+    if(hump) {
+        if(!between_roots(w, u, open))
+            d->partial = true;
+        return;
+    }
     if(s != 1 && s != -1) {
         d->partial = true;
         return;
