@@ -21,6 +21,7 @@ typedef struct {
 
 static pcas_ast_t *integral_of(pcas_ast_t *I, steps_t *s);
 static void trig_basic(pcas_ast_t *e);
+static void to_sin_cos(pcas_ast_t *e, bool tan_too);
 static bool trig_first; /*second try, completing the square and trig substitution go before u-substitution*/
 
 /*u is a*x + b: a, new. NULL for anything else (or a = 0)*/
@@ -454,7 +455,7 @@ static bool high_even_power(pcas_ast_t *e, pcas_ast_t *x) {
 
 /*u = some piece g where f/g' is all g, 2x cos(x^2) is cos(u) with u = x^2. the integral of f dx becomes the one of f/g' du*/
 static const char *usub(pcas_ast_t *e, subs_t *subs) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *sq = NULL;
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *sq = NULL;
     unsigned short how = SIMP_ALL; /*the identity passes were most of the time on a plain fraction, nothing in it for them*/
     int n, i;
 
@@ -472,7 +473,10 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
             ast_Cleanup(d);
             continue;
         }
-        q = ast_MakeBinary(OP_DIV, ast_Copy(f), d);
+        top = ast_Copy(f);
+        if(isoptype(cand[i], OP_TAN) || isoptype(cand[i], OP_COT))
+            to_sin_cos(top, false); /*slope of tan is 1/cos^2, sec^2 over it wouldn't cancel*/
+        q = ast_MakeBinary(OP_DIV, top, d);
         g = ast_Copy(cand[i]);
         simplify(q, how);
         simplify(g, how); /*how it looks in q now, x^2+1 or 1+x^2*/
@@ -880,16 +884,17 @@ static bool reciprocal_powers(pcas_ast_t *f) {
     return f->type == NODE_OPERATOR && is_tan_family(optype(f));
 }
 
-/*tan(u) is sin(u)/cos(u) and so on, in e*/
-static void to_sin_cos(pcas_ast_t *e) {
+/*tan(u) is sin(u)/cos(u) and so on, in e. without tan_too only the sec and csc*/
+static void to_sin_cos(pcas_ast_t *e, bool tan_too) {
     pcas_ast_t *c, *u, *top, *bot;
-    OperatorType op = optype(e);
+    OperatorType op;
 
-    if(e->type != NODE_OPERATOR)
+    if(e == NULL || e->type != NODE_OPERATOR)
         return;
+    op = optype(e);
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
-        to_sin_cos(c);
-    if(!is_tan_family(op))
+        to_sin_cos(c, tan_too);
+    if(!is_tan_family(op) || (!tan_too && op != OP_SEC && op != OP_CSC))
         return;
     u = ast_ChildGet(e, 0);
     top = op == OP_TAN || op == OP_COT ? ast_MakeUnary(op == OP_TAN ? OP_SIN : OP_COS, ast_Copy(u)) : ast_MakeInt(1);
@@ -904,7 +909,7 @@ static const char *sin_cos_form(pcas_ast_t *e) {
     if(!reciprocal_powers(f) || (!isoptype(f, OP_MULT) && !isoptype(f, OP_POW)))
         return NULL;
     g = ast_Copy(f);
-    to_sin_cos(g);
+    to_sin_cos(g, true);
     simplify(g, SIMP_LIGHT | SIMP_LIKE_TERMS);
     replace_node(e, integral(g, x));
     return "sin and cos";
