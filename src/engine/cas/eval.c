@@ -128,6 +128,36 @@ static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
 
 static bool eval_div(pcas_ast_t *e, unsigned short flags);
 
+/*Fluxion: n!/m! when n - m is a whole number up to 12 in size, (m+1)...(n) or 1 over (n+1)...(m). e becomes that. false when n - m isn't one (and for 0!, which is 1 too, a plain number does that elsewhere)*/
+static bool factorial_ratio(pcas_ast_t *e, pcas_ast_t *num, pcas_ast_t *den) {
+    pcas_ast_t *diff = ast_MakeBinary(OP_ADD, ast_Copy(ast_ChildGet(num, 0)), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(ast_ChildGet(den, 0)))), *prod, *low, *c;
+    mp_small d;
+    int i;
+
+    if(diff == NULL)
+        return false;
+    simplify(diff, SIMP_ALL);
+    if(diff->type != NODE_NUMBER || !mp_rat_is_integer(diff->op.num) || mp_int_to_int(mp_rat_numer_ref(diff->op.num), &d) != MP_OK
+       || d > 12 || d < -12 || ast_ChildGet(num, 0)->type == NODE_NUMBER) {
+        ast_Cleanup(diff);
+        return false;
+    }
+    ast_Cleanup(diff);
+    low = ast_Copy(d >= 0 ? ast_ChildGet(den, 0) : ast_ChildGet(num, 0));
+    prod = ast_MakeOperator(OP_MULT);
+    for(i = 1; i <= (d >= 0 ? d : -d); i++) {
+        c = ast_MakeBinary(OP_ADD, ast_Copy(low), ast_MakeInt(i));
+        ast_ChildAppend(prod, c);
+    }
+    ast_Cleanup(low);
+    if(ast_ChildLength(prod) == 0) {
+        ast_Cleanup(prod);
+        prod = ast_MakeInt(1);
+    }
+    replace_node(e, d >= 0 ? prod : ast_MakeBinary(OP_DIV, ast_MakeInt(1), prod));
+    return true;
+}
+
 static bool eval_div_mult(pcas_ast_t *num, pcas_ast_t *den, unsigned short flags) {
 
     pcas_ast_t *temp_num, *temp_den, *temp_div;
@@ -238,6 +268,9 @@ static bool eval_div(pcas_ast_t *e, unsigned short flags) {
 
     if(num == NULL || den == NULL) /*Fluxion: oom*/
         return false;
+
+    if(isoptype(num, OP_FACTORIAL) && isoptype(den, OP_FACTORIAL) && factorial_ratio(e, num, den)) /*Fluxion: (k+1)!/k! is k+1*/
+        return true;
 
     if(flags & EVAL_BASIC_IDENTITIES) {
 

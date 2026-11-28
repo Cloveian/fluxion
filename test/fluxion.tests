@@ -1158,6 +1158,16 @@ simplify; integral(1/sqrt(9_X^2),X,0,3); integral(1/(9_X^2)^(1/2),X,0,3)
 simplify; integral(sqrt(1_X^2),X,0,2); integral((1_X^2)^(1/2),X,0,2)
 simplify; integral(2^X,X,1,2); 2/ln(2)
 simplify; integral(ln(X),X,0,1); -1
+#factorials with arguments a whole number apart: (k+1)!/k! is k+1 (the ratio test for a series with factorials needs it)
+simplify; (K+1)!/K!; K+1
+simplify; K!/(K+1)!; 1/(K+1)
+simplify; (K+2)!/K!; (K+1)(K+2)
+simplify; (1/(K+1)!)/(1/K!); 1/(K+1)
+simplify; (2^(K+1)/(K+1)!)/(2^K/K!); 2/(K+1)
+simplify; (2K)!/(2K+2)!; 1/(4K^2+6K+2)
+simplify; (X+1)!/(X_1)!; X^2+X
+simplify; limit((K+1)!/K!,K,inf); inf
+simplify; limit(K!/(K+1)!,K,inf); 0
 #improper integrals: an infinite bound, or an end where the integrand isn't defined, is the limit of F there. runs off to inf or -inf (all the pieces the same way) or has no value (dne)
 simplify; integral(1/X^2,X,1,inf); 1
 simplify; integral(e^(-X),X,0,inf); 1
