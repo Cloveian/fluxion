@@ -274,6 +274,14 @@ answer: CeNTre0
 message: the ratio doesn't depend on x
 == sum((-2)^k/(k 2^k),k,1,inf)
 message: converges, about -0.693147
+== sum(1/(k ln(k)),k,2,inf)
+answer: inf
+== sum(1/(k ln(k)^2),k,2,inf)
+message: converges, about 2.11
+== sum(ln(k)/k^2,k,1,inf)
+message: converges, about 0.9375
+== sum(e^(-k^2),k,1,inf)
+message: converges, about 0.3863186
 == integral(1/x^2,x,1,inf)
 answer: 1
 == integral(1/(1+x^2),x,-inf,inf)

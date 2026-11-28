@@ -546,17 +546,24 @@ static int growth_ratio(deg_t dt, deg_t db, pcas_ast_t **lt, pcas_ast_t **lb, pc
     return s == 1 || s == -1 ? s : FAR_NONE;
 }
 
-/*factor of the top without var comes out front, x ln(k)/ln(k+1) is x times the rest (its sign alone stops far_product). only when the rest ends somewhere*/
-static int far_ratio_scaled(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_ast_t **v, int tries) {
-    pcas_ast_t *c, *k = NULL, *rest, *q, *qv = NULL;
-    int out = FAR_NONE;
+/*a factor of the top with a letter in it and no var, its sign is what stops far_product. numbers aren't picked, l'hopital's *dih*rivatives are full of them and it all runs twice*/
+static pcas_ast_t *letter_factor(pcas_ast_t *top, pcas_ast_t *var) {
+    pcas_ast_t *c;
 
     if(!isoptype(top, OP_MULT))
-        return FAR_NONE;
-    for(c = ast_ChildGet(top, 0); c != NULL && k == NULL; c = c->next)
-        if(!has_symbol(c, var->op.symbol))
-            k = c;
-    if(k == NULL || (rest = ast_MakeOperator(OP_MULT)) == NULL)
+        return NULL;
+    for(c = ast_ChildGet(top, 0); c != NULL; c = c->next)
+        if(!has_symbol(c, var->op.symbol) && has_letter(c))
+            return c;
+    return NULL;
+}
+
+/*k comes out front, x ln(k)/ln(k+1) is x times the rest. only when the rest ends somewhere*/
+static int far_ratio_scaled(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *k, pcas_ast_t *var, pcas_ast_t **v, int tries) {
+    pcas_ast_t *c, *rest, *q, *qv = NULL;
+    int out = FAR_NONE;
+
+    if((rest = ast_MakeOperator(OP_MULT)) == NULL)
         return FAR_NONE;
     for(c = ast_ChildGet(top, 0); c != NULL; c = c->next)
         if(c != k)
@@ -576,12 +583,12 @@ static int far_ratio_scaled(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var
 }
 
 static int far_ratio(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_ast_t **v, int tries) {
-    pcas_ast_t *t = NULL, *b = NULL, *lt = NULL, *lb = NULL;
+    pcas_ast_t *t = NULL, *b = NULL, *lt = NULL, *lb = NULL, *k;
     deg_t dt, db;
     int ft, fb, out = FAR_NONE, s, sf;
 
     *v = NULL;
-    if((out = far_ratio_scaled(top, bottom, var, v, tries)) != FAR_NONE)
+    if((k = letter_factor(top, var)) != NULL && (out = far_ratio_scaled(top, bottom, k, var, v, tries)) != FAR_NONE)
         return out;
     /*x^(1/3)/(x+1)^(1/3) is (x/(x+1))^(1/3), l'hopital on two roots only makes more roots*/
     if(isoptype(top, OP_POW) && isoptype(bottom, OP_POW) && ast_Compare(ast_ChildGet(top, 1), ast_ChildGet(bottom, 1))) {
@@ -661,7 +668,18 @@ static int far_gap(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     if(growth(e, var, &deg, &lead)) {
         s = sign_of(lead);
         ast_Cleanup(lead);
-        return s == 1 || s == -1 ? s : FAR_NONE;
+        lead = NULL;
+        if(s == 1 || s == -1)
+            return s;
+    }
+    if((g = ast_Copy(e)) != NULL) { /*x^2 - (x+1)^2, the top terms are hiding in the square*/
+        expand(g, EXP_ALL);
+        simplify(g, SIMP_ALL);
+        s = !ast_Compare(g, e) && growth(g, var, &deg, &lead) ? sign_of(lead) : FAR_NONE;
+        ast_Cleanup(lead);
+        ast_Cleanup(g);
+        if(s == 1 || s == -1)
+            return s;
     }
     if(tries <= 0)
         return FAR_NONE;

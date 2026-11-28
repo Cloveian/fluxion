@@ -384,6 +384,73 @@ static bool ratio_terms(pcas_ast_t *f, pcas_ast_t *r, pcas_ast_t *k, mp_small lo
     return ok && isfinite(*total);
 }
 
+/* integral of f from k = from to inf worked out, NULL when it stays an integral */
+static pcas_ast_t *improper_from(pcas_ast_t *f, pcas_ast_t *k, long from) {
+    pcas_ast_t *e = ast_MakeOperator(OP_INTEGRAL);
+
+    if(e == NULL)
+        return NULL;
+    ast_ChildAppend(e, ast_Copy(f));
+    ast_ChildAppend(e, ast_Copy(k));
+    ast_ChildAppend(e, ast_MakeInt(from));
+    ast_ChildAppend(e, ast_MakeSymbol(SYM_INF));
+    simplify(e, SIMP_ALL);
+    if(pcas_cancelled || has_operator(e, OP_INTEGRAL)) {
+        ast_Cleanup(e);
+        return NULL;
+    }
+    return e;
+}
+
+/* terms positive and shrinkign at 3 spots past lo (the integral test needs that), the first few can wobble like ln(k)/k^2 */
+static bool positive_shrinking(pcas_ast_t *f, pcas_ast_t *k, long lo) {
+    static const long step[3] = { 20, 200, 2000 };
+    double v[3];
+    pcas_ast_t *at;
+    int i;
+    bool ok = true;
+
+    for(i = 0; i < 3 && ok; i++) {
+        at = ast_MakeInt(lo + step[i]);
+        ok = float_at(f, k, at, &v[i]) && v[i] > 0 && (i == 0 || v[i] < v[i - 1]);
+        ast_Cleanup(at);
+    }
+    return ok;
+}
+
+/* the integral test, 1/(k ln(k)) *dih*verges and 1/(k ln(k)^2) doesn't. inf, or NULL with *message set when it converges (the number from 200 terms and the integral after them) */
+static pcas_ast_t *integral_test(pcas_ast_t *f, pcas_ast_t *k, long lo, const char **message) {
+    pcas_ast_t *e, *at;
+    double total = 0, tail, v = 0, last = 0;
+    long i;
+    bool ok = true;
+
+    if(!positive_shrinking(f, k, lo) || (e = improper_from(f, k, lo)) == NULL)
+        return NULL;
+    if(inf_sign(e) > 0) {
+        ast_Cleanup(e);
+        return ast_MakeSymbol(SYM_INF);
+    }
+    ok = approx_double(e, &tail);
+    ast_Cleanup(e);
+    if(!ok)
+        return NULL;
+    for(i = lo; i < lo + 200 && ok && !pcas_check(); i++) {
+        at = ast_MakeInt(i);
+        ok = float_at(f, k, at, &v);
+        ast_Cleanup(at);
+        total += v;
+        last = v;
+    }
+    e = ok && isfinite(total) ? improper_from(f, k, lo + 200) : NULL;
+    if(e != NULL && approx_double(e, &tail)) /* what is left after the 200 is about its integral and half the next term */
+        *message = converges(total + tail + last / 2, 4);
+    else
+        *message = "converges, the integral test says so";
+    ast_Cleanup(e);
+    return NULL;
+}
+
 /* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf, -inf or dne, or NULL with a message */
 static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message) {
     pcas_ast_t *r, *l, *v, *p;
@@ -483,6 +550,8 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         ast_Cleanup(l);
     }
     ast_Cleanup(r);
+    if((v = integral_test(f, k, lo, message)) != NULL || *message != NULL || pcas_cancelled)
+        return v;
     *message = "can't tell, no test here settles it";
     return NULL;
 }
