@@ -1730,6 +1730,60 @@ static bool half_tangent(pcas_ast_t *e, pcas_ast_t *g, pcas_ast_t *t, pcas_ast_t
     return true;
 }
 
+/*|u| times a polynomial, u = ax+b: |u| = sign(u) u, so the answer is |u|/u (G(x) - G(r)) with G the integral of u times the polynomial and r = -b/a where u is 0, no jump there. x^2 |x| is x^3 |x|/4 on both sides of 0*/
+static const char *abs_times_poly(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *ab = NULL, *c, *a, *u, *rest, *h, *I, *G, *at, *zero, *root, *Gr;
+    bool exact;
+
+    if(!isoptype(f, OP_MULT))
+        return NULL;
+    for(c = ast_ChildGet(f, 0); c != NULL; c = c->next) {
+        if(isoptype(c, OP_ABS) && ab == NULL)
+            ab = c;
+        else if(has_operator(c, OP_ABS) || poly_degree(c, x->op.symbol, NULL) < 0)
+            return NULL;
+    }
+    if(ab == NULL || (a = linear(u = ast_ChildGet(ab, 0), x)) == NULL)
+        return NULL;
+    rest = ast_MakeOperator(OP_MULT);
+    for(c = ast_ChildGet(f, 0); c != NULL && rest != NULL; c = c->next)
+        if(c != ab)
+            ast_ChildAppend(rest, ast_Copy(c));
+    h = ast_MakeBinary(OP_MULT, ast_Copy(u), rest);
+    expand(h, EXP_ALL);
+    simplify(h, SIMP_LIGHT | SIMP_LIKE_TERMS);
+    I = integral(h, x);
+    G = I != NULL ? integral_of(I, NULL) : NULL; /*no abs left in it, so it can't come back here*/
+    ast_Cleanup(I);
+    if(G == NULL || pcas_cancelled) {
+        ast_Cleanup(G);
+        ast_Cleanup(a);
+        return NULL;
+    }
+    zero = ast_MakeInt(0);
+    at = ast_Copy(u);
+    substitute(at, x, zero);
+    root = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), at), a);
+    simplify(root, SIMP_ALL);
+    Gr = ast_Copy(G);
+    substitute(Gr, x, root);
+    ast_Cleanup(root);
+    ast_Cleanup(zero);
+    G = ast_MakeBinary(OP_ADD, G, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), Gr));
+    expand(G, EXP_ALL);
+    simplify(G, SIMP_LIGHT | SIMP_LIKE_TERMS);
+    h = poly_quotient(G, u, x->op.symbol, &exact); /*G is 0 at r, so u goes into it*/
+    ast_Cleanup(G);
+    if(h == NULL || !exact) {
+        ast_Cleanup(h);
+        return NULL;
+    }
+    G = ast_MakeBinary(OP_MULT, ast_Copy(ab), h);
+    simplify(G, SIMP_ALL);
+    replace_node(e, G);
+    return "abs times a polynomial";
+}
+
 /*e with the trig of the angle g as t = tan(g) has it, in place: sin^2 is t^2/(1+t^2), cos^2 is 1/(1+t^2), tan is t. only even powers of sin, cos, sec and csc (no root comes in), false for anything else*/
 static bool even_tangent(pcas_ast_t *e, pcas_ast_t *g, pcas_ast_t *t, pcas_ast_t *x) {
     pcas_ast_t *c, *base, *r;
@@ -1932,6 +1986,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         if((name = trig_sub(e, subs)) != NULL)
             return name;
     }
+    if((name = abs_times_poly(e)) != NULL)
+        return name;
     if(isoptype(f, OP_POW) && isoptype(ast_ChildGet(f, 0), OP_ADD) && has_e_power(ast_ChildGet(f, 0)) && (name = multiply_out(e)) != NULL)
         return name; /*(e^x+e^-x)^3, the substitution u = e^x doesn't get anywhere with an odd power*/
     if((name = usub(e, subs)) != NULL)

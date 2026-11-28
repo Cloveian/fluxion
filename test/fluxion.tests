@@ -1350,6 +1350,13 @@ simplify; integral((2X+3)/((X_1)*(X^2+4)),X); ln(abs(-1+X))+atan(X/2)/2_(ln(abs(
 simplify; integral((X+1)/(X*(X^2+1)),X); ln(abs(X))+atan(X)_(ln(abs(1+X^2)))/2
 #a number out front of the bottom
 simplify; integral(1/(2X^3+2X),X); ln(abs(X))/2_(ln(abs(1+X^2)))/4
+#|u| times a polynomial, |u|/u (G(x) - G(r)) with r where u is 0
+antideriv; abs(X)*X; X
+antideriv; abs(X)*X^2; X
+antideriv; abs(X+1)*X; X
+antideriv; abs(X+1)*(X^2+3); X
+antideriv; abs(X_2)*X^2; X
+antideriv; 3*abs(X)*(X+1); X
 #fractional powers of x only, u = x^(1/n) for the lcm n of their bottoms
 antideriv; 1/(1+X^(2/3)); X
 antideriv; 1/(X+X^(3/5)); X
