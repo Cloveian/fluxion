@@ -1582,6 +1582,8 @@ static const char *pyth_rule(pcas_ast_t *e) {
         if(!has_trig_pow(f, num, 1, false) || !has_trig_pow(f, den, -1, false))
             continue;
         q = ast_Copy(f);
+        if(q == NULL) /*oom*/
+            continue;
         pythagoras(q, num, den);
         expand(q, EXP_ALL);
         simplify(q, SIMP_ALL);
@@ -1687,9 +1689,44 @@ static bool half_tangent(pcas_ast_t *e, pcas_ast_t *g, pcas_ast_t *t, pcas_ast_t
     return true;
 }
 
-/*a fraction in sin and cos of one angle g, t = tan(g/2) turns it into one in t. 1/(2+cos(x)) is 2/(t^2+3) dt. the last thing tried*/
-static const char *tangent_half(pcas_ast_t *e, subs_t *subs) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *tr = first_sin_cos(f, x, true), *u, *a, *q, *dx;
+/*e with the trig of the angle g as t = tan(g) has it, in place: sin^2 is t^2/(1+t^2), cos^2 is 1/(1+t^2), tan is t. only even powers of sin, cos, sec and csc (no root comes in), false for anything else*/
+static bool even_tangent(pcas_ast_t *e, pcas_ast_t *g, pcas_ast_t *t, pcas_ast_t *x) {
+    pcas_ast_t *c, *base, *r;
+    OperatorType op;
+    mp_small k;
+
+    if(e->type == NODE_SYMBOL)
+        return e->op.symbol != x->op.symbol;
+    if(e->type != NODE_OPERATOR)
+        return true;
+    op = optype(e);
+    base = ast_ChildGet(e, 0);
+    if(op == OP_POW && (isoptype(base, OP_SIN) || isoptype(base, OP_COS) || isoptype(base, OP_SEC) || isoptype(base, OP_CSC)) && ast_Compare(ast_ChildGet(base, 0), g)) {
+        if(!whole_number(ast_ChildGet(e, 1), &k) || k % 2 != 0)
+            return false;
+        r = isoptype(base, OP_SIN) ? ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_POW, ast_Copy(t), ast_MakeInt(2)), one_plus_square(t, 1))
+          : isoptype(base, OP_COS) ? ast_MakeBinary(OP_DIV, ast_MakeInt(1), one_plus_square(t, 1))
+          : isoptype(base, OP_SEC) ? one_plus_square(t, 1) : ast_MakeBinary(OP_DIV, one_plus_square(t, 1), ast_MakeBinary(OP_POW, ast_Copy(t), ast_MakeInt(2)));
+        replace_node(e, ast_MakeBinary(OP_POW, r, ast_MakeInt(k / 2)));
+        return true;
+    }
+    if(op == OP_ADD || op == OP_MULT || op == OP_DIV || op == OP_POW) {
+        if(op == OP_POW && !whole_number(ast_ChildGet(e, 1), &k))
+            return false;
+        for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+            if(!even_tangent(c, g, t, x))
+                return false;
+        return true;
+    }
+    if(!ast_Compare(ast_ChildGet(e, 0), g) || (op != OP_TAN && op != OP_COT))
+        return false;
+    replace_node(e, op == OP_TAN ? ast_Copy(t) : ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_Copy(t)));
+    return true;
+}
+
+/*a fraction in sin and cos of one angle g as one in t = tan(g/2), 1/(2+cos(x)) is 2/(t^2+3) dt. without half it is t = tan(g) and even powers only, 1/(1+sin(x)^2) is 1/(1+2t^2) dt, tried first since the half angle bottom has degree 4 there*/
+static const char *tangent_sub(pcas_ast_t *e, subs_t *subs, bool half) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *tr = first_sin_cos(f, x, true), *u, *a, *q, *dx, *tg;
 
     if(tr == NULL || subs->n >= SUBS_MAX || (u = fresh(subs)) == NULL)
         return NULL;
@@ -1697,18 +1734,19 @@ static const char *tangent_half(pcas_ast_t *e, subs_t *subs) {
         ast_Cleanup(u);
         return NULL;
     }
-    q = ast_Copy(f);
-    if(q != NULL && half_tangent(q, ast_ChildGet(tr, 0), u, x)) {
-        dx = ast_MakeBinary(OP_DIV, ast_MakeInt(2), ast_MakeBinary(OP_MULT, a, one_plus_square(u, 1))); /*dx = 2/(a(1+t^2)) dt*/
+    q = ast_Copy(f); /*an oom copy comes back a child short*/
+    if(q != NULL && !pcas_cancelled && (half ? half_tangent(q, ast_ChildGet(tr, 0), u, x) : even_tangent(q, ast_ChildGet(tr, 0), u, x))) {
+        dx = ast_MakeBinary(OP_DIV, ast_MakeInt(half ? 2 : 1), ast_MakeBinary(OP_MULT, a, one_plus_square(u, 1))); /*dx = 2/(a(1+t^2)) dt, a 1 on top without half*/
         q = ast_MakeBinary(OP_MULT, q, dx);
         simplify(q, SIMP_LIGHT);
         comdenom(q, false);
         simplify(q, SIMP_ALL);
         if(!pcas_cancelled && !has_symbol(q, x->op.symbol)) {
+            tg = ast_Copy(ast_ChildGet(tr, 0));
             subs->u[subs->n] = u;
-            subs->g[subs->n++] = ast_MakeUnary(OP_TAN, ast_MakeBinary(OP_DIV, ast_Copy(ast_ChildGet(tr, 0)), ast_MakeInt(2)));
+            subs->g[subs->n++] = ast_MakeUnary(OP_TAN, half ? ast_MakeBinary(OP_DIV, tg, ast_MakeInt(2)) : tg);
             replace_node(e, integral(q, u));
-            return "tangent half angle";
+            return half ? "tangent half angle" : "tangent substitution";
         }
     } else {
         ast_Cleanup(a);
@@ -1835,7 +1873,9 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         return name;
     if((name = by_parts(e, subs)) != NULL)
         return name;
-    if((name = tangent_half(e, subs)) != NULL)
+    if((name = tangent_sub(e, subs, false)) != NULL)
+        return name;
+    if((name = tangent_sub(e, subs, true)) != NULL)
         return name;
     if(isoptype(f, OP_DIV) && liate(ast_ChildGet(f, 1), x) == 1 && isoptype(ast_ChildGet(f, 1), OP_POW)) { /*X/e^(2X) is X e^(-2X), simplify wrote it the first way*/
         pcas_ast_t *bottom = ast_ChildGet(f, 1), *as = ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(f, 0)),
