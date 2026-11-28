@@ -161,7 +161,7 @@ answer: iNFiNiTe DiSCONTiNUiTY
 answer: X=-34
 == volume(-2x^2-4x,2x,-2,4,y=-3,x)
 answer: SeT UPpi(?4((sqrt(13)_1)/(2))(-2X^(2)_4X+3)^(2)DX+?((sqrt(13)_1)/(2))(((sqrt(5)_sqrt(2))sqrt(2))/(2))(2X+3)^(2)DX+?(((sqrt(5)_sqrt(2))sqrt(2))/(2))0(-(-2X^(2)_4X+3)^(2)+(2X+3)^(2))DX+?((-3)/(2))-2(-2X^(2)_4X+3)^(2)DX+?0((-3)/(2))((-2X^(2)_4X+3)^(2)_(2X+3)^(2))DX)
-answer: V =(((55525pisqrt(10)_78pisqrt(130)_2000pi)sqrt(10))/(300))
+answer: V =((55525pi_200pisqrt(10)_78pisqrt(13))/(30))
 == 2*3*4
 answer: 24
 == 2*1
@@ -217,6 +217,25 @@ answer: -inf
 answer: DNe
 == sum((-1)^k/sqrt(k),k,1,inf)
 message: converges, about -0.604899
+== arclength(x^3/6+1/(2x),1,2)
+answer: SeT UP?21sqrt((((X^(4)_1)/(2X^(2))))^(2)+1)DX
+answer: L =((17)/(12))
+== arclength((x^2+2)^(3/2)/3,0,3)
+answer: SeT UP?30sqrt((Xsqrt(X^(2)+2))^(2)+1)DX
+answer: L =12
+== arclength(1/4 x^2-1/2 ln(x),1,2)
+answer: SeT UP?21sqrt((((X^(2)_1)/(2X)))^(2)+1)DX
+answer: L =((3+ln(4))/(4))
+== arclength(2/3 x^(3/2),0,3)
+answer: SeT UP?30sqrt((sqrt(X))^(2)+1)DX
+answer: L =((14)/(3))
+== arclength(1/x,0,1)
+message: f has a break in there, it has to be defined all the way from a to b
+== surface(x^3/6+1/(2x),1,2)
+answer: SeT UP?21((2pi(X^(4)+3)sqrt((((X^(4)_1)/(2X^(2))))^(2)+1))/(6X))DX
+answer: S =((47pi)/(16))
+== surface(x-1,0,2)
+message: f has to stay on or above the x axis
 == integral(1/x^2,x,1,inf)
 answer: 1
 == integral(1/(1+x^2),x,-inf,inf)

@@ -236,6 +236,12 @@ ITEM(it_definition, "definition", "definition", ITEM_COMMAND, "definition($)", H
 ITEM(it_differential, "delta", "delta", ITEM_COMMAND, "delta($)", HAVE_PARTLY,
      "delta(f,a,dx,x): the differential dy = f'(a) dx and the real change f(a+dx) - f(a). the x is optional",
      "differentials. delta(sqrt(x-3),4,4/5) -> dy = 2/5, change in y = 0.342")
+ITEM(it_arclength, "arclength", "arclength", ITEM_COMMAND, "arclength($)", HAVE_PARTLY,
+     "arclength(f,a,b,x): the integral of sqrt(1+f'^2) from a to b, set up above the answer. the x is optional",
+     "length of the curve. arclength(x^2,0,1) -> L = sqrt(5)/2+asinh(2)/4")
+ITEM(it_surface, "surface", "surface", ITEM_COMMAND, "surface($)", HAVE_PARTLY,
+     "surface(f,a,b,x): the area of f from a to b turned about the x axis, 2 pi f sqrt(1+f'^2) integrated. f has to stay on or above the axis",
+     "surface area of revolution. surface(x^3,0,1) -> S = pi(10sqrt(10)-1)/27")
 ITEM(it_continuous, "continuous", "continuous", ITEM_COMMAND, "continuous($)", HAVE_PARTLY,
      "continuous(f,a,x): the limit from each side against f(a), and whether it's continuous, removable, a jump or infinite",
      "whether the curve breaks at x = a. continuous(abs(x)/x,0) -> a jump discontinuity")
@@ -387,7 +393,7 @@ const item_t *const catalog[] = {
     &it_cube, &it_box, &it_polygon, &it_pand, &it_por,
     &it_ellipse, &it_hyperbola,
     &it_deriv, &it_deriv_at, &it_integral, &it_limit, &it_tangent, &it_normal, &it_critical, &it_extrema, &it_inflect, &it_implicit, &it_increasing, &it_taylor,
-    &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition, &it_differential,
+    &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition, &it_differential, &it_arclength, &it_surface,
     &it_id_basic, &it_id_trig, &it_id_hyp, &it_id_cplx, &it_id_tconst, &it_id_iconst, &it_clear, &it_steps
 };
 const unsigned catalog_count = sizeof catalog / sizeof catalog[0];
@@ -403,7 +409,7 @@ static const item_t *const shapes[] = { &it_triangle, &it_circle, &it_rect, &it_
 static const item_t *const solids[] = { &it_sphere, &it_cyl, &it_cone, &it_cube, &it_box };
 static const item_t *const conics[] = { &it_ellipse, &it_hyperbola };
 static const item_t *const prob[] = { &it_pand, &it_por };
-static const item_t *const applied[] = { &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition, &it_differential };
+static const item_t *const applied[] = { &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition, &it_differential, &it_arclength, &it_surface };
 
 SUBFOLDER(it_fn_info, fn_info_folder, "Function info", fn_info)
 SUBFOLDER(it_lines, lines_folder, "Lines", lines)

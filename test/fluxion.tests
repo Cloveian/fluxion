@@ -1168,6 +1168,11 @@ simplify; (2K)!/(2K+2)!; 1/(4K^2+6K+2)
 simplify; (X+1)!/(X_1)!; X^2+X
 simplify; limit((K+1)!/K!,K,inf); inf
 simplify; limit(K!/(K+1)!,K,inf); 0
+#square root of a fraction with both sides squares, abs on each (4th roots and the rest stay whole)
+simplify; sqrt((X^2+1)^2/(4X^2)); abs(X^2+1)/(2abs(X))
+simplify; sqrt(X^2/(X+1)^2); abs(X)/abs(X+1)
+simplify; sqrt(X^2/(X+1)); sqrt((X^2/(X+1)))
+simplify; (X^2/(X+1)^2)^(1/4); 4root(X^2/(X+1)^2)
 #improper integrals: an infinite bound, or an end where the integrand isn't defined, is the limit of F there. runs off to inf or -inf (all the pieces the same way) or has no value (dne)
 simplify; integral(1/X^2,X,1,inf); 1
 simplify; integral(e^(-X),X,0,inf); 1

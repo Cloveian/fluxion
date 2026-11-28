@@ -491,6 +491,29 @@ bool is_even_node(pcas_ast_t *e) {
     return is_whole_node(e) && mp_int_is_even(mp_rat_numer_ref(e->op.num));
 }
 
+/*Fluxion: a number above 0, an even power, or a product of those, so it can't be negative*/
+static bool square_like(pcas_ast_t *e) {
+    pcas_ast_t *c;
+
+    if(e->type == NODE_NUMBER)
+        return mp_rat_compare_zero(e->op.num) > 0;
+    if(isoptype(e, OP_POW))
+        return is_even_node(ast_ChildGet(e, 1));
+    if(!isoptype(e, OP_MULT))
+        return false;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(!square_like(c))
+            return false;
+    return true;
+}
+
+/*Fluxion: the exponent 1/2, as a number or a DIV (4th roots stay as they are, 4root(X^2/(X+1)^2) reads better than the split)*/
+static bool is_half(pcas_ast_t *b) {
+    if(b->type == NODE_NUMBER)
+        return mp_rat_compare_value(b->op.num, 1, 2) == 0;
+    return isoptype(b, OP_DIV) && is_ast_int(ast_ChildGet(b, 0), 1) && is_ast_int(ast_ChildGet(b, 1), 2);
+}
+
 /*Fluxion: 1+1 as an exponent, XX makes X^(1+1) before it settles on 2*/
 static bool number_sum(pcas_ast_t *e) {
     pcas_ast_t *c;
@@ -572,6 +595,14 @@ static bool eval_pow(pcas_ast_t *e, unsigned short flags) {
                                                 ast_Copy(b)
                                                 )
                                             ));
+            return true;
+        }
+
+        /*Fluxion: (A^2/B^2)^(1/2), both sides never negative, is split so the two roots settle one at a time*/
+        if(isoptype(a, OP_DIV) && is_half(b) && square_like(ast_ChildGet(a, 0)) && square_like(ast_ChildGet(a, 1))) {
+            replace_node(e, ast_MakeBinary(OP_DIV,
+                                            ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(a, 0)), ast_Copy(b)),
+                                            ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(a, 1)), ast_Copy(b))));
             return true;
         }
 
