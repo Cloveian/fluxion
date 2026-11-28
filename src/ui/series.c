@@ -165,6 +165,13 @@ static bool add_terms(pcas_ast_t *f, pcas_ast_t *k, mp_small from, int count, do
     return ok;
 }
 
+/* inf for a positive sign, -inf for a negative one, dne for 0 */
+static pcas_ast_t *run_off(double sign) {
+    if(sign > 0)
+        return ast_MakeSymbol(SYM_INF);
+    return sign < 0 ? ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeSymbol(SYM_INF)) : ast_MakeSymbol(SYM_DNE);
+}
+
 /* f at k + 1 over f, worked out */
 static pcas_ast_t *step_ratio(pcas_ast_t *f, pcas_ast_t *k) {
     pcas_ast_t *next = ast_MakeBinary(OP_ADD, ast_Copy(k), ast_MakeInt(1)), *at = value_at(f, k->op.symbol, next), *r;
@@ -186,6 +193,19 @@ static pcas_ast_t *limit_inf(pcas_ast_t *f, pcas_ast_t *k) {
     ast_ChildAppend(l, ast_MakeSymbol(SYM_INF));
     simplify(l, SIMP_ALL);
     return l;
+}
+
+/* |f| going to 0, which an alternating series needs. the limit of |f| doesn't come out with the sign flipper in it, so it's f at 1e3 and 1e6 (less than 0.7 of it and under 0.2) */
+static bool terms_shrink(pcas_ast_t *f, pcas_ast_t *k) {
+    pcas_ast_t *at = ast_MakeInt(1000);
+    double near, far;
+    bool ok = float_at(f, k, at, &near);
+
+    ast_Cleanup(at);
+    at = ast_MakeInt(1000000);
+    ok = ok && float_at(f, k, at, &far);
+    ast_Cleanup(at);
+    return ok && fabs(far) < 0.7 * fabs(near) && fabs(far) < 0.2;
 }
 
 /* the H(m) of 1 + 1/2 + ... + 1/m, 0 for m = 0 */
@@ -295,7 +315,7 @@ static pcas_ast_t *p_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, const cha
         return NULL;
     if(q <= 2) { /* p of 1 or less */
         ast_Cleanup(l);
-        return L > 0 ? ast_MakeSymbol(SYM_INF) : ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeSymbol(SYM_INF));
+        return run_off(L);
     }
     if(exact && q % 4 == 0 && q <= 16 && lo >= 1) { /* c (zeta(p) - the terms below lo) for an even p */
         part = ast_MakeInt(0);
@@ -314,7 +334,7 @@ static pcas_ast_t *p_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, const cha
     return NULL;
 }
 
-/* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf or dne (new), or NULL with a message */
+/* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf, -inf or dne, or NULL with a message */
 static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message) {
     pcas_ast_t *r, *l, *v, *p;
     mp_small lo, i;
@@ -340,9 +360,7 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
             ast_Cleanup(p);
             rv = rv > 0 && v != NULL && approx_double(v, &lv) ? lv : 0;
             ast_Cleanup(v);
-            if(rv > 0)
-                return ast_MakeSymbol(SYM_INF);
-            return rv < 0 ? ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeSymbol(SYM_INF)) : ast_MakeSymbol(SYM_DNE);
+            return run_off(rv);
         }
         p = ast_MakeInt(lo);
         v = value_at(f, k->op.symbol, p);
@@ -358,10 +376,14 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         return ast_MakeSymbol(SYM_INF);
     if((v = p_series(f, k, lo, message)) != NULL || *message != NULL || pcas_cancelled)
         return v;
-    l = limit_inf(f, k); /* the n-th term test */
+    l = limit_inf(f, k); /* the n-th term test, a nonzero limit runs off to inf or -inf */
     if(l != NULL && !has_operator(l, OP_LIMIT) && !(approx_double(l, &lv) && fabs(lv) < 1e-12)) {
+        if(inf_sign(l) != 0)
+            lv = inf_sign(l);
+        else if(!approx_double(l, &lv))
+            lv = 0;
         ast_Cleanup(l);
-        return ast_MakeSymbol(SYM_DNE);
+        return run_off(lv);
     }
     ast_Cleanup(l);
     r = step_ratio(f, k); /* the ratio test, then the terms for the number */
@@ -370,10 +392,20 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     v = ast_MakeUnary(OP_ABS, ast_Copy(r));
     l = limit_inf(v, k);
     ast_Cleanup(v);
-    if(l != NULL && approx_double(l, &lv) && lv > 1 + 1e-9) {
+    if(l != NULL && approx_double(l, &lv) && lv > 1 + 1e-9) { /* terms grow, one way when the ratio stays positive */
+        ast_Cleanup(l);
+        l = limit_inf(r, k);
+        lv = l != NULL && approx_double(l, &lv) && lv > 0 ? lv : 0;
         ast_Cleanup(l);
         ast_Cleanup(r);
-        return ast_MakeSymbol(SYM_DNE);
+        if(lv > 0) {
+            p = ast_MakeInt(lo);
+            v = value_at(f, k->op.symbol, p);
+            ast_Cleanup(p);
+            lv = v != NULL && approx_double(v, &rv) ? rv : 0;
+            ast_Cleanup(v);
+        }
+        return run_off(lv);
     }
     if(l != NULL && approx_double(l, &lv) && lv < 0.9) { /* converges. terms from the ratio so 2^k never overflows */
         ast_Cleanup(l);
@@ -403,12 +435,15 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         l = limit_inf(r, k); /* the ratio with its sign, -1 and terms going to 0 is an alternating series */
         ast_Cleanup(r);
         if(l != NULL && approx_double(l, &lv) && fabs(lv + 1) < 1e-9) {
+            ast_Cleanup(l);
+            if(!terms_shrink(f, k)) /* partial sums bounce around */
+                return ast_MakeSymbol(SYM_DNE);
             total = 0;
             if(add_terms(f, k, lo, 6000, &total, &term) && !pcas_cancelled) { /* the mean of two partial sums in a row is the limit to a few more *dih*gits */
                 *message = converges(total - term / 2, 6);
-                ast_Cleanup(l);
                 return NULL;
             }
+            l = NULL;
         }
         ast_Cleanup(l);
     }

@@ -208,7 +208,15 @@ message: converges, about -0.693147
 == sum(1/(4k^2-1),k,1,inf)
 message: converges, about 0.5
 == sum(k/(k+1),k,1,inf)
+answer: inf
+== sum(2^k k,k,1,inf)
+answer: inf
+== sum(-k,k,1,inf)
+answer: -inf
+== sum((-1)^k k,k,2,inf)
 answer: DNe
+== sum((-1)^k/sqrt(k),k,1,inf)
+message: converges, about -0.604899
 == integral(1/x^2,x,1,inf)
 answer: 1
 == integral(1/(1+x^2),x,-inf,inf)
