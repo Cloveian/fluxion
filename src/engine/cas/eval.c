@@ -811,6 +811,8 @@ bool known_positive(pcas_ast_t *c) {
     p = ast_ChildGet(c, 1);
     if(b->type == NODE_SYMBOL && b->op.symbol == SYM_EULER && !has_imaginary_node(p)) /*Fluxion: e^(2x) is over 0 for any real exponent, abs(e^x) is e^x*/
         return true;
+    if(b->type == NODE_NUMBER && mp_rat_compare_zero(b->op.num) > 0 && !has_imaginary_node(p)) /*Fluxion: 4^(k+1), a number over 0 to a real power*/
+        return true;
     if(isoptype(p, OP_DIV) && ast_ChildGet(p, 0)->type == NODE_NUMBER) /*1/2 stays a/b after normalize*/
         p = ast_ChildGet(p, 1);
     if(p->type != NODE_NUMBER)
@@ -857,7 +859,8 @@ static bool eval_abs(pcas_ast_t *e, unsigned short flags) {
         return false;
     if(isoptype(a, OP_MULT)) /*Fluxion*/
         return abs_product(e, a);
-    if(known_positive(a)) { /*Fluxion: abs(sqrt(2)), a product's leftover once its powers settle*/
+    if(known_positive(a) /*Fluxion: abs(sqrt(2)), a product's leftover once its powers settle*/
+       || (isoptype(a, OP_POW) && is_even_node(ast_ChildGet(a, 1)) && !has_imaginary_node(a))) { /*abs(X^2) is X^2*/
         replace_node(e, a);
         return true;
     }

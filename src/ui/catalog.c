@@ -174,6 +174,9 @@ ITEM(it_sum,      "sum",    "sum", ITEM_COMMAND, "sum($)", HAVE_PARTLY,
 ITEM(it_product,  "product", "product", ITEM_COMMAND, "product($)", HAVE_PARTLY,
      "product(f,k,from,to): multiplied out for numbers at both ends, and product(k,k,1,n) is n!",
      "multiplies f for k from one number to another. product(k,k,1,5) -> 120")
+ITEM(it_radius,   "radius", "radius", ITEM_COMMAND, "radius($)", HAVE_PARTLY,
+     "radius(f,k,x,from): the ratio test on a power series, its radius, centre and what each end does. from is 1 if left out",
+     "where a power series adds up. radius(x^k/(k 2^k),k,x) -> radius 2, centre 0, [-2, 2)")
 ITEM(it_amplitude, "amplitude", "amplitude", ITEM_COMMAND, "amplitude($)", HAVE_PARTLY,
      "amplitude(f,x): |A| of A*sin(Bx+C)+D or cos, sqrt(a^2+b^2) for a*sin(u)+b*cos(u). anything else is a message",
      "how far a sine or cosine wave goes from its middle. amplitude(3sin(2x)+1,x) -> 3")
@@ -385,7 +388,7 @@ const item_t *const catalog[] = {
     &it_sin, &it_cos, &it_tan, &it_asin, &it_acos, &it_atan, &it_cot, &it_sec, &it_csc, &it_acot, &it_asec, &it_acsc, &it_ln, &it_exp, &it_log, &it_pow10,
     &it_sinh, &it_cosh, &it_tanh, &it_asinh, &it_acosh, &it_atanh, &it_logb, &it_abs, &it_percent, &it_fact, &it_int,
     &it_gcd, &it_lcm, &it_ncr, &it_npr, &it_amplitude,
-    &it_apart, &it_polydiv, &it_sum, &it_product, &it_floor, &it_ceil, &it_round, &it_sign, &it_mod, &it_min, &it_max, &it_binomial, &it_conj, &it_re, &it_im, &it_arg,
+    &it_apart, &it_polydiv, &it_sum, &it_product, &it_radius, &it_floor, &it_ceil, &it_round, &it_sign, &it_mod, &it_min, &it_max, &it_binomial, &it_conj, &it_re, &it_im, &it_arg,
     &it_frac, &it_parens, &it_piecewise,
     &it_simplify, &it_expand, &it_subst, &it_evaluate, &it_factor, &it_solve, &it_asym, &it_domain, &it_range, &it_system,
     &it_slope, &it_dist, &it_mid, &it_par, &it_perp, &it_roots, &it_fromroots, &it_inverse,
@@ -420,7 +423,7 @@ SUBFOLDER(it_prob, prob_folder, "Probability", prob)
 SUBFOLDER(it_applied, applied_folder, "Applications", applied)
 
 static const item_t *const algebra[] = {
-    &it_expand, &it_factor, &it_solve, &it_system, &it_roots, &it_fromroots, &it_inverse, &it_apart, &it_polydiv, &it_sum, &it_product, &it_subst, &it_evaluate,
+    &it_expand, &it_factor, &it_solve, &it_system, &it_roots, &it_fromroots, &it_inverse, &it_apart, &it_polydiv, &it_sum, &it_product, &it_radius, &it_subst, &it_evaluate,
     &it_fn_info, &it_lines, &it_shapes, &it_solids, &it_conics, &it_prob
 };
 static const item_t *const calculus[] = {

@@ -236,6 +236,33 @@ answer: SeT UP?21((2pi(X^(4)+3)sqrt((((X^(4)_1)/(2X^(2))))^(2)+1))/(6X))DX
 answer: S =((47pi)/(16))
 == surface(x-1,0,2)
 message: f has to stay on or above the x axis
+== radius(x^k/(k 2^k),k,x)
+answer: radius2
+answer: CeNTre0
+answer: LeFT eND -2 CONVeRGeS
+answer: RiGHT eND 2 DiVeRGeS
+answer: inteRVAL [-2, 2)
+== radius((x-2)^k/(3^k k^2),k,x)
+answer: radius3
+answer: CeNTre2
+answer: LeFT eND -1 CONVeRGeS
+answer: RiGHT eND 5 CONVeRGeS
+answer: inteRVAL [-1, 5]
+== radius((-1)^k x^(2k)/(2k+1),k,x,0)
+answer: radius1
+answer: CeNTre0
+answer: LeFT eND -1 CONVeRGeS
+answer: RiGHT eND 1 CONVeRGeS
+answer: inteRVAL [-1, 1]
+== radius(2^k x^k/k!,k,x,0)
+answer: radius = iNF, iT ADDS UP FOR eVeRY X
+== radius(k! (x-3)^k,k,x,0)
+answer: radius = 0, iT ADDS UP ONLY AT THe CeNTre
+answer: CeNTre3
+== radius(5,k,x)
+message: the ratio doesn't depend on x
+== sum((-2)^k/(k 2^k),k,1,inf)
+message: converges, about -0.693147
 == integral(1/x^2,x,1,inf)
 answer: 1
 == integral(1/(1+x^2),x,-inf,inf)

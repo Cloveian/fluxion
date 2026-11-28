@@ -54,6 +54,7 @@
 - [x] Linear approximation, the tangent line at a, its value at the number being estimated and the real f there, linear(
 - [x] Differentials, dy = f'(a) dx next to the real change in y, delta(
 - [x] Infinite series, sum(f,k,from,inf): geometric, telescoping (partial fractions), 1/k^p (pi^2/6 and the other even ones), the n-th term and ratio tests, the alternating series test, else the number to 7 digits
+- [x] Power series, radius(f,k,x,from): the ratio test, the radius and centre, and what each end does with the series tests above. [-2, 2) for x^k/(k 2^k), radius 0 and infinity too
 - [x] Newton's method, x2 up to xn from a first guess as decimals, newton(
 - [x] Riemann sums, riemann(
 - [x] The limit definition of the *dih*rivative, f(x+h), f(x+h)-f(x) and the limit of that over h, definition(

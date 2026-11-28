@@ -195,7 +195,29 @@ static pcas_ast_t *limit_inf(pcas_ast_t *f, pcas_ast_t *k) {
     return l;
 }
 
-/* |f| going to 0, which an alternating series needs. the limit of |f| doesn't come out with the sign flipper in it, so it's f at 1e3 and 1e6 (less than 0.7 of it and under 0.2) */
+/* |f| at k = 200 and 2000 from f at 20 and the ratio, for terms like (-3)^k/3^k whose pieces overflow a float */
+static bool shrink_by_ratio(pcas_ast_t *f, pcas_ast_t *k, double *near, double *far) {
+    pcas_ast_t *at = ast_MakeInt(20), *e = value_at(f, k->op.symbol, at), *r = step_ratio(f, k);
+    double a = 0, rv;
+    int i;
+    bool ok = e != NULL && r != NULL && approx_double(e, &a);
+
+    ast_Cleanup(at);
+    ast_Cleanup(e);
+    *near = *far = fabs(a);
+    for(i = 20; ok && i < 2000 && !pcas_check(); i++) {
+        at = ast_MakeInt(i);
+        ok = float_at(r, k, at, &rv);
+        ast_Cleanup(at);
+        *far *= fabs(rv);
+        if(i == 199)
+            *near = *far;
+    }
+    ast_Cleanup(r);
+    return ok;
+}
+
+/* |f| going to 0, which an alternating series needs. the limit of |f| doesn't come out with the sign flipper in it, so it's f at 1e3 and 1e6 (less than 0.7 of the first and under 0.2) */
 static bool terms_shrink(pcas_ast_t *f, pcas_ast_t *k) {
     pcas_ast_t *at = ast_MakeInt(1000);
     double near, far;
@@ -205,6 +227,8 @@ static bool terms_shrink(pcas_ast_t *f, pcas_ast_t *k) {
     at = ast_MakeInt(1000000);
     ok = ok && float_at(f, k, at, &far);
     ast_Cleanup(at);
+    if(!ok || !isfinite(near) || !isfinite(far) || near == 0 || far == 0) /* a float that overflawed on the way gives nan or 0 */
+        ok = shrink_by_ratio(f, k, &near, &far);
     return ok && fabs(far) < 0.7 * fabs(near) && fabs(far) < 0.2;
 }
 
@@ -334,12 +358,38 @@ static pcas_ast_t *p_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, const cha
     return NULL;
 }
 
+/* the terms of f from lo added into *total, the last one in *term. the first 8 exact (1/k! isn't a float and a 0 term would break the ratio), then each from the one before by r so 2^k and (-3)^k/3^k never overflow. early stops once a term is under 1e-14 of the total */
+static bool ratio_terms(pcas_ast_t *f, pcas_ast_t *r, pcas_ast_t *k, mp_small lo, int most, bool early, double *total, double *term) {
+    pcas_ast_t *at, *v;
+    double rv;
+    mp_small i;
+    bool ok = true;
+
+    *total = *term = 0;
+    for(i = lo; ok && i < lo + 8 && i < lo + most; i++) {
+        at = ast_MakeInt(i);
+        v = value_at(f, k->op.symbol, at);
+        ast_Cleanup(at);
+        ok = v != NULL && approx_double(v, term);
+        ast_Cleanup(v);
+        *total += *term;
+    }
+    for(; ok && i < lo + most && !(early && fabs(*term) <= 1e-14 * fabs(*total)) && !pcas_check(); i++) {
+        at = ast_MakeInt(i - 1);
+        ok = float_at(r, k, at, &rv);
+        ast_Cleanup(at);
+        *term *= rv;
+        *total += *term;
+    }
+    return ok;
+}
+
 /* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf, -inf or dne, or NULL with a message */
 static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message) {
     pcas_ast_t *r, *l, *v, *p;
-    mp_small lo, i;
+    mp_small lo;
     double rv, lv, total, term = 0;
-    bool diverges = false, ok = true;
+    bool diverges = false;
 
     if(!whole_value(first, &lo)) {
         *message = "the first k has to be a whole number";
@@ -377,7 +427,7 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     if((v = p_series(f, k, lo, message)) != NULL || *message != NULL || pcas_cancelled)
         return v;
     l = limit_inf(f, k); /* the n-th term test, a nonzero limit runs off to inf or -inf */
-    if(l != NULL && !has_operator(l, OP_LIMIT) && !(approx_double(l, &lv) && fabs(lv) < 1e-12)) {
+    if(l != NULL && !has_operator(l, OP_LIMIT) && !(l->type == NODE_SYMBOL && l->op.symbol == SYM_DNE) && !(approx_double(l, &lv) && fabs(lv) < 1e-12)) {
         if(inf_sign(l) != 0)
             lv = inf_sign(l);
         else if(!approx_double(l, &lv))
@@ -409,37 +459,22 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     }
     if(l != NULL && approx_double(l, &lv) && lv < 0.9) { /* converges. terms from the ratio so 2^k never overflows */
         ast_Cleanup(l);
-        total = 0;
-        for(i = lo; ok && i < lo + 8; i++) { /* the first terms one by one, exact (1/k! isn't a float and a 0 term would break the ratio) */
-            p = ast_MakeInt(i);
-            v = value_at(f, k->op.symbol, p);
-            ast_Cleanup(p);
-            ok = v != NULL && approx_double(v, &term);
-            ast_Cleanup(v);
-            total += term;
-        }
-        for(; ok && i < lo + 5000 && fabs(term) > 1e-14 * fabs(total) && !pcas_check(); i++) { /* then each from the one before */
-            p = ast_MakeInt(i - 1);
-            ok = float_at(r, k, p, &rv);
-            ast_Cleanup(p);
-            term *= rv;
-            total += term;
-        }
-        ast_Cleanup(r);
-        if(ok) {
+        if(ratio_terms(f, r, k, lo, 5000, true, &total, &term) && !pcas_cancelled) {
+            ast_Cleanup(r);
             *message = converges(total, 7);
             return NULL;
         }
     } else {
         ast_Cleanup(l);
         l = limit_inf(r, k); /* the ratio with its sign, -1 and terms going to 0 is an alternating series */
-        ast_Cleanup(r);
         if(l != NULL && approx_double(l, &lv) && fabs(lv + 1) < 1e-9) {
             ast_Cleanup(l);
-            if(!terms_shrink(f, k)) /* partial sums bounce around */
+            if(!terms_shrink(f, k)) { /* partial sums bounce around */
+                ast_Cleanup(r);
                 return ast_MakeSymbol(SYM_DNE);
-            total = 0;
-            if(add_terms(f, k, lo, 6000, &total, &term) && !pcas_cancelled) { /* the mean of two partial sums in a row is the limit to a few more *dih*gits */
+            }
+            if(ratio_terms(f, r, k, lo, 6000, false, &total, &term) && !pcas_cancelled) { /* the mean of two partial sums in a row is the limit to a few more *dih*gits */
+                ast_Cleanup(r);
                 *message = converges(total - term / 2, 6);
                 return NULL;
             }
@@ -447,6 +482,7 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         }
         ast_Cleanup(l);
     }
+    ast_Cleanup(r);
     *message = "can't tell, no test here settles it";
     return NULL;
 }
@@ -474,6 +510,160 @@ static void index_i_as_letter(pcas_ast_t *a[4]) {
     a[1] = k;
 }
 
+/* 1 for a series that adds up, 0 for one that doesn't, -1 when no test here settles it */
+static int ends_converge(pcas_ast_t *g, pcas_ast_t *k, pcas_ast_t *first) {
+    const char *message = NULL;
+    pcas_ast_t *v = infinite_sum(g, k, first, &message);
+    int verdict;
+
+    if(v == NULL)
+        verdict = message != NULL && strncmp(message, "converges", 9) == 0 ? 1 : -1;
+    else
+        verdict = inf_sign(v) != 0 || (v->type == NODE_SYMBOL && v->op.symbol == SYM_DNE) ? 0 : 1;
+    ast_Cleanup(v);
+    return verdict;
+}
+
+/* a ratio that grows like k (k! x^k, (k+1) x): radius 0, the centre where abs(ratio / k) has gone to 0 */
+static box_t *radius_zero(pcas_ast_t *r, pcas_ast_t *k, pcas_ast_t *x, const char **message) {
+    pcas_ast_t *v = ast_MakeUnary(OP_ABS, ast_MakeBinary(OP_DIV, ast_Copy(r), ast_Copy(k))), *l, *roots[SOLVE_MAX] = { NULL };
+    box_t *col = NULL;
+    int n, i;
+
+    l = limit_inf(v, k);
+    ast_Cleanup(v);
+    n = l != NULL && !has_operator(l, OP_LIMIT) && has_symbol(l, x->op.symbol) ? solve_ex(l, x->op.symbol, roots, false) : 0;
+    ast_Cleanup(l);
+    if(n == 1) {
+        col = layout_box(BOX_COL, 0);
+        layout_add(col, layout_text("radius = 0, it adds up only at the centre", 0));
+        layout_add(col, labelled("centre", value_box(roots[0])));
+        layout_finish(col, &draw_font);
+    } else {
+        *message = "can't find the limit of the ratio";
+    }
+    for(i = 0; i < SOLVE_MAX; i++)
+        ast_Cleanup(roots[i]);
+    return col;
+}
+
+/* radius(f, k, x, from): the ratio test for sum of f, k from `from` (1 if left out), the radius and centre of the x it adds up for and what happens at the two ends */
+static box_t *radius_box(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t *first, const char **message) {
+    pcas_ast_t *r = step_ratio(f, k), *v, *l, *eq, *roots[SOLVE_MAX] = { NULL }, *g, *half, *centre = NULL, *width = NULL;
+    box_t *col = NULL, *row;
+    double lo, hi;
+    int n, i, verdict[2] = { -1, -1 };
+
+    if(r == NULL)
+        return NULL;
+    l = limit_inf(r, k); /* the ratio's own limit first, abs after (abs of a fraction splits and the limit gives up) */
+    if(l != NULL && !has_operator(l, OP_LIMIT) && inf_sign(l) == 0) {
+        v = ast_MakeUnary(OP_ABS, l);
+        simplify(v, SIMP_ALL);
+        l = v;
+    } else {
+        ast_Cleanup(l);
+        v = ast_MakeUnary(OP_ABS, ast_Copy(r));
+        l = limit_inf(v, k);
+        ast_Cleanup(v);
+    }
+    if(l == NULL || has_operator(l, OP_LIMIT) || inf_sign(l) != 0) {
+        ast_Cleanup(l);
+        col = radius_zero(r, k, x, message);
+        ast_Cleanup(r);
+        return col;
+    }
+    ast_Cleanup(r);
+    if(!has_symbol(l, x->op.symbol)) { /* 0 settles it for every x, anything else is no x at all */
+        if(is_ast_int(l, 0)) {
+            col = layout_box(BOX_COL, 0);
+            layout_add(col, layout_text("radius = inf, it adds up for every x", 0));
+            layout_finish(col, &draw_font);
+        } else {
+            *message = "the ratio doesn't depend on x";
+        }
+        ast_Cleanup(l);
+        return col;
+    }
+    eq = ast_MakeBinary(OP_ADD, l, ast_MakeInt(-1)); /* limit of the ratio = 1 */
+    n = solve_ex(eq, x->op.symbol, roots, false);
+    ast_Cleanup(eq);
+    if(n != 2 || !approx_double(roots[0], &lo) || !approx_double(roots[1], &hi)) {
+        for(i = 0; i < SOLVE_MAX; i++)
+            ast_Cleanup(roots[i]);
+        *message = "the ratio test doesn't give two ends here";
+        return NULL;
+    }
+    sort_roots(roots, 2);
+    half = ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(2));
+    centre = ast_MakeBinary(OP_MULT, ast_Copy(half), ast_MakeBinary(OP_ADD, ast_Copy(roots[0]), ast_Copy(roots[1])));
+    width = ast_MakeBinary(OP_MULT, half, ast_MakeBinary(OP_ADD, ast_Copy(roots[1]), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(roots[0]))));
+    simplify(centre, SIMP_ALL);
+    simplify(width, SIMP_ALL);
+    for(i = 0; i < 2; i++) { /* the ends, f with the x put in */
+        g = value_at(f, x->op.symbol, roots[i]);
+        verdict[i] = g != NULL ? ends_converge(g, k, first) : -1;
+        ast_Cleanup(g);
+    }
+    col = layout_box(BOX_COL, 0);
+    layout_add(col, labelled("radius", value_box(width)));
+    layout_add(col, labelled("centre", value_box(centre)));
+    for(i = 0; i < 2; i++) {
+        row = layout_box(BOX_ROW, 0);
+        layout_add(row, layout_text(i == 0 ? "left end " : "right end ", 0));
+        layout_add(row, value_box(roots[i]));
+        layout_add(row, layout_text(verdict[i] < 0 ? " can't tell" : verdict[i] ? " converges" : " diverges", 0));
+        layout_finish(row, &draw_font);
+        layout_add(col, row);
+    }
+    if(verdict[0] >= 0 && verdict[1] >= 0) {
+        row = layout_box(BOX_ROW, 0);
+        layout_add(row, layout_text("interval ", 0));
+        layout_add(row, layout_text(verdict[0] ? "[" : "(", 0));
+        layout_add(row, value_box(roots[0]));
+        layout_add(row, layout_text(", ", 0));
+        layout_add(row, value_box(roots[1]));
+        layout_add(row, layout_text(verdict[1] ? "]" : ")", 0));
+        layout_finish(row, &draw_font);
+        layout_add(col, row);
+    }
+    layout_finish(col, &draw_font);
+    ast_Cleanup(centre);
+    ast_Cleanup(width);
+    for(i = 0; i < SOLVE_MAX; i++)
+        ast_Cleanup(roots[i]);
+    return col;
+}
+
+static void radius_run(char *src, box_t *in) {
+    pcas_ast_t *a[4] = { NULL }, *first;
+    pcas_error_t err = E_SUCCESS;
+    const char *message = NULL;
+    box_t *out = NULL;
+    clock_t start;
+    int n, i;
+
+    n = args_read(src, a, 4, &err);
+    if(n < 3 || a[1]->type != NODE_SYMBOL || a[2]->type != NODE_SYMBOL || a[1]->op.symbol == a[2]->op.symbol
+       || a[1]->op.symbol < SYM_A || a[1]->op.symbol > SYM_Z || a[2]->op.symbol < SYM_A || a[2]->op.symbol > SYM_Z)
+        message = n < 0 ? error_text[err] : "radius(f, k, x, from), k the index and x the letter, from is 1 if left out";
+    start = clock();
+    if(message == NULL) {
+        first = n == 4 ? a[3] : ast_MakeInt(1);
+        out = radius_box(a[0], a[1], a[2], first, &message);
+        if(n != 4)
+            ast_Cleanup(first);
+        if(pcas_cancelled) { /* an end that ran out of memory would say can't tell */
+            layout_free(out);
+            out = NULL;
+            message = pcas_oom ? "out of memory" : "cancelled";
+        }
+    }
+    push(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    for(i = 0; i < n; i++)
+        ast_Cleanup(a[i]);
+}
+
 bool series_run(const char *cmd, char *src, box_t *in) {
     pcas_ast_t *a[4] = { NULL }, *e = NULL;
     pcas_error_t err = E_SUCCESS;
@@ -484,7 +674,13 @@ bool series_run(const char *cmd, char *src, box_t *in) {
     mp_small lo, hi;
     int n, i;
 
-    if(cmd == NULL || (strcmp(cmd, "sum") != 0 && strcmp(cmd, "product") != 0))
+    if(cmd == NULL)
+        return false;
+    if(strcmp(cmd, "radius") == 0) {
+        radius_run(src, in);
+        return true;
+    }
+    if(strcmp(cmd, "sum") != 0 && strcmp(cmd, "product") != 0)
         return false;
     product = cmd[0] == 'p';
     n = args_read(src, a, 4, &err);
