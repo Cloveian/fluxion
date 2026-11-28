@@ -932,7 +932,7 @@ const char *read_system(char *src, pcas_ast_t **eqs, Symbol *vars, char *shown, 
         for(i = 0; i < n; i++)
             ast_Cleanup(eqs[i]);
         return err != E_SUCCESS ? error_text[err]
-               : too_many ? "4 equations is the most it does"
+               : too_many ? "6 equations is the most it does"
                : "system(eq, eq, x, y), as many letters as equations";
     }
     *count = n;

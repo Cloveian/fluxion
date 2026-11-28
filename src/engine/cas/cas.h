@@ -395,7 +395,7 @@ void domain_free(domain_t *d);
   in). returns how many sets (a linear one has 1), sorted by the first var, or 0
   for no solution, SOLVE_ALL when there's infinitely many, SOLVE_UNKNOWN when it
   can't solve those or something gave up*/
-#define SYSTEM_MAX 4
+#define SYSTEM_MAX 6
 #define SYSTEM_SETS 6
 int solve_system(pcas_ast_t **eqs, int n, const Symbol *vars, pcas_ast_t *out[][SYSTEM_MAX]);
 /*Fluxion: one equation (= 0) as coefficients in vars[0..n) and the right side, ax + by = c. false if it isn't linear*/
