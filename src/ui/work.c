@@ -5,6 +5,7 @@
 #include "areas.h"
 #include "menu.h"
 #include "settings.h"
+#include <stdlib.h>
 #include <string.h>
 #include "platform/screen.h"
 #include "render/draw.h"
@@ -263,6 +264,25 @@ static box_t *move_box(const step_t *l) {
             strncat(names, l->rules[k], sizeof(names) - strlen(names) - 1);
         }
         layout_add(row, layout_text(names, 0));
+        layout_finish(row, &draw_font);
+        if(row->width > areas.body.w - 4 * GAP) { /* two rows, cut at the space nearest the middle */
+            char *cut = NULL, *s;
+            long mid = (long)strlen(names) / 2;
+            box_t *two[2];
+
+            for(s = strchr(names, ' '); s != NULL; s = strchr(s + 1, ' '))
+                if(cut == NULL || labs((long)(s - names) - mid) < labs((long)(cut - names) - mid))
+                    cut = s;
+            if(cut != NULL) {
+                *cut = '\0';
+                layout_free(row);
+                two[0] = layout_box(BOX_ROW, 0);
+                two[1] = layout_box(BOX_ROW, 0);
+                layout_add(two[0], layout_text(names, 0));
+                layout_add(two[1], layout_text(cut + 1, 0));
+                return stack(two, 2);
+            }
+        }
     } else if(l->move == 'r') {
         root = layout_box(BOX_ROOT, 0);
         layout_add(root, layout_text("  ", 0)); /* a space box has no height, the sign came out flat */
