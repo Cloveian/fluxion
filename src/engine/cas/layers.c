@@ -168,6 +168,18 @@ bool steps_layers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out)
         int m2 = m;
         bool trig = false;
 
+        /*abs(u) = v with an x in v squares, the check after the quadratic drops what that made up*/
+        if(has_symbol(R[0], var) && isoptype(L, OP_ABS) && m == 1) {
+            tmp = ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(L, 0)), ast_MakeInt(2));
+            ast_Cleanup(L);
+            L = tmp;
+            R[0] = ast_MakeBinary(OP_POW, R[0], ast_MakeInt(2));
+            steps_rule(&out->line[out->n - 1], "square both sides");
+            if(add_line(out, L, R, 1) == NULL || !hand_off(L, R[0], var, out))
+                goto done;
+            handed = true;
+            break;
+        }
         /*an x on both sides: sqrt(2x+3) = x squares first, anything else goes to the quadratic steps*/
         if(has_symbol(R[0], var) && !(isoptype(L, OP_POW) && root_index(ast_ChildGet(L, 1), &n))) {
             if(m != 1 || !hand_off(L, R[0], var, out))

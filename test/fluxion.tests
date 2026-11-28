@@ -1610,6 +1610,9 @@ steps; integral(1/(X^2+1)^2,X); X; integral(1/(X^2+1)^2,X)|reduction formula|X/(
 steps; sqrt(X+3)=5; X; sqrt((X+3))=5|squarebothsides|X+3=25|_3|X=22
 steps; 2^X=8; X; 2^X=8|takethelogofbothsides|X=3
 steps; abs(X_1)=4; X; abs(X_1)=4|twocases|X_1=4orX_1=-4|+1|X=5orX=-3
+#an x in the other side: squared, the quadratic steps, then the check drops what the squaring made up
+steps; abs(X_3)=2X+1; X; abs(X_3)=2X+1|squarebothsides|(X_3)^2=(2X+1)^2|X^2_6X+9=4X^2+4X+1|_4X^2+4X+1|-3X^2_10X+8=0|*-1|3X^2+10X_8=0|3X^2+12X_2X_8=0|(3X_2)(X+4)=0|3X_2=0orX+4=0|X=2/3orX=-4|checktheanswers|X=2/3
+steps; abs(X)=2X+3; X; abs(X)=2X+3|squarebothsides|X^2=(2X+3)^2|X^2=4X^2+12X+9|_4X^2+12X+9|-3X^2_12X_9=0|*-1|3X^2+12X+9=0|/3|X^2+4X+3=0|(X+1)(X+3)=0|X+1=0orX+3=0|X=-1orX=-3|checktheanswers|X=-1
 steps; ln(X)=2; X; ln(X)=2|raisebothsidestothebase|X=e^2
 steps; 3e^(2X)=12; X; 3e^(2X)=12|/3|e^(2X)=4|takethelogofbothsides|2X=ln(4)|/2|X=ln(4)/2
 steps; 2sqrt(X_1)=6; X; 2sqrt((X_1))=6|/2|sqrt((X_1))=3|squarebothsides|X_1=9|+1|X=10
