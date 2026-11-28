@@ -128,7 +128,7 @@ static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
 
 static bool eval_div(pcas_ast_t *e, unsigned short flags);
 
-/*Fluxion: n!/m! when n - m is a whole number up to 12 in size, (m+1)...(n) or 1 over (n+1)...(m). e becomes that. false when n - m isn't one (and for 0!, which is 1 too, a plain number does that elsewhere)*/
+/*Fluxion: n!/m! with n - m a whole number up to 12 is (m+1)...(n) or 1 over (n+1)...(m), e becomes that. a number for n is left to the plain number code*/
 static bool factorial_ratio(pcas_ast_t *e, pcas_ast_t *num, pcas_ast_t *den) {
     pcas_ast_t *diff = ast_MakeBinary(OP_ADD, ast_Copy(ast_ChildGet(num, 0)), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(ast_ChildGet(den, 0)))), *prod, *low, *c;
     mp_small d;
@@ -145,6 +145,11 @@ static bool factorial_ratio(pcas_ast_t *e, pcas_ast_t *num, pcas_ast_t *den) {
     ast_Cleanup(diff);
     low = ast_Copy(d >= 0 ? ast_ChildGet(den, 0) : ast_ChildGet(num, 0));
     prod = ast_MakeOperator(OP_MULT);
+    if(low == NULL || prod == NULL) { /*Fluxion: oom*/
+        ast_Cleanup(low);
+        ast_Cleanup(prod);
+        return false;
+    }
     for(i = 1; i <= (d >= 0 ? d : -d); i++) {
         c = ast_MakeBinary(OP_ADD, ast_Copy(low), ast_MakeInt(i));
         ast_ChildAppend(prod, c);

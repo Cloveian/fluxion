@@ -52,6 +52,7 @@
 - [x] Volume of a solid of revolution, discs, washers and shells about y=c or x=c, with the integral set up above the answer, volume(
 - [x] Linear approximation, the tangent line at a, its value at the number being estimated and the real f there, linear(
 - [x] Differentials, dy = f'(a) dx next to the real change in y, delta(
+- [x] Infinite series, sum(f,k,from,inf): geometric, telescoping (partial fractions), 1/k^p (pi^2/6 and the other even ones), the n-th term and ratio tests, the alternating series test, else the number to 7 digits
 - [x] Newton's method, x2 up to xn from a first guess as decimals, newton(
 - [x] Riemann sums, riemann(
 - [x] The limit definition of the *dih*rivative, f(x+h), f(x+h)-f(x) and the limit of that over h, definition(

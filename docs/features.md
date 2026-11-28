@@ -73,6 +73,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Mean value theorem, Rolle    | yes\* |
 | Continuity at a point        | yes\* |
 | Sums and products            | yes\* |
+| Infinite series              | yes\* |
 
 ### Systems
 

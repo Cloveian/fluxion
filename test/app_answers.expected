@@ -179,6 +179,36 @@ answer: 2X
 == deriv(x^2,x,3)
 == integral(x^2,x,0,3)
 answer: 9
+== sum(1/2^k,k,0,inf)
+answer: 2
+== sum(3(1/2)^k,k,0,inf)
+answer: 6
+== sum(1/(k(k+1)),k,1,inf)
+answer: 1
+== sum(1/(k^2-1),k,2,inf)
+answer: ((3)/(4))
+== sum(1/k,k,1,inf)
+answer: inf
+== sum(1/k^2,k,1,inf)
+answer: ((pi^(2))/(6))
+== sum(1/k^2,k,3,inf)
+answer: ((pi^(2))/(6))_((5)/(4))
+== sum(1/k^3,k,1,inf)
+message: converges, about 1.202057
+== sum(2^k,k,0,inf)
+answer: inf
+== sum((-2)^k,k,0,inf)
+answer: DNe
+== sum(1/k!,k,0,inf)
+message: converges, about 2.718282
+== sum(k^2/k!,k,0,inf)
+message: converges, about 5.436564
+== sum((-1)^k/k,k,1,inf)
+message: converges, about -0.693147
+== sum(1/(4k^2-1),k,1,inf)
+message: converges, about 0.5
+== sum(k/(k+1),k,1,inf)
+answer: DNe
 == integral(1/x^2,x,1,inf)
 answer: 1
 == integral(1/(1+x^2),x,-inf,inf)

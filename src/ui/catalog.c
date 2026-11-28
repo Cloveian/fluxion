@@ -169,8 +169,8 @@ ITEM(it_polydiv,  "divide", "divide", ITEM_COMMAND, "divide($)", HAVE_YES,
      "divide(p,q,x): polynomial long division, the quotient and the remainder. numbers for coefficients",
      "p = quotient q + remainder. divide(x^3+1,x+2,x) -> quotient x^2-2x+4, remainder -7")
 ITEM(it_sum,      "sum",    "sum", ITEM_COMMAND, "sum($)", HAVE_PARTLY,
-     "sum(f,k,from,to): numbers at both ends are added up (100 terms at most), a letter on top gives a formula for polynomial terms up to k^3 and r^k",
-     "adds f up for k from one number to another. sum(k^2,k,1,4) -> 30, sum(k,k,1,n) -> n^2/2+n/2")
+     "sum(f,k,from,to): numbers at both ends are added up (100 terms at most), a letter on top gives a formula for polynomial terms up to k^3 and r^k, inf on top is a series: geometric, telescoping, 1/k^p, else the ratio test and the number to 7 digits",
+     "adds f up for k from one number to another. sum(k^2,k,1,4) -> 30, sum(k,k,1,n) -> n^2/2+n/2, sum(1/(k(k+1)),k,1,inf) -> 1")
 ITEM(it_product,  "product", "product", ITEM_COMMAND, "product($)", HAVE_PARTLY,
      "product(f,k,from,to): multiplied out for numbers at both ends, and product(k,k,1,n) is n!",
      "multiplies f for k from one number to another. product(k,k,1,5) -> 120")
