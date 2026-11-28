@@ -63,6 +63,7 @@ piecewise(6x^2,x<-1,6x,-1<=x<1,6/x,x>=1,x=1)
 piecewise(1/x,x<0,x,x>0,x=0)
 # what pasting does with a letter before a bracket and with bounds
 critical(x(x+68),x)
+volume(-2x^2-4x,2x,-2,4,y=-3,x)
 2*3*4
 2*1
 3-(2*1)

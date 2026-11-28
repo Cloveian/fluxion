@@ -555,10 +555,10 @@ static pcas_ast_t *washer_piece(pcas_ast_t *u, pcas_ast_t *w, double uv, double 
 
 /* f and g from a to b turned about axis = c (X or Y). the same letter as var is shells, the other washers. NULL and a message when it can't */
 static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c, Symbol var, char axis, const char **message) {
-    pcas_ast_t *d[3], *edge[3 * SOLVE_MAX + 2], *mid, *u, *w, *piece, *total = NULL, *setup;
+    pcas_ast_t *d[4], *edge[4 * SOLVE_MAX + 2], *mid, *u, *w, *piece, *total = NULL, *setup;
     double lo, hi, cv, from, to, uv, wv, mv;
     bool shells = axis == (char)var, ok = true;
-    int kinds = shells ? 1 : 3, n = 1, roots, i;
+    int kinds = shells ? 1 : 4, n = 1, roots, i;
     box_t *col = NULL, *out;
 
     if(!approx_double(a, &lo) || !approx_double(b, &hi) || !approx_double(c, &cv)) {
@@ -577,6 +577,7 @@ static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
     if(!shells) {
         d[1] = minus(ast_Copy(f), ast_Copy(c));
         d[2] = minus(ast_Copy(g), ast_Copy(c));
+        d[3] = ast_MakeBinary(OP_ADD, ast_Copy(d[1]), ast_Copy(d[2])); /* radii equal across the axis, outer one swaps there */
     }
     edge[0] = a;
     for(i = 0; i < kinds && ok; i++) {

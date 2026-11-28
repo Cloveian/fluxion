@@ -159,6 +159,9 @@ answer: F(A) iS UNDeFiNeD
 answer: iNFiNiTe DiSCONTiNUiTY
 == critical(x(x+68),x)
 answer: X=-34
+== volume(-2x^2-4x,2x,-2,4,y=-3,x)
+answer: SeT UPpi(?4((sqrt(13)_1)/(2))(-2X^(2)_4X+3)^(2)DX+?((sqrt(13)_1)/(2))(((sqrt(5)_sqrt(2))sqrt(2))/(2))(2X+3)^(2)DX+?(((sqrt(5)_sqrt(2))sqrt(2))/(2))0(-(-2X^(2)_4X+3)^(2)+(2X+3)^(2))DX+?((-3)/(2))-2(-2X^(2)_4X+3)^(2)DX+?0((-3)/(2))((-2X^(2)_4X+3)^(2)_(2X+3)^(2))DX)
+answer: V =(((55525pisqrt(10)_78pisqrt(130)_2000pi)sqrt(10))/(300))
 == 2*3*4
 answer: 24
 == 2*1

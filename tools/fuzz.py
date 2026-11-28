@@ -639,7 +639,7 @@ def newton_check(f, x1, n, lines):
 
 def volume_want(f, g, a, b, c, shells):
     # exact, a polynomial integrand a gap at a time (gaps cut at the crossings), the radius on top read off in the middle
-    ds = [f - g] if shells else [f - g, f - c, g - c]
+    ds = [f - g] if shells else [f - g, f - c, g - c, f + g - 2 * c]    # last one: radii equal across the axis
     edges = sorted({a, b} | {r for d in ds if sp.expand(d) != 0 for r in poly_roots(d, a, b)})
     total = 0
     for l, h in zip(edges, edges[1:]):
