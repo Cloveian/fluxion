@@ -125,10 +125,88 @@ static box_t *sep_box(bool list) {
     return row;
 }
 
-/* x+2 = 0  or  x+3 = 0, a = 1, b = 6  or  = 2x sin(x). past the body width it goes on to a second row */
+#define WRAP_ROWS_MAX 12 /* rows a sum breaks into, the last one takes the rest */
+
+/* rows one under the other, a short one padded so they all start at the left (a BOX_COL lines up on the right) */
+static box_t *stack(box_t **rows, int n) {
+    box_t *col = layout_box(BOX_COL, 0);
+    int i, w = 0;
+
+    for(i = 0; i < n; i++) {
+        layout_finish(rows[i], &draw_font);
+        if(rows[i]->width > w)
+            w = rows[i]->width;
+    }
+    for(i = 0; i < n; i++) {
+        if(rows[i]->width < w)
+            layout_add(rows[i], layout_space(w - rows[i]->width));
+        layout_add(col, rows[i]);
+    }
+    layout_finish(col, &draw_font);
+    return col;
+}
+
+/* a minus up front: -3, -2x(x+1) */
+static bool starts_minus(pcas_ast_t *e) {
+    if(e->type == NODE_NUMBER)
+        return mp_rat_compare_zero(e->op.num) < 0;
+    return isoptype(e, OP_MULT) && starts_minus(ast_ChildGet(e, 0));
+}
+
+/* terms a to b-1 of sum as a row, a + up front on a later row unless it starts with a minus */
+static box_t *terms_row(pcas_ast_t *sum, int a, int b, bool eq) {
+    box_t *row = layout_box(BOX_ROW, 0);
+    pcas_ast_t *part, *c;
+    int i;
+
+    if(eq) {
+        layout_add(row, layout_text("=", 0));
+        layout_add(row, layout_space(LAYOUT_SPACE(0)));
+    } else if(a > 0 && !starts_minus(ast_ChildGet(sum, a))) {
+        layout_add(row, layout_text("+", 0));
+        layout_add(row, layout_space(LAYOUT_SPACE(0)));
+    }
+    if(b - a == 1) {
+        part = ast_Copy(ast_ChildGet(sum, a));
+    } else {
+        part = ast_MakeOperator(OP_ADD);
+        for(i = a, c = ast_ChildGet(sum, a); i < b; i++, c = c->next)
+            ast_ChildAppend(part, ast_Copy(c));
+    }
+    layout_add(row, layout_build(part, &draw_font));
+    ast_Cleanup(part);
+    layout_finish(row, &draw_font);
+    return row;
+}
+
+/* a sum wider than the body as rows broken before a term, eq = first row starts with = */
+static box_t *sum_rows(pcas_ast_t *sum, bool eq) {
+    box_t *rows[WRAP_ROWS_MAX], *next;
+    int n = ast_ChildLength(sum), a = 0, b, k = 0;
+
+    while(a < n) {
+        b = a + 1;
+        rows[k] = terms_row(sum, a, b, eq && a == 0);
+        while(b < n) {
+            next = terms_row(sum, a, b + 1, eq && a == 0);
+            if(next->width > areas.body.w - 4 * GAP && k < WRAP_ROWS_MAX - 1) {
+                layout_free(next);
+                break;
+            }
+            layout_free(rows[k]);
+            rows[k] = next;
+            b++;
+        }
+        k++;
+        a = b;
+    }
+    return k > 1 ? stack(rows, k) : rows[0];
+}
+
+/* x+2 = 0  or  x+3 = 0, a = 1, b = 6  or  = 2x sin(x). too wide: equations break after a separator, a sum before a term */
 static box_t *line_box(const step_t *l, bool first) {
-    box_t *row = layout_box(BOX_ROW, 0), *col = NULL, *eb, *sep;
-    int j, row_w = 0;
+    box_t *row = layout_box(BOX_ROW, 0), *rows[STEP_EQS_MAX], *eb, *sep;
+    int j, row_w = 0, k = 0;
 
     if(l->eq[0].right == NULL && l->eq[0].pm == NULL) {
         if(!first) {
@@ -137,6 +215,10 @@ static box_t *line_box(const step_t *l, bool first) {
         }
         layout_add(row, layout_build(l->eq[0].left, &draw_font));
         layout_finish(row, &draw_font);
+        if(row->width > areas.body.w - 4 * GAP && isoptype(l->eq[0].left, OP_ADD) && ast_ChildLength(l->eq[0].left) > 1) {
+            layout_free(row);
+            return sum_rows(l->eq[0].left, !first);
+        }
         return row;
     }
     for(j = 0; j < l->eqs; j++) {
@@ -147,10 +229,8 @@ static box_t *line_box(const step_t *l, bool first) {
             layout_finish(sep, &draw_font);
             layout_add(row, sep);
             /* the separator ends a row, the next equation starts one */
-            if(row_w + sep->width + eb->width > areas.body.w - 2 * GAP) {
-                if(col == NULL)
-                    col = layout_box(BOX_COL, 0);
-                layout_add(col, row);
+            if(row_w + sep->width + eb->width > areas.body.w - 2 * GAP && k < STEP_EQS_MAX - 1) {
+                rows[k++] = row;
                 row = layout_box(BOX_ROW, 0);
                 row_w = 0;
             } else {
@@ -160,9 +240,9 @@ static box_t *line_box(const step_t *l, bool first) {
         layout_add(row, eb);
         row_w += eb->width;
     }
-    if(col != NULL) {
-        layout_add(col, row);
-        row = col;
+    if(k > 0) {
+        rows[k++] = row;
+        return stack(rows, k);
     }
     layout_finish(row, &draw_font);
     return row;
