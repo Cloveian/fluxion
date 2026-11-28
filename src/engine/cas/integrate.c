@@ -1757,6 +1757,10 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         replace_node(e, ast_MakeBinary(OP_DIV, integral(ast_MakeBinary(OP_DIV, ast_Copy(ast_ChildGet(f, 0)), rest), x), c));
         return "constant multiple";
     }
+    if(isoptype(f, OP_DIV) && isoptype(ast_ChildGet(f, 0), OP_MULT) && (c = constant_part(ast_ChildGet(f, 0), x, &rest)) != NULL) { /*2sin(2x)/e^x*/
+        replace_node(e, ast_MakeBinary(OP_MULT, c, integral(ast_MakeBinary(OP_DIV, rest, ast_Copy(ast_ChildGet(f, 1))), x)));
+        return "constant multiple";
+    }
     if((name = table(f, x, &n)) != NULL) {
         replace_node(e, n);
         return name;

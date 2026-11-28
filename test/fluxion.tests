@@ -1393,6 +1393,10 @@ antideriv; e^(-2X)*sin(X); X
 antideriv; (sin(X)+cos(X))/e^X; X
 antideriv; X*e^(-X)*sin(X); X
 antideriv; X*cos(X)/e^X; X
+antideriv; X*cos(2X)/e^X; X
+antideriv; X*sin(3X)/e^(2X); X
+antideriv; X^2*cos(X)*e^(-X); X
+antideriv; 2*sin(X)/e^X; X
 simplify; integral(U+2Xcos(X^2),X); UX+sin(X^2)
 decimal; 3root(-8); -2
 
