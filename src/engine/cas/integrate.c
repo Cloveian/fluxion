@@ -22,6 +22,7 @@ typedef struct {
 static pcas_ast_t *integral_of(pcas_ast_t *I, steps_t *s);
 static void trig_basic(pcas_ast_t *e);
 static void to_sin_cos(pcas_ast_t *e, bool tan_too);
+static bool is_tan_family(OperatorType op);
 static bool trig_first; /*second try, completing the square and trig substitution go before u-substitution*/
 
 /*u is a*x + b: a, new. NULL for anything else (or a = 0)*/
@@ -453,15 +454,36 @@ static bool high_even_power(pcas_ast_t *e, pcas_ast_t *x) {
     return false;
 }
 
+/*the first trig function in e whose angle is a x + b, its angle in *first, and whether another one has a different angle (sec(2x) cos(x))*/
+static bool mixed_angles(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t **first) {
+    pcas_ast_t *c, *a;
+
+    if(e->type != NODE_OPERATOR)
+        return false;
+    if((isoptype(e, OP_SIN) || isoptype(e, OP_COS) || is_tan_family(optype(e))) && (a = linear(ast_ChildGet(e, 0), x)) != NULL) {
+        ast_Cleanup(a);
+        if(*first == NULL)
+            *first = ast_ChildGet(e, 0);
+        else if(!ast_Compare(*first, ast_ChildGet(e, 0)))
+            return true;
+    }
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(mixed_angles(c, x, first))
+            return true;
+    return false;
+}
+
 /*u = some piece g where f/g' is all g, 2x cos(x^2) is cos(u) with u = x^2. the integral of f dx becomes the one of f/g' du*/
 static const char *usub(pcas_ast_t *e, subs_t *subs) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *sq = NULL;
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *angle = NULL, *sq = NULL;
     unsigned short how = SIMP_ALL; /*the identity passes were most of the time on a plain fraction, nothing in it for them*/
     int n, i;
 
     if(algebraic_only(f))
         how = SIMP_LIGHT | SIMP_LIKE_TERMS;
 
+    if((has_operator(f, OP_SEC) || has_operator(f, OP_CSC) || has_operator(f, OP_TAN) || has_operator(f, OP_COT)) && mixed_angles(f, x, &angle))
+        return NULL; /*simplify of f over the slope takes 20 s+ with a second angle, sec(2x) cos(x)*/
     if(subs->n >= SUBS_MAX || (u = fresh(subs)) == NULL)
         return NULL;
     n = candidates(f, f, x, cand, 0);

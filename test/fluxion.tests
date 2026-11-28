@@ -1286,6 +1286,9 @@ simplify; integral(tan(X)^2*sec(X)^2,X); tan(X)^3/3
 antideriv; sqrt(cot(X))*csc(X)^2; X
 antideriv; csc(X)^2/cot(X); X
 antideriv; csc(X)^2*cot(X)^2; X
+#a sec of one angle times a trig of another gave up after 20 seconds of simplify, now at once (still no answer)
+simplify; integral(sec(2X)*cos(X),X); integral(cos(X)sec(2X),X)
+simplify; integral(sin(X)*sec(3X),X); integral(sin(X)sec(3X),X)
 #sec(x)^2 over a function of tan(x), u = tan(x)
 simplify; integral(sec(X)^2/tan(X),X); ln(abs(tan(X)))
 simplify; integral(sec(X)^2*tan(X)^3,X); tan(X)^4/4
