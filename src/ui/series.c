@@ -524,13 +524,29 @@ static int ends_converge(pcas_ast_t *g, pcas_ast_t *k, pcas_ast_t *first) {
     return verdict;
 }
 
+/* limit of abs(f) at inf, f's own limit first (abs of a fraction splits and the limit gives up) */
+static pcas_ast_t *abs_limit_inf(pcas_ast_t *f, pcas_ast_t *k) {
+    pcas_ast_t *l = limit_inf(f, k), *v;
+
+    if(l != NULL && !has_operator(l, OP_LIMIT) && inf_sign(l) == 0) {
+        v = ast_MakeUnary(OP_ABS, l);
+        simplify(v, SIMP_ALL);
+        return v;
+    }
+    ast_Cleanup(l);
+    v = ast_MakeUnary(OP_ABS, ast_Copy(f));
+    l = limit_inf(v, k);
+    ast_Cleanup(v);
+    return l;
+}
+
 /* a ratio that grows like k (k! x^k, (k+1) x): radius 0, the centre where abs(ratio / k) has gone to 0 */
 static box_t *radius_zero(pcas_ast_t *r, pcas_ast_t *k, pcas_ast_t *x, const char **message) {
-    pcas_ast_t *v = ast_MakeUnary(OP_ABS, ast_MakeBinary(OP_DIV, ast_Copy(r), ast_Copy(k))), *l, *roots[SOLVE_MAX] = { NULL };
+    pcas_ast_t *v = ast_MakeBinary(OP_DIV, ast_Copy(r), ast_Copy(k)), *l, *roots[SOLVE_MAX] = { NULL };
     box_t *col = NULL;
     int n, i;
 
-    l = limit_inf(v, k);
+    l = abs_limit_inf(v, k);
     ast_Cleanup(v);
     n = l != NULL && !has_operator(l, OP_LIMIT) && has_symbol(l, x->op.symbol) ? solve_ex(l, x->op.symbol, roots, false) : 0;
     ast_Cleanup(l);
@@ -549,24 +565,14 @@ static box_t *radius_zero(pcas_ast_t *r, pcas_ast_t *k, pcas_ast_t *x, const cha
 
 /* radius(f, k, x, from): the ratio test for sum of f, k from `from` (1 if left out), the radius and centre of the x it adds up for and what happens at the two ends */
 static box_t *radius_box(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t *first, const char **message) {
-    pcas_ast_t *r = step_ratio(f, k), *v, *l, *eq, *roots[SOLVE_MAX] = { NULL }, *g, *half, *centre = NULL, *width = NULL;
+    pcas_ast_t *r = step_ratio(f, k), *l, *eq, *roots[SOLVE_MAX] = { NULL }, *g, *half, *centre = NULL, *width = NULL;
     box_t *col = NULL, *row;
     double lo, hi;
     int n, i, verdict[2] = { -1, -1 };
 
     if(r == NULL)
         return NULL;
-    l = limit_inf(r, k); /* the ratio's own limit first, abs after (abs of a fraction splits and the limit gives up) */
-    if(l != NULL && !has_operator(l, OP_LIMIT) && inf_sign(l) == 0) {
-        v = ast_MakeUnary(OP_ABS, l);
-        simplify(v, SIMP_ALL);
-        l = v;
-    } else {
-        ast_Cleanup(l);
-        v = ast_MakeUnary(OP_ABS, ast_Copy(r));
-        l = limit_inf(v, k);
-        ast_Cleanup(v);
-    }
+    l = abs_limit_inf(r, k);
     if(l == NULL || has_operator(l, OP_LIMIT) || inf_sign(l) != 0) {
         ast_Cleanup(l);
         col = radius_zero(r, k, x, message);

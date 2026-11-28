@@ -267,6 +267,9 @@ answer: radius1
 answer: CeNTre0
 answer: LeFT eND -1 CONVeRGeS
 answer: RiGHT eND 1 CAN'T TeLL
+== radius(k^k x^k,k,x)
+answer: radius = 0, iT ADDS UP ONLY AT THe CeNTre
+answer: CeNTre0
 == radius(5,k,x)
 message: the ratio doesn't depend on x
 == sum((-2)^k/(k 2^k),k,1,inf)

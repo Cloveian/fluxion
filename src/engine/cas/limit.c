@@ -561,6 +561,11 @@ static int far_ratio_scaled(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var
     for(c = ast_ChildGet(top, 0); c != NULL; c = c->next)
         if(c != k)
             ast_ChildAppend(rest, ast_Copy(c));
+    if(ast_ChildLength(rest) == 1) { /*same power over same power only matches with the power bare on top*/
+        c = ast_Copy(ast_ChildGet(rest, 0));
+        ast_Cleanup(rest);
+        rest = c;
+    }
     q = ast_MakeBinary(OP_DIV, rest, ast_Copy(bottom));
     if(q != NULL && far(q, var, &qv, tries) == FAR_FIN)
         out = fin(v, ast_MakeBinary(OP_MULT, ast_Copy(k), qv));
