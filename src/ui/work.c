@@ -96,10 +96,39 @@ static const char *rel_text(char sign) {
     }
 }
 
-/* x+2 = 0  or  x+3 = 0, a = 1, b = 6  or  = 2x sin(x) */
-static box_t *line_box(const step_t *l, bool first) {
+/* one x+2 = 0, or 2 < x < 3 */
+static box_t *eq_box(const step_eq_t *q) {
     box_t *row = layout_box(BOX_ROW, 0);
-    int j;
+
+    if(q->low != NULL) {
+        layout_add(row, layout_build(q->low, &draw_font));
+        add_spaced(row, layout_text(rel_text(q->low_rel), 0));
+    }
+    layout_add(row, layout_build(q->left, &draw_font));
+    add_spaced(row, layout_text(rel_text(q->rel), 0));
+    layout_add(row, right_box(q));
+    return row;
+}
+
+/* what goes between two of a line's equations: ", " for a list, " or " */
+static box_t *sep_box(bool list) {
+    box_t *row = layout_box(BOX_ROW, 0);
+
+    if(list) {
+        layout_add(row, layout_text(",", 0));
+        layout_add(row, layout_space(2 * LAYOUT_SPACE(0)));
+    } else {
+        layout_add(row, layout_space(LAYOUT_SPACE(0)));
+        add_spaced(row, layout_text("or", 0));
+        layout_add(row, layout_space(LAYOUT_SPACE(0)));
+    }
+    return row;
+}
+
+/* x+2 = 0  or  x+3 = 0, a = 1, b = 6  or  = 2x sin(x). past the body width it goes on to a second row */
+static box_t *line_box(const step_t *l, bool first) {
+    box_t *row = layout_box(BOX_ROW, 0), *col = NULL, *eb, *sep;
+    int j, row_w = 0;
 
     if(l->eq[0].right == NULL && l->eq[0].pm == NULL) {
         if(!first) {
@@ -111,21 +140,29 @@ static box_t *line_box(const step_t *l, bool first) {
         return row;
     }
     for(j = 0; j < l->eqs; j++) {
-        if(j > 0 && l->list) {
-            layout_add(row, layout_text(",", 0));
-            layout_add(row, layout_space(2 * LAYOUT_SPACE(0)));
-        } else if(j > 0) {
-            layout_add(row, layout_space(LAYOUT_SPACE(0)));
-            add_spaced(row, layout_text("or", 0));
-            layout_add(row, layout_space(LAYOUT_SPACE(0)));
+        eb = eq_box(&l->eq[j]);
+        layout_finish(eb, &draw_font); /* its width, for where the row breaks */
+        if(j > 0) {
+            sep = sep_box(l->list);
+            layout_finish(sep, &draw_font);
+            layout_add(row, sep);
+            /* the separator ends a row, the next equation starts one */
+            if(row_w + sep->width + eb->width > areas.body.w - 2 * GAP) {
+                if(col == NULL)
+                    col = layout_box(BOX_COL, 0);
+                layout_add(col, row);
+                row = layout_box(BOX_ROW, 0);
+                row_w = 0;
+            } else {
+                row_w += sep->width;
+            }
         }
-        if(l->eq[j].low != NULL) {
-            layout_add(row, layout_build(l->eq[j].low, &draw_font));
-            add_spaced(row, layout_text(rel_text(l->eq[j].low_rel), 0));
-        }
-        layout_add(row, layout_build(l->eq[j].left, &draw_font));
-        add_spaced(row, layout_text(rel_text(l->eq[j].rel), 0));
-        layout_add(row, right_box(&l->eq[j]));
+        layout_add(row, eb);
+        row_w += eb->width;
+    }
+    if(col != NULL) {
+        layout_add(col, row);
+        row = col;
     }
     layout_finish(row, &draw_font);
     return row;
