@@ -805,6 +805,8 @@ bool known_positive(pcas_ast_t *c) {
         return c->op.symbol == SYM_PI || c->op.symbol == SYM_EULER;
     if(isoptype(c, OP_DIV)) /*1/2 stays a/b after normalize*/
         return known_positive(ast_ChildGet(c, 0)) && known_positive(ast_ChildGet(c, 1));
+    if(isoptype(c, OP_COSH)) /*Fluxion: over 0 for any real argument*/
+        return !has_imaginary_node(ast_ChildGet(c, 0));
     if(!isoptype(c, OP_POW))
         return false;
     b = ast_ChildGet(c, 0);

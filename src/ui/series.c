@@ -381,7 +381,7 @@ static bool ratio_terms(pcas_ast_t *f, pcas_ast_t *r, pcas_ast_t *k, mp_small lo
         *term *= rv;
         *total += *term;
     }
-    return ok;
+    return ok && isfinite(*total);
 }
 
 /* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf, -inf or dne, or NULL with a message */

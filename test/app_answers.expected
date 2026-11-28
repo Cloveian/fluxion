@@ -236,6 +236,9 @@ answer: SeT UP?21((2pi(X^(4)+3)sqrt((((X^(4)_1)/(2X^(2))))^(2)+1))/(6X))DX
 answer: S =((47pi)/(16))
 == surface(x-1,0,2)
 message: f has to stay on or above the x axis
+== arclength(cosh(x),0,1)
+answer: SeT UP?10sqrt(sinh(X)^(2)+1)DX
+answer: L =sinh(1)
 == radius(x^k/(k 2^k),k,x)
 answer: radius2
 answer: CeNTre0

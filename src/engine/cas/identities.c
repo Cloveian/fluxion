@@ -220,6 +220,7 @@ pcas_id_t id_hyperbolic[ID_NUM_HYPERBOLIC] = {
     {"cosh(X)_sinh(X)", "e^(-X"},
     {"sinh(X)/cosh(X", "tanh(X"},
     {"cosh(X)^2_sinh(X)^2+C", "1+C"},
+    {"sinh(X)^2+1+C", "cosh(X)^2+C"}, /*Fluxion: arclength of cosh, sqrt(1+sinh(x)^2)*/
     /*Fluxion: the values at 0, the catalog always said these worked*/
     {"sinh(0", "0"},
     {"cosh(0", "1"},

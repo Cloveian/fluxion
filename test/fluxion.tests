@@ -1168,6 +1168,12 @@ simplify; (2K)!/(2K+2)!; 1/(4K^2+6K+2)
 simplify; (X+1)!/(X_1)!; X^2+X
 simplify; limit((K+1)!/K!,K,inf); inf
 simplify; limit(K!/(K+1)!,K,inf); 0
+#1 + sinh^2 is cosh^2 and cosh is over 0 (arclength of cosh)
+simplify; sinh(X)^2+1; cosh(X)^2
+simplify; sqrt(1+sinh(X)^2); cosh(X)
+simplify; 1+sinh(X)^2+X; X+cosh(X)^2
+simplify; sinh(X)^2+2; sinh(X)^2+2
+simplify; abs(cosh(X)); cosh(X)
 #abs of an even power is the power (real letters), a number over 0 to a real power is over 0 too
 simplify; abs(X^2); X^2
 simplify; abs(4^(K+1)); 4^(K+1)

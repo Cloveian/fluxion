@@ -22,7 +22,7 @@ typedef struct {
 #define ID_NUM_TRIG_IDENTITIES 36
 #define ID_NUM_TRIG_INV_CONSTANTS 31
 #define ID_NUM_TRIG_CONSTANTS 75
-#define ID_NUM_HYPERBOLIC 9
+#define ID_NUM_HYPERBOLIC 10
 #define ID_NUM_COMPLEX 14
 
 extern pcas_id_t id_general[ID_NUM_GENERAL];
