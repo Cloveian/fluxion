@@ -41,6 +41,19 @@ static bool is_e_power(pcas_ast_t *n) {
     return isoptype(n, OP_POW) && ast_ChildGet(n, 0)->type == NODE_SYMBOL && ast_ChildGet(n, 0)->op.symbol == SYM_EULER;
 }
 
+/*an e^something anywhere in e*/
+static bool has_e_power(pcas_ast_t *e) {
+    pcas_ast_t *c;
+
+    if(is_e_power(e))
+        return true;
+    if(e->type == NODE_OPERATOR)
+        for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+            if(has_e_power(c))
+                return true;
+    return false;
+}
+
 /*F/a, both taken. a = 1 is just F*/
 static pcas_ast_t *over(pcas_ast_t *F, pcas_ast_t *a) {
     if(a != NULL && is_ast_int(a, 1)) {
@@ -1724,6 +1737,52 @@ static bool even_tangent(pcas_ast_t *e, pcas_ast_t *g, pcas_ast_t *t, pcas_ast_t
     return true;
 }
 
+/*e^(sign g), g copied*/
+static pcas_ast_t *e_to(pcas_ast_t *g, int sign) {
+    return ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER), sign < 0 ? ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(g)) : ast_Copy(g));
+}
+
+/*sinh, cosh and tanh of g as e^g and e^-g, in place*/
+static void hyper_to_exp(pcas_ast_t *e) {
+    pcas_ast_t *c, *g, *top;
+    OperatorType op;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        hyper_to_exp(c);
+    op = optype(e);
+    if(op != OP_SINH && op != OP_COSH && op != OP_TANH)
+        return;
+    g = ast_ChildGet(e, 0);
+    top = ast_MakeBinary(OP_ADD, e_to(g, 1), op == OP_COSH ? e_to(g, -1) : ast_MakeBinary(OP_MULT, ast_MakeInt(-1), e_to(g, -1)));
+    if(op == OP_TANH)
+        replace_node(e, ast_MakeBinary(OP_DIV, top, ast_MakeBinary(OP_ADD, e_to(g, 1), e_to(g, -1))));
+    else /*half of the sum, a product so expand takes it into the terms*/
+        replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(2)), top));
+}
+
+/*snh, cosh and tanh in the integrand as exponentials, what is left goes round the rules again (1/cosh(x) is 2e^x/(e^(2x)+1), u = e^x). after the rules that know them, sinh(x)/(2+cosh(x)) is a u-substitution*/
+static const char *hyperbolic_form(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *g;
+    bool has_tanh = has_operator(f, OP_TANH);
+
+    if(!has_tanh && !has_operator(f, OP_SINH) && !has_operator(f, OP_COSH))
+        return NULL;
+    if((g = ast_Copy(f)) == NULL)
+        return NULL;
+    hyper_to_exp(g);
+    if(!has_tanh && !has_operator(f, OP_DIV)) { /*a polynomial in e^x and e^-x, a term each, the full simplify would put it back as a square over e^(2x)*/
+        split_terms(e, g, x);
+        return "hyperbolic as exponentials";
+    }
+    simplify(g, SIMP_LIGHT);
+    comdenom(g, false); /*one fraction, 1/(e^x+1/e^x) is e^x/(e^(2x)+1)*/
+    simplify(g, SIMP_ALL);
+    replace_node(e, integral(g, x));
+    return "hyperbolic as exponentials";
+}
+
 /*a fraction in sin and cos of one angle g as one in t = tan(g/2), 1/(2+cos(x)) is 2/(t^2+3) dt. without half it is t = tan(g) and even powers only, 1/(1+sin(x)^2) is 1/(1+2t^2) dt, tried first since the half angle bottom has degree 4 there*/
 static const char *tangent_sub(pcas_ast_t *e, subs_t *subs, bool half) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *tr = first_sin_cos(f, x, true), *u, *a, *q, *dx, *tg;
@@ -1845,6 +1904,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         if((name = trig_sub(e, subs)) != NULL)
             return name;
     }
+    if(isoptype(f, OP_POW) && isoptype(ast_ChildGet(f, 0), OP_ADD) && has_e_power(ast_ChildGet(f, 0)) && (name = multiply_out(e)) != NULL)
+        return name; /*(e^x+e^-x)^3, the substitution u = e^x doesn't get anywhere with an odd power*/
     if((name = usub(e, subs)) != NULL)
         return name;
     if((name = multiply_out(e)) != NULL)
@@ -1871,7 +1932,11 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         return name;
     if((name = quadratic_bottom(e)) != NULL)
         return name;
+    if(has_e_power(f) && (name = hyperbolic_form(e)) != NULL) /*e^x sinh(2x) goes round in circles by parts*/
+        return name;
     if((name = by_parts(e, subs)) != NULL)
+        return name;
+    if((name = hyperbolic_form(e)) != NULL)
         return name;
     if((name = tangent_sub(e, subs, false)) != NULL)
         return name;

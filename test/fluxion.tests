@@ -1289,6 +1289,17 @@ antideriv; 1/(1+cos(2+3X)^2); X
 antideriv; 1/(2sin(X)^2+cos(X)^2); X
 antideriv; sin(X)^2/(1+cos(X)^2); X
 antideriv; 1/(1_3sin(X)^2); X
+#sinh, cosh and tanh as exponentials when nothing else knows them (u = e^x then does the rest)
+antideriv; cosh(X)^2; X
+antideriv; sinh(X)^3; X
+antideriv; 1/cosh(X); X
+antideriv; tanh(X); X
+antideriv; tanh(X)^2; X
+antideriv; e^X*sinh(2X); X
+antideriv; 1/(2+cosh(X)); X
+antideriv; (sinh(X)+1)^2; X
+antideriv; sinh(2X)*cosh(3X); X
+antideriv; (e^X+e^(-X))^3; X
 #csc(x)^2 over a function of cot(x), the slope of cot is already a csc^2 so nothing gets converted
 antideriv; sqrt(cot(X))*csc(X)^2; X
 antideriv; csc(X)^2/cot(X); X
@@ -1327,10 +1338,10 @@ simplify; integral(cos(X)^2/sin(X)^2,X); -X_cot(X)
 simplify; integral(1/cos(X)^4,X); (2tan(X))/3+(sec(X)^2tan(X))/3
 simplify; integral(sin(X)^2/cos(X)^4,X); (-tan(X))/3+(sec(X)^2tan(X))/3
 #u = e^x, and e^(2x) is u^2, e^(-x) is 1/u
-simplify; integral(1/(1+e^X),X); ln(abs(e^X)/abs(1+e^X))
+simplify; integral(1/(1+e^X),X); X_ln(abs(1+e^X))
 simplify; integral(e^X/(1+e^(2X)),X); atan(e^X)
 simplify; integral(1/(e^X+e^(-X)),X); atan(e^X)
-simplify; integral(1/(1+e^(2X)),X); ln(abs(e^(2X))/abs(1+e^(2X)))/2
+simplify; integral(1/(1+e^(2X)),X); X_(ln(abs(1+e^(2X))))/2
 simplify; integral(e^(3X)/(e^X+2),X); e^(2X)/2+4ln(abs(2+e^X))_2e^X
 #partial fractions with an irreducible quadratic factor, the numbers from the identity at a few points
 simplify; integral(1/(X*(X^2+1)),X); ln(abs(X^2)/abs(1+X^2))/2

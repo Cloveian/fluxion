@@ -740,6 +740,8 @@ bool known_positive(pcas_ast_t *c) {
         return false;
     b = ast_ChildGet(c, 0);
     p = ast_ChildGet(c, 1);
+    if(b->type == NODE_SYMBOL && b->op.symbol == SYM_EULER && !has_imaginary_node(p)) /*Fluxion: e^(2x) is over 0 for any real exponent, abs(e^x) is e^x*/
+        return true;
     if(isoptype(p, OP_DIV) && ast_ChildGet(p, 0)->type == NODE_NUMBER) /*1/2 stays a/b after normalize*/
         p = ast_ChildGet(p, 1);
     if(p->type != NODE_NUMBER)

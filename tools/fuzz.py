@@ -88,6 +88,7 @@ def gen_int():
         f"e^(-{a}X)*sin({abs(b) + 1}X)", f"cos({abs(b) + 1}X)/e^({a}X)", f"sin(X)/e^X", f"X*e^(-X)*sin(X)", f"(sin(X)+cos(X))/e^X", f"X*cos(X)/e^X",
         f"X*cos({a + 1}X)/e^X", f"X*sin({a + 1}X)/e^({a}X)", f"X^2*cos(X)*e^(-{a}X)", f"{a + 1}*sin(X)/e^X",
         f"1/({a}+sin(X)^2)", f"1/({a + 1}_cos({a}X+1)^2)", f"sin(X)^2/({a}+cos(X)^2)", f"1/({a + 1}sin({a}X)^2+cos({a}X)^2)", f"cos(X)^2/({a}+sin(X)^2)",
+        f"cosh({a}X)^2", f"sinh(X)^{k + 1}", f"1/cosh({a}X)", f"tanh({a}X)^{k}", f"e^({a}X)*sinh({a + 1}X)", f"1/({a + 1}+cosh(X))", f"sinh({a}X)*cosh({a + 1}X)", f"X*sinh({a}X)",
         f"sec(X)^2/tan(X)", f"sec({a}X+1)^2/({a}+tan({a}X+1)^2)", f"sec(X)^2*tan(X)^{k + 1}", f"sec(X)^2*sqrt(tan(X))", f"csc(X)^2*cot(X)^{k}",
         f"(X+{a})^2*(1_X)^(1/3)", f"X^3/(X+{a})^(1/3)", f"X/({a}X+1)^(1/4)", f"X^2*({a + 1}X+{a})^(1/5)", f"X^2/(X+{a})^(1/3)",
         f"1/(X^2*({a + 1}+{a + 2}X))", f"1/(X*({a}+{a + 1}X)^2)", f"({a}X+1)/((2X+{a})^2*(3X_1))", f"1/(X^3*({a + 1}X_{a}))",
