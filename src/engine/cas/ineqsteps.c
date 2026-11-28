@@ -8,7 +8,7 @@
 #define EDGES_MAX (STEP_EQS_MAX + 2)
 #define HUGE_X 1e300 /*no isinf in C89*/
 #define X_MAX 1e6 /*a zero past this and the test points don't fit a long*/
-#define FOLD_EDGES 3 /*4 gaps and up, the test lines fold under the zeros line*/
+#define FOLD_EDGES 2 /*3 gaps and up, the test lines fold under the zeros line*/
 
 static bool is_plain(double x) {
     return x == x && x < HUGE_X && x > -HUGE_X;
