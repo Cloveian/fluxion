@@ -35,6 +35,7 @@ static bool is_move[ROWS_MAX];
 static unsigned char row_level[ROWS_MAX]; /* 0 a main line, 1 working under the main line above it */
 static bool kids[ROWS_MAX]; /* a main line with working under it */
 static bool folded[ROWS_MAX]; /* ...that's tucked away */
+static int row_top[ROWS_MAX], row_bot[ROWS_MAX]; /* where the last draw put each row, bot 0 if it didn't show */
 static bool tree; /* some line has working, so the page has a cursor and folds */
 static int nrows, top, sel; /* sel is the line the cursor's on, on a tree page */
 static unsigned off; /* a bit per method that doesn't fit, greyed out */
@@ -406,6 +407,8 @@ static bool has_methods(void) {
 }
 
 bool work_act(action_t a) {
+    int i;
+
     if(a.op == A_SOFT && has_methods()) {
         Method m = (Method)a.n;
 
@@ -453,6 +456,16 @@ bool work_act(action_t a) {
             folded[sel] = true;
         }
         break;
+    case A_POINT: /* cursor to the line clicked, flips its working */
+        if(!tree)
+            return false;
+        for(i = 0; i < nrows; i++)
+            if(!is_move[i] && a.m >= row_top[i] && a.m < row_bot[i]) {
+                sel = i;
+                folded[i] = kids[i] && !folded[i];
+                break;
+            }
+        break;
     case A_CLEAR: case A_ESC:
         work_close();
         break;
@@ -498,6 +511,7 @@ void work_draw(void) {
 
     if(tree)
         follow(y0, bottom);
+    memset(row_bot, 0, sizeof row_bot);
     for(i = top; i < nrows; i++) {
         box_t *b = rows[i];
 
@@ -505,6 +519,8 @@ void work_draw(void) {
             continue;
         if(y + b->ascent + b->descent > bottom)
             break;
+        row_top[i] = y;
+        row_bot[i] = y + b->ascent + b->descent;
         /* centered, a line too wide for it starts at the left edge (past the + / - on a tree page) */
         x = b->width < w - 2 * GAP ? x0 + (w - b->width) / 2 : x0 + (tree ? 4 * GAP : GAP);
         if(tree && i == sel) {

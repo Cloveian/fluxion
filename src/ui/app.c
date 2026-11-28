@@ -2242,6 +2242,12 @@ static action_t pointer_action(const input_t *p) {
 
     if(down && menu_bar_click(p->x, p->y, &a))
         return a;
+    if(down && work_is_open()) { /*a line of the steps*/
+        a.op = A_POINT;
+        a.n = p->x;
+        a.m = p->y;
+        return a;
+    }
     if(down && p->y < in_top) {
         for(row = 0; row < hit_n; row++)
             if(p->y >= hits[row].y0 && p->y < hits[row].y1) {
