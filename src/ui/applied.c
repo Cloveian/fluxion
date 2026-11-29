@@ -49,14 +49,16 @@ static bool has_op(pcas_ast_t *e, OperatorType op) {
     return e != NULL && steps_find(e, op, found, 0) > 0;
 }
 
-/* integral(f, var, a, b) not worked out. f is the new one's to keep, a and b get copied */
+/* integral(f, var, a, b) not worked out, no bounds when a is NULL. f is the new one's to keep, a and b get copied */
 static pcas_ast_t *integral_of(pcas_ast_t *f, Symbol var, pcas_ast_t *a, pcas_ast_t *b) {
     pcas_ast_t *e = ast_MakeOperator(OP_INTEGRAL);
 
     ast_ChildAppend(e, f);
     ast_ChildAppend(e, ast_MakeSymbol((char)var));
-    ast_ChildAppend(e, ast_Copy(a));
-    ast_ChildAppend(e, ast_Copy(b));
+    if(a != NULL) {
+        ast_ChildAppend(e, ast_Copy(a));
+        ast_ChildAppend(e, ast_Copy(b));
+    }
     return e;
 }
 
@@ -122,27 +124,14 @@ static void put(box_t *in, box_t *out, const char *message, unsigned long ms) {
 
 #define INTEGRALS_MAX 3 /* pieces of a setup that still fit a page, a crossing makes 2 */
 
-/* steps page: e as the setup line, its integrals' working under it (or straight on when e is the one integral) */
-static void integral_setup(steps_t *st, pcas_ast_t *e) {
-    pcas_ast_t *found[STEPS_FOUND_MAX];
-    step_t *l;
+/* each of the n integrals' own working, folded under the line before. false (page cut) when one doesn't fit */
+static bool integrals_under(steps_t *st, pcas_ast_t **found, int n) {
     bool ok = true;
-    int n, i;
+    int i;
 
-    if(st->n > 0 || (l = steps_expr(st, ast_Copy(e))) == NULL)
-        return;
-    n = steps_find(e, OP_INTEGRAL, found, 0);
-    if(n < 1 || n > INTEGRALS_MAX || !steps_calc(found[0], &scratch))
-        return;
-    rec_flat = found[0] == e;
-    if(rec_flat) {
-        steps_append(st, &scratch);
-        return;
-    }
-    steps_rule(l, "int");
     steps_in(st);
-    for(i = 0; ok && i < n; i++) { /* each piece folded under the setup line */
-        if(i > 0 && !steps_calc(found[i], &scratch)) {
+    for(i = 0; ok && i < n; i++) {
+        if(!steps_calc(found[i], &scratch)) {
             ok = false;
         } else if(steps_expr(st, ast_Copy(found[i])) == NULL) {
             steps_free(&scratch);
@@ -154,6 +143,28 @@ static void integral_setup(steps_t *st, pcas_ast_t *e) {
     steps_out(st);
     if(!ok)
         steps_cut(st, 0); /* no half page */
+    return ok;
+}
+
+/* steps page: e as the setup line, its integrals' working under it (or straight on when e is the one integral) */
+static void integral_setup(steps_t *st, pcas_ast_t *e) {
+    pcas_ast_t *found[STEPS_FOUND_MAX];
+    step_t *l;
+    int n;
+
+    if(st->n > 0 || (l = steps_expr(st, ast_Copy(e))) == NULL)
+        return;
+    n = steps_find(e, OP_INTEGRAL, found, 0);
+    if(n < 1 || n > INTEGRALS_MAX)
+        return;
+    if(found[0] == e) {
+        rec_flat = steps_calc(e, &scratch);
+        if(rec_flat)
+            steps_append(st, &scratch);
+        return;
+    }
+    steps_rule(l, "int");
+    integrals_under(st, found, n);
 }
 
 /* e with its integrals worked out, as label = e. e stays the caller's */
@@ -602,10 +613,8 @@ static box_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol va
 
 /* the antiderivative of e, worked out, no constant. NULL when it stays an integral */
 static pcas_ast_t *antiderivative_of(pcas_ast_t *e, Symbol var) {
-    pcas_ast_t *i = ast_MakeOperator(OP_INTEGRAL);
+    pcas_ast_t *i = integral_of(ast_Copy(e), var, NULL, NULL);
 
-    ast_ChildAppend(i, ast_Copy(e));
-    ast_ChildAppend(i, ast_MakeSymbol((char)var));
     simplify(i, SIMP_ALL);
     if(pcas_cancelled || has_op(i, OP_INTEGRAL)) {
         ast_Cleanup(i);
@@ -614,26 +623,63 @@ static pcas_ast_t *antiderivative_of(pcas_ast_t *e, Symbol var) {
     return i;
 }
 
-/* steps page, order 1: g's integral with its own steps, F(a) + C = A with the point put in, then C. g1 is F, level is A - F(a) as it goes into f */
-static void initial_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g1, pcas_ast_t *a, pcas_ast_t *y0, pcas_ast_t *level, Symbol var) {
-    pcas_ast_t *node = ast_MakeOperator(OP_INTEGRAL), *x = ast_MakeSymbol((char)var), *c = ast_MakeSymbol(SYM_C), *worked;
-    step_t *l;
-    bool ok;
+/* steps page, the end of an initial value: F(a) + C = A with the point put in, then C. g1 is F, level is A - F(a) as it goes into f. f(a) = A goes on whatever line is last */
+static void initial_tail(steps_t *st, pcas_ast_t *g1, pcas_ast_t *a, pcas_ast_t *y0, pcas_ast_t *level, Symbol var) {
+    pcas_ast_t *x = ast_MakeSymbol((char)var), *c = ast_MakeSymbol(SYM_C), *worked = ast_Copy(level);
+    step_t *l, *r;
 
-    ast_ChildAppend(node, ast_Copy(g));
-    ast_ChildAppend(node, ast_Copy(x));
-    ok = st->n == 0 && steps_calc(node, st);
-    ast_Cleanup(node);
-    if(ok) {
-        steps_rule(&st->line[st->n - 1], "f(a) = A");
-        l = steps_eq_typed(st, ast_MakeBinary(OP_ADD, steps_plug_in(g1, x, a), ast_Copy(c)), ast_Copy(y0));
-        worked = ast_Copy(level);
-        simplify(worked, SIMP_ALL);
-        steps_rule(l, "- F(a)");
-        if(l == NULL || steps_eq(st, ast_Copy(c), worked) == NULL)
-            steps_cut(st, 0);
-    }
+    steps_rule(&st->line[st->n - 1], "f(a) = A");
+    l = steps_eq_typed(st, ast_MakeBinary(OP_ADD, steps_plug_in(g1, x, a), ast_Copy(c)), ast_Copy(y0));
+    simplify(worked, SIMP_ALL);
+    steps_rule(l, "- F(a)");
+    r = steps_eq(st, ast_Copy(c), worked); /* takes worked even when l didn't work out */
+    if(l == NULL || r == NULL)
+        steps_cut(st, 0);
     ast_Cleanup(c);
+    ast_Cleanup(x);
+}
+
+/* steps page, order 1: g's integral with its own steps, then the tail. false when there's no page */
+static bool initial_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g1, pcas_ast_t *a, pcas_ast_t *y0, pcas_ast_t *level, Symbol var) {
+    pcas_ast_t *node = integral_of(ast_Copy(g), var, NULL, NULL);
+    bool ok = st->n == 0 && steps_calc(node, st);
+
+    if(ok)
+        initial_tail(st, g1, a, y0, level, var);
+    ast_Cleanup(node);
+    return ok && st->n > 0;
+}
+
+/* steps page, order 2 with f(a) = A, f'(a) = B: f' as an order 1 page (slope is the B - G1(a) of it), then f = the integral of that, folded, and its own tail. g2 is G2, level2 is A - F(a) */
+static void initial2_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g1, pcas_ast_t *g2, pcas_ast_t *a, pcas_ast_t *y0, pcas_ast_t *dy0, pcas_ast_t *slope, pcas_ast_t *level2, Symbol var) {
+    pcas_ast_t *f, *x, *d, *fp, *node, *both;
+    step_t *l;
+
+    if(!initial_note(st, g, g1, a, dy0, slope, var))
+        return;
+    steps_rule(&st->line[st->n - 1], "F + C");
+    f = ast_MakeSymbol(SYM_F);
+    x = ast_MakeSymbol((char)var);
+    d = ast_MakeOperator(OP_DERIV);
+    ast_ChildAppend(d, ast_Copy(f));
+    ast_ChildAppend(d, ast_Copy(x));
+    ast_ChildAppend(d, ast_Copy(x));
+    fp = ast_MakeBinary(OP_ADD, ast_Copy(g1), ast_Copy(slope));
+    simplify(fp, SIMP_ALL);
+    node = integral_of(ast_Copy(fp), var, NULL, NULL);
+    both = ast_MakeBinary(OP_ADD, ast_Copy(g2), ast_MakeBinary(OP_MULT, ast_Copy(slope), ast_Copy(x))); /* G2 + slope x, the integral of f' */
+    simplify(both, SIMP_ALL);
+    /* a failed steps_eq frees what it was given, and the || stopps the rest */
+    if(steps_eq(st, d, fp) == NULL || (l = steps_eq(st, ast_Copy(f), ast_Copy(node))) == NULL || !integrals_under(st, &node, 1) ||
+       steps_eq(st, ast_Copy(f), ast_MakeBinary(OP_ADD, ast_Copy(both), ast_MakeSymbol(SYM_C))) == NULL) {
+        steps_cut(st, 0);
+    } else {
+        steps_rule(l, "int");
+        initial_tail(st, both, a, y0, level2, var);
+    }
+    ast_Cleanup(node);
+    ast_Cleanup(both);
+    ast_Cleanup(f);
     ast_Cleanup(x);
 }
 
@@ -709,6 +755,8 @@ static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
                                    minus(ast_Copy(c[2]), ast_Copy(c[0])));
         if(slope != NULL) {
             level = minus(minus(ast_Copy(c[1]), value_at(g2, var, c[0])), ast_MakeBinary(OP_MULT, ast_Copy(slope), ast_Copy(c[0])));
+            if(rec != NULL && nc == 3)
+                initial2_note(rec, g, g1, g2, c[0], c[1], c[2], slope, level, var);
             f = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, g2, ast_MakeBinary(OP_MULT, slope, ast_MakeSymbol((char)var))), level);
             g2 = NULL;
         }
