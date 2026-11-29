@@ -576,6 +576,24 @@ static void initial_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g1, pcas_ast_t 
     ast_Cleanup(x);
 }
 
+/* a 0 bottom, or ln(0), anywhere in e. what a value at a hole leaves behind */
+static bool hole_in(pcas_ast_t *e) {
+    pcas_ast_t *k, *b = NULL;
+
+    if(e->type != NODE_OPERATOR)
+        return false;
+    if(isoptype(e, OP_DIV) || isoptype(e, OP_LOG))
+        b = ast_ChildGet(e, 1);
+    else if(isoptype(e, OP_POW) && ast_ChildGet(e, 1)->type == NODE_NUMBER && mp_rat_compare_zero(ast_ChildGet(e, 1)->op.num) < 0)
+        b = ast_ChildGet(e, 0);
+    if(b != NULL && b->type == NODE_NUMBER && mp_rat_compare_zero(b->op.num) == 0)
+        return true;
+    for(k = ast_ChildGet(e, 0); k != NULL; k = k->next)
+        if(hole_in(k))
+            return true;
+    return false;
+}
+
 /* f from f' or f'' (order 1 or 2). c has a, A for f(a) = A, then for order 2 B for f'(a) = B or b, B for f(b) = B */
 static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol var, const char **message) {
     pcas_ast_t *g1 = antiderivative_of(g, var), *g2 = NULL, *slope = NULL, *f = NULL, *level;
@@ -590,7 +608,14 @@ static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
         return NULL;
     }
     if(order == 1) {
-        level = minus(ast_Copy(c[1]), value_at(g1, var, c[0]));
+        level = value_at(g1, var, c[0]);
+        if(level != NULL && hole_in(level)) { /* ln|x| at 0 */
+            *message = "F isn't defined at that point";
+            ast_Cleanup(level);
+            ast_Cleanup(g1);
+            return NULL;
+        }
+        level = minus(ast_Copy(c[1]), level);
         f = ast_MakeBinary(OP_ADD, g1, level); /* takes both, the note still reads them */
         if(rec != NULL)
             initial_note(rec, g, g1, c[0], c[1], level, var);

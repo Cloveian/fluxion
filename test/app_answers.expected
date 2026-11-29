@@ -47,6 +47,14 @@ answer: F =-X^(4)+2X^(3)_X^(2)+18X+2
 answer: F =3X^(4)+X^(3)+2X^(2)+2X+5
 == initial(4cos(t)+7sin(t),1,0,2,t)
 answer: F =9+4sin(T)_7cos(T)
+== initial(1/x,1,0,3)
+message: F isn't defined at that point
+== initial(1/x^2,1,0,1)
+message: F isn't defined at that point
+== initial(k*x,1,1,3)
+answer: F =((KX^(2)_K+6)/(2))
+== initial(e^x,1,1000,1)
+answer: F =1+e^(X)_e^(1000)
 == riemann(3/x,1,3,4,1)
 answer: sum =((57)/(20))
 == riemann(3/x,1,3,4,-1)
