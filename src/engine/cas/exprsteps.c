@@ -120,14 +120,20 @@ bool steps_expand(pcas_ast_t *e, steps_t *out) {
     done = ast_Copy(cur);
     expand(done, EXP_ALL);
     simplify(done, SIMP_LIGHT | SIMP_LIKE_TERMS);
-    ast_Cleanup(cur);
     if(l == NULL || pcas_cancelled || out->n < 2) { /*nothing to open, or no room*/
+        ast_Cleanup(cur);
         ast_Cleanup(done);
         steps_free(out);
         return false;
     }
-    steps_rule(&out->line[out->n - 1], "expand");
-    steps_expr(out, done);
+    simplify(cur, SIMP_LIGHT); /*squash leaves a product of one, x^2 on its own*/
+    if(steps_same(cur, done)) { /*2(x+3) was 2x+6 a line ago, nothing left to collect*/
+        ast_Cleanup(done);
+    } else {
+        steps_rule(&out->line[out->n - 1], "collect");
+        steps_expr(out, done);
+    }
+    ast_Cleanup(cur);
     steps_shown(out);
     return true;
 }
