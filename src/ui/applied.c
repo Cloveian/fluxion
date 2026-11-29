@@ -316,6 +316,12 @@ static box_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
     est = value_at(line, var, x0);
     real = bottom_zero(f, var, x0) ? NULL : value_at(f, var, x0);
     simplify(line, SIMP_ALL);
+    /* tangent steps, then the number put in */
+    if(rec != NULL && real != NULL && steps_command(STEPS_TANGENT, f, a, 0, var, rec)) {
+        steps_rule(&rec->line[rec->n - 1], "put in the number");
+        steps_rule(steps_expr(rec, ast_Copy(est)), "and what f really is there");
+        steps_expr(rec, ast_Copy(real));
+    }
     if(real == NULL) {
         *message = "f isn't defined at the number being estimated";
     } else if(!pcas_cancelled) {
@@ -329,6 +335,23 @@ static box_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
     ast_Cleanup(est);
     ast_Cleanup(real);
     return col;
+}
+
+/* steps page: f'(a) with its rule lines, times dx for dy, then the real change */
+static void differential_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol var, pcas_ast_t *dy, pcas_ast_t *change) {
+    pcas_ast_t *d = ast_MakeOperator(OP_DERIV);
+    bool ok;
+
+    ast_ChildAppend(d, ast_Copy(f));
+    ast_ChildAppend(d, ast_MakeSymbol((char)var));
+    ast_ChildAppend(d, ast_Copy(a));
+    ok = st->n == 0 && steps_derivative(d, st);
+    ast_Cleanup(d);
+    if(!ok)
+        return;
+    steps_rule(&st->line[st->n - 1], "times dx");
+    steps_rule(steps_expr(st, ast_Copy(dy)), "the real change is f(a+dx) - f(a)");
+    steps_expr(st, ast_Copy(change));
 }
 
 /* dy = f'(a) dx and the real change f(a+dx) - f(a) beside it */
@@ -347,6 +370,8 @@ static box_t *differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol 
         change = minus(value_at(f, var, to), value_at(f, var, a));
         simplify(dy, SIMP_ALL);
         simplify(change, SIMP_ALL);
+        if(rec != NULL)
+            differential_note(rec, f, a, var, dy, change);
         col = layout_box(BOX_COL, 0);
         layout_add(col, labelled("dy =", value_box(dy)));
         layout_add(col, labelled("change in y =", value_box(change)));
@@ -356,6 +381,21 @@ static box_t *differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol 
     ast_Cleanup(dy);
     ast_Cleanup(to);
     return col;
+}
+
+/* steps page: f(x+h), the *dih*ference, then the limit of that over h and its working */
+static void definition_note(steps_t *st, pcas_ast_t *shifted, pcas_ast_t *setup, pcas_ast_t *lim) {
+    static steps_t t;
+    step_t *l;
+
+    if(st->n > 0 || (l = steps_expr(st, ast_Copy(shifted))) == NULL)
+        return;
+    steps_rule(l, "take away f at the point");
+    if((l = steps_expr(st, ast_Copy(setup))) == NULL)
+        return;
+    steps_rule(l, "over h, with h going to 0");
+    if(steps_expr(st, ast_Copy(lim)) == NULL || !steps_calc(lim, &t) || !steps_append(st, &t))
+        steps_cut(st, 0);
 }
 
 /* f' from the limit of (f(x+h) - f(x))/h, set up above the answer. a is NULL for f'(x), a number for f'(a) */
@@ -389,6 +429,8 @@ static box_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
     ast_ChildAppend(lim, ast_MakeBinary(OP_DIV, ast_Copy(setup), ast_MakeSymbol((char)h)));
     ast_ChildAppend(lim, ast_MakeSymbol((char)h));
     ast_ChildAppend(lim, ast_MakeInt(0));
+    if(rec != NULL)
+        definition_note(rec, shifted, setup, lim);
     simplify(lim, SIMP_ALL);
     if(has_op(lim, OP_LIMIT)) {
         if(!pcas_cancelled)
