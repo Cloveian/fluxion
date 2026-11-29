@@ -164,14 +164,16 @@ static box_t *integral_answer(const char *label, pcas_ast_t *e, const char **mes
 }
 
 static box_t *average(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
-    pcas_ast_t *e;
+    pcas_ast_t *e, *width;
     box_t *out;
 
     if(ast_Compare(a, b)) {
         *message = "a and b are the same point";
         return NULL;
     }
-    e = ast_MakeBinary(OP_DIV, integral_of(ast_Copy(f), var, a, b), minus(ast_Copy(b), ast_Copy(a)));
+    width = minus(ast_Copy(b), ast_Copy(a));
+    simplify(width, SIMP_ALL);
+    e = ast_MakeBinary(OP_DIV, integral_of(ast_Copy(f), var, a, b), width);
     out = integral_answer("average =", e, message);
     ast_Cleanup(e);
     return out;
