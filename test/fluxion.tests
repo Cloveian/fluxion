@@ -1545,6 +1545,7 @@ steps; deriv(X^2,X,X); X;deriv(X^2,X,X)|(x^n)'=nx^(n-1)|2X
 steps; deriv(X,X,X); X;deriv(X,X,X)|(x^n)'=nx^(n-1)|1
 steps; deriv(sin(X),X,X); X;deriv(sin(X),X,X)|(sinx)'=cosx|cos(X)
 steps; deriv(e^X,X,X); X;deriv(e^X,X,X)|(e^x)'=e^x|e^X
+steps; deriv(abs(X),X,X); X;deriv(abs(X),X,X)|(|x|)'=x/|x||X/abs(X)
 #a bottom with no x is a constant multiple, no quotient rule
 steps; deriv(X^2/2,X,X); X;deriv(X^2/2,X,X)|(cu)'=cu'|deriv(X^2,X,X)/2|(x^n)'=nx^(n-1)|X
 steps; deriv(sin(X)/3,X,X); X;deriv(sin(X)/3,X,X)|(cu)'=cu'|deriv(sin(X),X,X)/3|(sinx)'=cosx|cos(X)/3

@@ -791,7 +791,9 @@ static const char *table_rule(pcas_ast_t *f, pcas_ast_t **arg) {
     case OP_TANH: return "(tanh x)' = 1/cosh^2 x";
     case OP_SINH_INV: return "(asinh x)' = 1/sqrt(x^2 + 1)";
     case OP_COSH_INV: return "(acosh x)' = 1/sqrt(x^2 - 1)";
-    default: return "(atanh x)' = 1/(1 - x^2)";
+    case OP_TANH_INV: return "(atanh x)' = 1/(1 - x^2)";
+    case OP_ABS: return "(|x|)' = x/|x|";
+    default: return "d/dx";
     }
 }
 
