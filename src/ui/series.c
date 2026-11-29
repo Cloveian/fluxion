@@ -463,9 +463,9 @@ static step_t *note_term(steps_t *st, pcas_ast_t *f, const char *rule) {
         return NULL;
     l = steps_expr(st, ast_Copy(f));
     if(l != NULL && head_k != 0) {
-        l->sum_var = (char)head_k;
-        l->sum_lo = ast_Copy(head_lo);
-        l->sum_hi = ast_Copy(head_hi);
+        st->sum_var = (char)head_k;
+        st->sum_lo = ast_Copy(head_lo);
+        st->sum_hi = ast_Copy(head_hi);
     }
     steps_rule(l, rule);
     return l;

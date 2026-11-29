@@ -207,22 +207,26 @@ static box_t *sum_rows(pcas_ast_t *sum, bool eq) {
     return k > 1 ? stack(rows, k) : rows[0];
 }
 
+static steps_t s; /* 24 lines, ~2.4 KB on the CE */
+
 /* x+2 = 0  or  x+3 = 0, a = 1, b = 6  or  = 2x sin(x). too wide: equations break after a separator, a sum before a term */
 static box_t *line_box(const step_t *l, bool first) {
     box_t *row = layout_box(BOX_ROW, 0), *rows[STEP_EQS_MAX], *eb, *sep;
     int j, row_w = 0, k = 0;
+    bool sigma;
 
     if(l->eq[0].right == NULL && l->eq[0].pm == NULL) {
         if(!first) {
             layout_add(row, layout_text("=", 0));
             layout_add(row, layout_space(LAYOUT_SPACE(0)));
         }
-        if(l->sum_var != 0)
-            layout_add(row, layout_sum(l->eq[0].left, (Symbol)l->sum_var, l->sum_lo, l->sum_hi, &draw_font));
+        sigma = first && s.sum_var != 0;
+        if(sigma)
+            layout_add(row, layout_sum(l->eq[0].left, (Symbol)s.sum_var, s.sum_lo, s.sum_hi, &draw_font));
         else
             layout_add(row, layout_build(l->eq[0].left, &draw_font));
         layout_finish(row, &draw_font);
-        if(l->sum_var == 0 && row->width > areas.body.w - 4 * GAP && isoptype(l->eq[0].left, OP_ADD) && ast_ChildLength(l->eq[0].left) > 1) {
+        if(!sigma && row->width > areas.body.w - 4 * GAP && isoptype(l->eq[0].left, OP_ADD) && ast_ChildLength(l->eq[0].left) > 1) {
             layout_free(row);
             return sum_rows(l->eq[0].left, !first);
         }
@@ -449,7 +453,6 @@ static void fold_to_fit(void) {
         folded[i] = kids[i] && h > room;
 }
 
-static steps_t s; /* 24 lines, ~2.3 KB on the CE */
 static bool prepared; /* work_prepare() filled s, build() only draws it */
 
 /* the steps into rows, false if it doesn't do this one */
@@ -585,7 +588,7 @@ const char *work_open_calc(pcas_ast_t *e) {
 }
 
 steps_t *work_prepare(void) {
-    s.n = 0;
+    steps_free(&s);
     s.depth = 0;
     return &s;
 }

@@ -410,7 +410,7 @@ static bool test_cmd_steps(test_t *t) {
     pcas_error_t err = E_SUCCESS;
     pcas_ast_t *f, *a = NULL;
     char got[MAX_PAR * 2] = "";
-    steps_t s;
+    steps_t s = { 0 }; /*steps_free frees sum_lo / sum_hi, garbage there crashes*/
     bool passed;
 
     src = t->arg1 + strlen(cmd_names[kind]);
@@ -452,7 +452,7 @@ static bool test_expr_steps(test_t *t) {
     pcas_error_t err;
     pcas_ast_t *e = parse((uint8_t*)src, strlen(src), str_table, &err), *check = NULL;
     char got[MAX_PAR * 2] = "";
-    steps_t s;
+    steps_t s = { 0 };
     bool passed, ok;
 
     if(err != E_SUCCESS || e == NULL) {
@@ -503,7 +503,7 @@ static bool test_calc_steps(test_t *t) {
     pcas_error_t err;
     pcas_ast_t *e = parse((uint8_t*)t->arg1, strlen(t->arg1), str_table, &err);
     char got[MAX_PAR * 2] = "";
-    steps_t s;
+    steps_t s = { 0 };
     bool passed;
     int k;
 
@@ -537,7 +537,7 @@ static bool test_system_steps(test_t *t) {
     Symbol vars[SYSTEM_MAX];
     char got[MAX_PAR * 2] = "", *piece = t->arg1, *next;
     pcas_error_t err = E_SUCCESS;
-    steps_t s;
+    steps_t s = { 0 };
     int n = 0, i;
     bool passed;
 
@@ -709,7 +709,7 @@ static bool test_numeric(test_t *t) {
 static bool test_ineq_steps(test_t *t) {
     pcas_ast_t *left, *right;
     char got[MAX_PAR * 2] = "", rel;
-    steps_t s;
+    steps_t s = { 0 };
     bool passed;
 
     if(!parse_relation(t, "inequality", &left, &right, &rel))
@@ -736,7 +736,7 @@ static bool test_steps(test_t *t) {
     pcas_ast_t *left, *right, *e, *roots[SOLVE_MAX] = {0};
     char *eq = strchr(t->arg1, '='), got[MAX_PAR * 2] = "";
     pcas_error_t err;
-    steps_t s;
+    steps_t s = { 0 };
     step_t *last;
     int m, i, j, n;
     bool passed;
