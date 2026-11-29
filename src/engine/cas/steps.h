@@ -17,7 +17,7 @@ typedef enum {
     METHOD_COUNT
 } Method;
 
-#define STEP_RULES_MAX 4
+#define STEP_RULES_MAX 6
 
 /*left = right, or left = (right +- pm)/den when pm isn't NULL: x=+-3 (right NULL), x=_3+-2sqrt(2), the formula.
 just left with neither: an expression, = the line above (*dih*rivative and limit steps)*/

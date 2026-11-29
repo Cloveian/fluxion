@@ -252,41 +252,65 @@ static box_t *line_box(const step_t *l, bool first) {
     return row;
 }
 
+/* a line of text as a finished row */
+static box_t *text_row(const char *s) {
+    box_t *row = layout_box(BOX_ROW, 0);
+
+    layout_add(row, layout_text(s, 0));
+    layout_finish(row, &draw_font);
+    return row;
+}
+
+/* a rule as one row, two cut at the space nearest the middle when it's wider than the page */
+static box_t *rule_box(const char *name) {
+    char text[160] = "", *cut = NULL, *s;
+    box_t *row = text_row(name), *two[2];
+    long mid;
+
+    if(row->width <= areas.body.w - 4 * GAP)
+        return row;
+    strncat(text, name, sizeof text - 1);
+    mid = (long)strlen(text) / 2;
+    for(s = strchr(text, ' '); s != NULL; s = strchr(s + 1, ' '))
+        if(cut == NULL || labs((long)(s - text) - mid) < labs((long)(cut - text) - mid))
+            cut = s;
+    if(cut == NULL)
+        return row;
+    *cut = '\0';
+    layout_free(row);
+    two[0] = text_row(text);
+    two[1] = text_row(cut + 1);
+    return stack(two, 2);
+}
+
+/* the rules on one row with commas, or a row each when that's too wide */
+static box_t *rules_box(const step_t *l) {
+    char names[200] = "";
+    box_t *each[STEP_RULES_MAX], *joined;
+    int k;
+
+    for(k = 0; k < STEP_RULES_MAX && l->rules[k] != NULL; k++) {
+        if(k > 0)
+            strncat(names, ", ", sizeof(names) - strlen(names) - 1);
+        strncat(names, l->rules[k], sizeof(names) - strlen(names) - 1);
+    }
+    joined = text_row(names);
+    if(joined->width <= areas.body.w - 4 * GAP)
+        return joined;
+    layout_free(joined);
+    for(k = 0; k < STEP_RULES_MAX && l->rules[k] != NULL; k++)
+        each[k] = rule_box(l->rules[k]);
+    return k == 1 ? each[0] : stack(each, k);
+}
+
 /* the move between two lines: -5, /3, *2, a root sign */
 static box_t *move_box(const step_t *l) {
-    box_t *row = layout_box(BOX_ROW, 0), *by, *root;
+    box_t *row, *by, *root;
 
-    if(l->move == 'n') {
-        /* product rule, chain rule */
-        char names[64] = "";
-        int k;
-
-        for(k = 0; k < STEP_RULES_MAX && l->rules[k] != NULL; k++) {
-            if(k > 0)
-                strncat(names, ", ", sizeof(names) - strlen(names) - 1);
-            strncat(names, l->rules[k], sizeof(names) - strlen(names) - 1);
-        }
-        layout_add(row, layout_text(names, 0));
-        layout_finish(row, &draw_font);
-        if(row->width > areas.body.w - 4 * GAP) { /* two rows, cut at the space nearest the middle */
-            char *cut = NULL, *s;
-            long mid = (long)strlen(names) / 2;
-            box_t *two[2];
-
-            for(s = strchr(names, ' '); s != NULL; s = strchr(s + 1, ' '))
-                if(cut == NULL || labs((long)(s - names) - mid) < labs((long)(cut - names) - mid))
-                    cut = s;
-            if(cut != NULL) {
-                *cut = '\0';
-                layout_free(row);
-                two[0] = layout_box(BOX_ROW, 0);
-                two[1] = layout_box(BOX_ROW, 0);
-                layout_add(two[0], layout_text(names, 0));
-                layout_add(two[1], layout_text(cut + 1, 0));
-                return stack(two, 2);
-            }
-        }
-    } else if(l->move == 'r') {
+    if(l->move == 'n')
+        return rules_box(l);
+    row = layout_box(BOX_ROW, 0);
+    if(l->move == 'r') {
         root = layout_box(BOX_ROOT, 0);
         layout_add(root, layout_text("  ", 0)); /* a space box has no height, the sign came out flat */
         layout_add(row, root);
