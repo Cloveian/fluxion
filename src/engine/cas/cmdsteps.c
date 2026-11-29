@@ -83,8 +83,84 @@ done:
     return ok;
 }
 
-/*y = m(x - a) + y0, worked out into y = mx + b*/
-static bool tangent_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, Symbol var) {
+/*e with x = a, bare x too*/
+static pcas_ast_t *plug_in(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *a) {
+    pcas_ast_t *c = ast_Copy(e);
+
+    if(c != NULL && c->type == NODE_SYMBOL && c->op.symbol == x->op.symbol) {
+        ast_Cleanup(c);
+        return ast_Copy(a);
+    }
+    substitute(c, x, a);
+    return c;
+}
+
+pcas_ast_t *taylor_term(pcas_ast_t *c, pcas_ast_t *a, Symbol var, int k) {
+    pcas_ast_t *x = ast_MakeSymbol(var), *base;
+
+    if(k == 0) {
+        ast_Cleanup(x);
+        return c;
+    }
+    base = is_ast_int(a, 0) ? x : ast_MakeBinary(OP_ADD, x, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a)));
+    c = ast_MakeBinary(OP_MULT, c, k == 1 ? base : ast_MakeBinary(OP_POW, base, ast_MakeInt(k)));
+    simplify(c, SIMP_ALL);
+    return c;
+}
+
+/*f(a) + f'(a)(x-a) + ... to order n (0 to 8): f(a), then each *dih*rivative with its steps and its value over k!, then the sum. false when it doesn't fit the page*/
+static bool taylor_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var) {
+    static const char *const plug[] = { "f at the point", "plug in", "plug in, over 2", "plug in, over 6", "plug in, over 24", "plug in, over 120",
+                                        "plug in, over 720", "plug in, over 5040", "plug in, over 40320" };
+    pcas_ast_t *d = ast_Copy(f), *x = ast_MakeSymbol(var), *sum = ast_MakeOperator(OP_ADD), *c, *next;
+    bool ok = d != NULL && x != NULL && sum != NULL && n >= 0 && n <= 8;
+    int k, fact = 1;
+
+    for(k = 0; ok && k <= n && !pcas_cancelled; k++) {
+        if(k > 0) {
+            steps_rule(&out->line[out->n - 1], "the next derivative");
+            next = derive_lines(out, d, NULL, var);
+            ast_Cleanup(d);
+            d = next;
+            if(d == NULL)
+                break;
+            fact *= k;
+            steps_rule(&out->line[out->n - 1], plug[k]);
+        }
+        c = plug_in(d, x, a);
+        if(k == 0) {
+            ok = steps_expr(out, c) != NULL;
+            steps_rule(&out->line[out->n - 1], plug[0]);
+            c = plug_in(d, x, a);
+        }
+        c = ast_MakeBinary(OP_DIV, c, ast_MakeInt(fact));
+        simplify(c, SIMP_ALL);
+        ok = ok && steps_expr(out, ast_Copy(c)) != NULL;
+        if(is_ast_int(c, 0))
+            ast_Cleanup(c);
+        else
+            ast_ChildAppend(sum, taylor_term(c, a, var, k));
+    }
+    ok = ok && d != NULL && !pcas_cancelled;
+    if(ok) {
+        steps_rule(&out->line[out->n - 1], "add the terms up");
+        if(ast_ChildLength(sum) == 0)
+            ok = steps_expr(out, ast_MakeInt(0)) != NULL;
+        else
+            simplify(sum, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
+        if(ok && ast_ChildLength(sum) > 0) {
+            ok = steps_expr(out, sum) != NULL;
+            sum = NULL;
+        }
+    }
+    ast_Cleanup(d);
+    ast_Cleanup(x);
+    ast_Cleanup(sum);
+    return ok;
+}
+
+/*y = m(x - a) + y0, worked out into y = mx + b. normal: m is -1/slope, or x = a where the slope is 0*/
+static bool tangent_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, Symbol var, bool normal) {
     pcas_ast_t *m, *y0, *x = ast_MakeSymbol(var), *y, *line, *sub;
     Symbol ys = var == SYM_Y ? SYM_Z : SYM_Y;
 
@@ -92,10 +168,25 @@ static bool tangent_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, Symbol var
         ast_Cleanup(x);
         return false;
     }
+    if(normal) {
+        if(is_ast_int(m, 0)) {
+            steps_rule(&out->line[out->n - 1], "flat there, so the normal is straight up");
+            ast_Cleanup(m);
+            return steps_eq(out, x, ast_Copy(a)) != NULL && !pcas_cancelled;
+        }
+        steps_rule(&out->line[out->n - 1], "the normal's slope is -1 over that");
+        line = ast_MakeBinary(OP_DIV, ast_MakeInt(-1), m);
+        simplify(line, SIMP_ALL);
+        m = ast_Copy(line);
+        if(steps_expr(out, line) == NULL) {
+            ast_Cleanup(m);
+            ast_Cleanup(x);
+            return false;
+        }
+    }
     /*the point, y at x = a*/
     steps_rule(&out->line[out->n - 1], "the point");
-    sub = ast_Copy(f);
-    substitute(sub, x, a);
+    sub = plug_in(f, x, a);
     y0 = ast_Copy(sub);
     simplify(y0, SIMP_ALL);
     if(steps_expr(out, sub) == NULL || steps_expr(out, ast_Copy(y0)) == NULL) {
@@ -155,6 +246,30 @@ static bool sign_lines(steps_t *out, pcas_ast_t *d1, pcas_ast_t *d2, Symbol var)
     return ok;
 }
 
+/*f' over 0 (going up) and f' under 0 (going down), each with its inequality steps*/
+static bool slopes_lines(steps_t *out, pcas_ast_t *f, Symbol var) {
+    static steps_t t;
+    static const char *const say[] = { "it goes up where f' is over 0", "and down where f' is under 0" };
+    pcas_ast_t *d1 = derive_lines(out, f, NULL, var), *zero = ast_MakeInt(0);
+    const char rel[] = { '>', '<' };
+    step_t *l;
+    int i;
+    bool ok = d1 != NULL && zero != NULL && has_symbol(d1, var);
+
+    for(i = 0; ok && i < 2; i++) {
+        steps_rule(&out->line[out->n - 1], say[i]);
+        l = steps_eq(out, ast_Copy(d1), ast_Copy(zero));
+        ok = l != NULL;
+        if(ok) {
+            l->eq[0].rel = rel[i];
+            ok = steps_ineq(d1, zero, rel[i], var, &t) && steps_append(out, &t);
+        }
+    }
+    ast_Cleanup(d1);
+    ast_Cleanup(zero);
+    return ok;
+}
+
 /*dy/dx = -(dF/dx)/(dF/dy): both partials with their steps (the other letter stays put), then the quotient*/
 static bool implicit_lines(steps_t *out, pcas_ast_t *f, Symbol y, Symbol x) {
     pcas_ast_t *fx = derive_lines(out, f, NULL, x), *fy = NULL, *ans;
@@ -174,15 +289,19 @@ static bool implicit_lines(steps_t *out, pcas_ast_t *f, Symbol y, Symbol x) {
     return steps_expr(out, ans) != NULL;
 }
 
-bool steps_command(int kind, pcas_ast_t *f, pcas_ast_t *a, Symbol var, steps_t *out) {
+bool steps_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var, steps_t *out) {
     pcas_ast_t *d1, *d2 = NULL;
     bool ok = false;
 
     out->n = 0;
-    if(kind == STEPS_IMPLICIT) {
+    if(kind == STEPS_INCREASING) {
+        ok = slopes_lines(out, f, var);
+    } else if(kind == STEPS_TAYLOR) {
+        ok = a != NULL && taylor_lines(out, f, a, n, var);
+    } else if(kind == STEPS_IMPLICIT) {
         ok = a != NULL && a->type == NODE_SYMBOL && implicit_lines(out, f, a->op.symbol, var);
-    } else if(kind == STEPS_TANGENT) {
-        ok = tangent_lines(out, f, a, var);
+    } else if(kind == STEPS_TANGENT || kind == STEPS_NORMAL) {
+        ok = tangent_lines(out, f, a, var, kind == STEPS_NORMAL);
     } else if((d1 = derive_lines(out, f, NULL, var)) != NULL) {
         if(kind == STEPS_CRITICAL) {
             ok = zeros_lines(out, d1, var);

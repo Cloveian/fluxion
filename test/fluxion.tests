@@ -1784,5 +1784,15 @@ simplify; 0^(0_2)+1; 1/0+1
 steps; inflect:X^3; X; deriv(X^3,X,X)|powerrule|3X^2|theslopeofthat|deriv(3X^2,X,X)|constantmultiple|~3deriv(X^2,X,X)|powerrule|6X|setitto0|6X=0|/6|X=0
 steps; critical:X*e^(2X); X; deriv(Xe^(2X),X,X)|productrule|~Xderiv(e^(2X),X,X)+e^(2X)|exprule,chainrule|2Xe^(2X)+e^(2X)|setitto0|2Xe^(2X)+e^(2X)=0|solve|X=-1/2
 steps; tangent:sin(X),0; X; deriv(sin(X),X,0)|trigrule|~cos(X)|plugin|~cos(0)|1|thepoint|sin(0)|0|point-slopeform|Y_0=(X_0)|solvefory|Y=X
+steps; normal:X^2,3; X; deriv(X^2,X,3)|powerrule|~2X|plugin|~2*3|6|thenormal'sslopeis-1overthat|-1/6|thepoint|3^2|9|point-slopeform|Y_9=-1/6(X_3)|solvefory|Y=(-X)/6+19/2
+steps; normal:X^2,0; X; deriv(X^2,X,0)|powerrule|~2X|plugin|~0*2|0|flatthere,sothenormalisstraightup|X=0
+steps; normal:sin(X),0; X; deriv(sin(X),X,0)|trigrule|~cos(X)|plugin|~cos(0)|1|thenormal'sslopeis-1overthat|-1|thepoint|sin(0)|0|point-slopeform|Y_0=-(X_0)|solvefory|Y=-X
+steps; taylor:sin(X),0,3; X; sin(0)|fatthepoint|0|thenextderivative|deriv(sin(X),X,X)|trigrule|cos(X)|plugin|1|thenextderivative|deriv(cos(X),X,X)|trigrule|-sin(X)|plugin,over2|0|thenextderivative|deriv(-sin(X),X,X)|constantmultiple|~-deriv(sin(X),X,X)|trigrule|-cos(X)|plugin,over6|-1/6|addthetermsup|(-X^3)/6+X
+steps; taylor:e^X,0,2; X; e^0|fatthepoint|1|thenextderivative|deriv(e^X,X,X)|exprule|e^X|plugin|1|thenextderivative|deriv(e^X,X,X)|exprule|e^X|plugin,over2|1/2|addthetermsup|X^2/2+X+1
+steps; taylor:X^3,2,3; X; 2^3|fatthepoint|8|thenextderivative|deriv(X^3,X,X)|powerrule|3X^2|plugin|12|thenextderivative|deriv(3X^2,X,X)|constantmultiple|~3deriv(X^2,X,X)|powerrule|6X|plugin,over2|6|thenextderivative|deriv(6X,X,X)|constantmultiple|6|plugin,over6|1|addthetermsup|12X+(X_2)^3+6(X_2)^2+8_24
+steps; taylor:cos(X),0,8; X; none
+steps; increasing:X^3_3X; X; deriv(X^3_3X,X,X)|sumrule|~deriv(X^3,X,X)_3|powerrule|3X^2_3|itgoesupwheref'isover0|3X^2_3>0|factor|3(X_1)(X+1)>0|wherethetopis0|X=-1,X=1|testeachgap,keepthegapsthatfit|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|X<-1orX>1|anddownwheref'isunder0|3X^2_3<0|factor|3(X_1)(X+1)<0|wherethetopis0|X=-1,X=1|testeachgap,keepthegapsthatfit|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|-1<X<1
+steps; increasing:X^2; X; deriv(X^2,X,X)|powerrule|2X|itgoesupwheref'isover0|2X>0|/2|X>0|anddownwheref'isunder0|2X<0|/2|X<0
+steps; increasing:X*e^X; X; deriv(Xe^X,X,X)|productrule|~Xderiv(e^X,X,X)+e^X|exprule|Xe^X+e^X|itgoesupwheref'isover0|Xe^X+e^X>0|wherethetopis0|X=-1|t-2|-2e^-2+e^-2=-1/e^2|t0|0e^0+e^0=1|keepthegapsthatfit|X>-1|anddownwheref'isunder0|Xe^X+e^X<0|wherethetopis0|X=-1|t-2|-2e^-2+e^-2=-1/e^2|t0|0e^0+e^0=1|keepthegapsthatfit|X<-1
 steps; 2^X=-3; X; none
 steps; 3X+5=-3; Xformula; none

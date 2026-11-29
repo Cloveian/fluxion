@@ -256,32 +256,29 @@ static box_t *slopes(pcas_ast_t *f, Symbol var, char shown, const char **message
 }
 
 #define ORDER_MAX 8 /* each term is a *dih*rivative and a simplify */
+static const char order_says[] = "the order is a whole number from 0 to 8";
+
+static bool read_order(pcas_ast_t *order, mp_small *n) {
+    return whole_number(order, n) && *n >= 0 && *n <= ORDER_MAX;
+}
 
 /* f(a) + f'(a)(x-a) + f''(a)/2 (x-a)^2 + ... up to the order, zero terms left out. order and a are worked out already. NULL and a message when it doesn't work */
 static box_t *taylor(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *order, Symbol var, const char **message) {
-    pcas_ast_t *d = ast_Copy(f), *sum = ast_MakeOperator(OP_ADD), *x = ast_MakeSymbol((char)var), *c, *base, *next;
+    pcas_ast_t *d = ast_Copy(f), *sum = ast_MakeOperator(OP_ADD), *c, *next;
     box_t *out = NULL;
     mp_small n, k;
     int fact = 1;
 
-    if(!whole_number(order, &n) || n < 0 || n > ORDER_MAX) {
-        *message = "the order is a whole number from 0 to 8";
+    if(!read_order(order, &n)) {
+        *message = order_says;
     } else {
         for(k = 0; k <= n && d != NULL && !pcas_cancelled; k++) {
             c = ast_MakeBinary(OP_DIV, value_at(d, var, a), ast_MakeInt(fact));
             simplify(c, SIMP_ALL);
-            if(!is_ast_int(c, 0)) {
-                if(k == 0) {
-                    ast_ChildAppend(sum, c);
-                } else {
-                    base = is_ast_int(a, 0) ? ast_Copy(x) : ast_MakeBinary(OP_ADD, ast_Copy(x), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a)));
-                    c = ast_MakeBinary(OP_MULT, c, k == 1 ? base : ast_MakeBinary(OP_POW, base, ast_MakeInt(k)));
-                    simplify(c, SIMP_ALL);
-                    ast_ChildAppend(sum, c);
-                }
-            } else {
+            if(!is_ast_int(c, 0))
+                ast_ChildAppend(sum, taylor_term(c, a, var, (int)k));
+            else
                 ast_Cleanup(c);
-            }
             next = derive(d, var, 1);
             ast_Cleanup(d);
             d = next;
@@ -299,7 +296,6 @@ static box_t *taylor(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *order, Symbol var
     }
     ast_Cleanup(d);
     ast_Cleanup(sum);
-    ast_Cleanup(x);
     return out;
 }
 
@@ -448,16 +444,20 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
     return true;
 }
 
+/*STEPS_ kind of each C_ command*/
+static const int steps_kind[C_COUNT] = { STEPS_TANGENT, STEPS_CRITICAL, STEPS_EXTREMA, STEPS_INFLECT, STEPS_IMPLICIT, STEPS_INCREASING, STEPS_TAYLOR, STEPS_NORMAL };
+
 const char *calc1_work(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
     char *piece[ARGS_MAX + 1], shown;
     const char *message;
     Symbol var;
+    mp_small order = 0;
     int c, n, i;
 
     for(c = 0; c < C_COUNT && strcmp(cmd, cmds[c].name) != 0; c++)
         ;
-    if(c == C_COUNT || c == C_INCREASING || c == C_TAYLOR || c == C_NORMAL)
+    if(c == C_COUNT)
         return "no steps for that one yet";
     n = args_split(src, piece, ARGS_MAX);
     if(n < cmds[c].least || n > cmds[c].most)
@@ -469,16 +469,20 @@ const char *calc1_work(const char *cmd, char *src) {
         message = read_implicit(piece, n, &a[0], &dep, &ind, label);
         if(message == NULL) {
             a[1] = ast_MakeSymbol((char)dep); /*the y, for the steps*/
-            message = work_open_command(STEPS_IMPLICIT, a[0], a[1], ind);
+            message = work_open_command(STEPS_IMPLICIT, a[0], a[1], 0, ind);
         }
         for(i = 0; i < ARGS_MAX; i++)
             ast_Cleanup(a[i]);
         return message;
     }
     message = read_command(c, piece, n, a, &var, &shown);
+    if(message == NULL && c == C_TAYLOR) {
+        simplify(a[2], SIMP_ALL);
+        if(!read_order(a[2], &order))
+            message = order_says;
+    }
     if(message == NULL)
-        message = work_open_command(c == C_TANGENT ? STEPS_TANGENT : c == C_CRITICAL ? STEPS_CRITICAL : c == C_EXTREMA ? STEPS_EXTREMA : STEPS_INFLECT,
-                                    a[0], a[1], var);
+        message = work_open_command(steps_kind[c], a[0], a[1], (int)order, var);
     for(i = 0; i < ARGS_MAX; i++) /*the page copies what it keeps*/
         ast_Cleanup(a[i]);
     return message;

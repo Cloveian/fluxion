@@ -390,34 +390,48 @@ static void steps_text(const steps_t *s, char *got, unsigned size) {
     }
 }
 
-/*Fluxion: steps; tangent:f,a or critical:f or extrema:f or inflect:f or implicit:f,y (f is already left - right); X; the lines*/
+/*in STEPS_ order*/
+static const char *const cmd_names[] = { "tangent:", "critical:", "extrema:", "inflect:", "implicit:", "normal:", "taylor:", "increasing:" };
+
+/*the STEPS_ kind a steps row starts with, -1 when it isnt a comamnd*/
+static int steps_cmd_kind(const char *arg) {
+    int kind;
+
+    for(kind = 0; kind < (int)(sizeof cmd_names / sizeof cmd_names[0]); kind++)
+        if(strncmp(arg, cmd_names[kind], strlen(cmd_names[kind])) == 0)
+            return kind;
+    return -1;
+}
+
+/*Fluxion: steps; tangent:f,a or normal:f,a or taylor:f,a,n or critical:f or extrema:f or inflect:f or implicit:f,y (f is already left - right); X; the lines*/
 static bool test_cmd_steps(test_t *t) {
-    static const char *const names[] = { "tangent:", "critical:", "extrema:", "inflect:", "implicit:" };
-    int kind = 0;
-    char *src, *comma;
+    int kind = steps_cmd_kind(t->arg1), order = 0;
+    char *src, *comma, *last;
     pcas_error_t err = E_SUCCESS;
     pcas_ast_t *f, *a = NULL;
     char got[MAX_PAR * 2] = "";
     steps_t s;
     bool passed;
 
-    while(kind < (int)(sizeof names / sizeof names[0]) && strncmp(t->arg1, names[kind], strlen(names[kind])) != 0)
-        kind++;
-    src = t->arg1 + strlen(names[kind]);
-    comma = kind == STEPS_TANGENT || kind == STEPS_IMPLICIT ? strchr(src, ',') : NULL;
+    src = t->arg1 + strlen(cmd_names[kind]);
+    if(kind == STEPS_TAYLOR && (last = strrchr(src, ',')) != NULL) { /*taylor:f,a,n*/
+        order = atoi(last + 1);
+        *last = '\0';
+    }
+    comma = kind == STEPS_TANGENT || kind == STEPS_IMPLICIT || kind == STEPS_NORMAL || kind == STEPS_TAYLOR ? strchr(src, ',') : NULL;
     if(comma != NULL)
         *comma = '\0';
     f = parse((uint8_t*)src, strlen(src), str_table, &err);
     if(comma != NULL && err == E_SUCCESS)
         a = parse((uint8_t*)comma + 1, strlen(comma + 1), str_table, &err);
-    if(err != E_SUCCESS || f == NULL || (kind == STEPS_TANGENT && a == NULL)) {
+    if(err != E_SUCCESS || f == NULL || ((kind == STEPS_TANGENT || kind == STEPS_NORMAL || kind == STEPS_TAYLOR) && a == NULL)) {
         printf("Test failed on line %u. Unable to parse %s\n", t->line, t->arg1);
         ast_Cleanup(f);
         ast_Cleanup(a);
         return false;
     }
     s.depth = 0;
-    if(!steps_command(kind, f, a, (Symbol)t->arg2[0], &s))
+    if(!steps_command(kind, f, a, order, (Symbol)t->arg2[0], &s))
         strcpy(got, "none");
     else
         steps_text(&s, got, sizeof(got));
@@ -729,8 +743,7 @@ static bool test_steps(test_t *t) {
 
     if(strncmp(t->arg1, "expand:", 7) == 0 || strncmp(t->arg1, "factor:", 7) == 0 || strncmp(t->arg1, "simplify:", 9) == 0)
         return test_expr_steps(t);
-    if(strncmp(t->arg1, "tangent:", 8) == 0 || strncmp(t->arg1, "critical:", 9) == 0 || strncmp(t->arg1, "extrema:", 8) == 0
-       || strncmp(t->arg1, "inflect:", 8) == 0 || strncmp(t->arg1, "implicit:", 9) == 0)
+    if(steps_cmd_kind(t->arg1) >= 0)
         return test_cmd_steps(t);
     if(eq != NULL && strchr(t->arg1, ',') != NULL && strpbrk(t->arg1, "<>") == NULL)
         return test_system_steps(t);
