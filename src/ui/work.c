@@ -386,14 +386,19 @@ static void fold_to_fit(void) {
         folded[i] = kids[i] && h > room;
 }
 
+static steps_t s; /* 24 lines, ~1 KB on the CE */
+static bool prepared; /* work_prepare() filled s, build() only draws it */
+
 /* the steps into rows, false if it doesn't do this one */
 static bool build(void) {
-    static steps_t s; /* 24 lines, ~1 KB on the CE */
-    bool ok;
+    bool ok, pre = prepared;
     int i;
 
+    prepared = false;
     s.depth = 0;
-    if(sys_n > 0)
+    if(pre)
+        ok = s.n > 0;
+    else if(sys_n > 0)
         ok = steps_system(sys, sys_n, sys_vars, &s);
     else if(calc == NULL && rel != 0)
         ok = steps_ineq(lhs, rhs, rel, var, &s);
@@ -514,6 +519,23 @@ const char *work_open_expr(char kind, pcas_ast_t *e) {
 
 const char *work_open_calc(pcas_ast_t *e) {
     return open_node(e, 0, "no steps for this one yet");
+}
+
+steps_t *work_prepare(void) {
+    s.n = 0;
+    s.depth = 0;
+    return &s;
+}
+
+const char *work_open_prepared(void) {
+    cmd_kind = 0; /* no method soft keys, build() takes s as it is */
+    prepared = true;
+    if(!build()) {
+        work_close();
+        return "no steps for this one yet";
+    }
+    open = true;
+    return NULL;
 }
 
 bool work_is_open(void) {

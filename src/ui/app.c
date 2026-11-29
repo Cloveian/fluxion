@@ -1217,9 +1217,16 @@ static void show_steps(void) {
         return;
     }
     if(cmd != NULL && (strcmp(cmd, "tangent") == 0 || strcmp(cmd, "critical") == 0 || strcmp(cmd, "extrema") == 0
-                       || strcmp(cmd, "inflect") == 0 || strcmp(cmd, "implicit") == 0)) {
+                       || strcmp(cmd, "inflect") == 0 || strcmp(cmd, "implicit") == 0 || strcmp(cmd, "normal") == 0
+                       || strcmp(cmd, "taylor") == 0 || strcmp(cmd, "increasing") == 0)) {
         src = ed_command_arg(&view);
         status = src != NULL ? calc1_work(cmd, src) : "nothing to show the work for";
+        free(src);
+        return;
+    }
+    if(cmd != NULL && (strcmp(cmd, "sum") == 0 || strcmp(cmd, "product") == 0)) {
+        src = ed_command_arg(&view);
+        status = src != NULL ? series_work(cmd, src) : "nothing to show the work for";
         free(src);
         return;
     }

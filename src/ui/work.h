@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include "input/actions.h"
 #include "engine/ast.h"
+#include "engine/cas/steps.h"
 
 /* src is the line inside solve( ), it gets cut up. NULL when it opened, or what to say */
 const char *work_open(char *src);
@@ -20,6 +21,9 @@ const char *work_open_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Sym
 const char *work_open_expr(char kind, pcas_ast_t *e); /* 'e' expand, 'f' factor, 's' simplify */
 /* the steps for d/dx(...), a limit or an integral, e is that node and the page keeps it */
 const char *work_open_calc(pcas_ast_t *e);
+/* for a caller that works its own steps out (sum( and product(): fill what work_prepare gives, then open them. NULL when it opened, or what to say */
+steps_t *work_prepare(void);
+const char *work_open_prepared(void);
 bool work_is_open(void);
 void work_close(void);
 bool work_act(action_t a); /* false if it means nothing here */

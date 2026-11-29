@@ -3,7 +3,7 @@
 #include "app.h"
 #include "args.h"
 #include "calc1.h"
-#include "settings.h"
+#include "work.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -451,8 +451,28 @@ static pcas_ast_t *integral_test(pcas_ast_t *f, pcas_ast_t *k, long lo, const ch
     return NULL;
 }
 
+/* steps page: the term with the test on it, then key = value (takes value) and what that means. only the first one counts, nothing when st is NULL. both strings stay as pointers, so literals */
+static void test_note(steps_t *st, pcas_ast_t *f, const char *test, Symbol key, pcas_ast_t *value, const char *means) {
+    step_t *l;
+
+    if(st == NULL || st->n > 0) {
+        ast_Cleanup(value);
+        return;
+    }
+    l = steps_expr(st, ast_Copy(f));
+    if(l == NULL) {
+        ast_Cleanup(value);
+        return;
+    }
+    steps_rule(l, test);
+    if(value != NULL && (l = steps_eq(st, ast_MakeSymbol(key), value)) == NULL)
+        return;
+    if(means != NULL)
+        steps_rule(l, means);
+}
+
 /* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf, -inf or dne, or NULL with a message */
-static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message) {
+static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message, steps_t *st) {
     pcas_ast_t *r, *l, *v, *p;
     mp_small lo;
     double rv, lv, total, term = 0;
@@ -463,6 +483,7 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         return NULL;
     }
     if(!has_symbol(f, k->op.symbol)) { /* the same number every time */
+        test_note(st, f, "the same number every time", 0, NULL, "it never stops adding");
         simplify(f, SIMP_ALL);
         return is_ast_int(f, 0) ? ast_MakeInt(0) : ast_MakeSymbol(SYM_INF);
     }
@@ -470,6 +491,7 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     if(r == NULL) /* oom */
         return NULL;
     if(!has_symbol(r, k->op.symbol) && approx_double(r, &rv)) { /* geometric: f(a)/(1 - r) */
+        test_note(st, f, "a term over the one before", SYM_R, ast_Copy(r), fabs(rv) >= 1 - 1e-12 ? "r is 1 or more in size, so it runs off" : "r is under 1 in size, first term over 1 - r");
         if(fabs(rv) >= 1 - 1e-12) { /* runs off the way the first term points, or flips sign each time */
             ast_Cleanup(r);
             p = ast_MakeInt(lo);
@@ -487,14 +509,22 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         return v;
     }
     ast_Cleanup(r);
-    if((v = telescoping(f, k, lo, &diverges)) != NULL)
+    if((v = telescoping(f, k, lo, &diverges)) != NULL) {
+        test_note(st, f, "telescoping, the terms cancel in pairs", 0, NULL, NULL);
         return v;
-    if(diverges)
+    }
+    if(diverges) {
+        test_note(st, f, "telescoping, what's left runs off", 0, NULL, NULL);
         return ast_MakeSymbol(SYM_INF);
-    if((v = p_series(f, k, lo, message)) != NULL || *message != NULL || pcas_cancelled)
+    }
+    if((v = p_series(f, k, lo, message)) != NULL || *message != NULL || pcas_cancelled) {
+        if(!pcas_cancelled)
+            test_note(st, f, "p-series, c over k^p", 0, NULL, v != NULL && inf_sign(v) != 0 ? "p is 1 or under, it runs off" : "p over 1 adds up");
         return v;
+    }
     l = limit_inf(f, k); /* the n-th term test, a nonzero limit runs off to inf or -inf */
     if(l != NULL && !has_operator(l, OP_LIMIT) && !(l->type == NODE_SYMBOL && l->op.symbol == SYM_DNE) && !(approx_double(l, &lv) && fabs(lv) < 1e-12)) {
+        test_note(st, f, "n-th term test, the limit of the term", SYM_L, ast_Copy(l), "the terms don't go to 0, so it runs off");
         if(inf_sign(l) != 0)
             lv = inf_sign(l);
         else if(!approx_double(l, &lv))
@@ -510,6 +540,7 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     l = limit_inf(v, k);
     ast_Cleanup(v);
     if(l != NULL && approx_double(l, &lv) && lv > 1 + 1e-9) { /* terms grow, one way when the ratio stays positive */
+        test_note(st, f, "ratio test, term over the one before", SYM_R, ast_Copy(l), "over 1, the terms grow so it runs off");
         ast_Cleanup(l);
         l = limit_inf(r, k);
         lv = l != NULL && approx_double(l, &lv) && lv > 0 ? lv : 0;
@@ -525,6 +556,7 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         return run_off(lv);
     }
     if(l != NULL && approx_double(l, &lv) && lv < 0.9) { /* converges. terms from the ratio so 2^k never overflows */
+        test_note(st, f, "ratio test, term over the one before", SYM_R, ast_Copy(l), "under 1, it adds up");
         ast_Cleanup(l);
         if(ratio_terms(f, r, k, lo, 5000, true, &total, &term) && !pcas_cancelled) {
             ast_Cleanup(r);
@@ -537,9 +569,11 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         if(l != NULL && approx_double(l, &lv) && fabs(lv + 1) < 1e-9) {
             ast_Cleanup(l);
             if(!terms_shrink(f, k)) { /* partial sums bounce around */
+                test_note(st, f, "alternating, the terms don't shrink to 0", 0, NULL, "so it has no limit");
                 ast_Cleanup(r);
                 return ast_MakeSymbol(SYM_DNE);
             }
+            test_note(st, f, "alternating, the terms shrink to 0", 0, NULL, "so it adds up");
             if(ratio_terms(f, r, k, lo, 6000, false, &total, &term) && !pcas_cancelled) { /* the mean of two partial sums in a row is the limit to a few more *dih*gits */
                 ast_Cleanup(r);
                 *message = converges(total - term / 2, 6);
@@ -550,8 +584,11 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         ast_Cleanup(l);
     }
     ast_Cleanup(r);
-    if((v = integral_test(f, k, lo, message)) != NULL || *message != NULL || pcas_cancelled)
+    if((v = integral_test(f, k, lo, message)) != NULL || *message != NULL || pcas_cancelled) {
+        if(!pcas_cancelled)
+            test_note(st, f, "integral test", 0, NULL, "adds up when the integral of the term does");
         return v;
+    }
     *message = "can't tell, no test here settles it";
     return NULL;
 }
@@ -582,7 +619,7 @@ static void index_i_as_letter(pcas_ast_t *a[4]) {
 /* 1 for a series that adds up, 0 for one that doesn't, -1 when no test here settles it */
 static int ends_converge(pcas_ast_t *g, pcas_ast_t *k, pcas_ast_t *first) {
     const char *message = NULL;
-    pcas_ast_t *v = infinite_sum(g, k, first, &message);
+    pcas_ast_t *v = infinite_sum(g, k, first, &message, NULL);
     int verdict;
 
     if(v == NULL)
@@ -739,14 +776,126 @@ static void radius_run(char *src, box_t *in) {
         ast_Cleanup(a[i]);
 }
 
+/* steps page, a finite run of terms: the term, then each one with k put in (6 or fewr), the answer follows */
+static void terms_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, mp_small lo, mp_small hi, bool product) {
+    pcas_ast_t *list, *at;
+    mp_small i;
+
+    if(hi - lo >= 6) {
+        test_note(st, f, product ? "multiply the terms" : "add the terms", 0, NULL, NULL);
+        return;
+    }
+    list = ast_MakeOperator(product ? OP_MULT : OP_ADD);
+    test_note(st, f, "put in each k", 0, NULL, NULL);
+    for(i = lo; i <= hi; i++) {
+        at = ast_MakeInt(i);
+        ast_ChildAppend(list, value_at(f, k->op.symbol, at));
+        ast_Cleanup(at);
+    }
+    if(steps_expr(st, list) != NULL)
+        steps_rule(&st->line[st->n - 1], product ? "multiply" : "add them up");
+}
+
+/* the value of sum( or product( from its 4 pieces, NULL and a message when it can't. st gets the steps when there is one */
+static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message, steps_t *st) {
+    pcas_ast_t *e = NULL;
+    mp_small lo, hi;
+
+    if(inf_sign(a[3]) > 0) {
+        if(product) {
+            *message = "product needs numbers at both ends";
+        } else {
+            e = infinite_sum(a[0], a[1], a[2], message, st);
+            if(e != NULL && !pcas_cancelled && is_ast_int(e, 0) == false && e->type != NODE_SYMBOL)
+                simplify_canonical_form(e, CANONICAL_ALL);
+        }
+    } else if(whole_value(a[2], &lo) && whole_value(a[3], &hi)) {
+        if(hi < lo)
+            e = ast_MakeInt(product ? 1 : 0);
+        else if(hi - lo >= TERMS_MAX)
+            *message = "up to 100 terms, a letter for the last one gives a formula";
+        else
+            e = run_terms(a[0], a[1], lo, hi, product);
+        if(e != NULL && st != NULL && hi >= lo)
+            terms_note(st, a[0], a[1], lo, hi, product);
+    } else if(product) {
+        if(ast_Compare(a[0], a[1]) && is_ast_int(a[2], 1)) {
+            e = ast_MakeUnary(OP_FACTORIAL, ast_Copy(a[3]));
+            test_note(st, a[0], "k! is the product of 1 to k", 0, NULL, NULL);
+        } else {
+            *message = "product needs numbers at both ends, or product(k,k,1,n)";
+        }
+    } else {
+        e = sum_formula(a[0], a[1], a[2], a[3]);
+        if(e == NULL) {
+            *message = "the term has to be a polynomial in k up to k^3, or r^k";
+        } else {
+            test_note(st, a[0], "sum formulas for k, k^2, k^3 and r^k", 0, NULL, NULL);
+            expand(e, EXP_ALL);
+            simplify(e, SIMP_ALL);
+        }
+    }
+    return e;
+}
+
+/* the 4 pieces of sum( or product( into a, n of them to clean up. NULL when they're all there, or what to say */
+static const char *sum_args(char *src, bool product, pcas_ast_t *a[4], int *n) {
+    pcas_error_t err = E_SUCCESS;
+
+    *n = args_read(src, a, 4, &err);
+    if(*n == 4)
+        index_i_as_letter(a);
+    if(*n == 4 && a[1]->type == NODE_SYMBOL && a[1]->op.symbol >= SYM_A && a[1]->op.symbol <= SYM_Z)
+        return NULL;
+    return *n < 0 ? error_text[err] : product ? "product(f, k, from, to)" : "sum(f, k, from, to)";
+}
+
+/* the steps page for sum( or product( src: its own test or formula in front of the answer. NULL when it opened, or what to say */
+const char *series_work(const char *cmd, char *src) {
+    pcas_ast_t *a[4] = { NULL }, *e;
+    const char *message = NULL, *why;
+    steps_t *st;
+    step_t *last;
+    bool product = cmd[0] == 'p';
+    int n, i;
+
+    why = sum_args(src, product, a, &n);
+    if(why == NULL) {
+        why = "no steps for this one yet";
+        st = work_prepare();
+        e = sum_value(a, product, &message, st);
+        if(e != NULL && !pcas_cancelled && st->n > 0) {
+            simplify_canonical_form(e, CANONICAL_ALL);
+            if(steps_expr(st, e) != NULL) {
+                steps_shown(st);
+                why = work_open_prepared();
+            }
+        } else {
+            if(message != NULL && st->n > 0 && !pcas_cancelled) { /* a number to some *dih*gits takes the place of what the test meant */
+                last = &st->line[st->n - 1];
+                if(last->rules[1] != NULL)
+                    last->rules[1] = message;
+                else
+                    steps_rule(last, message);
+                steps_shown(st);
+                why = work_open_prepared();
+            }
+            ast_Cleanup(e);
+        }
+        if(why != NULL)
+            steps_free(st);
+    }
+    for(i = 0; i < n; i++)
+        ast_Cleanup(a[i]);
+    return why;
+}
+
 bool series_run(const char *cmd, char *src, box_t *in) {
     pcas_ast_t *a[4] = { NULL }, *e = NULL;
-    pcas_error_t err = E_SUCCESS;
-    const char *message = NULL;
+    const char *message;
     bool product;
     box_t *out = NULL;
     clock_t start;
-    mp_small lo, hi;
     int n, i;
 
     if(cmd == NULL)
@@ -758,46 +907,16 @@ bool series_run(const char *cmd, char *src, box_t *in) {
     if(strcmp(cmd, "sum") != 0 && strcmp(cmd, "product") != 0)
         return false;
     product = cmd[0] == 'p';
-    n = args_read(src, a, 4, &err);
-    if(n == 4)
-        index_i_as_letter(a);
-    if(n != 4 || a[1]->type != NODE_SYMBOL || a[1]->op.symbol < SYM_A || a[1]->op.symbol > SYM_Z) {
-        push(in, NULL, n < 0 ? error_text[err] : product ? "product(f, k, from, to)" : "sum(f, k, from, to)", 0);
+    message = sum_args(src, product, a, &n);
+    if(message != NULL) {
+        push(in, NULL, message, 0);
         for(i = 0; i < n; i++)
             ast_Cleanup(a[i]);
         return true;
     }
 
     start = clock();
-    if(inf_sign(a[3]) > 0) {
-        if(product) {
-            message = "product needs numbers at both ends";
-        } else {
-            e = infinite_sum(a[0], a[1], a[2], &message);
-            if(e != NULL && !pcas_cancelled && is_ast_int(e, 0) == false && e->type != NODE_SYMBOL)
-                simplify_canonical_form(e, CANONICAL_ALL);
-        }
-    } else if(whole_value(a[2], &lo) && whole_value(a[3], &hi)) {
-        if(hi < lo)
-            e = ast_MakeInt(product ? 1 : 0);
-        else if(hi - lo >= TERMS_MAX)
-            message = "up to 100 terms, a letter for the last one gives a formula";
-        else
-            e = run_terms(a[0], a[1], lo, hi, product);
-    } else if(product) {
-        if(ast_Compare(a[0], a[1]) && is_ast_int(a[2], 1))
-            e = ast_MakeUnary(OP_FACTORIAL, ast_Copy(a[3]));
-        else
-            message = "product needs numbers at both ends, or product(k,k,1,n)";
-    } else {
-        e = sum_formula(a[0], a[1], a[2], a[3]);
-        if(e == NULL)
-            message = "the term has to be a polynomial in k up to k^3, or r^k";
-        else {
-            expand(e, EXP_ALL);
-            simplify(e, SIMP_ALL);
-        }
-    }
+    e = sum_value(a, product, &message, NULL);
     if(e != NULL && !pcas_cancelled) {
         simplify_canonical_form(e, CANONICAL_ALL);
         out = layout_build(e, &draw_font);
