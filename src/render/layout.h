@@ -52,6 +52,7 @@
 #define ABS_W           3       /* each |bar|, including its gap */
 #define COL_GAP         2 /* between stacked lines */
 #define INTEGRAL_W      7 /* the integral sign's room */
+#define SUM_W           9 /* the sigma's room */
 
 typedef enum {
     BOX_TEXT, /* text - numbers, variables, operators, function names */
@@ -67,7 +68,8 @@ typedef enum {
     BOX_CURSOR, /* the editor's cursor, no width and a line's height */
     BOX_SLOT, /* an empty slot in a template, drawn as a box */
     BOX_SELECT, /* a row, highlighted (the editor's selection) */
-    BOX_INTEGRAL /* the body, then ->next the upper limit and ->next the lower one (both or neither), the sign as tall as the body */
+    BOX_INTEGRAL, /* the body, then ->next the upper limit and ->next the lower one (both or neither), the sign as tall as the body */
+    BOX_SUM /* the body, ->next the upper limit, ->next the lower one. the sigma is as tall as the body, the limits centred over and under it, aux is its rows above the baseline */
 } box_kind_t;
 
 typedef struct box {
@@ -109,6 +111,9 @@ typedef struct {
 
 /* builds and measures the boxes for e. returns NULL if out of memory. */
 box_t *layout_build(pcas_ast_t *e, const layout_font_t *font);
+
+/* a sum of body from k = lo up to hi, the sigma with the limits over and under it. NULL if out of memory */
+box_t *layout_sum(pcas_ast_t *body, Symbol k, pcas_ast_t *lo, pcas_ast_t *hi, const layout_font_t *font);
 
 /* the decimal form: numbers that aren't whole (and a/b of two numbers) come out as
    1.25 / 0.333333 instead of fractions. stays on until it's turned off */

@@ -452,6 +452,9 @@ static pcas_ast_t *integral_test(pcas_ast_t *f, pcas_ast_t *k, long lo, const ch
     return NULL;
 }
 
+static Symbol head_k; /* the sigma over the term on a sum page: k = head_lo to head_hi, 0 on a product. set by sum_value */
+static pcas_ast_t *head_lo, *head_hi;
+
 /* steps page: the term with the rule on it, NULL (and nothing added) when st is NULL or a line is there alredy. rule strings stay as pointers, so literals */
 static step_t *note_term(steps_t *st, pcas_ast_t *f, const char *rule) {
     step_t *l;
@@ -459,6 +462,11 @@ static step_t *note_term(steps_t *st, pcas_ast_t *f, const char *rule) {
     if(st == NULL || st->n > 0)
         return NULL;
     l = steps_expr(st, ast_Copy(f));
+    if(l != NULL && head_k != 0) {
+        l->sum_var = (char)head_k;
+        l->sum_lo = ast_Copy(head_lo);
+        l->sum_hi = ast_Copy(head_hi);
+    }
     steps_rule(l, rule);
     return l;
 }
@@ -836,6 +844,9 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
     pcas_ast_t *e = NULL;
     mp_small lo, hi;
 
+    head_k = product ? 0 : a[1]->op.symbol;
+    head_lo = a[2];
+    head_hi = a[3];
     if(inf_sign(a[3]) > 0) {
         if(product) {
             *message = "product needs numbers at both ends";

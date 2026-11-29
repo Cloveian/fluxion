@@ -645,7 +645,7 @@ static bool has_frac(const box_t *b) {
 
     if(b->kind == BOX_SUP || b->kind == BOX_SUB)
         return has_frac(b->child);  /* the base only */
-    if(b->kind == BOX_ROOT || b->kind == BOX_INTEGRAL)
+    if(b->kind == BOX_ROOT || b->kind == BOX_INTEGRAL || b->kind == BOX_SUM)
         return has_frac(b->child); /* radicand only, or the body without the limits */
 
     for(k = b->child; k != NULL; k = k->next)
@@ -871,6 +871,28 @@ static void measure(const layout_font_t *f, box_t *b) {
         break;
     }
 
+    case BOX_SUM: {
+        box_t *body = b->child, *upper = body->next, *lower = upper != NULL ? upper->next : NULL;
+        int a = MAX(body->ascent, f->ascent[fi]) + 1, d = MAX(body->descent, f->descent[fi]) + 1;
+        int col = SUM_W, x;
+
+        if(upper != NULL && lower != NULL) {
+            col = MAX(col, MAX(upper->width, lower->width));
+            upper->x = (col - upper->width) / 2;
+            upper->y = -a - 1 - upper->descent;
+            lower->x = (col - lower->width) / 2;
+            lower->y = d + 1 + lower->ascent;
+        }
+        x = col + 2;
+        body->x = x;
+        body->y = 0;
+        b->width = x + body->width;
+        b->aux = a;
+        b->ascent = upper != NULL ? a + 1 + upper->ascent + upper->descent : a;
+        b->descent = lower != NULL ? d + 1 + lower->ascent + lower->descent : d;
+        break;
+    }
+
     case BOX_PARENS:
     case BOX_ABS: {
         box_t *content = b->child;
@@ -945,6 +967,30 @@ box_t *layout_build(pcas_ast_t *e, const layout_font_t *font) {
 
     layout_finish(b, font);
     return b;
+}
+
+box_t *layout_sum(pcas_ast_t *body, Symbol k, pcas_ast_t *lo, pcas_ast_t *hi, const layout_font_t *font) {
+    box_t *sum = new_box(BOX_SUM, 0), *low = new_box(BOX_ROW, 1), *inside;
+    pcas_ast_t *letter = ast_MakeSymbol(k);
+
+    oom = false;
+    frac_depth = 0;
+    inside = build(body, 0);
+    add(sum, isoptype(body, OP_ADD) ? wrap(BOX_PARENS, inside, 0) : inside);
+    add(sum, build(hi, 1));
+    add(low, build(letter, 1));
+    add(low, new_space(LAYOUT_SPACE(1)));
+    add(low, new_text("=", 1));
+    add(low, new_space(LAYOUT_SPACE(1)));
+    add(low, build(lo, 1));
+    add(sum, low);
+    ast_Cleanup(letter);
+    if(oom) {
+        layout_free(sum);
+        return NULL;
+    }
+    layout_finish(sum, font);
+    return sum;
 }
 
 box_t *layout_box(box_kind_t kind, unsigned char level) { return new_box(kind, level); }

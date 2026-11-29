@@ -1184,6 +1184,8 @@ void steps_cut(steps_t *s, int n) {
             ast_Cleanup(s->line[i].eq[j].low);
         }
         ast_Cleanup(s->line[i].by);
+        ast_Cleanup(s->line[i].sum_lo);
+        ast_Cleanup(s->line[i].sum_hi);
     }
     s->n = n;
 }

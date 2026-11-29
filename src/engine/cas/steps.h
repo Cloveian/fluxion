@@ -37,6 +37,8 @@ typedef struct {
     bool flip; /*the move turned the sign round: dividing a < by a negative*/
     const char *rules[STEP_RULES_MAX]; /*move n: the rules used, "(uv)' = u'v + uv'"*/
     unsigned char level; /*0 is a main line, 1 working that folds away under the main line before it*/
+    char sum_var; /*first line of a sum( page: a sigma over the left, sum_var = sum_lo to sum_hi. 0 for the rest*/
+    pcas_ast_t *sum_lo, *sum_hi;
 } step_t;
 
 typedef struct {

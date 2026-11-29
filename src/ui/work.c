@@ -217,9 +217,12 @@ static box_t *line_box(const step_t *l, bool first) {
             layout_add(row, layout_text("=", 0));
             layout_add(row, layout_space(LAYOUT_SPACE(0)));
         }
-        layout_add(row, layout_build(l->eq[0].left, &draw_font));
+        if(l->sum_var != 0)
+            layout_add(row, layout_sum(l->eq[0].left, (Symbol)l->sum_var, l->sum_lo, l->sum_hi, &draw_font));
+        else
+            layout_add(row, layout_build(l->eq[0].left, &draw_font));
         layout_finish(row, &draw_font);
-        if(row->width > areas.body.w - 4 * GAP && isoptype(l->eq[0].left, OP_ADD) && ast_ChildLength(l->eq[0].left) > 1) {
+        if(l->sum_var == 0 && row->width > areas.body.w - 4 * GAP && isoptype(l->eq[0].left, OP_ADD) && ast_ChildLength(l->eq[0].left) > 1) {
             layout_free(row);
             return sum_rows(l->eq[0].left, !first);
         }
