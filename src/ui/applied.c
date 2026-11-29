@@ -921,6 +921,41 @@ static box_t *mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var
     return out;
 }
 
+/* steps page: the limit from the left with its own working under it, the value it came to, the same from the right, then f(a), the verdict on the last line */
+static void continuity_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol var, pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict) {
+    static steps_t t;
+    pcas_ast_t *side[2] = { left, right }, *node;
+    step_t *l = NULL;
+    int i;
+
+    if(st->n > 0)
+        return;
+    for(i = 0; i < 2; i++) {
+        node = ast_MakeOperator(OP_LIMIT);
+        ast_ChildAppend(node, ast_Copy(f));
+        ast_ChildAppend(node, ast_MakeSymbol((char)var));
+        ast_ChildAppend(node, ast_Copy(a));
+        ast_ChildAppend(node, ast_MakeInt(i == 0 ? -1 : 1));
+        l = steps_expr(st, ast_Copy(node));
+        if(l != NULL) {
+            steps_in(st);
+            if(steps_calc(node, &t))
+                steps_append(st, &t);
+            steps_out(st);
+            l = steps_expr(st, ast_Copy(side[i]));
+        }
+        ast_Cleanup(node);
+        if(l == NULL) { /* page full, half a page has no verdict */
+            steps_cut(st, 0);
+            return;
+        }
+    }
+    if(at != NULL && (l = steps_expr(st, ast_Copy(at))) == NULL)
+        steps_cut(st, 0);
+    else
+        steps_rule(l, verdict);
+}
+
 /* both sides of the limit against the value, and which of the four things it is */
 static box_t *continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
     /* no f(a) when a bottom is 0 there, simplify says 0/0 is 1 */
@@ -944,6 +979,8 @@ static box_t *continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
             verdict = "jump discontinuity";
         else
             verdict = "infinite discontinuity";
+        if(rec != NULL)
+            continuity_note(rec, f, a, var, left, right, at_ok ? at : NULL, verdict);
         col = limits_box(left, right, at_ok ? at : NULL, verdict);
     }
     ast_Cleanup(left);
