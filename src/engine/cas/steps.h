@@ -65,6 +65,8 @@ bool steps_factor(pcas_ast_t *e, steps_t *out);
 enum { STEPS_TANGENT, STEPS_CRITICAL, STEPS_EXTREMA, STEPS_INFLECT, STEPS_IMPLICIT, STEPS_NORMAL, STEPS_TAYLOR, STEPS_INCREASING };
 /*n is the order for a taylor (a its point), unused for the rest*/
 bool steps_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var, steps_t *out);
+/*e with x = a put in, as it comes (sin(0), not worked out), bare x too*/
+pcas_ast_t *steps_plug_in(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *a);
 /*c (x - a)^k worked out, takes c. taylor's kth term*/
 pcas_ast_t *taylor_term(pcas_ast_t *c, pcas_ast_t *a, Symbol var, int k);
 /*t's lines on the end of s. t's first line is the one s ends on, so only its move comes over. false (t freed) when they don't fit*/

@@ -74,15 +74,16 @@ done:
     return ok;
 }
 
-/*e with x = a, bare x too*/
-static pcas_ast_t *plug_in(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *a) {
-    pcas_ast_t *c = ast_Copy(e);
+/*e with x = a, bare x too. a -1 goes in as -1 times 1, a bare -1 factor draws as a lone minus (-3x at -1)*/
+pcas_ast_t *steps_plug_in(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *a) {
+    pcas_ast_t *c = ast_Copy(e), *at = is_ast_int(a, -1) ? ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeInt(1)) : ast_Copy(a);
 
     if(c != NULL && c->type == NODE_SYMBOL && c->op.symbol == x->op.symbol) {
         ast_Cleanup(c);
-        return ast_Copy(a);
+        return at;
     }
-    substitute(c, x, a);
+    substitute(c, x, at);
+    ast_Cleanup(at);
     return c;
 }
 
@@ -117,11 +118,11 @@ static bool taylor_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, int n, Symb
             fact *= k;
             steps_rule(&out->line[out->n - 1], plug[k]);
         }
-        c = plug_in(d, x, a);
+        c = steps_plug_in(d, x, a);
         if(k == 0) {
             ok = steps_expr(out, c) != NULL;
             steps_rule(&out->line[out->n - 1], plug[0]);
-            c = plug_in(d, x, a);
+            c = steps_plug_in(d, x, a);
         }
         c = ast_MakeBinary(OP_DIV, c, ast_MakeInt(fact));
         simplify(c, SIMP_ALL);
@@ -176,7 +177,7 @@ static bool tangent_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, Symbol var
     }
     /*the point, y at x = a*/
     steps_rule(&out->line[out->n - 1], "f(a)");
-    sub = plug_in(f, x, a);
+    sub = steps_plug_in(f, x, a);
     y0 = ast_Copy(sub);
     simplify(y0, SIMP_ALL);
     if(steps_expr(out, sub) == NULL || steps_expr(out, ast_Copy(y0)) == NULL) {

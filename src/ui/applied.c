@@ -552,6 +552,67 @@ static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
     return out;
 }
 
+/* x = c (f NULL) or f(c) = y lines for cand[from] to cand[n - 1], STEP_EQS_MAX to a line. false when the page is full */
+static bool point_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **cand, pcas_ast_t **y, int from, int n) {
+    pcas_ast_t *left, *right;
+    step_t *l = NULL;
+    int j, k;
+
+    for(j = from; j < n; j++) {
+        left = f != NULL ? steps_plug_in(f, x, cand[j]) : ast_Copy(x);
+        right = ast_Copy(f != NULL ? y[j] : cand[j]);
+        k = (j - from) % STEP_EQS_MAX;
+        if(k == 0) {
+            if((l = steps_eq(st, left, right)) == NULL)
+                return false;
+            l->list = true;
+            l->as_is = f != NULL;
+        } else {
+            l->eq[k].left = left;
+            l->eq[k].right = right;
+            l->eqs = k + 1;
+        }
+    }
+    return true;
+}
+
+/* steps page: f' with its rules, f' = 0 and where, f at those and the ends, then the max and min. cand is the ends first, y their f. a page that doesn't fit is no page */
+static void absolute_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, Symbol var, pcas_ast_t **cand, pcas_ast_t **y, const double *v, int n, double top, double bottom) {
+    pcas_ast_t *x = ast_MakeSymbol((char)var);
+    bool level = numbers_same(top, bottom), ok;
+    int i, hi = 0, lo = 0;
+
+    if(!derivative_lines(st, f, NULL, var)) {
+        ast_Cleanup(x);
+        return;
+    }
+    for(i = n - 1; i >= 0; i--) { /* first point that gets there */
+        hi = numbers_same(v[i], top) ? i : hi;
+        lo = numbers_same(v[i], bottom) ? i : lo;
+    }
+    steps_rule(&st->line[st->n - 1], "f' = 0");
+    ok = steps_eq(st, ast_Copy(d), ast_MakeInt(0)) != NULL;
+    if(ok && n > 2) { /* where it is, the x of each */
+        steps_rule(&st->line[st->n - 1], "solve");
+        ok = point_lines(st, NULL, x, cand, y, 2, n);
+    }
+    if(ok) {
+        steps_rule(&st->line[st->n - 1], "f(x)");
+        ok = point_lines(st, f, x, cand, y, 0, n);
+    }
+    if(ok) {
+        steps_rule(&st->line[st->n - 1], level ? "max = min" : "max");
+        ok = steps_eq_typed(st, steps_plug_in(f, x, cand[hi]), ast_Copy(y[hi])) != NULL;
+    }
+    if(ok && !level) {
+        steps_rule(&st->line[st->n - 1], "min");
+        ok = steps_eq_typed(st, steps_plug_in(f, x, cand[lo]), ast_Copy(y[lo])) != NULL;
+    }
+    if(!ok)
+        steps_cut(st, 0);
+    ast_Cleanup(x);
+}
+
 /* the biggest and smallest f gets on [a, b]: at the ends, where f' is 0 and where f' isn't there (a corner). a line each, every point that gets there */
 static box_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *d, *x, *cand[2 * SOLVE_MAX + 2], *y[2 * SOLVE_MAX + 2], *roots[SOLVE_MAX] = { NULL };
@@ -611,6 +672,8 @@ static box_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, 
         }
         at[0] = top;
         at[1] = bottom;
+        if(rec != NULL)
+            absolute_note(rec, f, d, var, cand, y, v, n, top, bottom);
         col = layout_box(BOX_COL, 0);
         for(k = 0; k < 2; k++)
             for(i = 0; i < n; i++)
