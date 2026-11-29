@@ -70,8 +70,22 @@ static step_t *put_eq(steps_t *s, step_t *l, int i, pcas_ast_t *left, pcas_ast_t
     return l;
 }
 
-/*the system as one line, an equation each*/
-static bool add_system(steps_t *s, matrix_t a, int n, const Symbol *vars) {
+/*what row i times clears its bottoms*/
+static mp_rat row_times(matrix_t a, int i, int n) {
+    mp_int lcm = mp_int_alloc();
+    mp_rat m = num_FromInt(0);
+    int j;
+
+    mp_int_init_value(lcm, 1);
+    for(j = 0; j <= n; j++)
+        mp_int_lcm(lcm, mp_rat_denom_ref(a[i][j]), lcm);
+    mp_int_copy(lcm, mp_rat_numer_ref(m));
+    mp_int_free(lcm);
+    return m;
+}
+
+/*the system as one line, an equation each. times writes each row that has fractions as 6(x/2 + y/3) = 6 1, the rest stay*/
+static bool add_system(steps_t *s, matrix_t a, int n, const Symbol *vars, bool times) {
     step_t *l = NULL;
     int i;
 
@@ -82,10 +96,21 @@ static bool add_system(steps_t *s, matrix_t a, int n, const Symbol *vars) {
             ast_Cleanup(right);
             return false;
         }
+        if(times) {
+            mp_rat m = row_times(a, i, n);
+
+            if(mp_rat_compare_value(m, 1, 1) != 0) {
+                left = ast_MakeBinary(OP_MULT, steps_number(m), left);
+                right = ast_MakeBinary(OP_MULT, steps_number(m), right);
+            }
+            num_Cleanup(m);
+        }
         l = put_eq(s, l, i, left, right);
         if(l == NULL)
             return false;
     }
+    if(times)
+        l->as_is = true;
     return true;
 }
 
@@ -149,21 +174,15 @@ static bool integers_all(matrix_t a, int n) {
 
 /*every row times what clears its bottoms*/
 static void clear_fractions(matrix_t a, int n) {
-    mp_int lcm = mp_int_alloc();
     int i, j;
 
     for(i = 0; i < n; i++) {
-        mp_rat d = num_FromInt(0);
+        mp_rat d = row_times(a, i, n);
 
-        mp_int_init_value(lcm, 1);
-        for(j = 0; j <= n; j++)
-            mp_int_lcm(lcm, mp_rat_denom_ref(a[i][j]), lcm);
-        mp_int_copy(lcm, mp_rat_numer_ref(d));
         for(j = 0; j <= n; j++)
             mp_rat_mul(a[i][j], d, a[i][j]);
         num_Cleanup(d);
     }
-    mp_int_free(lcm);
 }
 
 /*row r times the pivot number, the pivot row times its own off it, both over their gcd*/
@@ -204,7 +223,7 @@ static bool clear_column(steps_t *out, matrix_t a, int n, int col, const Symbol 
             a[pivot][j] = t;
         }
         steps_rule(&out->line[out->n - 1], "swap two equations");
-        if(!add_system(out, a, n, vars))
+        if(!add_system(out, a, n, vars, false))
             return false;
     }
     for(r = 0; r < n; r++) {
@@ -215,7 +234,7 @@ static bool clear_column(steps_t *out, matrix_t a, int n, int col, const Symbol 
     }
     if(cleared) {
         steps_rule(&out->line[out->n - 1], "eliminate");
-        return add_system(out, a, n, vars);
+        return add_system(out, a, n, vars, false);
     }
     return true;
 }
@@ -356,12 +375,15 @@ bool steps_system(pcas_ast_t **eqs, int n, const Symbol *vars, steps_t *out) {
         }
     }
 
-    if(!add_system(out, a, n, vars))
+    if(!add_system(out, a, n, vars, false))
         goto done;
     if(!integers_all(a, n)) {
-        clear_fractions(a, n);
         steps_rule(&out->line[out->n - 1], "* LCD");
-        if(!add_system(out, a, n, vars))
+        if(!add_system(out, a, n, vars, true))
+            goto done;
+        clear_fractions(a, n);
+        steps_rule(&out->line[out->n - 1], "cancel");
+        if(!add_system(out, a, n, vars, false))
             goto done;
     }
     for(i = 0; i < n; i++)
