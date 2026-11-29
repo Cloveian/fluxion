@@ -1017,7 +1017,7 @@ static step_t *over_power(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var,
        || poly_degree(ast_ChildGet(f, 0), var->op.symbol, NULL) < 0)
         return l;
     g = ast_MakeBinary(OP_DIV, spread(ast_ChildGet(f, 0), var, n), spread(ast_ChildGet(f, 1), var, n));
-    l = step(s, l, "divide by the top power", lim(g, var, a, 0));
+    l = step(s, l, "divide by x^n", lim(g, var, a, 0));
     ast_Cleanup(g);
     return l;
 }
@@ -1092,7 +1092,7 @@ static step_t *conjugate_steps(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t 
     simplify(top, SIMP_LIGHT | SIMP_LIKE_TERMS);
     simplify(bottom, SIMP_LIGHT);
     c = ast_MakeBinary(OP_DIV, ast_Copy(top), ast_Copy(bottom));
-    l = step(s, l, "multiply by the conjugate", lim(c, var, a, 0));
+    l = step(s, l, "* conjugate", lim(c, var, a, 0));
     ast_Cleanup(c);
     if(isoptype(bottom, OP_ADD)) {
         for(q = ast_ChildGet(bottom, 0); q != NULL && m >= 0; q = q->next) {
@@ -1104,7 +1104,7 @@ static step_t *conjugate_steps(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t 
             for(q = ast_ChildGet(bottom, 0); q != NULL; q = q->next)
                 ast_ChildAppend(bot_over, term_over(q, var, m));
             c = ast_MakeBinary(OP_DIV, spread(top, var, m), bot_over);
-            l = step(s, l, "divide by the top power", lim(c, var, a, 0));
+            l = step(s, l, "divide by x^n", lim(c, var, a, 0));
             ast_Cleanup(c);
         }
     }
@@ -1178,7 +1178,7 @@ static pcas_ast_t *sides(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir,
             l = step(s, l, "from the right", r);
             l = step(s, l, "from the left", left);
             r = ast_MakeSymbol(SYM_DNE);
-            step(s, l, "they aren't the same, no limit", ast_Copy(r));
+            step(s, l, "left != right, dne", ast_Copy(r));
             return r;
         }
         ast_Cleanup(r);
@@ -1413,7 +1413,7 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
         } else if(root && !pcas_cancelled && keeps_going_round(f, var)) {
             out = ast_MakeSymbol(SYM_DNE);
             end = round_lines(s, l, f, var);
-            step(s, end != NULL ? end : l, end != NULL ? "they aren't the same, no limit" : "keeps going round, no limit", ast_Copy(out));
+            step(s, end != NULL ? end : l, end != NULL ? "different, dne" : "oscillates, dne", ast_Copy(out));
         }
         return out;
     }
@@ -1424,7 +1424,7 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
         return out;
     }
     if((g = ast_Copy(f)) != NULL && to_sincos(g, has_operator(f, OP_TAN) && !defined_at(f, var, a)) && !pcas_cancelled) { /*cancelled leaves it unchagned, it'd go round forever*/
-        steps_rule(l, "sec, csc and cot as sin and cos"); /*the recursion starts its own line*/
+        steps_rule(l, "sec, csc, cot in sin, cos"); /*the recursion starts its own line*/
         out = limit_of(g, var, a, s, root, dir);
         ast_Cleanup(g);
         return out;
@@ -1496,7 +1496,7 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
             break;
         cancelled = cancel_fractions(g);
         if(!isoptype(g, OP_DIV)) { /*cancelled all the way down*/
-            l = step(s, l, "0/0, factor and cancel", lim(g, var, a, dir));
+            l = step(s, l, "0/0: factor, cancel", lim(g, var, a, dir));
             out = defined_at(g, var, a) ? plug_in(s, l, g, var, a, value_at(g, var, a)) : NULL;
             ast_Cleanup(g);
             break;
@@ -1506,7 +1506,7 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
             ast_Cleanup(bottom);
             top = ast_Copy(ast_ChildGet(g, 0));
             bottom = ast_Copy(ast_ChildGet(g, 1));
-            l = step(s, l, "0/0, factor and cancel", lim(g, var, a, dir));
+            l = step(s, l, "0/0: factor, cancel", lim(g, var, a, dir));
         } else {
             t = slope_of(top, var);
             b = slope_of(bottom, var);
