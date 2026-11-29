@@ -4,6 +4,7 @@
 #include "args.h"
 #include "calc1.h"
 #include "geom.h"
+#include "work.h"
 #include "engine/cas/steps.h"
 
 #include <math.h>
@@ -104,13 +105,55 @@ static int roots_between(pcas_ast_t *d, Symbol var, bool bounded, double lo, dou
     return n < 0 ? n : m;
 }
 
+static steps_t *rec; /* set while applied_work runs a command for its steps, integral_answer fills it */
+static bool rec_flat; /* the setup was the integral itself, its steps end on the answer */
+static const char *rec_message;
+
+/* the answer into the history, or while recording just what it said */
+static void put(box_t *in, box_t *out, const char *message, unsigned long ms) {
+    if(rec == NULL) {
+        push(in, out, message, ms);
+        return;
+    }
+    rec_message = message;
+    layout_free(out);
+}
+
+/* steps page: e as the setup line, its integral's working under it (or straight on when e is that integral) */
+static void integral_setup(steps_t *st, pcas_ast_t *e) {
+    static steps_t t;
+    pcas_ast_t *found[STEPS_FOUND_MAX];
+    step_t *l;
+
+    if(st->n > 0 || (l = steps_expr(st, ast_Copy(e))) == NULL)
+        return;
+    if(steps_find(e, OP_INTEGRAL, found, 0) != 1 || !steps_calc(found[0], &t))
+        return;
+    rec_flat = found[0] == e;
+    if(rec_flat) {
+        steps_append(st, &t);
+        return;
+    }
+    steps_rule(l, "work the integral out");
+    steps_in(st);
+    if(steps_expr(st, ast_Copy(found[0])) == NULL)
+        steps_free(&t);
+    else
+        steps_append(st, &t);
+    steps_out(st);
+}
+
 /* e with its integrals worked out, as label = e. e stays the caller's */
 static box_t *integral_answer(const char *label, pcas_ast_t *e, const char **message) {
     box_t *out = NULL;
 
+    if(rec != NULL)
+        integral_setup(rec, e);
     simplify(e, SIMP_ALL);
     if(!has_op(e, OP_INTEGRAL))
         simplify_canonical_form(e, CANONICAL_ALL); /* 10^(3/2) is 10sqrt(10) there, value_box would leave it */
+    if(rec != NULL && rec->n > 1 && !rec_flat && !has_op(e, OP_INTEGRAL))
+        steps_expr(rec, ast_Copy(e));
     if(has_op(e, OP_INTEGRAL)) {
         *message = "can't integrate that";
     } else if(!pcas_cancelled) {
@@ -832,6 +875,16 @@ static box_t *continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
     return col;
 }
 
+/* cmds row for cmd, -1 if it isn't one of these */
+static int command_index(const char *cmd) {
+    int c;
+
+    for(c = 0; cmd != NULL && c < P_COUNT; c++)
+        if(strcmp(cmd, cmds[c].name) == 0)
+            return c;
+    return -1;
+}
+
 bool applied_run(const char *cmd, char *src, box_t *in) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
     pcas_error_t err = E_SUCCESS;
@@ -844,17 +897,13 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
     int c, n, parsed, i;
     bool has_var;
 
-    if(cmd == NULL)
-        return false;
-    for(c = 0; c < P_COUNT; c++)
-        if(strcmp(cmd, cmds[c].name) == 0)
-            break;
-    if(c == P_COUNT)
+    c = command_index(cmd);
+    if(c < 0)
         return false;
 
     n = args_split(src, piece, ARGS_MAX);
     if(n < cmds[c].least || n > cmds[c].most) {
-        push(in, NULL, cmds[c].usage, 0);
+        put(in, NULL, cmds[c].usage, 0);
         return true;
     }
     /* a letter on the end is the variable, when there's room for one. area has two forms, f g x and f g a b x */
@@ -874,7 +923,7 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         if((a[i] = args_parse(piece[i], &err)) == NULL)
             message = error_text[err];
     if(message != NULL) {
-        push(in, NULL, message, 0);
+        put(in, NULL, message, 0);
         for(i = 0; i < ARGS_MAX; i++)
             ast_Cleanup(a[i]);
         return true;
@@ -920,8 +969,30 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
 
     if(pcas_cancelled && out == NULL)
         message = pcas_oom ? "out of memory" : "cancelled";
-    push(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    put(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     for(i = 0; i < ARGS_MAX; i++)
         ast_Cleanup(a[i]);
     return true;
+}
+
+bool applied_has(const char *cmd) {
+    return command_index(cmd) >= 0;
+}
+
+const char *applied_work(const char *cmd, char *src) {
+    const char *why = "no steps for this one yet";
+
+    rec = work_prepare();
+    rec_flat = false;
+    rec_message = NULL;
+    if(applied_run(cmd, src, NULL) && rec->n > 1) {
+        steps_shown(rec);
+        why = work_open_prepared();
+    } else if(rec_message != NULL) {
+        why = rec_message;
+    }
+    if(why != NULL)
+        steps_free(rec);
+    rec = NULL;
+    return why;
 }

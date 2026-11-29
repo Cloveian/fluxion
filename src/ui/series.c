@@ -879,6 +879,8 @@ const char *series_work(const char *cmd, char *src) {
                     steps_rule(last, message);
                 steps_shown(st);
                 why = work_open_prepared();
+            } else if(message != NULL) { /* why it can't, like "product needs numbers at both ends" */
+                why = message;
             }
             ast_Cleanup(e);
         }
