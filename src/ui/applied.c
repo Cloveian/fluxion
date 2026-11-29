@@ -553,6 +553,29 @@ static pcas_ast_t *antiderivative_of(pcas_ast_t *e, Symbol var) {
     return i;
 }
 
+/* steps page, order 1: g's integral with its own steps, F(a) + C = A with the point put in, then C. g1 is F, level is A - F(a) as it goes into f */
+static void initial_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g1, pcas_ast_t *a, pcas_ast_t *y0, pcas_ast_t *level, Symbol var) {
+    pcas_ast_t *node = ast_MakeOperator(OP_INTEGRAL), *x = ast_MakeSymbol((char)var), *c = ast_MakeSymbol(SYM_C), *worked;
+    step_t *l;
+    bool ok;
+
+    ast_ChildAppend(node, ast_Copy(g));
+    ast_ChildAppend(node, ast_Copy(x));
+    ok = st->n == 0 && steps_calc(node, st);
+    ast_Cleanup(node);
+    if(ok) {
+        steps_rule(&st->line[st->n - 1], "f(a) = A");
+        l = steps_eq_typed(st, ast_MakeBinary(OP_ADD, steps_plug_in(g1, x, a), ast_Copy(c)), ast_Copy(y0));
+        worked = ast_Copy(level);
+        simplify(worked, SIMP_ALL);
+        steps_rule(l, "- F(a)");
+        if(l == NULL || steps_eq(st, ast_Copy(c), worked) == NULL)
+            steps_cut(st, 0);
+    }
+    ast_Cleanup(c);
+    ast_Cleanup(x);
+}
+
 /* f from f' or f'' (order 1 or 2). c has a, A for f(a) = A, then for order 2 B for f'(a) = B or b, B for f(b) = B */
 static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol var, const char **message) {
     pcas_ast_t *g1 = antiderivative_of(g, var), *g2 = NULL, *slope = NULL, *f = NULL, *level;
@@ -567,7 +590,10 @@ static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
         return NULL;
     }
     if(order == 1) {
-        f = ast_MakeBinary(OP_ADD, g1, minus(ast_Copy(c[1]), value_at(g1, var, c[0])));
+        level = minus(ast_Copy(c[1]), value_at(g1, var, c[0]));
+        f = ast_MakeBinary(OP_ADD, g1, level); /* takes both, the note still reads them */
+        if(rec != NULL)
+            initial_note(rec, g, g1, c[0], c[1], level, var);
     } else {
         if(nc == 3)
             slope = minus(ast_Copy(c[2]), value_at(g1, var, c[0]));
@@ -585,7 +611,16 @@ static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
         ast_Cleanup(g2);
     }
     if(f != NULL) {
+        steps_t *page = rec;
+
+        rec = NULL; /* f has no integral left, integral_answer would start the page over with it */
         out = integral_answer("f =", f, message);
+        rec = page;
+        if(rec != NULL && rec->n > 0 && out != NULL) {
+            steps_rule(&rec->line[rec->n - 1], "F + C");
+            if(steps_eq(rec, ast_MakeSymbol(SYM_F), ast_Copy(f)) == NULL)
+                steps_cut(rec, 0);
+        }
         ast_Cleanup(f);
     }
     return out;
