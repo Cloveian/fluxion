@@ -363,7 +363,7 @@ static void free_rows(void) {
 
 /* how wide a line can be and still sit on the page, less the + / - column on a tree page */
 static int line_room(void) {
-    return areas.body.w - (tree ? 5 : 2) * GAP;
+    return areas.body.w - (tree ? 6 : 2) * GAP;
 }
 
 /* line_room less the arrwos */
@@ -762,7 +762,7 @@ static int visible(int upto) {
 
 void work_draw(void) {
     int x0 = areas.body.x, w = areas.body.w, y0 = areas.body.y + GAP, y = y0, bottom = areas_page_bottom(true) - GAP;
-    int i, x, total, above, shown, left = x0 + (tree ? 4 * GAP : GAP);
+    int i, x, total, above, shown, left = x0 + (tree ? 5 * GAP : GAP);
 
     wide = false;
     for(i = 0; i < nrows; i++)
