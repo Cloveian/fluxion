@@ -109,25 +109,68 @@ static bool var_on_bottom(pcas_ast_t *e, Symbol var) {
     return false;
 }
 
-/*1/x + 1/2 = 3: it all goes over one bottom, and the top = 0 is the next line. takes over L and R[0]*/
+/*the highest power of var in the polynomial e has a negative number in front, e at a big number says so*/
+static bool leads_negative(pcas_ast_t *e, Symbol var) {
+    pcas_ast_t *x = ast_MakeSymbol(var), *big = ast_MakeInt(10000), *at = ast_Copy(e);
+    double v;
+    bool neg = false;
+
+    if(at != NULL && at->type == NODE_OPERATOR) {
+        substitute(at, x, big);
+        neg = approx_double(at, &v) && v < 0;
+    }
+    ast_Cleanup(x);
+    ast_Cleanup(big);
+    ast_Cleanup(at);
+    return neg;
+}
+
+/*e opened up and its like terms put togther. takes e*/
+static pcas_ast_t *opened(pcas_ast_t *e) {
+    expand(e, EXP_ALL);
+    simplify(e, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL | SIMP_LIKE_TERMS);
+    return e;
+}
+
+/*1/x + 1/(x+1) = 3: times the common bottom, cancelled, opened up, all to one side. the last line is top = 0. takes over L and R[0]*/
 static bool clear_fractions(pcas_ast_t **L, pcas_ast_t **R, Symbol var, steps_t *out) {
     pcas_ast_t *f = ast_MakeBinary(OP_ADD, ast_Copy(*L), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(*R)));
-    pcas_ast_t *top;
+    pcas_ast_t *d, *l, *r, *l2, *r2, *top, *by;
+    step_t *line;
 
     simplify(f, SIMP_LIGHT | SIMP_LIKE_TERMS);
-    comdenom(f, false);
+    comdenom(f, true); /*the bottom factored, so x(x+1) cancels against the x and the x+1*/
     if(!isoptype(f, OP_DIV) || !has_symbol(ast_ChildGet(f, 1), var)) {
         ast_Cleanup(f);
         return false;
     }
-    top = ast_Copy(ast_ChildGet(f, 0));
+    d = ast_Copy(ast_ChildGet(f, 1));
     ast_Cleanup(f);
-    if(isoptype(top, OP_ADD) && is_negative_for_sure(ast_ChildGetLast(top))) { /*-5x+2 = 0 is 5x-2 = 0, the last term is the highest power*/
-        top = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), top);
-        expand(top, EXP_ALL);
-        simplify(top, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL | SIMP_LIKE_TERMS);
+    simplify_canonical_form(d, CANONICAL_ALL); /*x first, so (x-2) in the lines*/
+    out->line[out->n - 1].move = '*';
+    out->line[out->n - 1].by = ast_Copy(d);
+    steps_times(out, d, &l, &r);
+    l2 = opened(ast_Copy(l));
+    r2 = opened(ast_Copy(r));
+    top = opened(ast_MakeBinary(OP_ADD, ast_Copy(l2), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(r2))));
+    by = r2;
+    if(leads_negative(top, var)) { /*-5x+2 = 0 is 5x-2 = 0, so the other side goes over*/
+        ast_Cleanup(top);
+        top = opened(ast_MakeBinary(OP_ADD, ast_Copy(r2), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(l2))));
+        by = l2;
     }
-    steps_rule(&out->line[out->n - 1], "clear the fractions");
+    if(!ast_Compare(l, l2) || !ast_Compare(r, r2)) { /*nothing to open up on 1/x = 2/(x+1)*/
+        steps_rule(&out->line[out->n - 1], "expand");
+        steps_eq(out, ast_Copy(l2), ast_Copy(r2));
+    }
+    line = &out->line[out->n - 1];
+    line->move = '_';
+    line->by = ast_Copy(by);
+    ast_Cleanup(l);
+    ast_Cleanup(r);
+    ast_Cleanup(l2);
+    ast_Cleanup(r2);
+    ast_Cleanup(d);
     ast_Cleanup(*L);
     ast_Cleanup(*R);
     *L = top;

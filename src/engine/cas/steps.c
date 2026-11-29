@@ -125,6 +125,14 @@ step_t *steps_eq(steps_t *s, pcas_ast_t *left, pcas_ast_t *right) {
     return l;
 }
 
+step_t *steps_eq_typed(steps_t *s, pcas_ast_t *left, pcas_ast_t *right) {
+    step_t *l = steps_eq(s, left, right);
+
+    if(l != NULL)
+        l->as_is = true;
+    return l;
+}
+
 /*left = (right +- pm)/den, right and den can be NULL: x=+-3, x+3=+-sqrt(8)*/
 static step_t *add_pm(steps_t *s, pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *pm, pcas_ast_t *den) {
     step_t *l = left != NULL && pm != NULL ? new_line(s) : NULL;
@@ -163,6 +171,61 @@ static void add_sides(steps_t *s, side_t *side, Symbol var) {
     steps_eq(s, side_tree(side[0].c, var), side_tree(side[1].c, var));
 }
 
+/*d times c, a plain number goes in front of a bracket or a letter: 3x(x+1)*/
+static pcas_ast_t *times_of(pcas_ast_t *d, pcas_ast_t *c) {
+    if(d->type != NODE_NUMBER && c->type == NODE_NUMBER)
+        return ast_MakeBinary(OP_MULT, ast_Copy(c), ast_Copy(d));
+    return ast_MakeBinary(OP_MULT, ast_Copy(d), ast_Copy(c));
+}
+
+pcas_ast_t *steps_spread(pcas_ast_t *d, pcas_ast_t *e, bool work) {
+    pcas_ast_t *sum = ast_MakeOperator(OP_ADD), *c, *p;
+
+    for(c = isoptype(e, OP_ADD) ? ast_ChildGet(e, 0) : e; c != NULL; c = c == e ? NULL : c->next) {
+        p = times_of(d, c);
+        if(work)
+            simplify(p, SIMP_LIGHT);
+        ast_ChildAppend(sum, p);
+    }
+    if(ast_ChildLength(sum) == 1) {
+        p = ast_Copy(ast_ChildGet(sum, 0));
+        ast_Cleanup(sum);
+        return p;
+    }
+    return sum;
+}
+
+void steps_times(steps_t *s, pcas_ast_t *d, pcas_ast_t **cancelled_left, pcas_ast_t **cancelled_right) {
+    pcas_ast_t *l = s->line[s->n - 1].eq[0].left, *r = s->line[s->n - 1].eq[0].right, *a, *b;
+    pcas_ast_t *lc = ast_Copy(l), *rc = ast_Copy(r); /*sums inside written x-1*/
+
+    simplify_canonical_form(lc, CANONICAL_ALL);
+    simplify_canonical_form(rc, CANONICAL_ALL);
+    steps_eq_typed(s, times_of(d, lc), times_of(d, rc));
+    if(isoptype(l, OP_ADD) || isoptype(r, OP_ADD)) {
+        steps_rule(&s->line[s->n - 1], "distribute");
+        steps_eq_typed(s, steps_spread(d, lc, false), steps_spread(d, rc, false));
+    }
+    ast_Cleanup(lc);
+    ast_Cleanup(rc);
+    a = steps_spread(d, l, true); /*each term on its own, the products simplified*/
+    b = steps_spread(d, r, true);
+    steps_rule(&s->line[s->n - 1], "cancel");
+    lc = ast_Copy(a);
+    rc = ast_Copy(b);
+    simplify_canonical_form(lc, CANONICAL_ALL);
+    simplify_canonical_form(rc, CANONICAL_ALL);
+    steps_eq_typed(s, lc, rc);
+    if(cancelled_left != NULL)
+        *cancelled_left = a;
+    else
+        ast_Cleanup(a);
+    if(cancelled_right != NULL)
+        *cancelled_right = b;
+    else
+        ast_Cleanup(b);
+}
+
 /*the line as typed, then the fractions cleared (x/2+1=4 is x+2=8) or the sides tidyed (2(x+3) is 2x+6)*/
 static void prep(pcas_ast_t *left, pcas_ast_t *right, Symbol var, side_t *side, steps_t *s) {
     mp_int d = mp_int_alloc();
@@ -181,14 +244,24 @@ static void prep(pcas_ast_t *left, pcas_ast_t *right, Symbol var, side_t *side, 
             mp_int_lcm(d, mp_rat_denom_ref(side[i].c[p]), d);
     if(mp_int_compare_value(d, 1) != 0) {
         mp_rat m = num_FromInt(1);
+        pcas_ast_t *by, *cl, *cr, *wl, *wr;
 
         mp_int_copy(d, mp_rat_numer_ref(m));
         add_move(s, '*', steps_number(m));
+        by = steps_number(m);
+        steps_times(s, by, &cl, &cr);
+        ast_Cleanup(by);
         for(i = 0; i < 2; i++)
             for(p = 0; p < 3; p++)
                 mp_rat_mul(side[i].c[p], m, side[i].c[p]);
         num_Cleanup(m);
-        tidy = true;
+        wl = side_tree(side[0].c, var);
+        wr = side_tree(side[1].c, var);
+        tidy = !ast_Compare(cl, wl) || !ast_Compare(cr, wr); /*x/2 = 3 is x = 6 on the cancel line already*/
+        ast_Cleanup(cl);
+        ast_Cleanup(cr);
+        ast_Cleanup(wl);
+        ast_Cleanup(wr);
     } else {
         for(i = 0; i < 2; i++) {
             l = ast_Copy(i == 0 ? left : right);

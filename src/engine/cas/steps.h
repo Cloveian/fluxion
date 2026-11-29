@@ -98,6 +98,11 @@ void steps_cut(steps_t *s, int n); /*frees the lines from n on, n lines left*/
 int steps_find(pcas_ast_t *e, OperatorType op, pcas_ast_t **d, int n); /*the outermost op nodes in e into d, n so far*/
 step_t *steps_expr(steps_t *s, pcas_ast_t *e); /*a line that's just e, = the one above. takes e*/
 step_t *steps_eq(steps_t *s, pcas_ast_t *left, pcas_ast_t *right); /*left = right, takes both. u = x^2*/
+step_t *steps_eq_typed(steps_t *s, pcas_ast_t *left, pcas_ast_t *right); /*the same, shown as built: 6(x/2) = ... stays unworked*/
+/*d times each term of e (a sum, or one term) added up. work: every product simplified alone, so only what cancels does. new*/
+pcas_ast_t *steps_spread(pcas_ast_t *d, pcas_ast_t *e, bool work);
+/*the last line times d, written out: d(a + b) = d c, then d a + d b = d c, then each cancelled. the cancelled sides come back in the two (new, NULL when not wanted)*/
+void steps_times(steps_t *s, pcas_ast_t *d, pcas_ast_t **cancelled_left, pcas_ast_t **cancelled_right);
 pcas_ast_t *steps_number(mp_rat r); /*3 or 3/2 as written, a fraction is top over bottom*/
 pcas_ast_t *sqrt_of(pcas_ast_t *v); /*v^(1/2) as written, takes v*/
 void steps_rule(step_t *l, const char *name); /*name on l, move n. once each, two power rules on a line read as one*/

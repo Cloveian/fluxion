@@ -36,15 +36,6 @@ static pcas_ast_t *derive_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *at, Sym
     return slope;
 }
 
-/*left = right as a line, shown the way it was built*/
-static step_t *put_eq(steps_t *s, pcas_ast_t *left, pcas_ast_t *right) {
-    step_t *l = steps_eq(s, left, right);
-
-    if(l != NULL)
-        l->as_is = true;
-    return l;
-}
-
 /*e = 0 and its solving steps after it, or just var = the roots when there are no steps for it. false if solve can't*/
 static bool zeros_lines(steps_t *out, pcas_ast_t *e, Symbol var) {
     static steps_t t;
@@ -198,8 +189,8 @@ static bool tangent_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, Symbol var
     /*y - y0 = m(x - a)*/
     steps_rule(&out->line[out->n - 1], "point-slope form");
     y = ast_MakeSymbol(ys);
-    put_eq(out, ast_MakeBinary(OP_ADD, ast_Copy(y), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(y0))),
-           ast_MakeBinary(OP_MULT, ast_Copy(m), ast_MakeBinary(OP_ADD, ast_Copy(x), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a)))));
+    steps_eq_typed(out, ast_MakeBinary(OP_ADD, ast_Copy(y), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(y0))),
+                   ast_MakeBinary(OP_MULT, ast_Copy(m), ast_MakeBinary(OP_ADD, ast_Copy(x), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a)))));
     steps_rule(&out->line[out->n - 1], "solve for y");
     line = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_Copy(m), ast_Copy(x)),
                           ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_Copy(m), ast_Copy(a))), ast_Copy(y0)));
