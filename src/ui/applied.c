@@ -263,13 +263,46 @@ static bool edges_from(pcas_ast_t *d, Symbol var, double lo, double hi, pcas_ast
     return true;
 }
 
+/* a - b as typed. a negative number b is -(-b) so it draws as 2 - (-1), the plain minus draws 2 - 1- */
+static pcas_ast_t *typed_minus(pcas_ast_t *a, pcas_ast_t *b) {
+    if(b == NULL || b->type != NODE_NUMBER || mp_rat_compare_zero(b->op.num) >= 0)
+        return minus(a, b);
+    absolute_val(b);
+    return ast_MakeBinary(OP_ADD, a, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), b)));
+}
+
 #define RIEMANN_MAX 50
+
+/* steps page: h = (b - a)/n, h worked out, then h times the heights as they're added. side is -1, 0 or 1. false when nothing went on the page */
+static bool riemann_note(steps_t *st, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *count, pcas_ast_t *heights, double side) {
+    pcas_ast_t *h = ast_MakeSymbol(SYM_H), *w;
+    step_t *l;
+
+    if(st->n > 0) {
+        ast_Cleanup(h);
+        return false;
+    }
+    w = ast_MakeBinary(OP_DIV, typed_minus(ast_Copy(b), ast_Copy(a)), ast_Copy(count));
+    l = steps_eq_typed(st, ast_Copy(h), ast_Copy(w));
+    simplify(w, SIMP_ALL);
+    steps_rule(l, "(b - a)/n");
+    l = steps_eq(st, h, ast_Copy(w));
+    steps_rule(l, side < 0 ? "f(left end)" : side > 0 ? "f(right end)" : "f(middle)");
+    l = steps_expr(st, ast_MakeBinary(OP_MULT, w, ast_Copy(heights)));
+    if(l == NULL) {
+        steps_cut(st, 0);
+        return false;
+    }
+    l->as_is = true;
+    return true;
+}
 
 /* n rectanlges under f from a to b, heights from the left end (side -1), the middle (0) or the right end (1) of each. the sum worked out */
 static box_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *count, pcas_ast_t *side, Symbol var, const char **message) {
     pcas_ast_t *width, *sum, *at, *k, *y;
     double n, s, lo, hi;
     box_t *out = NULL;
+    bool noted;
     int i;
 
     if(!approx_double(count, &n) || n < 1 || n > RIEMANN_MAX || n != floor(n) || !approx_double(side, &s) || (s != -1 && s != 0 && s != 1)) {
@@ -296,9 +329,15 @@ static box_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c
         ast_ChildAppend(sum, y);
     }
     if(!pcas_cancelled) {
+        noted = rec != NULL && riemann_note(rec, a, b, count, sum, s);
         sum = ast_MakeBinary(OP_MULT, sum, width);
         width = NULL;
         simplify(sum, SIMP_ALL);
+        if(noted) {
+            steps_rule(&rec->line[rec->n - 1], "add");
+            if(steps_expr(rec, ast_Copy(sum)) == NULL)
+                steps_cut(rec, 0);
+        }
         out = labelled("sum =", value_box(sum));
         layout_finish(out, &draw_font);
     }
@@ -917,14 +956,6 @@ static box_t *curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol v
     ast_Cleanup(setup);
     ast_Cleanup(e);
     return col;
-}
-
-/* a - b as typed. a negative number b is -(-b) so it draws as 2 - (-1), the plain minus draws 2 - 1- */
-static pcas_ast_t *typed_minus(pcas_ast_t *a, pcas_ast_t *b) {
-    if(b == NULL || b->type != NODE_NUMBER || mp_rat_compare_zero(b->op.num) >= 0)
-        return minus(a, b);
-    absolute_val(b);
-    return ast_MakeBinary(OP_ADD, a, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), b)));
 }
 
 /* steps page: f' with its rules, f'(c) = (f(b) - f(a))/(b - a) with the ends put in, then the slope, then that equation's own steps. d is f' */
