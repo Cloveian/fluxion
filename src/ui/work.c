@@ -446,7 +446,7 @@ static void fold_to_fit(void) {
         folded[i] = kids[i] && h > room;
 }
 
-static steps_t s; /* 24 lines, ~1 KB on the CE */
+static steps_t s; /* 24 lines, ~2.3 KB on the CE */
 static bool prepared; /* work_prepare() filled s, build() only draws it */
 
 /* the steps into rows, false if it doesn't do this one */

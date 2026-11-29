@@ -310,8 +310,8 @@ static pcas_ast_t *telescoping(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, bool *
     return total;
 }
 
-/* f k^p settling on a number that isn't 0 for a p from 1 to 8 makes it a 1/k^p kind: 1 or under runs off, over 1 converges. the value for c/k^p with an even p, else a few thousand terms and the tail (text in *message). NULL when it isn't that kind */
-static pcas_ast_t *p_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, const char **message) {
+/* f k^p settling on a number that isn't 0 for a p from 1 to 8 makes it a 1/k^p kind: 1 or under runs off, over 1 converges. the value for c/k^p with an even p, else a few thousand terms and the tail (text in *message). NULL when it isn't that kind, *twice_p is 2p once it is */
+static pcas_ast_t *p_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, const char **message, int *twice_p) {
     static const int zeta[] = { 6, 90, 945, 9450 }; /* zeta(2) is pi^2/6, zeta(4) pi^4/90 */
     pcas_ast_t *g, *l = NULL, *v, *part;
     double L = 0, total = 0, term = 0;
@@ -337,6 +337,7 @@ static pcas_ast_t *p_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, const cha
     }
     if(l == NULL)
         return NULL;
+    *twice_p = q;
     if(q <= 2) { /* p of 1 or less */
         ast_Cleanup(l);
         return run_off(L);
@@ -451,24 +452,52 @@ static pcas_ast_t *integral_test(pcas_ast_t *f, pcas_ast_t *k, long lo, const ch
     return NULL;
 }
 
-/* steps page: the term with the test on it, then key = value (takes value) and what that means. only the first one counts, nothing when st is NULL. both strings stay as pointers, so literals */
-static void test_note(steps_t *st, pcas_ast_t *f, const char *test, Symbol key, pcas_ast_t *value, const char *means) {
+/* steps page: the term with the rule on it, NULL (and nothing added) when st is NULL or a line is there alredy. rule strings stay as pointers, so literals */
+static step_t *note_term(steps_t *st, pcas_ast_t *f, const char *rule) {
     step_t *l;
 
-    if(st == NULL || st->n > 0) {
-        ast_Cleanup(value);
-        return;
-    }
+    if(st == NULL || st->n > 0)
+        return NULL;
     l = steps_expr(st, ast_Copy(f));
-    if(l == NULL) {
-        ast_Cleanup(value);
-        return;
+    steps_rule(l, rule);
+    return l;
+}
+
+/* the next line is left rel right (rel 0 is =, < > or l g). takes both. a NULL after just frees them */
+static step_t *note_eq(steps_t *st, step_t *after, const char *rule, pcas_ast_t *left, pcas_ast_t *right, char rel) {
+    step_t *l;
+
+    if(after == NULL) {
+        ast_Cleanup(left);
+        ast_Cleanup(right);
+        return NULL;
     }
-    steps_rule(l, test);
-    if(value != NULL && (l = steps_eq(st, ast_MakeSymbol(key), value)) == NULL)
-        return;
-    if(means != NULL)
-        steps_rule(l, means);
+    if(rule != NULL)
+        steps_rule(after, rule);
+    l = steps_eq(st, left, right);
+    if(l != NULL)
+        l->eq[0].rel = rel;
+    return l;
+}
+
+/* key = value as the next line, rule on the one before */
+static step_t *note_key(steps_t *st, step_t *after, const char *rule, Symbol key, pcas_ast_t *value) {
+    return note_eq(st, after, rule, ast_MakeSymbol(key), value, 0);
+}
+
+/* the next line is just e, as it's written, with the rule on the one before. takes e */
+static step_t *note_expr(steps_t *st, step_t *after, const char *rule, pcas_ast_t *e) {
+    step_t *l;
+
+    if(after == NULL) {
+        ast_Cleanup(e);
+        return NULL;
+    }
+    steps_rule(after, rule);
+    l = steps_expr(st, e);
+    if(l != NULL)
+        l->as_is = true;
+    return l;
 }
 
 /* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf, -inf or dne, or NULL with a message */
@@ -477,13 +506,15 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     mp_small lo;
     double rv, lv, total, term = 0;
     bool diverges = false;
+    int twice_p = 0;
+    step_t *line;
 
     if(!whole_value(first, &lo)) {
         *message = "the first k has to be a whole number";
         return NULL;
     }
     if(!has_symbol(f, k->op.symbol)) { /* the same number every time */
-        test_note(st, f, "the same number every time", 0, NULL, "it never stops adding");
+        note_term(st, f, "c + c + c + ...");
         simplify(f, SIMP_ALL);
         return is_ast_int(f, 0) ? ast_MakeInt(0) : ast_MakeSymbol(SYM_INF);
     }
@@ -491,40 +522,42 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     if(r == NULL) /* oom */
         return NULL;
     if(!has_symbol(r, k->op.symbol) && approx_double(r, &rv)) { /* geometric: f(a)/(1 - r) */
-        test_note(st, f, "a term over the one before", SYM_R, ast_Copy(r), fabs(rv) >= 1 - 1e-12 ? "r is 1 or more in size, so it runs off" : "r is under 1 in size, first term over 1 - r");
+        p = ast_MakeInt(lo);
+        v = value_at(f, k->op.symbol, p);
+        ast_Cleanup(p);
+        line = note_key(st, note_term(st, f, "r = a(k+1)/a(k)"), NULL, SYM_R, ast_Copy(r));
         if(fabs(rv) >= 1 - 1e-12) { /* runs off the way the first term points, or flips sign each time */
+            steps_rule(line, "|r| >= 1");
             ast_Cleanup(r);
-            p = ast_MakeInt(lo);
-            v = value_at(f, k->op.symbol, p);
-            ast_Cleanup(p);
             rv = rv > 0 && v != NULL && approx_double(v, &lv) ? lv : 0;
             ast_Cleanup(v);
             return run_off(rv);
         }
-        p = ast_MakeInt(lo);
-        v = value_at(f, k->op.symbol, p);
-        ast_Cleanup(p);
         v = ast_MakeBinary(OP_DIV, v, ast_MakeBinary(OP_ADD, ast_MakeInt(1), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), r)));
+        note_expr(st, line, "|r| < 1: a/(1 - r)", ast_Copy(v));
         simplify(v, SIMP_ALL);
         return v;
     }
     ast_Cleanup(r);
     if((v = telescoping(f, k, lo, &diverges)) != NULL) {
-        test_note(st, f, "telescoping, the terms cancel in pairs", 0, NULL, NULL);
+        note_term(st, f, "a(k) = g(k) - g(k+1)");
         return v;
     }
     if(diverges) {
-        test_note(st, f, "telescoping, what's left runs off", 0, NULL, NULL);
+        note_term(st, f, "a(k) = g(k) - g(k+1), g runs off");
         return ast_MakeSymbol(SYM_INF);
     }
-    if((v = p_series(f, k, lo, message)) != NULL || *message != NULL || pcas_cancelled) {
-        if(!pcas_cancelled)
-            test_note(st, f, "p-series, c over k^p", 0, NULL, v != NULL && inf_sign(v) != 0 ? "p is 1 or under, it runs off" : "p over 1 adds up");
+    if((v = p_series(f, k, lo, message, &twice_p)) != NULL || *message != NULL || pcas_cancelled) {
+        if(!pcas_cancelled && twice_p > 0) { /* p = 2, 2 > 1 */
+            p = twice_p % 2 == 0 ? ast_MakeInt(twice_p / 2) : ast_MakeBinary(OP_DIV, ast_MakeInt(twice_p), ast_MakeInt(2));
+            line = note_key(st, note_term(st, f, "c/k^p"), NULL, SYM_P, ast_Copy(p));
+            note_eq(st, line, twice_p > 2 ? "p > 1" : "p <= 1", p, ast_MakeInt(1), twice_p > 2 ? '>' : 'l');
+        }
         return v;
     }
     l = limit_inf(f, k); /* the n-th term test, a nonzero limit runs off to inf or -inf */
     if(l != NULL && !has_operator(l, OP_LIMIT) && !(l->type == NODE_SYMBOL && l->op.symbol == SYM_DNE) && !(approx_double(l, &lv) && fabs(lv) < 1e-12)) {
-        test_note(st, f, "n-th term test, the limit of the term", SYM_L, ast_Copy(l), "the terms don't go to 0, so it runs off");
+        steps_rule(note_key(st, note_term(st, f, "lim a(k)"), NULL, SYM_L, ast_Copy(l)), "L != 0");
         if(inf_sign(l) != 0)
             lv = inf_sign(l);
         else if(!approx_double(l, &lv))
@@ -540,7 +573,8 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     l = limit_inf(v, k);
     ast_Cleanup(v);
     if(l != NULL && approx_double(l, &lv) && lv > 1 + 1e-9) { /* terms grow, one way when the ratio stays positive */
-        test_note(st, f, "ratio test, term over the one before", SYM_R, ast_Copy(l), "over 1, the terms grow so it runs off");
+        line = note_key(st, note_term(st, f, "lim |a(k+1)/a(k)|"), NULL, SYM_R, ast_Copy(l));
+        note_eq(st, line, "r > 1", ast_Copy(l), ast_MakeInt(1), '>');
         ast_Cleanup(l);
         l = limit_inf(r, k);
         lv = l != NULL && approx_double(l, &lv) && lv > 0 ? lv : 0;
@@ -556,7 +590,8 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         return run_off(lv);
     }
     if(l != NULL && approx_double(l, &lv) && lv < 0.9) { /* converges. terms from the ratio so 2^k never overflows */
-        test_note(st, f, "ratio test, term over the one before", SYM_R, ast_Copy(l), "under 1, it adds up");
+        line = note_key(st, note_term(st, f, "lim |a(k+1)/a(k)|"), NULL, SYM_R, ast_Copy(l));
+        note_eq(st, line, "r < 1", ast_Copy(l), ast_MakeInt(1), '<');
         ast_Cleanup(l);
         if(ratio_terms(f, r, k, lo, 5000, true, &total, &term) && !pcas_cancelled) {
             ast_Cleanup(r);
@@ -569,11 +604,11 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         if(l != NULL && approx_double(l, &lv) && fabs(lv + 1) < 1e-9) {
             ast_Cleanup(l);
             if(!terms_shrink(f, k)) { /* partial sums bounce around */
-                test_note(st, f, "alternating, the terms don't shrink to 0", 0, NULL, "so it has no limit");
+                note_term(st, f, "(-1)^k b(k), b(k) -/-> 0");
                 ast_Cleanup(r);
                 return ast_MakeSymbol(SYM_DNE);
             }
-            test_note(st, f, "alternating, the terms shrink to 0", 0, NULL, "so it adds up");
+            note_term(st, f, "(-1)^k b(k), b(k) -> 0");
             if(ratio_terms(f, r, k, lo, 6000, false, &total, &term) && !pcas_cancelled) { /* the mean of two partial sums in a row is the limit to a few more *dih*gits */
                 ast_Cleanup(r);
                 *message = converges(total - term / 2, 6);
@@ -586,7 +621,7 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     ast_Cleanup(r);
     if((v = integral_test(f, k, lo, message)) != NULL || *message != NULL || pcas_cancelled) {
         if(!pcas_cancelled)
-            test_note(st, f, "integral test", 0, NULL, "adds up when the integral of the term does");
+            note_term(st, f, "sum <=> int a(k) dk");
         return v;
     }
     *message = "can't tell, no test here settles it";
@@ -782,11 +817,11 @@ static void terms_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, mp_small lo, m
     mp_small i;
 
     if(hi - lo >= 6) {
-        test_note(st, f, product ? "multiply the terms" : "add the terms", 0, NULL, NULL);
+        note_term(st, f, product ? "multiply" : "add");
         return;
     }
     list = ast_MakeOperator(product ? OP_MULT : OP_ADD);
-    test_note(st, f, "put in each k", 0, NULL, NULL);
+    note_term(st, f, "each k");
     for(i = lo; i <= hi; i++) {
         at = ast_MakeInt(i);
         ast_ChildAppend(list, value_at(f, k->op.symbol, at));
@@ -821,7 +856,7 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
     } else if(product) {
         if(ast_Compare(a[0], a[1]) && is_ast_int(a[2], 1)) {
             e = ast_MakeUnary(OP_FACTORIAL, ast_Copy(a[3]));
-            test_note(st, a[0], "k! is the product of 1 to k", 0, NULL, NULL);
+            note_term(st, a[0], "k! = 1*2*...*k");
         } else {
             *message = "product needs numbers at both ends, or product(k,k,1,n)";
         }
@@ -830,7 +865,7 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
         if(e == NULL) {
             *message = "the term has to be a polynomial in k up to k^3, or r^k";
         } else {
-            test_note(st, a[0], "sum formulas for k, k^2, k^3 and r^k", 0, NULL, NULL);
+            note_term(st, a[0], "sum formula");
             expand(e, EXP_ALL);
             simplify(e, SIMP_ALL);
         }

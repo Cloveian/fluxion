@@ -89,7 +89,7 @@ static bool check_answers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps
 
 /*an x on both sides now (a root squared away): the quadratic steps carry on from the last line, its first line is that one. fit first, solve would come back in here for a shape it can't read*/
 static bool hand_off(pcas_ast_t *L, pcas_ast_t *R, Symbol var, steps_t *s) {
-    static steps_t t; /*~1 KB, off the stack*/
+    static steps_t t; /*~2.3 KB, off the stack*/
 
     if(!steps_fit(L, R, var, METHOD_OPTIMAL) || !steps_solve(L, R, var, METHOD_OPTIMAL, &t))
         return false;
