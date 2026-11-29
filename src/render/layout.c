@@ -388,16 +388,17 @@ static pcas_ast_t *next_drawn(pcas_ast_t *c) {
 }
 
 static box_t *build_mult(pcas_ast_t *e, unsigned char level) {
-    pcas_ast_t *child, *after;
+    pcas_ast_t *first = ast_ChildGet(e, 0), *child, *after;
     box_t *row = new_box(BOX_ROW, level);
     int real = 0;   /* factors that aren't 1 or -1 */
 
-    for(child = ast_ChildGet(e, 0); child != NULL; child = child->next)
+    for(child = first; child != NULL; child = child->next)
         if(!is_ast_int(child, 1) && !is_ast_int(child, -1))
             real++;
 
-    for(child = ast_ChildGet(e, 0); child != NULL; child = child->next) {
-        if(is_ast_int(child, -1)) {
+    for(child = first; child != NULL; child = child->next) {
+        /* only a leading -1 is the minus sign, one further along is a factor in brackets (2*-1) */
+        if(is_ast_int(child, -1) && child == first) {
             add(row, new_text(STR_MINUS, level));
             /* -1 on its own (or times 1) still needs its 1 */
             if(real == 0) {
@@ -416,7 +417,7 @@ static box_t *build_mult(pcas_ast_t *e, unsigned char level) {
         }
 
         /* a minus past the first factor, or 4*2*-5 looks like 4*2 - 5. an integral with more after it, or 2∫x dx y */
-        add(row, build_parens(child, level, parens_as_factor(child) || (child != ast_ChildGet(e, 0) && starts_negative(child))
+        add(row, build_parens(child, level, parens_as_factor(child) || (child != first && starts_negative(child))
                                             || (child->next != NULL && isoptype(child, OP_INTEGRAL))));
 
         after = next_drawn(child);
