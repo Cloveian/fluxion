@@ -39,7 +39,9 @@ static bool kids[ROWS_MAX]; /* a main line with working under it */
 static bool folded[ROWS_MAX]; /* ...that's tucked away */
 static int row_top[ROWS_MAX], row_bot[ROWS_MAX]; /* where the last draw put each row, bot 0 if it didn't show */
 static bool tree; /* some line has working, so the page has a cursor and folds */
-static int nrows, top, sel; /* sel is the line the cursor's on, on a tree page */
+static bool wide; /* some line is wider than the page, so there's a cursor to pan it with */
+static short pan_x[ROWS_MAX]; /* how far each too wide line is panned left, in pixels */
+static int nrows, top, sel; /* sel is the line the cursor's on, on a tree or wide page */
 static unsigned off; /* a bit per method that doesn't fit, greyed out */
 
 static box_t *text(char c) {
@@ -321,7 +323,41 @@ static void free_rows(void) {
     for(i = 0; i < nrows; i++)
         layout_free(rows[i]);
     nrows = top = sel = 0;
-    tree = false;
+    tree = wide = false;
+    memset(pan_x, 0, sizeof pan_x);
+}
+
+#define PAN_ARROW 6 /* room for the < and > at each end of a panned line */
+
+/* how wide a line can be and still sit on the page, less the + / - column on a tree page */
+static int line_room(void) {
+    return areas.body.w - (tree ? 5 : 2) * GAP;
+}
+
+/* line_room less the arrwos */
+static int view_room(void) {
+    return line_room() - 2 * PAN_ARROW;
+}
+
+static bool too_wide(int i) {
+    return rows[i] != NULL && !is_move[i] && rows[i]->width > line_room();
+}
+
+/* furthest a too wide line pans */
+static int pan_max(int i) {
+    return rows[i]->width - view_room();
+}
+
+/* small label centered on a row, for the + / - and the pan arrows */
+static void margin_text(int x, int y, int h, const char *s) {
+    const font_t *small = draw_label_font();
+
+    draw_text(x, y + (h - small->ascent - small->descent) / 2, s, small);
+}
+
+/* up / down move a cursor line, on a page with working or a line to pan */
+static bool has_cursor(void) {
+    return tree || wide;
 }
 
 /* in degrees, back the way the history shows them: sin(x), not sin(pi x/180) */
@@ -567,9 +603,25 @@ static bool has_methods(void) {
     return calc == NULL && rel == 0 && sys_n == 0 && cmd_kind < 0;
 }
 
+/* slides the cursor line half a view, false at either end so left / right go on to close and open working */
+static bool pan(int dir) {
+    int to;
+
+    if(!has_cursor() || !too_wide(sel))
+        return false;
+    to = pan_x[sel] + dir * (view_room() / 2);
+    to = to < 0 ? 0 : to > pan_max(sel) ? pan_max(sel) : to;
+    if(to == pan_x[sel])
+        return false;
+    pan_x[sel] = (short)to;
+    return true;
+}
+
 bool work_act(action_t a) {
     int i;
 
+    if((a.op == A_LEFT || a.op == A_RIGHT) && pan(a.op == A_RIGHT ? 1 : -1))
+        return true;
     if(a.op == A_SOFT && has_methods()) {
         Method m = (Method)a.n;
 
@@ -585,13 +637,13 @@ bool work_act(action_t a) {
     }
     switch(a.op) {
     case A_UP:
-        if(tree)
+        if(has_cursor())
             move_sel(-1);
         else if(top > 0)
             top--;
         break;
     case A_DOWN:
-        if(tree)
+        if(has_cursor())
             move_sel(1);
         else if(top < nrows - 1)
             top++;
@@ -618,7 +670,7 @@ bool work_act(action_t a) {
         }
         break;
     case A_POINT: /* cursor to the line clicked, flips its working */
-        if(!tree)
+        if(!has_cursor())
             return false;
         for(i = 0; i < nrows; i++)
             if(!is_move[i] && a.m >= row_top[i] && a.m < row_bot[i]) {
@@ -668,35 +720,50 @@ static int visible(int upto) {
 
 void work_draw(void) {
     int x0 = areas.body.x, w = areas.body.w, y0 = areas.body.y + GAP, y = y0, bottom = areas_page_bottom(true) - GAP;
-    int i, x, total, above, shown;
+    int i, x, total, above, shown, left = x0 + (tree ? 4 * GAP : GAP);
 
-    if(tree)
+    wide = false;
+    for(i = 0; i < nrows; i++)
+        wide = wide || too_wide(i);
+    if(has_cursor())
         follow(y0, bottom);
     memset(row_bot, 0, sizeof row_bot);
     for(i = top; i < nrows; i++) {
         box_t *b = rows[i];
+        bool pans;
+        int h;
 
         if(b == NULL || hidden(i))
             continue;
-        if(y + b->ascent + b->descent > bottom)
+        h = b->ascent + b->descent;
+        if(y + h > bottom)
             break;
         row_top[i] = y;
-        row_bot[i] = y + b->ascent + b->descent;
-        /* centered, a line too wide for it starts at the left edge (past the + / - on a tree page) */
-        x = b->width < w - 2 * GAP ? x0 + (w - b->width) / 2 : x0 + (tree ? 4 * GAP : GAP);
-        if(tree && i == sel) {
+        row_bot[i] = y + h;
+        pans = too_wide(i);
+        /* centered, a line too wide for it starts at the left edge (past the + / - on a tree page) and slides with left / right */
+        x = pans ? left + PAN_ARROW - pan_x[i] : x0 + (w - b->width) / 2;
+        if(has_cursor() && i == sel) {
             screen_color(COL_SELECT);
-            screen_fill(x0 + 1, y - 1, w - 2, b->ascent + b->descent + 2);
+            screen_fill(x0 + 1, y - 1, w - 2, h + 2);
         }
         if(kids[i]) { /* + when its working is tucked away, - when it shows */
-            const font_t *small = draw_label_font();
-
             screen_color(COL_ACCENT);
-            draw_text(x0 + GAP, y + (b->ascent + b->descent - small->ascent - small->descent) / 2, folded[i] ? "+" : "-", small);
+            margin_text(x0 + GAP, y, h, folded[i] ? "+" : "-");
         }
         screen_color(is_move[i] ? COL_ACCENT : row_level[i] > 0 ? COL_DIM : COL_FG);
+        if(pans)
+            screen_clip(left + PAN_ARROW, y - 1, view_room(), h + 2);
         draw_box(b, x, y + b->ascent);
-        y += b->ascent + b->descent + GAP;
+        if(pans) {
+            screen_unclip();
+            screen_color(COL_ACCENT); /* what's hidden on each side */
+            if(pan_x[i] > 0)
+                margin_text(left, y, h, "<");
+            if(pan_x[i] < pan_max(i))
+                margin_text(left + line_room() - PAN_ARROW, y, h, ">");
+        }
+        y += h + GAP;
     }
 
     /* the scrolbar when it doesn't all fit, by the rows that show */

@@ -18,6 +18,7 @@ void (*screen_resized)(void);
 static unsigned char *fb; /* 3 bytes a pixel, pw x ph real pixels */
 static int pw = 320, ph = 240;
 static float ppu = 1; /* real pixels to a layout pixel */
+static int cx0, cy0, cx1 = 320, cy1 = 240; /* screen_clip, in real pixels */
 static unsigned char now[3]; /* rgb of current */
 #define FB(x, y) (&fb[((size_t)(y) * (size_t)pw + (size_t)(x)) * 3])
 #define PX(v) ((int)lroundf((float)(v) * ppu)) /* where a layout pixel edge lands */
@@ -40,6 +41,7 @@ void screen_set_view(int w, int h, float per) {
     screen_w = (int)((float)pw / ppu + 0.001f);
     screen_h = (int)((float)ph / ppu + 0.001f);
     fb_make();
+    screen_unclip();
     if(screen_resized != NULL)
         screen_resized();
 }
@@ -53,13 +55,17 @@ void screen_pixel_size(int *w, int *h) {
 #else
 static unsigned char fb[SCREEN_H][SCREEN_W];
 #define FB(x, y) fb[(y)][(x)]
+static int cx0, cy0, cx1 = SCREEN_W, cy1 = SCREEN_H; /* screen_clip */
 #endif
 static unsigned char current = COL_FG;
 
 static unsigned char palette[COL_COUNT][3]; /* ui/theme.c fills it */
 static int brightness;  /* nothing reads it, it's here so the PC keeps the same state */
 
-void screen_begin(void) { screen_clear(); }
+void screen_begin(void) {
+    screen_unclip();
+    screen_clear();
+}
 void screen_end(void) {}
 void screen_show(void) { window_present(); }   /* does nothing unless a window is open */
 void screen_power(bool on) { (void)on; } /* no backlight to turn off here */
@@ -97,14 +103,31 @@ void screen_color(unsigned char color) {
 }
 
 #ifdef SCREEN_RESIZABLE
-/* real pixels x0 to x1 and y0 to y1, cut to the framebuffer */
+void screen_clip(int x, int y, int w, int h) {
+    int x1 = PX(x + w), y1 = PX(y + h);
+
+    x = PX(x);
+    y = PX(y);
+    cx0 = x < 0 ? 0 : x;
+    cy0 = y < 0 ? 0 : y;
+    cx1 = x1 > pw ? pw : x1;
+    cy1 = y1 > ph ? ph : y1;
+}
+
+void screen_unclip(void) {
+    cx0 = cy0 = 0;
+    cx1 = pw;
+    cy1 = ph;
+}
+
+/* real pixels x0 to x1 and y0 to y1, cut to the clip (the framebuffer unless screen_clip) */
 static void rect(int x0, int y0, int x1, int y1) {
     int x, y;
 
-    x0 = x0 < 0 ? 0 : x0;
-    y0 = y0 < 0 ? 0 : y0;
-    x1 = x1 > pw ? pw : x1;
-    y1 = y1 > ph ? ph : y1;
+    x0 = x0 < cx0 ? cx0 : x0;
+    y0 = y0 < cy0 ? cy0 : y0;
+    x1 = x1 > cx1 ? cx1 : x1;
+    y1 = y1 > cy1 ? cy1 : y1;
     for(y = y0; y < y1; y++)
         for(x = x0; x < x1; x++)
             memcpy(FB(x, y), now, 3);
@@ -118,13 +141,13 @@ void screen_mask(int x, int y, int w, int h, const unsigned char *alpha, int str
     int i, j, k;
 
     for(j = 0; j < h; j++) {
-        if(y + j < 0 || y + j >= ph)
+        if(y + j < cy0 || y + j >= cy1)
             continue;
         for(i = 0; i < w; i++) {
             int a = alpha[j * stride + i];
             unsigned char *px;
 
-            if(a == 0 || x + i < 0 || x + i >= pw)
+            if(a == 0 || x + i < cx0 || x + i >= cx1)
                 continue;
             px = FB(x + i, y + j);
             for(k = 0; k < 3; k++)
@@ -158,10 +181,10 @@ void screen_stroke(const float *pts, int n, float width) {
     x1 = (int)ceilf(hi_x * ppu + r + 1);
     y0 = (int)floorf(lo_y * ppu - r - 1);
     y1 = (int)ceilf(hi_y * ppu + r + 1);
-    x0 = x0 < 0 ? 0 : x0;
-    y0 = y0 < 0 ? 0 : y0;
-    x1 = x1 > pw ? pw : x1;
-    y1 = y1 > ph ? ph : y1;
+    x0 = x0 < cx0 ? cx0 : x0;
+    y0 = y0 < cy0 ? cy0 : y0;
+    x1 = x1 > cx1 ? cx1 : x1;
+    y1 = y1 > cy1 ? cy1 : y1;
     for(j = y0; j < y1; j++) {
         for(i = x0; i < x1; i++) {
             float best = 1e30f, cover, cx = (float)i + 0.5f, cy = (float)j + 0.5f;
@@ -195,8 +218,21 @@ void screen_fill(int x, int y, int w, int h) {
     rect(PX(x), PX(y), PX(x + w), PX(y + h));
 }
 #else
+void screen_clip(int x, int y, int w, int h) {
+    cx0 = x < 0 ? 0 : x;
+    cy0 = y < 0 ? 0 : y;
+    cx1 = x + w > SCREEN_W ? SCREEN_W : x + w;
+    cy1 = y + h > SCREEN_H ? SCREEN_H : y + h;
+}
+
+void screen_unclip(void) {
+    cx0 = cy0 = 0;
+    cx1 = SCREEN_W;
+    cy1 = SCREEN_H;
+}
+
 static void pixel(int x, int y) {
-    if(x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H)
+    if(x >= cx0 && x < cx1 && y >= cy0 && y < cy1)
         FB(x, y) = current;
 }
 

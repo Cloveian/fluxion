@@ -61,6 +61,9 @@ void screen_color(unsigned char color) {
     gfx_SetColor(color);
 }
 
+void screen_clip(int x, int y, int w, int h) { gfx_SetClipRegion(x, y, x + w, y + h); }
+void screen_unclip(void) { gfx_SetClipRegion(0, 0, GFX_LCD_WIDTH, GFX_LCD_HEIGHT); }
+
 void screen_fill(int x, int y, int w, int h) { gfx_FillRectangle(x, y, w, h); }
 void screen_hline(int x, int y, int length)  { gfx_HorizLine(x, y, length); }
 void screen_vline(int x, int y, int length)  { gfx_VertLine(x, y, length); }

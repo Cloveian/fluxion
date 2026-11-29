@@ -51,6 +51,10 @@ void screen_end(void);
 void screen_clear(void);                        /* fill with COL_BG */
 void screen_color(unsigned char color);         /* for everything drawn after */
 
+/* everything drawn after lands inside this rectangle, until screen_unclip. for a line panned past the edges of its area */
+void screen_clip(int x, int y, int w, int h);
+void screen_unclip(void);
+
 void screen_fill(int x, int y, int w, int h);
 void screen_hline(int x, int y, int length);
 void screen_vline(int x, int y, int length);
