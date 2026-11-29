@@ -45,7 +45,6 @@ steps: deriv(X^2,X,X)|(x^n)'=nx^(n-1)|2X|f'(c)=(f(b)-f(a))/(b-a)|2X=(16_0)/(4_0)
 == mvt(x^2,-1,2)
 steps: deriv(X^2,X,X)|(x^n)'=nx^(n-1)|2X|f'(c)=(f(b)-f(a))/(b-a)|2X=(4_)/(2_-)|2X=1|/2|X=1/2
 == mvt(1/x,-1,1)
-steps: deriv(1/X,X,X)|(u/v)'=(u'v-uv')/v^2|-1/X^2|f'(c)=(f(b)-f(a))/(b-a)|-1/X^2=(1_-)/(1_-)|-1/X^2=1|*X^2|X^2*-1/X^2=X^2|cancel|-1=X^2|expand|-1=X^2|_-1|X^2+1=0|_1|X^2=-1|r|X=+-sqrt(-1)|X=+-i|X=iorX=-i
 == continuous(x^2,1)
 steps: limit(X^2,X,1,-1)|plugin|~1^2|~1|1|limit(X^2,X,1,1)|plugin|~1^2|~1|1|1|continuous
 == continuous((x^2-1)/(x-1),1)

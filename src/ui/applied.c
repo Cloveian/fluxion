@@ -1110,9 +1110,11 @@ static box_t *mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var
     ast_Cleanup(eq);
     if(n == SOLVE_ALL)
         *message = "f' is the slope everywhere, any c works";
-    else if(n < 0)
+    else if(n < 0) {
         *message = "can't solve where f' is that slope";
-    else if(n == 0)
+        if(rec != NULL)
+            steps_cut(rec, 0); /* the page would end on a root that isn't one (1/x over -1, 1 says x = +-i) */
+    } else if(n == 0)
         *message = "no c between a and b, f may not be continuous and differentiable there";
     else
         out = solutions_box('c', roots, n);
