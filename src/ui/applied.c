@@ -108,6 +108,7 @@ static int roots_between(pcas_ast_t *d, Symbol var, bool bounded, double lo, dou
 static steps_t *rec; /* set while applied_work runs a command for its steps, integral_answer fills it */
 static bool rec_flat; /* the setup was the integral itself, its steps end on the answer */
 static const char *rec_message;
+static steps_t scratch; /* working of one limit / integral / equation on its way onto the page, ~2.3 KB on the CE so only the one */
 
 /* the answer into the history, or while recording just what it said */
 static void put(box_t *in, box_t *out, const char *message, unsigned long ms) {
@@ -121,25 +122,24 @@ static void put(box_t *in, box_t *out, const char *message, unsigned long ms) {
 
 /* steps page: e as the setup line, its integral's working under it (or straight on when e is that integral) */
 static void integral_setup(steps_t *st, pcas_ast_t *e) {
-    static steps_t t;
     pcas_ast_t *found[STEPS_FOUND_MAX];
     step_t *l;
 
     if(st->n > 0 || (l = steps_expr(st, ast_Copy(e))) == NULL)
         return;
-    if(steps_find(e, OP_INTEGRAL, found, 0) != 1 || !steps_calc(found[0], &t))
+    if(steps_find(e, OP_INTEGRAL, found, 0) != 1 || !steps_calc(found[0], &scratch))
         return;
     rec_flat = found[0] == e;
     if(rec_flat) {
-        steps_append(st, &t);
+        steps_append(st, &scratch);
         return;
     }
     steps_rule(l, "int");
     steps_in(st);
     if(steps_expr(st, ast_Copy(found[0])) == NULL)
-        steps_free(&t);
+        steps_free(&scratch);
     else
-        steps_append(st, &t);
+        steps_append(st, &scratch);
     steps_out(st);
 }
 
@@ -392,7 +392,6 @@ static box_t *differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol 
 
 /* steps page: f(x+h), the *dih*ference, then the limit of that over h and its working */
 static void definition_note(steps_t *st, pcas_ast_t *shifted, pcas_ast_t *setup, pcas_ast_t *lim) {
-    static steps_t t;
     step_t *l;
 
     if(st->n > 0 || (l = steps_expr(st, ast_Copy(shifted))) == NULL)
@@ -401,7 +400,7 @@ static void definition_note(steps_t *st, pcas_ast_t *shifted, pcas_ast_t *setup,
     if((l = steps_expr(st, ast_Copy(setup))) == NULL)
         return;
     steps_rule(l, "/h, h -> 0");
-    if(steps_expr(st, ast_Copy(lim)) == NULL || !steps_calc(lim, &t) || !steps_append(st, &t))
+    if(steps_expr(st, ast_Copy(lim)) == NULL || !steps_calc(lim, &scratch) || !steps_append(st, &scratch))
         steps_cut(st, 0);
 }
 
@@ -867,7 +866,6 @@ static pcas_ast_t *typed_minus(pcas_ast_t *a, pcas_ast_t *b) {
 
 /* steps page: f' with its rules, f'(c) = (f(b) - f(a))/(b - a) with the ends put in, then the slope, then that equation's own steps. d is f' */
 static void mvt_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, pcas_ast_t *a, pcas_ast_t *b, Symbol var) {
-    static steps_t t;
     pcas_ast_t *typed, *slope;
 
     if(!derivative_lines(st, f, NULL, var))
@@ -878,8 +876,8 @@ static void mvt_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, pcas_ast_t *a, p
     steps_rule(&st->line[st->n - 1], "f'(c) = (f(b) - f(a))/(b - a)");
     steps_eq_typed(st, ast_Copy(d), typed);
     steps_eq(st, ast_Copy(d), ast_Copy(slope));
-    if(steps_solve(d, slope, var, METHOD_OPTIMAL, &t))
-        steps_append(st, &t);
+    if(steps_solve(d, slope, var, METHOD_OPTIMAL, &scratch))
+        steps_append(st, &scratch);
     ast_Cleanup(slope);
 }
 
@@ -923,7 +921,6 @@ static box_t *mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var
 
 /* steps page: the limit from the left with its own working under it, the value it came to, the same from the right, then f(a), the verdict on the last line */
 static void continuity_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol var, pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict) {
-    static steps_t t;
     pcas_ast_t *side[2] = { left, right }, *node;
     step_t *l = NULL;
     int i;
@@ -939,8 +936,8 @@ static void continuity_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol va
         l = steps_expr(st, ast_Copy(node));
         if(l != NULL) {
             steps_in(st);
-            if(steps_calc(node, &t))
-                steps_append(st, &t);
+            if(steps_calc(node, &scratch))
+                steps_append(st, &scratch);
             steps_out(st);
             l = steps_expr(st, ast_Copy(side[i]));
         }
