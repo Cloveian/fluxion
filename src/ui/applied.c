@@ -120,14 +120,19 @@ static void put(box_t *in, box_t *out, const char *message, unsigned long ms) {
     layout_free(out);
 }
 
-/* steps page: e as the setup line, its integral's working under it (or straight on when e is that integral) */
+#define INTEGRALS_MAX 3 /* pieces of a setup that still fit a page, a crossing makes 2 */
+
+/* steps page: e as the setup line, its integrals' working under it (or straight on when e is the one integral) */
 static void integral_setup(steps_t *st, pcas_ast_t *e) {
     pcas_ast_t *found[STEPS_FOUND_MAX];
     step_t *l;
+    bool ok = true;
+    int n, i;
 
     if(st->n > 0 || (l = steps_expr(st, ast_Copy(e))) == NULL)
         return;
-    if(steps_find(e, OP_INTEGRAL, found, 0) != 1 || !steps_calc(found[0], &scratch))
+    n = steps_find(e, OP_INTEGRAL, found, 0);
+    if(n < 1 || n > INTEGRALS_MAX || !steps_calc(found[0], &scratch))
         return;
     rec_flat = found[0] == e;
     if(rec_flat) {
@@ -136,11 +141,19 @@ static void integral_setup(steps_t *st, pcas_ast_t *e) {
     }
     steps_rule(l, "int");
     steps_in(st);
-    if(steps_expr(st, ast_Copy(found[0])) == NULL)
-        steps_free(&scratch);
-    else
-        steps_append(st, &scratch);
+    for(i = 0; ok && i < n; i++) { /* each piece folded under the setup line */
+        if(i > 0 && !steps_calc(found[i], &scratch)) {
+            ok = false;
+        } else if(steps_expr(st, ast_Copy(found[i])) == NULL) {
+            steps_free(&scratch);
+            ok = false;
+        } else {
+            ok = steps_append(st, &scratch);
+        }
+    }
     steps_out(st);
+    if(!ok)
+        steps_cut(st, 0); /* no half page */
 }
 
 /* e with its integrals worked out, as label = e. e stays the caller's */
