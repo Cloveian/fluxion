@@ -624,7 +624,7 @@ static void initial_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g1, pcas_ast_t 
     ast_Cleanup(x);
 }
 
-/* a 0 bottom, or ln(0), anywhere in e. what a value at a hole leaves behind */
+/* a 0 bottom, ln(0), or asin / acos of a number past 1, anywhere in e. what a value at a hole leaves behind */
 static bool hole_in(pcas_ast_t *e) {
     pcas_ast_t *k, *b = NULL;
 
@@ -636,16 +636,31 @@ static bool hole_in(pcas_ast_t *e) {
         b = ast_ChildGet(e, 0);
     if(b != NULL && b->type == NODE_NUMBER && mp_rat_compare_zero(b->op.num) == 0)
         return true;
+    if(isoptype(e, OP_SIN_INV) || isoptype(e, OP_COS_INV)) {
+        b = ast_ChildGet(e, 0);
+        if(b->type == NODE_NUMBER && (mp_rat_compare_value(b->op.num, 1, 1) > 0 || mp_rat_compare_value(b->op.num, -1, 1) < 0))
+            return true;
+    }
     for(k = ast_ChildGet(e, 0); k != NULL; k = k->next)
         if(hole_in(k))
             return true;
     return false;
 }
 
+/* e at a has a hole or an i in it */
+static bool bad_value(pcas_ast_t *e, Symbol var, pcas_ast_t *a) {
+    pcas_ast_t *v = value_at(e, var, a);
+    bool bad = v != NULL && (hole_in(v) || has_imaginary_node(v));
+
+    ast_Cleanup(v);
+    return bad;
+}
+
 /* f from f' or f'' (order 1 or 2). c has a, A for f(a) = A, then for order 2 B for f'(a) = B or b, B for f(b) = B */
 static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol var, const char **message) {
     pcas_ast_t *g1 = antiderivative_of(g, var), *g2 = NULL, *slope = NULL, *f = NULL, *level;
     box_t *out = NULL;
+    bool bad;
 
     if(g1 != NULL && order == 2)
         g2 = antiderivative_of(g1, var);
@@ -655,24 +670,19 @@ static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
         ast_Cleanup(g1);
         return NULL;
     }
-    level = value_at(g, var, c[0]);
-    if(level != NULL && (hole_in(level) || has_imaginary_node(level))) { /* 1/sqrt(x) at -4 would put an i in the constant */
-        *message = order == 1 ? "f' isn't defined at that point" : "f'' isn't defined at that point";
-        ast_Cleanup(level);
+    /* ln|x| at 0, 1/sqrt(x) at -4 would put an i in the constant. f' having a hole is fine, 2sqrt(x) is f' = x^(-1/2) from 0 */
+    if(order == 1)
+        bad = bad_value(g1, var, c[0]);
+    else /* f(a) is g2 at a, then f'(a) is g1 at a or f(b) is g2 at b */
+        bad = bad_value(g2, var, c[0]) || (nc == 3 ? bad_value(g1, var, c[0]) : bad_value(g2, var, c[2]));
+    if(bad) {
+        *message = "F isn't defined at that point";
         ast_Cleanup(g1);
         ast_Cleanup(g2);
         return NULL;
     }
-    ast_Cleanup(level);
     if(order == 1) {
-        level = value_at(g1, var, c[0]);
-        if(level != NULL && hole_in(level)) { /* ln|x| at 0 */
-            *message = "F isn't defined at that point";
-            ast_Cleanup(level);
-            ast_Cleanup(g1);
-            return NULL;
-        }
-        level = minus(ast_Copy(c[1]), level);
+        level = minus(ast_Copy(c[1]), value_at(g1, var, c[0]));
         f = ast_MakeBinary(OP_ADD, g1, level); /* takes both, the note still reads them */
         if(rec != NULL)
             initial_note(rec, g, g1, c[0], c[1], level, var);

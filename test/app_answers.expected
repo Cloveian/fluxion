@@ -48,19 +48,27 @@ answer: F =3X^(4)+X^(3)+2X^(2)+2X+5
 == initial(4cos(t)+7sin(t),1,0,2,t)
 answer: F =9+4sin(T)_7cos(T)
 == initial(1/x,1,0,3)
-message: f' isn't defined at that point
+message: F isn't defined at that point
 == initial(1/x^2,1,0,1)
-message: f' isn't defined at that point
+message: F isn't defined at that point
 == initial(k*x,1,1,3)
 answer: F =((KX^(2)_K+6)/(2))
 == initial(1/sqrt(x),1,-4,0)
-message: f' isn't defined at that point
+message: F isn't defined at that point
 == initial(ln(x),1,-1,0)
-message: f' isn't defined at that point
+message: F isn't defined at that point
 == initial(1/sqrt(x),1,4,0)
 answer: F =-4+2sqrt(X)
 == initial(1/x^2,2,0,0,1,1)
-message: f'' isn't defined at that point
+message: F isn't defined at that point
+== initial(x^(-1/2),1,0,0)
+answer: F =2sqrt(X)
+== initial(x^(-2/3),1,0,1)
+answer: F =1+3((3)root(X))
+== initial(x^(-1/2),2,0,0,0)
+answer: F =((4X^(((3)/(2))))/(3))
+== initial(1/sqrt(1-x^2),1,2,0)
+message: F isn't defined at that point
 == initial(tan(x),1,pi/2,0)
 message: F isn't defined at that point
 == initial(e^x,1,1000,1)
