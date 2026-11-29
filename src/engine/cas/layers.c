@@ -109,19 +109,12 @@ static bool var_on_bottom(pcas_ast_t *e, Symbol var) {
     return false;
 }
 
-/*the highest power of var in the polynomial e has a negative number in front, e at a big number says so*/
+/*the highest power of var in the polynomial e has a negative number in front*/
 static bool leads_negative(pcas_ast_t *e, Symbol var) {
-    pcas_ast_t *x = ast_MakeSymbol(var), *big = ast_MakeInt(10000), *at = ast_Copy(e);
-    double v;
-    bool neg = false;
+    pcas_ast_t *lead = NULL;
+    bool neg = poly_degree(e, var, &lead) >= 0 && lead != NULL && is_negative_for_sure(lead);
 
-    if(at != NULL && at->type == NODE_OPERATOR) {
-        substitute(at, x, big);
-        neg = approx_double(at, &v) && v < 0;
-    }
-    ast_Cleanup(x);
-    ast_Cleanup(big);
-    ast_Cleanup(at);
+    ast_Cleanup(lead);
     return neg;
 }
 

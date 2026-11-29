@@ -1242,8 +1242,36 @@ static bool keeps_going_round(pcas_ast_t *e, pcas_ast_t *var) {
     }
 }
 
-/*0 for a sin or cos with no value at a times something going to 0 (x^2 cos(9/x)), it's stuck between -1 and 1. at inf one always is, over somthing going there too (sin(x)/x). new, NULL if not*/
-static pcas_ast_t *squeezed(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir) {
+/*squeeze page: -|g| <= f <= |g|, then 0 <= lim f <= 0. g is what the sin or cos is times. last gets the final line*/
+static void squeeze_lines(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir, pcas_ast_t *g, bool is_sin, step_t **last) {
+    pcas_ast_t *size, *lower;
+    step_t *n;
+
+    if(s == NULL)
+        return;
+    size = ast_MakeUnary(OP_ABS, ast_Copy(g));
+    simplify(size, SIMP_ALL);
+    lower = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(size));
+    simplify(lower, SIMP_ALL);
+    steps_rule(l, is_sin ? "-1 <= sin <= 1" : "-1 <= cos <= 1");
+    n = steps_eq(s, ast_Copy(f), size);
+    if(n == NULL) {
+        ast_Cleanup(lower);
+        return;
+    }
+    n->eq[0].low = lower;
+    n->eq[0].low_rel = n->eq[0].rel = 'l';
+    steps_rule(n, "limit of the ends");
+    n = steps_eq(s, lim(f, var, a, dir), ast_MakeInt(0));
+    if(n != NULL) {
+        n->eq[0].low = ast_MakeInt(0);
+        n->eq[0].low_rel = n->eq[0].rel = 'l';
+    }
+    *last = n;
+}
+
+/*0 for a sin or cos with no value at a times something going to 0 (x^2 cos(9/x)), it's stuck between -1 and 1. at inf one always is, over somthing going there too (sin(x)/x). new, NULL if not. s and l are the page, *last the line it ended on*/
+static pcas_ast_t *squeezed(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir, steps_t *s, step_t *l, step_t **last) {
     pcas_ast_t *c, *rest, *t, *top, *out = NULL;
     bool far = inf_sign(a) != 0, over = far && isoptype(f, OP_DIV);
 
@@ -1251,9 +1279,12 @@ static pcas_ast_t *squeezed(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int d
     if(over && (isoptype(top, OP_SIN) || isoptype(top, OP_COS))) {
         rest = ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_Copy(ast_ChildGet(f, 1)));
         t = limit_of(rest, var, a, NULL, false, dir);
-        ast_Cleanup(rest);
-        if(t != NULL && is_ast_int(t, 0))
+        if(t != NULL && is_ast_int(t, 0)) {
+            squeeze_lines(s, l, f, var, a, dir, rest, isoptype(top, OP_SIN), last);
+            ast_Cleanup(rest);
             return t;
+        }
+        ast_Cleanup(rest);
         ast_Cleanup(t);
         return NULL;
     }
@@ -1270,18 +1301,21 @@ static pcas_ast_t *squeezed(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int d
             return NULL;
         }
         t = limit_of(rest, var, a, NULL, false, dir);
-        if(t != NULL && is_ast_int(t, 0))
+        if(t != NULL && is_ast_int(t, 0)) {
             out = t;
-        else
+            squeeze_lines(s, l, f, var, a, dir, rest, isoptype(c, OP_SIN), last);
+        } else {
             ast_Cleanup(t);
+        }
         ast_Cleanup(rest);
     }
     return out;
 }
 
 /*sum of the limits of a sum's terms, or of (a + b)/c as a/c + b/c, when each is a number. at inf a whole sum doesn't go through limit_far (sin(x)/x + 2). new, NULL if not*/
-static pcas_ast_t *sum_of_limits(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir) {
-    pcas_ast_t *top = NULL, *bottom = NULL, *c, *t, *lt, *total;
+static pcas_ast_t *sum_of_limits(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir, steps_t *s, step_t *l, step_t **last) {
+    pcas_ast_t *top = NULL, *bottom = NULL, *c, *t, *lt, *total, *terms = s != NULL ? ast_MakeOperator(OP_ADD) : NULL;
+    step_t *n;
     double v;
 
     if(isoptype(f, OP_ADD))
@@ -1290,28 +1324,65 @@ static pcas_ast_t *sum_of_limits(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, 
         top = ast_ChildGet(f, 0);
         bottom = ast_ChildGet(f, 1);
     }
-    if(top == NULL || (total = ast_MakeOperator(OP_ADD)) == NULL)
+    if(top == NULL || (total = ast_MakeOperator(OP_ADD)) == NULL) {
+        ast_Cleanup(terms);
         return NULL;
+    }
     for(c = ast_ChildGet(top, 0); c != NULL; c = c->next) {
         t = bottom != NULL ? ast_MakeBinary(OP_DIV, ast_Copy(c), ast_Copy(bottom)) : c;
         lt = t != NULL && !pcas_cancelled ? limit_of(t, var, a, NULL, false, dir) : NULL; /*oom leaves t short a child*/
+        if(terms != NULL && t != NULL)
+            ast_ChildAppend(terms, lim(t, var, a, dir));
         if(t != c)
             ast_Cleanup(t);
         if(lt == NULL || !approx_double(lt, &v) || pcas_cancelled) { /*one that is inf, dne or won't come out says nothing about the sum*/
             ast_Cleanup(lt);
             ast_Cleanup(total);
+            ast_Cleanup(terms);
             return NULL;
         }
         ast_ChildAppend(total, lt);
+    }
+    if(terms != NULL) { /*lim a + lim b, then each one worked out, 2 + 0*/
+        n = step(s, l, "split", terms);
+        *last = step(s, n, "each limit", ast_Copy(total));
     }
     simplify(total, SIMP_ALL);
     return total;
 }
 
+/*page for a limit that keeps going round: f at the top of its sin(x) or cos(x), then at the bottom. NULL with no sin(x) or cos(x) of the bare letter*/
+static step_t *round_lines(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var) {
+    static const char *const spots[2][2] = { { "x = 0, 2pi, ...", "x = pi, 3pi, ..." }, { "x = pi/2, 5pi/2, ...", "x = 3pi/2, 7pi/2, ..." } };
+    pcas_ast_t *found[STEPS_FOUND_MAX], *at[2], *v[2];
+    bool sine = steps_find(f, OP_SIN, found, 0) > 0;
+    double x[2];
+    step_t *n = NULL;
+    int i;
+
+    if(s == NULL || (!sine && steps_find(f, OP_COS, found, 0) == 0) || !ast_Compare(ast_ChildGet(found[0], 0), var))
+        return NULL;
+    at[0] = sine ? ast_MakeBinary(OP_DIV, ast_MakeSymbol(SYM_PI), ast_MakeInt(2)) : ast_MakeInt(0);
+    at[1] = sine ? ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(3), ast_MakeSymbol(SYM_PI)), ast_MakeInt(2)) : ast_MakeSymbol(SYM_PI);
+    for(i = 0; i < 2; i++) {
+        v[i] = ast_Copy(f);
+        substitute(v[i], var, at[i]);
+        simplify(v[i], SIMP_ALL);
+        ast_Cleanup(at[i]);
+    }
+    if(approx_double(v[0], &x[0]) && approx_double(v[1], &x[1]) && x[0] != x[1]) {
+        n = step(s, l, spots[sine][0], v[0]);
+        return step(s, n, spots[sine][1], v[1]);
+    }
+    ast_Cleanup(v[0]);
+    ast_Cleanup(v[1]);
+    return NULL;
+}
+
 /*new, NULL when there isn't one or it gives up. s NULL for no steps, root when the limit is the whole input, dir 1 / -1 from one side*/
 static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps_t *s, bool root, int dir) {
     pcas_ast_t *g, *top, *bottom, *t, *b, *out = NULL;
-    step_t *l = NULL;
+    step_t *l = NULL, *end;
     bool cancelled;
     int tries;
 
@@ -1319,6 +1390,7 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
         simplify(ast_ChildGet(t, 0), SIMP_LIGHT); /*x^2_1 parses as x^2+-1*1, it showed a lone minus*/
         l = steps_expr(s, t);
     }
+    end = l;
     if(inf_sign(a) != 0) {
         out = limit_far(f, var, inf_sign(a), root);
         if(out != NULL) {
@@ -1334,20 +1406,21 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
                     last = "plug in inf";
             }
             step(s, l, l != before ? last : "plug in inf", ast_Copy(out));
-        } else if(!pcas_cancelled && (out = squeezed(f, var, a, dir)) != NULL) {
-            step(s, l, "a cos or sin is between -1 and 1, so over something that goes to inf it's 0", ast_Copy(out));
-        } else if(!pcas_cancelled && (out = sum_of_limits(f, var, a, dir)) != NULL) {
-            step(s, l, "a limit for each term, then add them", ast_Copy(out));
+        } else if(!pcas_cancelled && (out = squeezed(f, var, a, dir, s, l, &end)) != NULL) {
+            step(s, end, "squeeze", ast_Copy(out));
+        } else if(!pcas_cancelled && (out = sum_of_limits(f, var, a, dir, s, l, &end)) != NULL) {
+            step(s, end, NULL, ast_Copy(out));
         } else if(root && !pcas_cancelled && keeps_going_round(f, var)) {
             out = ast_MakeSymbol(SYM_DNE);
-            step(s, l, "keeps going round, no limit", ast_Copy(out));
+            end = round_lines(s, l, f, var);
+            step(s, end != NULL ? end : l, end != NULL ? "they aren't the same, no limit" : "keeps going round, no limit", ast_Copy(out));
         }
         return out;
     }
     if(has_symbol(a, SYM_INF)) /*inf+1, 2inf*/
         return NULL;
-    if((out = squeezed(f, var, a, dir)) != NULL) {
-        step(s, l, "a cos or sin is between -1 and 1, so times something that goes to 0 it's 0", ast_Copy(out));
+    if((out = squeezed(f, var, a, dir, s, l, &end)) != NULL) {
+        step(s, end, "squeeze", ast_Copy(out));
         return out;
     }
     if((g = ast_Copy(f)) != NULL && to_sincos(g, has_operator(f, OP_TAN) && !defined_at(f, var, a)) && !pcas_cancelled) { /*cancelled leaves it unchagned, it'd go round forever*/
