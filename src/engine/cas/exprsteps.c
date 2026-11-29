@@ -126,7 +126,7 @@ bool steps_expand(pcas_ast_t *e, steps_t *out) {
         steps_free(out);
         return false;
     }
-    steps_rule(&out->line[out->n - 1], "multiply out and add like terms");
+    steps_rule(&out->line[out->n - 1], "expand");
     steps_expr(out, done);
     steps_shown(out);
     return true;
@@ -153,7 +153,7 @@ static pcas_ast_t *phase(pcas_ast_t *e, int which) {
 }
 
 bool steps_simplify(pcas_ast_t *e, steps_t *out) {
-    static const char *const names[] = { "cancel common factors", "multiply out and add like terms", "over one bottom", "simplify" };
+    static const char *const names[] = { "cancel", "expand", "over one bottom", "simplify" };
     pcas_ast_t *cur = ast_Copy(e), *t;
     step_t *l;
     int which;

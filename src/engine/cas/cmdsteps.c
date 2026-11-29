@@ -101,15 +101,14 @@ pcas_ast_t *taylor_term(pcas_ast_t *c, pcas_ast_t *a, Symbol var, int k) {
 
 /*f(a) + f'(a)(x-a) + ... to order n (0 to 8): f(a), then each *dih*rivative with its steps and its value over k!, then the sum. false when it doesn't fit the page*/
 static bool taylor_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var) {
-    static const char *const plug[] = { "f at the point", "plug in", "plug in, over 2", "plug in, over 6", "plug in, over 24", "plug in, over 120",
-                                        "plug in, over 720", "plug in, over 5040", "plug in, over 40320" };
+    static const char *const plug[] = { "f(a)", "x = a", "x = a, /2", "x = a, /6", "x = a, /24", "x = a, /120", "x = a, /720", "x = a, /5040", "x = a, /40320" };
     pcas_ast_t *d = ast_Copy(f), *x = ast_MakeSymbol(var), *sum = ast_MakeOperator(OP_ADD), *c, *next;
     bool ok = d != NULL && x != NULL && sum != NULL && n >= 0 && n <= 8;
     int k, fact = 1;
 
     for(k = 0; ok && k <= n && !pcas_cancelled; k++) {
         if(k > 0) {
-            steps_rule(&out->line[out->n - 1], "the next derivative");
+            steps_rule(&out->line[out->n - 1], "d/dx");
             next = derive_lines(out, d, NULL, var);
             ast_Cleanup(d);
             d = next;
@@ -134,7 +133,7 @@ static bool taylor_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, int n, Symb
     }
     ok = ok && d != NULL && !pcas_cancelled;
     if(ok) {
-        steps_rule(&out->line[out->n - 1], "add the terms up");
+        steps_rule(&out->line[out->n - 1], "add");
         if(ast_ChildLength(sum) == 0)
             ok = steps_expr(out, ast_MakeInt(0)) != NULL;
         else
@@ -161,11 +160,11 @@ static bool tangent_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, Symbol var
     }
     if(normal) {
         if(is_ast_int(m, 0)) {
-            steps_rule(&out->line[out->n - 1], "flat there, so the normal is straight up");
+            steps_rule(&out->line[out->n - 1], "m = 0");
             ast_Cleanup(m);
             return steps_eq(out, x, ast_Copy(a)) != NULL && !pcas_cancelled;
         }
-        steps_rule(&out->line[out->n - 1], "the normal's slope is -1 over that");
+        steps_rule(&out->line[out->n - 1], "-1/m");
         line = ast_MakeBinary(OP_DIV, ast_MakeInt(-1), m);
         simplify(line, SIMP_ALL);
         m = ast_Copy(line);
@@ -176,7 +175,7 @@ static bool tangent_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, Symbol var
         }
     }
     /*the point, y at x = a*/
-    steps_rule(&out->line[out->n - 1], "the point");
+    steps_rule(&out->line[out->n - 1], "f(a)");
     sub = plug_in(f, x, a);
     y0 = ast_Copy(sub);
     simplify(y0, SIMP_ALL);
@@ -210,7 +209,7 @@ static bool sign_lines(steps_t *out, pcas_ast_t *d1, pcas_ast_t *d2, Symbol var)
     double dv;
     bool ok = n >= 1 && n <= STEP_EQS_MAX;
 
-    steps_rule(&out->line[out->n - 1], "f'' there, under 0 is a max and over 0 a min");
+    steps_rule(&out->line[out->n - 1], "f'' < 0 max, f'' > 0 min");
     for(i = 0; ok && i < n; i++) {
         v = ast_Copy(d2);
         substitute(v, x, roots[i]);
@@ -240,7 +239,7 @@ static bool sign_lines(steps_t *out, pcas_ast_t *d1, pcas_ast_t *d2, Symbol var)
 /*f' over 0 (going up) and f' under 0 (going down), each with its inequality steps*/
 static bool slopes_lines(steps_t *out, pcas_ast_t *f, Symbol var) {
     static steps_t t;
-    static const char *const say[] = { "it goes up where f' is over 0", "and down where f' is under 0" };
+    static const char *const say[] = { "f' > 0", "f' < 0" };
     pcas_ast_t *d1 = derive_lines(out, f, NULL, var), *zero = ast_MakeInt(0);
     const char rel[] = { '>', '<' };
     step_t *l;
@@ -266,7 +265,7 @@ static bool implicit_lines(steps_t *out, pcas_ast_t *f, Symbol y, Symbol x) {
     pcas_ast_t *fx = derive_lines(out, f, NULL, x), *fy = NULL, *ans;
 
     if(fx != NULL) {
-        steps_rule(&out->line[out->n - 1], "now with respect to y");
+        steps_rule(&out->line[out->n - 1], "d/dy");
         fy = derive_lines(out, f, NULL, y);
     }
     if(fx == NULL || fy == NULL || is_ast_int(fy, 0)) {
@@ -297,11 +296,11 @@ bool steps_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var, st
         if(kind == STEPS_CRITICAL) {
             ok = zeros_lines(out, d1, var);
         } else if(kind == STEPS_INFLECT) {
-            steps_rule(&out->line[out->n - 1], "the slope of that");
+            steps_rule(&out->line[out->n - 1], "d/dx");
             d2 = derive_lines(out, d1, NULL, var);
             ok = d2 != NULL && zeros_lines(out, d2, var);
         } else if(zeros_lines(out, d1, var)) {
-            steps_rule(&out->line[out->n - 1], "the slope of the slope");
+            steps_rule(&out->line[out->n - 1], "d/dx");
             d2 = derive_lines(out, d1, NULL, var);
             ok = d2 != NULL && sign_lines(out, d1, d2, var);
         }

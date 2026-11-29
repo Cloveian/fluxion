@@ -756,26 +756,42 @@ static pcas_ast_t *deriv_of(pcas_ast_t *f, pcas_ast_t *e) {
     return d;
 }
 
-/*which id_derivative rule f gets, and its argument for the chain rule*/
+/*a base that is the constant e*/
+static bool is_euler(pcas_ast_t *b) {
+    return b->type == NODE_SYMBOL && b->op.symbol == SYM_EULER;
+}
+
+/*which id_derivative rule f gets, named by its formula, and its argument for the chain rule*/
 static const char *table_rule(pcas_ast_t *f, pcas_ast_t **arg) {
     *arg = ast_ChildGet(f, 0);
     switch(optype(f)) {
     case OP_DIV:
         *arg = NULL;
-        return "quotient rule";
+        return "(u/v)' = (u'v - uv')/v^2";
     case OP_POW:
         *arg = ast_ChildGet(f, 1);
-        return "exp rule";
+        return is_euler(ast_ChildGet(f, 0)) ? "(e^x)' = e^x" : "(a^x)' = a^x ln(a)";
     case OP_LOG:
         *arg = ast_ChildGet(f, 1);
-        return "log rule";
-    case OP_SIN: case OP_COS: case OP_TAN: case OP_COT: case OP_SEC: case OP_CSC:
-        return "trig rule";
-    case OP_SIN_INV: case OP_COS_INV: case OP_TAN_INV:
-    case OP_COT_INV: case OP_SEC_INV: case OP_CSC_INV:
-        return "inverse trig rule";
-    default:
-        return "hyperbolic rule";
+        return is_euler(ast_ChildGet(f, 0)) ? "(ln x)' = 1/x" : "(log_a x)' = 1/(x ln(a))";
+    case OP_SIN: return "(sin x)' = cos x";
+    case OP_COS: return "(cos x)' = -sin x";
+    case OP_TAN: return "(tan x)' = sec^2 x";
+    case OP_COT: return "(cot x)' = -csc^2 x";
+    case OP_SEC: return "(sec x)' = sec x tan x";
+    case OP_CSC: return "(csc x)' = -csc x cot x";
+    case OP_SIN_INV: return "(asin x)' = 1/sqrt(1 - x^2)";
+    case OP_COS_INV: return "(acos x)' = -1/sqrt(1 - x^2)";
+    case OP_TAN_INV: return "(atan x)' = 1/(1 + x^2)";
+    case OP_COT_INV: return "(acot x)' = -1/(1 + x^2)";
+    case OP_SEC_INV: return "(asec x)' = 1/(|x| sqrt(x^2 - 1))";
+    case OP_CSC_INV: return "(acsc x)' = -1/(|x| sqrt(x^2 - 1))";
+    case OP_SINH: return "(sinh x)' = cosh x";
+    case OP_COSH: return "(cosh x)' = sinh x";
+    case OP_TANH: return "(tanh x)' = 1/cosh^2 x";
+    case OP_SINH_INV: return "(asinh x)' = 1/sqrt(x^2 + 1)";
+    case OP_COSH_INV: return "(acosh x)' = 1/sqrt(x^2 - 1)";
+    default: return "(atanh x)' = 1/(1 - x^2)";
     }
 }
 
@@ -788,14 +804,14 @@ static const char *one_rule(pcas_ast_t *e, Symbol var, bool *chain) {
     *chain = false;
     if(!has_symbol(f, var)) {
         replace_node(e, ast_MakeInt(0));
-        return "constant rule";
+        return "c' = 0";
     }
     if(isoptype(f, OP_ADD)) {
         rest = ast_MakeOperator(OP_ADD);
         for(c = ast_ChildGet(f, 0); c != NULL; c = c->next)
             ast_ChildAppend(rest, deriv_of(ast_Copy(c), e));
         replace_node(e, rest);
-        return "sum rule";
+        return "(u + v)' = u' + v'";
     }
     if(isoptype(f, OP_MULT)) {
         /*3x^2 is 3 d/dx(x^2) on paper, the product rule would make a d/dx(3) to throw away*/
@@ -812,24 +828,24 @@ static const char *one_rule(pcas_ast_t *e, Symbol var, bool *chain) {
             }
             ast_ChildAppend(k, deriv_of(rest, e));
             replace_node(e, k);
-            return "constant multiple";
+            return "(cu)' = c u'";
         }
         ast_Cleanup(k);
         ast_Cleanup(rest);
-        return id_Execute(e, &id_deriv_product_rule, false) ? "product rule" : NULL;
+        return id_Execute(e, &id_deriv_product_rule, false) ? "(uv)' = u'v + uv'" : NULL;
     }
     if(isoptype(f, OP_DIV) && !has_symbol(ast_ChildGet(f, 1), var)) {
         /*x^2/2, and log(x) is ln(x)/ln(10) off the table. the quotient rule would d/dx the bottom for nothing*/
         replace_node(e, ast_MakeBinary(OP_DIV, deriv_of(ast_Copy(ast_ChildGet(f, 0)), e), ast_Copy(ast_ChildGet(f, 1))));
-        return "constant multiple";
+        return "(cu)' = c u'";
     }
     if(isoptype(f, OP_POW) && !has_symbol(ast_ChildGet(f, 1), var)) {
         *chain = ast_ChildGet(f, 0)->type != NODE_SYMBOL;
-        return id_Execute(e, &id_deriv_power_rule, false) ? "power rule" : NULL;
+        return id_Execute(e, &id_deriv_power_rule, false) ? "(x^n)' = n x^(n-1)" : NULL;
     }
     if(f->type == NODE_SYMBOL) { /*just x, it's x^1*/
         replace_node(e, ast_MakeInt(1));
-        return "power rule";
+        return "(x^n)' = n x^(n-1)";
     }
     if(f->type != NODE_OPERATOR)
         return NULL;
@@ -904,7 +920,7 @@ bool steps_derivative(pcas_ast_t *d, steps_t *out) {
             any_chain |= chain;
         }
         if(any_chain)
-            steps_rule(l, "chain rule");
+            steps_rule(l, "(f(g))' = f'(g) g'");
         quiet_rules(cur, var);
         l = steps_expr(out, ast_Copy(cur));
     }

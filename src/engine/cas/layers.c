@@ -82,7 +82,7 @@ static bool check_answers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps
         ast_Cleanup(roots[i]);
     if(!ok || kept == m)
         return ok;
-    steps_rule(&s->line[s->n - 1], "check the answers");
+    steps_rule(&s->line[s->n - 1], "check");
     ok = add_line(s, s->line[s->n - 1].eq[0].left, keep, kept) != NULL;
     return ok;
 }
@@ -210,7 +210,7 @@ bool steps_layers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out)
             ast_Cleanup(L);
             L = tmp;
             R[0] = ast_MakeBinary(OP_POW, R[0], ast_MakeInt(2));
-            steps_rule(&out->line[out->n - 1], "square both sides");
+            steps_rule(&out->line[out->n - 1], "( )^2");
             if(add_line(out, L, R, 1) == NULL || !hand_off(L, R[0], var, out))
                 goto done;
             handed = true;
@@ -261,11 +261,11 @@ bool steps_layers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out)
                         goto done;
                     next[j] = ast_MakeBinary(OP_LOG, ast_Copy(a), ast_Copy(R[j]));
                 }
-                rule = "take the log of both sides";
+                rule = "ln( )";
             } else if(root_index(b, &n)) { /*a root, undone by the power*/
                 for(j = 0; j < m; j++)
                     next[j] = ast_MakeBinary(OP_POW, ast_Copy(R[j]), ast_MakeInt(n));
-                rule = n == 2 ? "square both sides" : n == 3 ? "cube both sides" : "raise both sides to the power";
+                rule = n == 2 ? "( )^2" : n == 3 ? "( )^3" : "( )^n";
             } else if(whole_number(b, &n) && n >= 2) {
                 pcas_ast_t *k = ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(n));
 
@@ -294,7 +294,7 @@ bool steps_layers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out)
             exact = true;
             for(j = 0; j < m; j++)
                 next[j] = ast_MakeBinary(OP_POW, ast_Copy(a), ast_Copy(R[j]));
-            rule = "raise both sides to the base";
+            rule = "b^( )";
             break;
         case OP_SIN: case OP_COS: case OP_TAN: {
             OperatorType op = optype(L);

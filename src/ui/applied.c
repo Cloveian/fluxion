@@ -134,7 +134,7 @@ static void integral_setup(steps_t *st, pcas_ast_t *e) {
         steps_append(st, &t);
         return;
     }
-    steps_rule(l, "work the integral out");
+    steps_rule(l, "int");
     steps_in(st);
     if(steps_expr(st, ast_Copy(found[0])) == NULL)
         steps_free(&t);
@@ -320,8 +320,8 @@ static box_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
     simplify(line, SIMP_ALL);
     /* tangent steps, then the number put in */
     if(rec != NULL && real != NULL && steps_command(STEPS_TANGENT, f, a, 0, var, rec)) {
-        steps_rule(&rec->line[rec->n - 1], "put in the number");
-        steps_rule(steps_expr(rec, ast_Copy(est)), "and what f really is there");
+        steps_rule(&rec->line[rec->n - 1], "x = x0");
+        steps_rule(steps_expr(rec, ast_Copy(est)), "f(x0)");
         steps_expr(rec, ast_Copy(real));
     }
     if(real == NULL) {
@@ -352,7 +352,7 @@ static void differential_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol 
     if(!ok)
         return;
     steps_rule(&st->line[st->n - 1], "times dx");
-    steps_rule(steps_expr(st, ast_Copy(dy)), "the real change is f(a+dx) - f(a)");
+    steps_rule(steps_expr(st, ast_Copy(dy)), "f(a+dx) - f(a)");
     steps_expr(st, ast_Copy(change));
 }
 
@@ -392,10 +392,10 @@ static void definition_note(steps_t *st, pcas_ast_t *shifted, pcas_ast_t *setup,
 
     if(st->n > 0 || (l = steps_expr(st, ast_Copy(shifted))) == NULL)
         return;
-    steps_rule(l, "take away f at the point");
+    steps_rule(l, "- f(x)");
     if((l = steps_expr(st, ast_Copy(setup))) == NULL)
         return;
-    steps_rule(l, "over h, with h going to 0");
+    steps_rule(l, "/h, h -> 0");
     if(steps_expr(st, ast_Copy(lim)) == NULL || !steps_calc(lim, &t) || !steps_append(st, &t))
         steps_cut(st, 0);
 }

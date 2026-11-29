@@ -275,7 +275,7 @@ static bool chart(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, ste
         if(n > STEP_EQS_MAX)
             goto done;
         qsort(edges, (size_t)n, sizeof edges[0], by_x);
-        steps_rule(l, "where the top is 0");
+        steps_rule(l, "top = 0");
         l = zeros_line(out, var, edges, n, false);
         if(l == NULL)
             goto done;
@@ -291,7 +291,7 @@ static bool chart(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, ste
         if(holes > STEP_EQS_MAX)
             goto done;
         if(holes > 0) {
-            steps_rule(l, "where the bottom is 0, left out");
+            steps_rule(l, "bottom = 0, left out");
             l = zeros_line(out, var, edges, n, true);
             if(l == NULL)
                 goto done;
@@ -336,12 +336,12 @@ static bool chart(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, ste
         ast_Cleanup(zeros->by);
         zeros->by = NULL;
         zeros->move = 0;
-        steps_rule(zeros, "test each gap");
-        steps_rule(zeros, "keep the gaps that fit");
+        steps_rule(zeros, "test points");
+        steps_rule(zeros, "keep the true gaps");
         for(i = first_test; i < out->n; i++)
             out->line[i].level = (unsigned char)(zeros->level + 1);
     } else {
-        steps_rule(l, "keep the gaps that fit");
+        steps_rule(l, "keep the true gaps");
     }
     l = steps_expr(out, ast_MakeSymbol(var));
     if(l == NULL)

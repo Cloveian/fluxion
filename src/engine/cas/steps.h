@@ -35,7 +35,7 @@ typedef struct {
     char move;      /*done to both sides on the way to the next line: + _ * / r, n for rules, or 0*/
     pcas_ast_t *by; /*the 5 of _5*/
     bool flip; /*the move turned the sign round: dividing a < by a negative*/
-    const char *rules[STEP_RULES_MAX]; /*move n: the rules used, "product rule"*/
+    const char *rules[STEP_RULES_MAX]; /*move n: the rules used, "(uv)' = u'v + uv'"*/
     unsigned char level; /*0 is a main line, 1 working that folds away under the main line before it*/
 } step_t;
 
@@ -105,7 +105,7 @@ pcas_ast_t *steps_spread(pcas_ast_t *d, pcas_ast_t *e, bool work);
 void steps_times(steps_t *s, pcas_ast_t *d, pcas_ast_t **cancelled_left, pcas_ast_t **cancelled_right);
 pcas_ast_t *steps_number(mp_rat r); /*3 or 3/2 as written, a fraction is top over bottom*/
 pcas_ast_t *sqrt_of(pcas_ast_t *v); /*v^(1/2) as written, takes v*/
-void steps_rule(step_t *l, const char *name); /*name on l, move n. once each, two power rules on a line read as one*/
+void steps_rule(step_t *l, const char *name); /*name on l, move n. once each, the same rule twice on a line shows once*/
 void steps_shown(steps_t *s); /*every tree in the canonical form, at the end. 3X+5 and not 5+3X*/
 
 #endif

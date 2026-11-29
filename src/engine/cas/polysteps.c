@@ -197,7 +197,7 @@ static bool cardano(steps_t *out, step_t *first, pcas_ast_t *right, pcas_ast_t *
         one[1] = cc;
         one[2] = bb;
         one[3] = num_FromInt(1);
-        steps_rule(l, "divide by the first number");
+        steps_rule(l, "/a");
         l = steps_eq(out, cubic_tree(one, var), ast_MakeInt(0));
         num_Cleanup(one[3]);
         if(l == NULL)
@@ -222,7 +222,7 @@ static bool cardano(steps_t *out, step_t *first, pcas_ast_t *right, pcas_ast_t *
         red[1] = p;
         red[2] = num_FromInt(0);
         red[3] = num_FromInt(1);
-        steps_rule(l, "x = t - b/3 takes the square term out");
+        steps_rule(l, "x = t - b/3");
         l = steps_eq(out, cubic_tree(red, t), ast_MakeInt(0));
         num_Cleanup(red[2]);
         num_Cleanup(red[3]);
@@ -240,7 +240,7 @@ static bool cardano(steps_t *out, step_t *first, pcas_ast_t *right, pcas_ast_t *
     mp_rat_add(disc, t1, disc);
     if(mp_rat_compare_zero(disc) == 0)
         goto done;
-    steps_rule(l, "the discriminant, (q/2)^2 + (p/3)^3");
+    steps_rule(l, "D = (q/2)^2 + (p/3)^3");
     e = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_MakeBinary(OP_DIV, steps_number(q), ast_MakeInt(2)), ast_MakeInt(2)),
                        ast_MakeBinary(OP_POW, ast_MakeBinary(OP_DIV, steps_number(p), ast_MakeInt(3)), ast_MakeInt(3)));
     steps_in(out); /*the numbers put in is working, the value is the step*/
@@ -255,10 +255,10 @@ static bool cardano(steps_t *out, step_t *first, pcas_ast_t *right, pcas_ast_t *
     /*over 0 one real root and two complex ones, under it three real*/
     tt = ast_MakeSymbol(t);
     if(mp_rat_compare_zero(disc) > 0) {
-        steps_rule(l, "over 0: one real root and two complex");
+        steps_rule(l, "D > 0");
         tail = cube_root_tail(q, disc);
     } else {
-        steps_rule(l, "under 0: three real roots, k = 0, 1, 2");
+        steps_rule(l, "D < 0, k = 0, 1, 2");
         tail = cos_tail(p, q);
     }
     l = steps_eq(out, tt, tail);
@@ -332,7 +332,7 @@ bool steps_poly(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out) {
     if(l == NULL)
         goto done;
 
-    steps_rule(l, "one factor has to be 0");
+    steps_rule(l, "ab = 0 -> a = 0 or b = 0");
     l = steps_eq(out, ast_Copy(list[0]), ast_MakeInt(0));
     for(i = 1; l != NULL && i < n; i++) {
         l->eq[i].left = ast_Copy(list[i]);

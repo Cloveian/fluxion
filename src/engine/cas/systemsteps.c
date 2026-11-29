@@ -214,7 +214,7 @@ static bool clear_column(steps_t *out, matrix_t a, int n, int col, const Symbol 
         cleared = true;
     }
     if(cleared) {
-        steps_rule(&out->line[out->n - 1], "cancel a letter from the others");
+        steps_rule(&out->line[out->n - 1], "eliminate");
         return add_system(out, a, n, vars);
     }
     return true;
@@ -263,7 +263,7 @@ static bool substitution(pcas_ast_t **eqs, const Symbol *vars, steps_t *out) {
     simplify(rv, SIMP_ALL);
     v = ast_MakeSymbol(vars[which]);
     u = ast_MakeSymbol(vars[1 - which]);
-    steps_rule(&out->line[out->n - 1], "solve the line for one letter");
+    steps_rule(&out->line[out->n - 1], "isolate");
     l = put_eq(out, NULL, 0, ast_Copy(v), ast_Copy(rv));
     if(l == NULL)
         goto done;
@@ -272,7 +272,7 @@ static bool substitution(pcas_ast_t **eqs, const Symbol *vars, steps_t *out) {
     /*in the other one*/
     s = ast_Copy(e[1 - at]);
     substitute(s, v, rv);
-    steps_rule(l, "put it in the other one");
+    steps_rule(l, "substitute");
     zero = ast_MakeInt(0);
     if(steps_eq(out, ast_Copy(s), ast_Copy(zero)) == NULL || !steps_solve(s, zero, vars[1 - which], METHOD_OPTIMAL, &t) || !steps_append(out, &t)) {
         ast_Cleanup(s);
@@ -288,7 +288,7 @@ static bool substitution(pcas_ast_t **eqs, const Symbol *vars, steps_t *out) {
         rt[k] = ast_Copy(l->eq[k].right);
     }
     m = l->eqs;
-    steps_rule(l, "the other letter for each");
+    steps_rule(l, "back in");
     for(k = 0; k < m; k++) {
         pcas_ast_t *w = ast_Copy(rv);
         step_t *pair;
@@ -360,7 +360,7 @@ bool steps_system(pcas_ast_t **eqs, int n, const Symbol *vars, steps_t *out) {
         goto done;
     if(!integers_all(a, n)) {
         clear_fractions(a, n);
-        steps_rule(&out->line[out->n - 1], "clear the fractions");
+        steps_rule(&out->line[out->n - 1], "* LCD");
         if(!add_system(out, a, n, vars))
             goto done;
     }
@@ -376,7 +376,7 @@ bool steps_system(pcas_ast_t **eqs, int n, const Symbol *vars, steps_t *out) {
         for(i = 0; i < n; i++)
             all_one = all_one && mp_rat_compare_value(a[i][i], 1, 1) == 0;
         if(!all_one) {
-            steps_rule(&out->line[out->n - 1], "divide each by its number");
+            steps_rule(&out->line[out->n - 1], "/a");
             for(i = 0; i < n; i++) {
                 mp_rat v = num_FromInt(0);
 

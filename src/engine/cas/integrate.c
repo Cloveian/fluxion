@@ -151,6 +151,8 @@ static const char *sqrt_forms(pcas_ast_t *b, pcas_ast_t *n, pcas_ast_t *x, pcas_
     return NULL;
 }
 
+#define POWER_RULE "int x^n dx = x^(n+1)/(n+1)"
+
 /*b^n off the table, F new*/
 static const char *table_pow(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **F) {
     pcas_ast_t *b = ast_ChildGet(f, 0), *n = ast_ChildGet(f, 1), *u, *a, *c, *k, *G;
@@ -164,24 +166,25 @@ static const char *table_pow(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **F) {
 
             simplify(inside, SIMP_ALL); /*ln|(2u+2)/2| is ln|u+1|, the ln(2) is only a constant*/
             *F = over(ln_abs(inside), a);
-            return "log rule";
+            return "int 1/x dx = ln|x|";
         }
         *F = over(ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_POW, ast_Copy(b), ast_MakeBinary(OP_ADD, ast_Copy(n), ast_MakeInt(1))),
             ast_MakeBinary(OP_ADD, ast_Copy(n), ast_MakeInt(1))), a);
-        return "power rule";
+        return POWER_RULE;
     }
     if(!has_symbol(b, s) && (a = linear(n, x)) != NULL) {
-        if(b->type == NODE_SYMBOL && b->op.symbol == SYM_EULER)
+        if(b->type == NODE_SYMBOL && b->op.symbol == SYM_EULER) {
             *F = over(ast_Copy(f), a);
-        else
-            *F = over(ast_MakeBinary(OP_DIV, ast_Copy(f), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_Copy(b))), a);
-        return "exp rule";
+            return "int e^x dx = e^x";
+        }
+        *F = over(ast_MakeBinary(OP_DIV, ast_Copy(f), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_Copy(b))), a);
+        return "int a^x dx = a^x/ln(a)";
     }
 
     /*|u|^n with u = ax+b is u|u|^n/(n+1) over a, on both sides of 0. x^(2/3) is |x|^(2/3) once simplify has it*/
     if(isoptype(b, OP_ABS) && !has_symbol(n, s) && !is_value(n, -1, 1) && (a = linear(u = ast_ChildGet(b, 0), x)) != NULL) {
         *F = over(ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(u), ast_Copy(f)), ast_MakeBinary(OP_ADD, ast_Copy(n), ast_MakeInt(1))), a);
-        return "abs rule";
+        return "int |x|^n dx = x|x|^n/(n+1)";
     }
 
     /*sec^2 as 1/cos^2 and the rest*/
@@ -189,19 +192,19 @@ static const char *table_pow(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **F) {
         op = optype(b);
         if((op == OP_COS && is_value(n, -2, 1)) || (op == OP_SEC && is_value(n, 2, 1))) {
             *F = over(ast_MakeUnary(OP_TAN, ast_Copy(u)), a);
-            return "trig rule";
+            return "int sec^2 x dx = tan x";
         }
         if((op == OP_SIN && is_value(n, -2, 1)) || (op == OP_CSC && is_value(n, 2, 1))) {
             *F = over(ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeUnary(OP_COT, ast_Copy(u))), a);
-            return "trig rule";
+            return "int csc^2 x dx = -cot x";
         }
         if(op == OP_COSH && is_value(n, -2, 1)) { /*sech^2*/
             *F = over(ast_MakeUnary(OP_TANH, ast_Copy(u)), a);
-            return "hyperbolic rule";
+            return "int sech^2 x dx = tanh x";
         }
         if(op == OP_SINH && is_value(n, -2, 1)) {
             *F = over(ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_DIV, ast_MakeUnary(OP_COSH, ast_Copy(u)), ast_MakeUnary(OP_SINH, ast_Copy(u)))), a);
-            return "hyperbolic rule";
+            return "int csch^2 x dx = -coth x";
         }
         ast_Cleanup(a);
     }
@@ -218,7 +221,7 @@ static const char *table_pow(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **F) {
         ast_Cleanup(c);
         ast_Cleanup(k);
         if(a != NULL)
-            return "inverse trig rule";
+            return sign > 0 ? "int 1/(1 + x^2) dx = atan x" : "int 1/sqrt(1 - x^2) dx = asin x";
     }
     return sqrt_forms(b, n, x, F);
 }
@@ -226,28 +229,30 @@ static const char *table_pow(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **F) {
 /*sin(u), ln(u), ... with u = ax+b*/
 static const char *table_fn(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **F) {
     pcas_ast_t *u = ast_ChildGet(f, ast_ChildLength(f) - 1), *a, *G = NULL;
-    const char *name = "trig rule";
+    const char *name = NULL;
 
     if((a = linear(u, x)) == NULL)
         return NULL;
     switch(optype(f)) {
-    case OP_SIN:  G = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeUnary(OP_COS, ast_Copy(u))); break;
-    case OP_COS:  G = ast_MakeUnary(OP_SIN, ast_Copy(u)); break;
-    case OP_TAN:  G = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ln_abs(ast_MakeUnary(OP_COS, ast_Copy(u)))); break;
-    case OP_COT:  G = ln_abs(ast_MakeUnary(OP_SIN, ast_Copy(u))); break;
-    case OP_SEC: G = ln_abs(ast_MakeBinary(OP_ADD, ast_Copy(f), ast_MakeUnary(OP_TAN, ast_Copy(u)))); break;
-    case OP_CSC: G = ln_abs(ast_MakeBinary(OP_ADD, ast_Copy(f), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeUnary(OP_COT, ast_Copy(u))))); break;
-    case OP_ABS: G = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(u), ast_Copy(f)), ast_MakeInt(2)); name = "abs rule"; break;
-    case OP_SINH: G = ast_MakeUnary(OP_COSH, ast_Copy(u)); name = "hyperbolic rule"; break;
-    case OP_COSH: G = ast_MakeUnary(OP_SINH, ast_Copy(u)); name = "hyperbolic rule"; break;
+    case OP_SIN:  G = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeUnary(OP_COS, ast_Copy(u))); name = "int sin x dx = -cos x"; break;
+    case OP_COS:  G = ast_MakeUnary(OP_SIN, ast_Copy(u)); name = "int cos x dx = sin x"; break;
+    case OP_TAN:  G = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ln_abs(ast_MakeUnary(OP_COS, ast_Copy(u)))); name = "int tan x dx = -ln|cos x|"; break;
+    case OP_COT:  G = ln_abs(ast_MakeUnary(OP_SIN, ast_Copy(u))); name = "int cot x dx = ln|sin x|"; break;
+    case OP_SEC: G = ln_abs(ast_MakeBinary(OP_ADD, ast_Copy(f), ast_MakeUnary(OP_TAN, ast_Copy(u)))); name = "int sec x dx = ln|sec x + tan x|"; break;
+    case OP_CSC: G = ln_abs(ast_MakeBinary(OP_ADD, ast_Copy(f), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeUnary(OP_COT, ast_Copy(u))))); name = "int csc x dx = ln|csc x - cot x|"; break;
+    case OP_ABS: G = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(u), ast_Copy(f)), ast_MakeInt(2)); name = "int |x| dx = x|x|/2"; break;
+    case OP_SINH: G = ast_MakeUnary(OP_COSH, ast_Copy(u)); name = "int sinh x dx = cosh x"; break;
+    case OP_COSH: G = ast_MakeUnary(OP_SINH, ast_Copy(u)); name = "int cosh x dx = sinh x"; break;
     case OP_LOG: /*u ln u - u, over ln(b) for log base b*/
         if(has_symbol(ast_ChildGet(f, 0), x->op.symbol))
             break;
         G = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_Copy(u), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_Copy(u))),
             ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(u)));
-        if(!(ast_ChildGet(f, 0)->type == NODE_SYMBOL && ast_ChildGet(f, 0)->op.symbol == SYM_EULER))
+        name = "int ln x dx = x ln x - x";
+        if(!(ast_ChildGet(f, 0)->type == NODE_SYMBOL && ast_ChildGet(f, 0)->op.symbol == SYM_EULER)) {
             G = ast_MakeBinary(OP_DIV, G, ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_Copy(ast_ChildGet(f, 0))));
-        name = "log rule";
+            name = "int log_a x dx = (x ln x - x)/ln(a)";
+        }
         break;
     default:
         break;
@@ -281,7 +286,7 @@ static const char *table_pair(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **F) {
     if(op == OP_CSC)
         *F = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), *F);
     *F = over(*F, a);
-    return "trig rule";
+    return op == OP_SEC ? "int sec x tan x dx = sec x" : "int csc x cot x dx = -csc x";
 }
 
 /*straight off the table, f(ax+b) for any of them. the rule's name, NULL when it isn't on there*/
@@ -292,7 +297,7 @@ static const char *table(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **F) {
     *F = NULL;
     if(ast_Compare(f, x)) {
         *F = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(2)), ast_MakeInt(2));
-        return "power rule";
+        return POWER_RULE;
     }
     if(f->type != NODE_OPERATOR)
         return NULL;
@@ -668,7 +673,7 @@ static const char *by_parts_of(pcas_ast_t *e, pcas_ast_t *f, subs_t *subs) {
     uv = ast_MakeBinary(OP_MULT, ast_Copy(u), ast_Copy(v)); /*uv first, v is handed on below*/
     replace_node(e, ast_MakeBinary(OP_ADD, uv,
         ast_MakeBinary(OP_MULT, ast_MakeInt(-1), integral(ast_MakeBinary(OP_MULT, v, du), x))));
-    return "integration by parts";
+    return "int u dv = uv - int v du";
 }
 
 /*by_parts_of on the integrand as it is, or as a product when the bottom is just a power of x: atan(x)/x^2 is atan(x) times x^-2. any other bottom sends it round in circles (sin(x)/(x^2-1))*/
@@ -1956,35 +1961,35 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
 
     if(!has_symbol(f, x->op.symbol)) { /*3 is 3x*/
         replace_node(e, ast_MakeBinary(OP_MULT, ast_Copy(f), ast_Copy(x)));
-        return "constant rule";
+        return "int c dx = cx";
     }
     if(isoptype(f, OP_ADD)) {
         n = ast_MakeOperator(OP_ADD);
         for(c = ast_ChildGet(f, 0); c != NULL && n != NULL; c = c->next)
             ast_ChildAppend(n, integral(ast_Copy(c), x));
         replace_node(e, n);
-        return "sum rule";
+        return "int (u + v) dx = int u dx + int v dx";
     }
     if(isoptype(f, OP_MULT) && (c = constant_part(f, x, &rest)) != NULL) {
         replace_node(e, ast_MakeBinary(OP_MULT, c, integral(rest, x)));
-        return "constant multiple";
+        return "int cu dx = c int u dx";
     }
     if(isoptype(f, OP_DIV) && !has_symbol(ast_ChildGet(f, 1), x->op.symbol)) { /*x^2/2*/
         replace_node(e, ast_MakeBinary(OP_DIV, integral(ast_Copy(ast_ChildGet(f, 0)), x), ast_Copy(ast_ChildGet(f, 1))));
-        return "constant multiple";
+        return "int cu dx = c int u dx";
     }
     if(isoptype(f, OP_DIV) && !has_symbol(ast_ChildGet(f, 0), x->op.symbol) && !is_ast_int(ast_ChildGet(f, 0), 1)) { /*3/x*/
         replace_node(e, ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(f, 0)),
             integral(ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_Copy(ast_ChildGet(f, 1))), x)));
-        return "constant multiple";
+        return "int cu dx = c int u dx";
     }
     if(isoptype(f, OP_DIV) && isoptype(ast_ChildGet(f, 1), OP_MULT) && (c = constant_part(ast_ChildGet(f, 1), x, &rest)) != NULL) { /*1/(2e^(2x))*/
         replace_node(e, ast_MakeBinary(OP_DIV, integral(ast_MakeBinary(OP_DIV, ast_Copy(ast_ChildGet(f, 0)), rest), x), c));
-        return "constant multiple";
+        return "int cu dx = c int u dx";
     }
     if(isoptype(f, OP_DIV) && isoptype(ast_ChildGet(f, 0), OP_MULT) && (c = constant_part(ast_ChildGet(f, 0), x, &rest)) != NULL) { /*2sin(2x)/e^x*/
         replace_node(e, ast_MakeBinary(OP_MULT, c, integral(ast_MakeBinary(OP_DIV, rest, ast_Copy(ast_ChildGet(f, 1))), x)));
-        return "constant multiple";
+        return "int cu dx = c int u dx";
     }
     if((name = table(f, x, &n)) != NULL) {
         replace_node(e, n);

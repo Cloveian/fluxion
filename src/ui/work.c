@@ -741,6 +741,8 @@ void work_draw(void) {
         row_top[i] = y;
         row_bot[i] = y + h;
         pans = too_wide(i);
+        if(pans && pan_x[i] > pan_max(i)) /*the window grew*/
+            pan_x[i] = (short)pan_max(i);
         /* centered, a line too wide for it starts at the left edge (past the + / - on a tree page) and slides with left / right */
         x = pans ? left + PAN_ARROW - pan_x[i] : x0 + (w - b->width) / 2;
         if(has_cursor() && i == sel) {
