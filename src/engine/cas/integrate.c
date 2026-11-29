@@ -16,6 +16,8 @@ typedef struct {
     pcas_ast_t *all; /*the whole integral, U+2x cos(x^2) has a U outside f*/
     int n;
     int parts; /*integrations by parts so far*/
+    pcas_ast_t *part[4]; /*u, dv, du, v of the last by parts (dv and du with their dx on), until the page has them*/
+    bool lines; /*a page is being written, so part is kept*/
 } subs_t;
 
 #define PARTS_MAX 6 /*x^5 e^x needs 5*/
@@ -619,10 +621,32 @@ static int liate(pcas_ast_t *p, pcas_ast_t *x) {
     }
 }
 
+static void parts_free(subs_t *subs) {
+    int i;
+
+    for(i = 0; i < 4; i++) {
+        ast_Cleanup(subs->part[i]);
+        subs->part[i] = NULL;
+    }
+}
+
+/*d times e, dx or 3dx: the e of a differential*/
+static pcas_ast_t *with_d(pcas_ast_t *e, pcas_ast_t *x) {
+    pcas_ast_t *m = ast_MakeOperator(OP_MULT);
+
+    if(m == NULL) /*oom, the pieces below would leak*/
+        return NULL;
+    if(!is_ast_int(e, 1))
+        ast_ChildAppend(m, ast_Copy(e));
+    ast_ChildAppend(m, ast_MakeSymbol(SYM_D));
+    ast_ChildAppend(m, ast_Copy(x));
+    return m;
+}
+
 /*integral u dv = u v - integral v du. u is the higest of LIATE in a product, or the whole of a log or inverse trig with dv = 1. v has to come out whole (no integral left in it), the new integral goes round the rules again*/
 static const char *by_parts_of(pcas_ast_t *e, pcas_ast_t *f, subs_t *subs) {
     static int depth; /*v is worked out by integral_of, which can want its own parts*/
-    pcas_ast_t *x = ast_ChildGet(e, 1), *u = NULL, *dv, *c, *v, *du, *I, *uv;
+    pcas_ast_t *x = ast_ChildGet(e, 1), *u = NULL, *dv, *dvd, *c, *v, *du, *I, *uv;
     int rank = 0, best = 0, tie = 0;
 
     if(subs->parts >= PARTS_MAX || depth > 1)
@@ -658,6 +682,7 @@ static const char *by_parts_of(pcas_ast_t *e, pcas_ast_t *f, subs_t *subs) {
     if(dv == NULL)
         return NULL;
 
+    dvd = subs->lines ? with_d(dv, x) : NULL;
     I = integral(dv, x);
     depth++;
     v = I != NULL ? integral_of(I, NULL) : NULL;
@@ -667,9 +692,17 @@ static const char *by_parts_of(pcas_ast_t *e, pcas_ast_t *f, subs_t *subs) {
     if(v == NULL || du == NULL || pcas_cancelled) {
         ast_Cleanup(v);
         ast_Cleanup(du);
+        ast_Cleanup(dvd);
         return NULL;
     }
     subs->parts++;
+    if(subs->lines) {
+        parts_free(subs);
+        subs->part[0] = ast_Copy(u);
+        subs->part[1] = dvd;
+        subs->part[2] = with_d(du, x);
+        subs->part[3] = ast_Copy(v);
+    }
     uv = ast_MakeBinary(OP_MULT, ast_Copy(u), ast_Copy(v)); /*uv first, v is handed on below*/
     replace_node(e, ast_MakeBinary(OP_ADD, uv,
         ast_MakeBinary(OP_MULT, ast_MakeInt(-1), integral(ast_MakeBinary(OP_MULT, v, du), x))));
@@ -2098,16 +2131,46 @@ static void trig_basic(pcas_ast_t *e) {
         replace_node(e, r);
 }
 
+/*a = b, c = d on one line, all four taken*/
+static void eq_pair(steps_t *s, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c, pcas_ast_t *d) {
+    step_t *l = steps_eq(s, a, b);
+
+    if(l == NULL) {
+        ast_Cleanup(c);
+        ast_Cleanup(d);
+        return;
+    }
+    l->list = l->as_is = true;
+    l->eq[1].left = c;
+    l->eq[1].right = d;
+    l->eqs = 2;
+}
+
+/*steps: u = x, dv = e^x dx and du = dx, v = e^x folded under the by parts line. part goes to the page*/
+static void parts_lines(steps_t *s, subs_t *subs) {
+    int i;
+
+    steps_in(s);
+    eq_pair(s, ast_MakeSymbol(SYM_U), subs->part[0], ast_MakeBinary(OP_MULT, ast_MakeSymbol(SYM_D), ast_MakeSymbol(SYM_V)), subs->part[1]);
+    eq_pair(s, ast_MakeBinary(OP_MULT, ast_MakeSymbol(SYM_D), ast_MakeSymbol(SYM_U)), subs->part[2], ast_MakeSymbol(SYM_V), subs->part[3]);
+    steps_out(s);
+    for(i = 0; i < 4; i++)
+        subs->part[i] = NULL;
+}
+
 /*F for the integral node I, new. NULL when some piece has no rule. the lines go in s when it isn't NULL*/
 static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
     pcas_ast_t *cur, *found[STEPS_FOUND_MAX], *x = ast_ChildGet(I, 1), *t;
     const char *name;
     step_t *l = NULL;
     subs_t subs;
-    int n = 0, i, had, rounds = 0, head = -1;
+    int n = 0, i, had, parts0, top, rounds = 0, head = -1;
 
     subs.n = 0;
     subs.parts = 0;
+    subs.lines = s != NULL;
+    for(i = 0; i < 4; i++)
+        subs.part[i] = NULL;
     if((cur = integral(ast_Copy(ast_ChildGet(I, 0)), x)) == NULL)
         return NULL;
     subs.all = cur;
@@ -2121,13 +2184,21 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
         if(++rounds > ROUNDS_MAX)
             break;
         had = subs.n;
+        parts0 = subs.parts;
         for(i = 0; i < n && (name = one_rule(found[i], &subs)) != NULL; i++)
             steps_rule(l, name);
         if(i < n)
             break;
         simplify(cur, SIMP_LIGHT | SIMP_LIKE_TERMS);
-        if(had == 0 && subs.n > 0 && s != NULL && s->n > 0) { /*first u, working from its u = line on is under the line that took it*/
-            head = s->n - 1;
+        top = s != NULL ? s->n - 1 : -1; /*the line the rules wnet on*/
+        if(subs.part[0] != NULL) {
+            if(top >= 0 && subs.parts - parts0 == 1) /*two in a round would be one group for two lines*/
+                parts_lines(s, &subs);
+            else
+                parts_free(&subs);
+        }
+        if(had == 0 && subs.n > 0 && top >= 0) { /*first u, working from its u = line on is under the line that took it*/
+            head = top;
             steps_in(s);
         }
         for(i = had; i < subs.n && s != NULL; i++) /*u = x^2 on its own line*/
@@ -2148,6 +2219,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
         ast_Cleanup(subs.u[i]);
         ast_Cleanup(subs.g[i]);
     }
+    parts_free(&subs); /*a rule loop that broke off before the page wrote them*/
     if(n < 0) {
         ast_Cleanup(cur);
         return NULL;
@@ -2418,8 +2490,10 @@ static pcas_ast_t *between(pcas_ast_t *I, pcas_ast_t *F, steps_t *s) {
             l->as_is = true; /*F(b) first like on paper, sorted it puts the minus first*/
     }
     simplify(d, SIMP_ALL);
-    if(s != NULL)
-        steps_expr(s, ast_Copy(d));
+    if(s != NULL && steps_expr(s, ast_Copy(d)) == NULL) { /*page full, it would end without the answer*/
+        ast_Cleanup(d);
+        return NULL;
+    }
     return d;
 }
 
@@ -2649,6 +2723,10 @@ bool steps_integral(pcas_ast_t *I, steps_t *out) {
         simplify_canonical_form(done, CANONICAL_ALL); /*what the rest of the lines get from steps_shown*/
         if((l = steps_expr(out, ast_MakeBinary(OP_ADD, done, ast_MakeSymbol(SYM_C)))) != NULL)
             l->as_is = true; /*the canonical form puts C first*/
+        else {
+            ast_Cleanup(F); /*page full, it would end without the answer*/
+            F = NULL;
+        }
     }
     if(F == NULL || pcas_cancelled) {
         ast_Cleanup(F);
