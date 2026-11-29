@@ -712,9 +712,44 @@ static box_t *radius_zero(pcas_ast_t *r, pcas_ast_t *k, pcas_ast_t *x, const cha
     return col;
 }
 
-/* radius(f, k, x, from): the ratio test for sum of f, k from `from` (1 if left out), the radius and centre of the x it adds up for and what happens at the two ends */
-static box_t *radius_box(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t *first, const char **message) {
-    pcas_ast_t *r = step_ratio(f, k), *l, *eq, *roots[SOLVE_MAX] = { NULL }, *g, *half, *centre = NULL, *width = NULL;
+/* steps page: the sum with the ratio's limit, r < 1 and r = 1 solved for x, the centre and radius, then each end with what it does. the verdicts are -1 can't tell, 0 *dih*verges, 1 converges */
+static void radius_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, pcas_ast_t *lim, pcas_ast_t *x, pcas_ast_t **roots, pcas_ast_t *centre, pcas_ast_t *width, const int *verdict) {
+    static char interval[64];
+    static const char *const ends[2][3] = { { "left end, can't tell", "left end, diverges", "left end, converges" }, { "right end, can't tell", "right end, diverges", "right end, converges" } };
+    pcas_ast_t *inf = ast_MakeSymbol(SYM_INF), *sym = ast_MakeSymbol(x->op.symbol);
+    step_t *l;
+    double lo, hi;
+    int i;
+
+    head_k = k->op.symbol;
+    head_lo = first;
+    head_hi = inf;
+    l = note_key(st, note_term(st, f, "lim |a(k+1)/a(k)|"), NULL, SYM_R, ast_Copy(lim));
+    l = note_eq(st, l, "r < 1", ast_Copy(lim), ast_MakeInt(1), '<');
+    l = note_eq(st, l, "r = 1", ast_Copy(sym), ast_Copy(roots[0]), 0);
+    if(l != NULL) { /* x = -1, x = 1 on one line */
+        l->list = true;
+        l->eq[1].left = ast_Copy(sym);
+        l->eq[1].right = ast_Copy(roots[1]);
+        l->eqs = 2;
+    }
+    l = note_key(st, l, "centre, radius", SYM_C, ast_Copy(centre));
+    l = note_key(st, l, NULL, SYM_R, ast_Copy(width));
+    for(i = 0; i < 2 && l != NULL; i++) {
+        steps_rule(l, ends[i][verdict[i] + 1]);
+        l = steps_eq(st, ast_Copy(sym), ast_Copy(roots[i]));
+        if(l != NULL && i == 1 && approx_double(roots[0], &lo) && approx_double(roots[1], &hi) && verdict[0] >= 0 && verdict[1] >= 0) {
+            snprintf(interval, sizeof interval, "interval %s%g, %g%s", verdict[0] ? "[" : "(", lo, hi, verdict[1] ? "]" : ")");
+            steps_rule(l, interval);
+        }
+    }
+    ast_Cleanup(inf);
+    ast_Cleanup(sym);
+}
+
+/* radius(f, k, x, from): the ratio test for sum of f, k from `from` (1 if left out), the radius and centre of the x it adds up for and what happens at the two ends. st gets the lines when it isn't NULL */
+static box_t *radius_box(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t *first, const char **message, steps_t *st) {
+    pcas_ast_t *r = step_ratio(f, k), *l, *eq, *roots[SOLVE_MAX] = { NULL }, *g, *half, *centre = NULL, *width = NULL, *lim;
     box_t *col = NULL, *row;
     double lo, hi;
     int n, i, verdict[2] = { -1, -1 };
@@ -740,12 +775,14 @@ static box_t *radius_box(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
         ast_Cleanup(l);
         return col;
     }
+    lim = ast_Copy(l);
     eq = ast_MakeBinary(OP_ADD, l, ast_MakeInt(-1)); /* limit of the ratio = 1 */
     n = solve_ex(eq, x->op.symbol, roots, false);
     ast_Cleanup(eq);
     if(n != 2 || !approx_double(roots[0], &lo) || !approx_double(roots[1], &hi)) {
         for(i = 0; i < SOLVE_MAX; i++)
             ast_Cleanup(roots[i]);
+        ast_Cleanup(lim);
         *message = "the ratio test doesn't give two ends here";
         return NULL;
     }
@@ -760,6 +797,8 @@ static box_t *radius_box(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
         verdict[i] = g != NULL ? ends_converge(g, k, first) : -1;
         ast_Cleanup(g);
     }
+    if(st != NULL)
+        radius_note(st, f, k, first, lim, x, roots, centre, width, verdict);
     col = layout_box(BOX_COL, 0);
     layout_add(col, labelled("radius", value_box(width)));
     layout_add(col, labelled("centre", value_box(centre)));
@@ -785,27 +824,63 @@ static box_t *radius_box(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
     layout_finish(col, &draw_font);
     ast_Cleanup(centre);
     ast_Cleanup(width);
+    ast_Cleanup(lim);
     for(i = 0; i < SOLVE_MAX; i++)
         ast_Cleanup(roots[i]);
     return col;
 }
 
+/* the pieces of radius( f, k, x, from ) into a, how many, a message when they're wrong. n is 3 or 4 and the second and third are leters */
+static const char *radius_args(char *src, pcas_ast_t *a[4], int *n) {
+    pcas_error_t err = E_SUCCESS;
+
+    *n = args_read(src, a, 4, &err);
+    if(*n < 3 || a[1]->type != NODE_SYMBOL || a[2]->type != NODE_SYMBOL || a[1]->op.symbol == a[2]->op.symbol
+       || a[1]->op.symbol < SYM_A || a[1]->op.symbol > SYM_Z || a[2]->op.symbol < SYM_A || a[2]->op.symbol > SYM_Z)
+        return *n < 0 ? error_text[err] : "radius(f, k, x, from), k the index and x the letter, from is 1 if left out";
+    return NULL;
+}
+
+static const char *radius_work(char *src) {
+    pcas_ast_t *a[4] = { NULL }, *first;
+    const char *message = NULL, *why;
+    steps_t *st;
+    int n, i;
+
+    why = radius_args(src, a, &n);
+    if(why == NULL) {
+        why = "no steps for this one yet";
+        st = work_prepare();
+        first = n == 4 ? a[3] : ast_MakeInt(1);
+        layout_free(radius_box(a[0], a[1], a[2], first, &message, st)); /* only for the lines it writes */
+        if(n != 4)
+            ast_Cleanup(first);
+        if(st->n > 0 && !pcas_cancelled) {
+            steps_shown(st);
+            why = work_open_prepared();
+        } else if(message != NULL) {
+            why = message;
+        }
+        if(why != NULL)
+            steps_free(st);
+    }
+    for(i = 0; i < n; i++)
+        ast_Cleanup(a[i]);
+    return why;
+}
+
 static void radius_run(char *src, box_t *in) {
     pcas_ast_t *a[4] = { NULL }, *first;
-    pcas_error_t err = E_SUCCESS;
-    const char *message = NULL;
+    const char *message;
     box_t *out = NULL;
     clock_t start;
     int n, i;
 
-    n = args_read(src, a, 4, &err);
-    if(n < 3 || a[1]->type != NODE_SYMBOL || a[2]->type != NODE_SYMBOL || a[1]->op.symbol == a[2]->op.symbol
-       || a[1]->op.symbol < SYM_A || a[1]->op.symbol > SYM_Z || a[2]->op.symbol < SYM_A || a[2]->op.symbol > SYM_Z)
-        message = n < 0 ? error_text[err] : "radius(f, k, x, from), k the index and x the letter, from is 1 if left out";
+    message = radius_args(src, a, &n);
     start = clock();
     if(message == NULL) {
         first = n == 4 ? a[3] : ast_MakeInt(1);
-        out = radius_box(a[0], a[1], a[2], first, &message);
+        out = radius_box(a[0], a[1], a[2], first, &message, NULL);
         if(n != 4)
             ast_Cleanup(first);
         if(pcas_cancelled) { /* an end that ran out of memory would say can't tell */
@@ -905,6 +980,8 @@ const char *series_work(const char *cmd, char *src) {
     bool product = cmd[0] == 'p';
     int n, i;
 
+    if(cmd[0] == 'r')
+        return radius_work(src);
     why = sum_args(src, product, a, &n);
     if(why == NULL) {
         why = "no steps for this one yet";

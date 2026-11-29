@@ -1224,7 +1224,7 @@ static void show_steps(void) {
         free(src);
         return;
     }
-    if(cmd != NULL && (strcmp(cmd, "sum") == 0 || strcmp(cmd, "product") == 0)) {
+    if(cmd != NULL && (strcmp(cmd, "sum") == 0 || strcmp(cmd, "product") == 0 || strcmp(cmd, "radius") == 0)) {
         src = ed_command_arg(&view);
         status = src != NULL ? series_work(cmd, src) : "nothing to show the work for";
         free(src);
