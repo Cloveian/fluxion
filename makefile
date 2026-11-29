@@ -164,6 +164,7 @@ test: $(TARGET) build-pc/identity-masks build-pc/layout-dump build-pc/view build
 	python3 tools/layers.py
 	sh test/keys_pc_scenarios.sh build-pc/keys-pc-test 2>&1 | diff - test/keys_pc.expected
 	sh test/app_answers.sh build-pc/fluxion-app 2>&1 | diff - test/app_answers.expected
+	sh test/app_steps.sh build-pc/fluxion-app 2>&1 | diff - test/app_steps.expected
 
 budget: $(TARGET)
 	./$(TARGET) budget test/fluxion.tests

@@ -93,6 +93,12 @@ bool steps_limit(pcas_ast_t *l, steps_t *out);
 bool steps_integral(pcas_ast_t *I, steps_t *out);
 /*whichever of the three e is, deriv, limit or integral*/
 bool steps_calc(pcas_ast_t *e, steps_t *out);
+#ifdef COMPILE_PC
+/*e exported onto the end of buf, ? if it won't. what the test rows and FLX_STEPS write*/
+void steps_append_tree(char *buf, unsigned size, pcas_ast_t *e);
+/*the steps as one line the way the test file writes them: sum(k=lo..hi) first on a sum page, ~ per levle of working, no spaces in the rules*/
+void steps_text(const steps_t *s, char *got, unsigned size);
+#endif
 void steps_free(steps_t *s);
 void steps_cut(steps_t *s, int n); /*frees the lines from n on, n lines left*/
 

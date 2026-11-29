@@ -5,6 +5,7 @@
 #include "areas.h"
 #include "menu.h"
 #include "settings.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "platform/screen.h"
@@ -480,6 +481,15 @@ static bool build(void) {
         return false;
     if(setting_angle == ANGLE_DEGREES)
         lines_out(&s);
+#ifdef COMPILE_PC
+    if(getenv("FLX_STEPS") != NULL) { /* the page as one line of text, for test/app_steps.sh */
+        static char text[8192];
+
+        text[0] = '\0';
+        steps_text(&s, text, sizeof text);
+        printf("steps: %s\n", text);
+    }
+#endif
     free_rows();
     for(i = 0; i < s.n && nrows < ROWS_MAX; i++) {
         is_move[nrows] = false;

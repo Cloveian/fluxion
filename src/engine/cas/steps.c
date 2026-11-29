@@ -1,6 +1,10 @@
 /*Fluxion: show the work. not in upstream PineappleCAS.*/
 
 #include <string.h>
+#ifdef COMPILE_PC
+#include <stdlib.h>
+#include "../parser.h"
+#endif
 
 #include "steps.h"
 
@@ -1195,3 +1199,90 @@ void steps_cut(steps_t *s, int n) {
     }
     s->n = n;
 }
+
+#ifdef COMPILE_PC
+void steps_append_tree(char *buf, unsigned size, pcas_ast_t *e) {
+    pcas_error_t err;
+    unsigned len;
+    char *out = (char*)export_to_binary(e, &len, str_table, &err);
+
+    if(out == NULL || err != E_SUCCESS) {
+        strncat(buf, "?", size - strlen(buf) - 1);
+    } else {
+        if(len > size - strlen(buf) - 1)
+            len = size - strlen(buf) - 1;
+        strncat(buf, out, len); /*out isn't null terminated*/
+    }
+    free(out);
+}
+
+/*the sign of a steps line: = or < > <= >=*/
+static const char *rel_str(char rel) {
+    return rel == '<' ? "<" : rel == '>' ? ">" : rel == 'l' ? "<=" : rel == 'g' ? ">=" : "=";
+}
+
+void steps_text(const steps_t *s, char *got, unsigned size) {
+    int i, j, k;
+
+    if(s->sum_var != 0) { /*sum(k=lo..hi) in front of the term*/
+        strncat(got, "sum(", size - strlen(got) - 1);
+        strncat(got, &s->sum_var, 1);
+        strncat(got, "=", size - strlen(got) - 1);
+        steps_append_tree(got, size, s->sum_lo);
+        strncat(got, "..", size - strlen(got) - 1);
+        steps_append_tree(got, size, s->sum_hi);
+        strncat(got, ")", size - strlen(got) - 1);
+    }
+    for(i = 0; i < s->n; i++) {
+        for(j = 0; j < s->line[i].eqs; j++) {
+            const step_eq_t *q = &s->line[i].eq[j];
+
+            if(j > 0)
+                strncat(got, s->line[i].list ? "," : "or", size - strlen(got) - 1);
+            else if(i > 0 || s->sum_var != 0)
+                strncat(got, "|", size - strlen(got) - 1);
+            if(j == 0)
+                for(k = 0; k < s->line[i].level; k++) /*~ per level of working*/
+                    strncat(got, "~", size - strlen(got) - 1);
+            if(q->low != NULL) {
+                steps_append_tree(got, size, q->low);
+                strncat(got, rel_str(q->low_rel), size - strlen(got) - 1);
+            }
+            steps_append_tree(got, size, q->left);
+            if(q->right == NULL && q->pm == NULL) /*just an expression, *dih*rivative steps*/
+                continue;
+            strncat(got, rel_str(q->rel), size - strlen(got) - 1);
+            if(q->den != NULL)
+                strncat(got, "(", size - strlen(got) - 1);
+            if(q->right != NULL)
+                steps_append_tree(got, size, q->right);
+            if(q->pm != NULL) {
+                strncat(got, "+-", size - strlen(got) - 1);
+                steps_append_tree(got, size, q->pm);
+            }
+            if(q->den != NULL) {
+                strncat(got, ")/", size - strlen(got) - 1);
+                steps_append_tree(got, size, q->den);
+            }
+        }
+        if(s->line[i].move == 'n') {
+            for(k = 0; k < STEP_RULES_MAX && s->line[i].rules[k] != NULL; k++) {
+                const char *c;
+
+                strncat(got, k == 0 ? "|" : ",", size - strlen(got) - 1);
+                for(c = s->line[i].rules[k]; *c != '\0'; c++) /*no spaces, the test file's are trimmed off*/
+                    if(*c != ' ' && strlen(got) < size - 1)
+                        strncat(got, c, 1);
+            }
+        } else if(s->line[i].move != 0) {
+            char move[3] = "|?";
+
+            move[1] = s->line[i].move;
+            strncat(got, move, size - strlen(got) - 1);
+            steps_append_tree(got, size, s->line[i].by);
+            if(s->line[i].flip)
+                strncat(got, "flip", size - strlen(got) - 1);
+        }
+    }
+}
+#endif
