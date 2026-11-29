@@ -339,17 +339,22 @@ static box_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
     return col;
 }
 
-/* steps page: f'(a) with its rule lines, times dx for dy, then the real change */
-static void differential_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol var, pcas_ast_t *dy, pcas_ast_t *change) {
+/* f' (at a, NULL is at var itself) as the page's first lines. false when it has lines already or a rule doesn't fit */
+static bool derivative_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *at, Symbol var) {
     pcas_ast_t *d = ast_MakeOperator(OP_DERIV);
     bool ok;
 
     ast_ChildAppend(d, ast_Copy(f));
     ast_ChildAppend(d, ast_MakeSymbol((char)var));
-    ast_ChildAppend(d, ast_Copy(a));
+    ast_ChildAppend(d, at != NULL ? ast_Copy(at) : ast_MakeSymbol((char)var));
     ok = st->n == 0 && steps_derivative(d, st);
     ast_Cleanup(d);
-    if(!ok)
+    return ok;
+}
+
+/* steps page: f'(a) with its rule lines, times dx for dy, then the real change */
+static void differential_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol var, pcas_ast_t *dy, pcas_ast_t *change) {
+    if(!derivative_lines(st, f, a, var))
         return;
     steps_rule(&st->line[st->n - 1], "times dx");
     steps_rule(steps_expr(st, ast_Copy(dy)), "f(a+dx) - f(a)");
@@ -852,6 +857,32 @@ static box_t *curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol v
     return col;
 }
 
+/* a - b as typed. a negative number b is -(-b) so it draws as 2 - (-1), the plain minus draws 2 - 1- */
+static pcas_ast_t *typed_minus(pcas_ast_t *a, pcas_ast_t *b) {
+    if(b == NULL || b->type != NODE_NUMBER || mp_rat_compare_zero(b->op.num) >= 0)
+        return minus(a, b);
+    absolute_val(b);
+    return ast_MakeBinary(OP_ADD, a, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), b)));
+}
+
+/* steps page: f' with its rules, f'(c) = (f(b) - f(a))/(b - a) with the ends put in, then the slope, then that equation's own steps. d is f' */
+static void mvt_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, pcas_ast_t *a, pcas_ast_t *b, Symbol var) {
+    static steps_t t;
+    pcas_ast_t *typed, *slope;
+
+    if(!derivative_lines(st, f, NULL, var))
+        return;
+    typed = ast_MakeBinary(OP_DIV, typed_minus(value_at(f, var, b), value_at(f, var, a)), typed_minus(ast_Copy(b), ast_Copy(a)));
+    slope = ast_Copy(typed);
+    simplify(slope, SIMP_ALL);
+    steps_rule(&st->line[st->n - 1], "f'(c) = (f(b) - f(a))/(b - a)");
+    steps_eq_typed(st, ast_Copy(d), typed);
+    steps_eq(st, ast_Copy(d), ast_Copy(slope));
+    if(steps_solve(d, slope, var, METHOD_OPTIMAL, &t))
+        steps_append(st, &t);
+    ast_Cleanup(slope);
+}
+
 /* the c in (a, b) where f'(c) is the slope from a to b. Rolle's theorem when the two ends of f are level */
 static box_t *mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *d, *eq, *roots[SOLVE_MAX] = { NULL };
@@ -870,6 +901,8 @@ static box_t *mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var
     d = derive(f, var, 1);
     if(d == NULL)
         return NULL;
+    if(rec != NULL)
+        mvt_note(rec, f, d, a, b, var);
     /* f'(c) - (f(b) - f(a)) / (b - a), both the ends worked out first */
     eq = minus(d, ast_MakeBinary(OP_DIV, minus(value_at(f, var, b), value_at(f, var, a)), minus(ast_Copy(b), ast_Copy(a))));
     simplify(eq, SIMP_ALL);
