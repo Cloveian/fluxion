@@ -655,6 +655,15 @@ static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
         ast_Cleanup(g1);
         return NULL;
     }
+    level = value_at(g, var, c[0]);
+    if(level != NULL && (hole_in(level) || has_imaginary_node(level))) { /* 1/sqrt(x) at -4 would put an i in the constant */
+        *message = order == 1 ? "f' isn't defined at that point" : "f'' isn't defined at that point";
+        ast_Cleanup(level);
+        ast_Cleanup(g1);
+        ast_Cleanup(g2);
+        return NULL;
+    }
+    ast_Cleanup(level);
     if(order == 1) {
         level = value_at(g1, var, c[0]);
         if(level != NULL && hole_in(level)) { /* ln|x| at 0 */
