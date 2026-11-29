@@ -116,8 +116,8 @@ box_t *layout_build(pcas_ast_t *e, const layout_font_t *font);
 box_t *layout_sum(pcas_ast_t *body, Symbol k, pcas_ast_t *lo, pcas_ast_t *hi, const layout_font_t *font);
 
 /* the decimal form: numbers that aren't whole (and a/b of two numbers) come out as
-   1.25 / 0.333333 instead of fractions. stays on until it's turned off */
-void layout_decimal(bool on);
+   1.25 / 0.333333 instead of fractions. stays on until it's turned off, gives back what it was */
+bool layout_decimal(bool on);
 
 void layout_free(box_t *b);
 

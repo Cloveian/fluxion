@@ -498,6 +498,52 @@ static box_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
 
 #define NEWTON_MAX 10
 
+/* e as a decimal NUMBER, 8 digits like the plain answer. NULL when it isn't a real number */
+static pcas_ast_t *rounded(pcas_ast_t *e) {
+    pcas_ast_t *r = ast_Copy(e);
+    char text[32];
+    double v;
+    bool ok;
+
+    simplify(r, SIMP_ALL); /* the typed form doesn't go straight to a number */
+    ok = approx_double(r, &v) && fabs(v) < 1e12;
+    ast_Cleanup(r);
+    if(!ok)
+        return NULL;
+    snprintf(text, sizeof text, "%.8g", v);
+    if(strchr(text, 'e')) /* 3.2e-05 doesn't read as a number */
+        snprintf(text, sizeof text, "%.14f", v);
+    return ast_MakeNumber(num_FromString(text));
+}
+
+/* steps page: f' first, then per guess x = x1 - f(x1)/f'(x1) as typed and what it came to, as decimels. no page when it doesn't all fit */
+static void newton_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, pcas_ast_t *x1, int n, Symbol var) {
+    pcas_ast_t *x = ast_MakeSymbol((char)var), *at = ast_Copy(x1), *fc = ast_Copy(f), *dc = ast_Copy(d), *typed, *next;
+    step_t *l;
+    bool ok = derivative_lines(st, f, NULL, var);
+    int k;
+
+    simplify_canonical_form(fc, CANONICAL_ALL); /* x^2 - 2 order for the plugged lines */
+    simplify_canonical_form(dc, CANONICAL_ALL);
+    for(k = 2; ok && k <= n; k++) {
+        typed = typed_minus(ast_Copy(at), ast_MakeBinary(OP_DIV, steps_plug_in(fc, x, at), steps_plug_in(dc, x, at)));
+        next = rounded(typed);
+        l = steps_eq_typed(st, ast_Copy(x), typed);
+        if(k == 2)
+            steps_rule(l, "x - f/f'");
+        ast_Cleanup(at);
+        at = next;
+        ok = l != NULL && at != NULL && steps_eq(st, ast_Copy(x), ast_Copy(at)) != NULL;
+    }
+    st->decimal = ok;
+    if(!ok)
+        steps_cut(st, 0);
+    ast_Cleanup(x);
+    ast_Cleanup(at);
+    ast_Cleanup(fc);
+    ast_Cleanup(dc);
+}
+
 /* x2 to xn of Newton's method from x1, x - f(x)/f'(x), as decimals cuz the exact ones swell every step */
 static box_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol var, const char **message) {
     pcas_ast_t *d = derive(f, var, 1), *letter;
@@ -532,6 +578,8 @@ static box_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol va
             layout_free(col);
             col = NULL;
         } else {
+            if(rec != NULL)
+                newton_note(rec, f, d, x1, (int)n, var);
             layout_finish(col, &draw_font);
         }
     }

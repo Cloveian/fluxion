@@ -17,8 +17,11 @@ static bool oom;    /* set when malloc fails; layout_build() then gives up */
 static int frac_depth;
 static bool decimal;    /* the decimal form, numbers come out as 0.333333 */
 
-void layout_decimal(bool on) {
+bool layout_decimal(bool on) {
+    bool was = decimal;
+
     decimal = on;
+    return was;
 }
 
 /* making boxes */
@@ -387,8 +390,13 @@ static pcas_ast_t *next_drawn(pcas_ast_t *c) {
     return c;
 }
 
+/* 1 after a number is one that was put in (2*1) and stays, any other 1 is skipped */
+static bool one_stays(pcas_ast_t *prev, pcas_ast_t *c) {
+    return prev != NULL && prev->type == NODE_NUMBER && c != NULL && is_ast_int(c, 1);
+}
+
 static box_t *build_mult(pcas_ast_t *e, unsigned char level) {
-    pcas_ast_t *first = ast_ChildGet(e, 0), *child, *after;
+    pcas_ast_t *first = ast_ChildGet(e, 0), *child, *after, *prev = NULL;
     box_t *row = new_box(BOX_ROW, level);
     int real = 0;   /* factors that aren't 1 or -1 */
 
@@ -412,6 +420,10 @@ static box_t *build_mult(pcas_ast_t *e, unsigned char level) {
             if(real == 0) {
                 add(row, new_text("1", level));
                 real = -1;
+            } else if(one_stays(prev, child)) {
+                add(row, new_text("1", level));
+                if(child->next != NULL)
+                    add(row, new_text(STR_CDOT, level));
             }
             continue;
         }
@@ -419,9 +431,10 @@ static box_t *build_mult(pcas_ast_t *e, unsigned char level) {
         /* a minus past the first factor, or 4*2*-5 looks like 4*2 - 5. an integral with more after it, or 2∫x dx y */
         add(row, build_parens(child, level, parens_as_factor(child) || (child != first && starts_negative(child))
                                             || (child->next != NULL && isoptype(child, OP_INTEGRAL))));
+        prev = child;
 
         after = next_drawn(child);
-        if(after != NULL && needs_dot(child, after))
+        if(one_stays(child, child->next) || (after != NULL && needs_dot(child, after)))
             add(row, new_text(STR_CDOT, level));
     }
 

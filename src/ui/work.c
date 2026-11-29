@@ -458,7 +458,7 @@ static bool prepared; /* work_prepare() filled s, build() only draws it */
 
 /* the steps into rows, false if it doesn't do this one */
 static bool build(void) {
-    bool ok, pre = prepared;
+    bool ok, pre = prepared, was_decimal;
     int i;
 
     prepared = false;
@@ -491,6 +491,7 @@ static bool build(void) {
     }
 #endif
     free_rows();
+    was_decimal = layout_decimal(s.decimal);
     for(i = 0; i < s.n && nrows < ROWS_MAX; i++) {
         is_move[nrows] = false;
         row_level[nrows] = s.line[i].level;
@@ -505,6 +506,7 @@ static bool build(void) {
             rows[nrows++] = move_box(&s.line[i]);
         }
     }
+    layout_decimal(was_decimal);
     steps_free(&s);
     fold_to_fit();
     return true;

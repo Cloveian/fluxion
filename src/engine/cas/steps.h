@@ -45,6 +45,7 @@ typedef struct {
     int depth; /*the level new lines get, steps_in / steps_out*/
     char sum_var; /*a sum( page: its first line is a sigma over the left, sum_var = sum_lo to sum_hi. 0 for the rest*/
     pcas_ast_t *sum_lo, *sum_hi;
+    bool decimal; /*the page's numbers are shown as decimals (newton)*/
 } steps_t;
 
 /*the lines made between these are working, level 1 under the line before them. they can nest*/

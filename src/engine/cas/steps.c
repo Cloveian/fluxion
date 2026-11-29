@@ -1196,6 +1196,7 @@ void steps_cut(steps_t *s, int n) {
         ast_Cleanup(s->sum_hi);
         s->sum_lo = s->sum_hi = NULL;
         s->sum_var = 0;
+        s->decimal = false;
     }
     s->n = n;
 }
