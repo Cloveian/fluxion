@@ -1807,3 +1807,7 @@ steps; increasing:X^2; X;deriv(X^2,X,X)|(x^n)'=nx^(n-1)|2X|f'>0|2X>0|/2|X>0|f'<0
 steps; increasing:X*e^X; X;deriv(Xe^X,X,X)|(uv)'=u'v+uv'|~Xderiv(e^X,X,X)+e^X|(e^x)'=e^x|Xe^X+e^X|f'>0|Xe^X+e^X>0|top=0|X=-1|t-2|-2e^-2+e^-2=-1/e^2|t0|0e^0+e^0=1|keepthetruegaps|X>-1|f'<0|Xe^X+e^X<0|top=0|X=-1|t-2|-2e^-2+e^-2=-1/e^2|t0|0e^0+e^0=1|keepthetruegaps|X<-1
 steps; 2^X=-3; X; none
 steps; 3X+5=-3; Xformula; none
+#0 to a negative power that isn't a plain number yet, -1/2 is a division, was 0 and not 1/0
+simplify; 0^(-1/2); 1/0
+simplify; 0^(-3/2); 1/0
+simplify; 0^(1/2); 0
