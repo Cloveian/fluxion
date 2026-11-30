@@ -326,6 +326,12 @@ answer: sum =((21)/(64))
 answer: sum =((21)/(64))
 == riemann(x^2,1>=x>=0,4,0)
 answer: sum =((21)/(64))
+== riemann(3-1/2*x,2<=x<=14,6,left)
+answer: sum =-6
+== riemann(3-1/2*x,2<=x<=14,6,right)
+answer: sum =-18
+== riemann(3-1/2*x,2<=x<=14,6,middle)
+answer: sum =-12
 == area(x,x^2,0<=x<=1)
 answer: area =((1)/(6))
 == average(x^2,0<=x<=3)

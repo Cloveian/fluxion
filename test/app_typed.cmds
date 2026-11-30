@@ -1,6 +1,7 @@
 # lines typed in on the text keyboard, the ways to write a command. nothing with ^ or - in it
 riemann(x*x,0<=x<=1,4)
 riemann(x*x,1>=x>=0,4,0)
+riemann(3-x/2,2<=x<=14,6,left)
 area(x,x*x,0<=x<=1)
 tangent(x*x,x=3)
 taylor(sin(x),x=0,3)

@@ -2,6 +2,8 @@
 answer: sum =((21)/(64))
 == riemann(x*x,1>=x>=0,4,0)
 answer: sum =((21)/(64))
+== riemann(3-x/2,2<=x<=14,6,left)
+answer: sum =-6
 == area(x,x*x,0<=x<=1)
 answer: area =((1)/(6))
 == tangent(x*x,x=3)
@@ -51,4 +53,4 @@ message: sum(f, k, from, to) or (f, from <= k <= to)
 == solve()
 message: solve(equation, variable)
 == riemann()
-message: riemann(f, a <= x <= b, n, side) or (f, a, b, n, side, x), side -1 left, 0 middle (the default), 1 right
+message: riemann(f, a <= x <= b, n, side) or (f, a, b, n, side, x), side left, middle (the default) or right, or -1, 0, 1

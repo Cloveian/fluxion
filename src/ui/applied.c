@@ -33,7 +33,7 @@ static const struct {
     { "volume", "volume(f, g, a <= x <= b, y=c) or volume(f, g, a, b, y=c, x), x=c to turn about a vertical line", 5, 6 },
     { "absolute", "absolute(f, a <= x <= b) or absolute(f, a, b, x)", 3, 4 },
     { "initial", "initial(f', f(a) = A) or (f'', f(a) = A, f(b) = B), points (a, A) work too. Positional: (f', 1, a, A, x) (f'', 2, a, A, B, x) (f'', 2, a, A, b, B, x)", 4, 7 },
-    { "riemann", "riemann(f, a <= x <= b, n, side) or (f, a, b, n, side, x), side -1 left, 0 middle (the default), 1 right", 5, 6 },
+    { "riemann", "riemann(f, a <= x <= b, n, side) or (f, a, b, n, side, x), side left, middle (the default) or right, or -1, 0, 1", 5, 6 },
     { "linear", "linear(f, x = a, x0) or linear(f, a, x0, x)", 3, 4 },
     { "newton", "newton(f, x = x1, n) or newton(f, x1, n, x)", 3, 4 },
     { "definition", "definition(f, x) or definition(f, x = a) or (f, a, x)", 2, 3 },
@@ -1339,11 +1339,26 @@ static int initial_forms(char **piece, int n) {
     return m;
 }
 
+/* left, middle or right typed out (any case, the e and i come through as the constants) as -1, 0, 1. NULL if it isn't one */
+static const char *side_word(const char *s) {
+    static const char *const words[] = { "left", "middle", "right" }, *const values[] = { "-1", "0", "1" };
+    int i;
+    size_t k;
+
+    for(i = 0; i < 3; i++) {
+        for(k = 0; words[i][k] != '\0' && (s[k] | 0x20) == words[i][k]; k++)
+            ;
+        if(words[i][k] == '\0' && s[k] == '\0')
+            return values[i];
+    }
+    return NULL;
+}
+
 bool applied_run(const char *cmd, char *src, box_t *in) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
     pcas_error_t err = E_SUCCESS;
     char *piece[ARGS_MAX + 1];
-    const char *message = NULL;
+    const char *message = NULL, *side;
     box_t *out = NULL;
     clock_t start;
     Symbol var = SYM_X;
@@ -1364,6 +1379,8 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         put(in, NULL, message, 0);
         return true;
     }
+    if(c == P_RIEMANN && n >= 5 && (side = side_word(piece[4])) != NULL)
+        piece[4] = (char *)side;
     if(c == P_RIEMANN && (n == 4 || (n == 5 && args_var(piece[4], &var, NULL)))) {
         /* no side is the middle */
         piece[n] = piece[4];
