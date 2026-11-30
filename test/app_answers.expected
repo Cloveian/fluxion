@@ -320,3 +320,51 @@ answer: DNe
 answer: -1
 == limit(sin(x)/x+2,x,inf)
 answer: 2
+== riemann(x^2,0<=x<=1,4)
+answer: sum =((21)/(64))
+== riemann(x^2,0<=x<=1,4,0)
+answer: sum =((21)/(64))
+== riemann(x^2,1>=x>=0,4,0)
+answer: sum =((21)/(64))
+== area(x,x^2,0<=x<=1)
+answer: area =((1)/(6))
+== average(x^2,0<=x<=3)
+answer: average =3
+== absolute(x^3-3x,-2<=x<=3)
+answer: absolute max(3,18)
+answer: absolute min(-2,-2)
+answer: absolute min(1,-2)
+== mvt(x^2,0<=x<=4)
+answer: C=2
+== arclength(x^2,0<=x<=1)
+answer: SeT UP?10sqrt((2X)^(2)+1)DX
+answer: L =((2sqrt(5)+ln(abs(sqrt(5)+2)))/(4))
+== volume(x,0,0<=x<=1,y=0)
+answer: SeT UPpi?10(X^(2)_0^(2))DX
+answer: V =((pi)/(3))
+== volume(2sqrt(3y),0,0<=y<=5,x=0)
+answer: SeT UPpi?50((2sqrt(3Y))^(2)_0^(2))DY
+answer: V =150pi
+== tangent(x^2,x=3)
+answer: Y =6X_9
+== normal(x^2,x=3)
+answer: Y =((-X+57)/(6))
+== taylor(sin(x),x=0,3)
+answer: ((-X^(3))/(6))+X
+== taylor(sin(t),t=0,3)
+answer: ((-T^(3))/(6))+T
+== linear(sqrt(x),x=4,4.1)
+answer: LiNe =((X+4)/(4))
+answer: eSTimATe =((81)/(40))
+answer: ACTUAL =((sqrt(410))/(10))
+== newton(x^2-2,x=1,4)
+answer: X2 = 1.5
+answer: X3 = 1.4166667
+answer: X4 = 1.4142157
+== continuous(1/x,x=1)
+answer: FROM THe LeFT1
+answer: FROM THe RiGHT1
+answer: F(A)1
+answer: continuous
+== tangent(x^2,x=3,y=2)
+message: tangent(f, a, x)

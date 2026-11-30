@@ -20,6 +20,11 @@ pcas_ast_t *args_parse_deg(const char *s, pcas_error_t *err);
 /* split + parse every piece. -1 on a parse error, nothing left allocated */
 int args_read(char *src, pcas_ast_t **args, int max, pcas_error_t *err);
 
+/* the other ways to write a command's pieces, in place on the pieces args_split made (not piece 0, that's the function).
+   a <= x <= b (or < > >=) becomes a, b and x = a becomes a (points = false leaves those alone, volume's y=c is one), with the letter put on the end.
+   new count, -1 if it doesn't fit in room or the letters disagree */
+int args_forms(char **piece, int n, int room, bool points);
+
 /* one letter or theta. shown gets what the answer prints for it, NULL if not needed */
 bool args_var(const char *s, Symbol *var, char *shown);
 

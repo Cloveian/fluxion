@@ -1000,6 +1000,17 @@ static void run_system(char *src, box_t *in) {
 
 static void busy_start(void);
 
+/* commands that let an = through: conics (the equation), piecewise (x=v and conditions), implicit, volume (y=c), and the ones that take x = a for a point */
+static bool takes_equals(const char *cmd) {
+    static const char *const names[] = { "ellipse", "hyperbola", "piecewise", "implicit", "volume", "tangent", "normal", "taylor", "linear", "newton", "continuous", "delta", "definition" };
+    int i;
+
+    for(i = 0; i < (int)(sizeof names / sizeof names[0]); i++)
+        if(strcmp(cmd, names[i]) == 0)
+            return true;
+    return false;
+}
+
 /* parse what's in line, run the command or a simplify with the form on top, push
    the answer. true if something got pushed (the caller clears the line then) */
 static bool run(editor_t *line) {
@@ -1094,11 +1105,7 @@ static bool run(editor_t *line) {
         free(src);
         return true;
     }
-    /* ellipse( and hyperbola( take one too, they're let through to conic_run.
-       piecewise( for its x=v (and x = 0 as a condition), implicit( for the equation */
-    if(strchr(src, '=') != NULL
-       && (strcmp(cmd, "ellipse") != 0 && strcmp(cmd, "hyperbola") != 0
-           && strcmp(cmd, "piecewise") != 0 && strcmp(cmd, "implicit") != 0 && strcmp(cmd, "volume") != 0)) {
+    if(strchr(src, '=') != NULL && !takes_equals(cmd)) {
         free(src);
         status = "= goes in solve(, system(, piecewise(, implicit(, volume( or a conic";
         return false;

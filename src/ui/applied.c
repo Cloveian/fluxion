@@ -1297,6 +1297,14 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         return false;
 
     n = args_split(src, piece, ARGS_MAX);
+    if(n > 0)
+        n = args_forms(piece, n, ARGS_MAX + 1, c != P_VOLUME);
+    if(c == P_RIEMANN && (n == 4 || (n == 5 && args_var(piece[4], &var, NULL)))) {
+        /* no side is the middle */
+        piece[n] = piece[4];
+        piece[4] = (char *)"0";
+        n++;
+    }
     if(n < cmds[c].least || n > cmds[c].most) {
         put(in, NULL, cmds[c].usage, 0);
         return true;

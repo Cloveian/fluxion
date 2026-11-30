@@ -5,6 +5,7 @@
 
 #include "engine/parser.h"
 #include "engine/cas/cas.h"
+#include "editor/editor.h"
 #include "render/layout.h"
 
 int args_split(char *src, char **piece, int max) {
@@ -60,6 +61,85 @@ int args_read(char *src, pcas_ast_t **args, int max, pcas_error_t *err) {
                 ast_Cleanup(args[--i]);
             return -1;
         }
+    }
+    return n;
+}
+
+/* the top level sign at s, '<' '>' or '=' with len chars (<= typed as two counts as one). 0 if none */
+static char rel_at(const char *s, int *len) {
+    char c = *s;
+
+    *len = 1;
+    if(c == CH_LE || c == CH_GE)
+        return c == CH_LE ? '<' : '>';
+    if((c == '<' || c == '>') && s[1] == '=')
+        *len = 2;
+    return c == '<' || c == '>' || c == '=' ? c : 0;
+}
+
+/* s without the spaces on its ends, cut in place */
+static char *trim(char *s) {
+    char *e;
+
+    while(*s == ' ')
+        s++;
+    for(e = s + strlen(s); e > s && e[-1] == ' '; e--)
+        e[-1] = '\0';
+    return s;
+}
+
+int args_forms(char **piece, int n, int room, bool points) {
+    char *var = NULL, *at[3], *lo, *hi, *mid, kind[3], *tmp;
+    int len[3], i, j, k, depth;
+    Symbol sym;
+    char c;
+
+    for(i = 1; i < n; i++) {
+        k = 0;
+        depth = 0;
+        for(tmp = piece[i]; *tmp != '\0' && k < 3; tmp++) {
+            if(*tmp == '(')
+                depth++;
+            else if(*tmp == ')')
+                depth--;
+            else if(depth == 0 && (c = rel_at(tmp, &len[k])) != 0) {
+                kind[k] = c;
+                at[k++] = tmp;
+                tmp += len[k - 1] - 1;
+            }
+        }
+        if(k == 2 && kind[0] == kind[1] && kind[0] != '=') {
+            /* a <= x <= b */
+            lo = piece[i];
+            mid = at[0] + len[0];
+            hi = at[1] + len[1];
+            *at[0] = *at[1] = '\0';
+            mid = trim(mid);
+            if(!args_var(mid, &sym, NULL) || n == room || (var != NULL && strcmp(var, mid) != 0))
+                return -1;
+            for(j = n; j > i + 1; j--)
+                piece[j] = piece[j - 1];
+            n++;
+            piece[i] = kind[0] == '<' ? lo : hi;
+            piece[i + 1] = kind[0] == '<' ? hi : lo;
+            var = mid;
+            i++;
+        } else if(points && k == 1 && kind[0] == '=') {
+            /* x = a */
+            lo = piece[i];
+            hi = at[0] + len[0];
+            *at[0] = '\0';
+            lo = trim(lo);
+            if(!args_var(lo, &sym, NULL) || (var != NULL && strcmp(var, lo) != 0))
+                return -1;
+            piece[i] = hi;
+            var = lo;
+        }
+    }
+    if(var != NULL && strcmp(piece[n - 1], var) != 0) {
+        if(n == room)
+            return -1;
+        piece[n++] = var;
     }
     return n;
 }

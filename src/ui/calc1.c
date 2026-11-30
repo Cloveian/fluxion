@@ -395,6 +395,8 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
         return false;
 
     n = args_split(src, piece, ARGS_MAX);
+    if(n > 0 && c != C_IMPLICIT)
+        n = args_forms(piece, n, ARGS_MAX + 1, true);
     if(n < cmds[c].least || n > cmds[c].most) {
         push(in, NULL, cmds[c].usage, 0);
         return true;
@@ -460,6 +462,8 @@ const char *calc1_work(const char *cmd, char *src) {
     if(c == C_COUNT)
         return "no steps for that one yet";
     n = args_split(src, piece, ARGS_MAX);
+    if(n > 0 && c != C_IMPLICIT)
+        n = args_forms(piece, n, ARGS_MAX + 1, true);
     if(n < cmds[c].least || n > cmds[c].most)
         return cmds[c].usage;
     if(c == C_IMPLICIT) {
