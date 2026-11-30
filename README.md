@@ -5,14 +5,18 @@
   </picture>
 </h1>
 
-**A CAS for the TI-84 Plus CE** that I'm trying to make simplify better than the TI-Nspire CAS does. You type math the way it looks (stacked fractions, roots, exponents), press enter, and get an exact answer.
+**A CAS for the TI-84 Plus CE** (and the TI-Nspire CX / CX II) that I'm trying to make simplify better than the TI-Nspire CAS does. You type math the way it looks (stacked fractions, roots, exponents), press enter, and get an exact answer. It does calc 1 now too, and it can show its work.
 
 <p>
   <img src="media/simplify.png" width="49%" alt="Simplifying a fraction, a root and factoring a cubic">
   <img src="media/solve.png" width="49%" alt="Solving a quadratic and a derivative">
 </p>
+<p>
+  <img src="media/calculus.png" width="49%" alt="A tangent line, a taylor polynomial and the area between two curves">
+  <img src="media/steps.png" width="49%" alt="The steps page of an integral by parts, the u, dv, du and v written out under the rule">
+</p>
 
-**[Try it in your browser](https://cloveian.github.io/fluxion/)** (compiled to WebAssembly)
+**[Try it in your browser](https://cloveian.github.io/fluxion/)** (compiled to WebAssembly), what changed lately is in the [release notes](docs/releases.md)
 
 ## What it does
 (sorry for the massive block of text, I'm too lazy to make it look nice rn ( • ᴗ - ) ✧)
@@ -22,7 +26,9 @@
 - `factor(` and `expand(`, more than one letter too, $x^2-y^2 \to (x-y)(x+y)$
 - `solve(` polynomials (cubics with no nice root too), with letters in it ($\frac{3x-y}{x+y}=\frac{5}{8} \to x = \frac{13y}{19}$), trig equations, complex roots, and inequalities with a sign chart ($x^2-4<0 \to -2<x<2$)
 - systems, linear and 2x2 nonlinear ($x^2+y^2=25,\ y=x+1$)
-- `d/dx(`, trig / log / hyperbolic identities, complex numbers
+- calculus: `d/dx(`, `integral(` (u-substitution, by parts, partial fractions, trig substitution, improper ones), `limit(` (one-sided, at infinity, l'Hôpital), and the calc 1 commands, `tangent(`, `taylor(`, `critical(`, `extrema(`, `area(`, `volume(`, `arclength(`, `newton(`, `riemann(`, `initial(`, series with `sum(` and `radius(`, and more (the full list is in [docs/features.md](docs/features.md))
+- show the work: Tools -> show steps on an answer writes it out the way you would on paper, the rule in the margin and the numbers on the page, for equations, derivatives, limits, integrals and the calc commands. long pages fold their working under the line it belongs to
+- trig / log / hyperbolic identities, complex numbers
 - functions: domain, range, holes and asymptotes (slant ones too), inverse, amplitude, piecewise, roots to a polynomial and back
 - geometry: a triangle solver, shape formulas (`circle(`, `cone(`, `polygon(` ...), slope / distance / midpoint, parallel and perpendicular lines, ellipses and hyperbolas from the equation or from points
 - gcd, lcm, prime factors, nCr / nPr, and probability of independent events
@@ -30,23 +36,28 @@
 - Nspire-style layout: history on top (arrow up into it to reuse an answer), input on the bottom, the five keys under the screen open folders of commands
 - variables you can store and look through, degrees / radians, a few colour themes, and the screen goes off by itself when you leave it
 
-It's still a work in progress: no graphs yet, and integrals go as far as u-substitution, by parts and simple partial fractions ┐(￣ヘ￣)┌ Everything it does right now is in [docs/features.md](docs/features.md), and the [docs](https://cloveian.github.io/fluxion/docs/) have how I designed it and what's planned.
+It's still a work in progress: no graphs yet, and some answers are slow on the calculator ┐(￣ヘ￣)┌ Everything it does right now is in [docs/features.md](docs/features.md), and the [docs](https://cloveian.github.io/fluxion/docs/) have how I designed it and what's planned.
 
 ## Install
 
-You need a TI-84 Plus CE.
+### TI-84 Plus CE
 
 1. If you're on OS 5.5 or newer, jailbreak with [arTIfiCE](https://yvantt.github.io/arTIfiCE/) and get a shell like [Cesium](https://github.com/mateoconlechuga/cesium)
 2. Send the [CE C libraries](https://github.com/CE-Programming/libraries/releases) (`clibs.8xg`) to the calculator
-3. From [releases](https://github.com/Cloveian/fluxion/releases), either
-   - **the app** (what I use): send `Fluxion-TI84CE-TIConnectCE.b84` with TI Connect CE, or `Fluxion-TI84CE-TiLP.tig` with TiLP (or unzip `Fluxion-TI84CE-loose-files.zip` and send `FLUXINST.8xp` and the eight `FLUXAPP` files), run `FLUXINST` once, and Fluxion shows up under apps
-   - **the program**: send `Fluxion-program.b84` (or `FLUXION.8xp` and its three appvars) and run it from Cesium
+3. From [releases](https://github.com/Cloveian/fluxion/releases), send `Fluxion-TI84CE-TIConnectCE.b84` with TI Connect CE, or `Fluxion-TI84CE-TiLP.tig` with TiLP (or unzip `Fluxion-TI84CE-loose-files.zip` and send `FLUXINST.8xp` and all the `FLUXAP` files, `FLUXAP.0` to `FLUXAP.12`)
+4. Run `FLUXINST` once, and Fluxion shows up under apps. If an older Fluxion is already installed, delete it from the mem menu first
+
+The app is a bit over 790 KB, so keep some archive space free and run a garbage collect before installing.
 
 ### TI-Nspire CX / CX II
 
 1. Install [Ndless](https://ndless.me): r2022 on a CX II with OS 6.4.0.74, or r2021 on a CX with OS 4.5.5 (a CX II on 6.3 has to update to 6.4 first)
 2. Send `Fluxion-Nspire.tns` from [releases](https://github.com/Cloveian/fluxion/releases) (or build it yourself with `make nspire`, see Building, it ends up as `bin-nspire/Fluxion.tns`) over with the TI software or TiLP, and open it from My Documents
 3. `home` quits it
+
+### Linux (uber-beta, not officially supported)
+
+The desktop version, `Fluxion-Linux-x86_64-0.2.0(uber-beta).tar.gz` from [releases](https://github.com/Cloveian/fluxion/releases). Unpack it anywhere and run `./fluxion.sh`. SDL3 is in the folder, everything it saves goes in `fluxion-data/` next to it, and the keys are in `README-linux.txt`. It's only been run on one machine (Arch, Hyprland) and needs a recent glibc, so expect it to be janky.
 
 ## Keys
 
@@ -100,7 +111,7 @@ make web                      # web/build/, the same thing for a browser (needs 
 make nspire                   # bin-nspire/Fluxion.tns, for Ndless on the TI-Nspire CX / CX II (needs the Ndless SDK, runs on a CX II, keys like its own OS)
 ```
 
-The PC build needs SDL3. In `fluxion-app`, Shift is `[alpha]`, Alt is `[2nd]`, and Ctrl is `[on]` (when you tap them by themselves). `fluxion-desktop` has none of that: Enter, Backspace and the arrows do what they say, Shift + left and right select, Ctrl + C, X, V, Z and A work as usual, F1 to F5 are the keys under the screen, F6 is the variables, F7 the mode page and Ctrl + K the catalog.
+The PC build needs SDL3. In `fluxion-app`, Shift is `[alpha]`, Alt is `[2nd]`, and Ctrl is `[on]` (when you tap them by themselves). `fluxion-desktop` has none of that: Enter, Backspace and the arrows do what they say, Shift + left and right select, Ctrl + C, X, V, Z and A work as usual, F1 to F5 are the folders under the screen (Algebra, Calculus, Functions, Templates, Tools, and show steps is the first one in Tools), F6 is the variables, F7 the mode page, Tab the symbols and Ctrl + K the catalog. Ctrl + `+` / `-` / `0` zoom the window (it remembers), F11 is fullscreen and Ctrl + Q quits. `make web` and `make test` also build the demo page and the tests, `tools/check_demos.py` plays the page's demo keys through the app to see they still end on the right answer.
 
 ## LLM use
 
@@ -120,7 +131,8 @@ i did (and still do) the design and the core of it myself, the engine work, edit
 - [imath](https://github.com/creachadair/imath) by Michael J. Fromberger (MIT) for big numbers
 - Fonts from the X11 misc-fixed set (public domain)
 - Built with the [CE C toolchain](https://github.com/CE-Programming/toolchain)
-- The app installer is [CEaShell-Installer](https://github.com/RoccoLoxPrograms/CEaShell-Installer) by RoccoLox Programs, unmodified
+- The app installer is [CEaShell-Installer](https://github.com/RoccoLoxPrograms/CEaShell-Installer) by RoccoLox Programs, with a small sanity check patched in (`installer/patches/`)
+- The text on the desktop and web versions is [DejaVu Sans](https://dejavu-fonts.github.io/) subsets (`src/render/vfonts-LICENSE.txt`), and the Linux build ships [SDL3](https://libsdl.org) (zlib)
 - The keypad on the web page was measured off [CEmu](https://github.com/CE-Programming/CEmu)'s, and the Nspire one off a photo of the real calculator, with its key order and labels from [Firebird](https://github.com/nspire-emus/firebird)'s keypad (no code or images from either)
 
 ## License

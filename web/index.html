@@ -35,13 +35,14 @@
             <div class="panel intro">
                 <h1 aria-label="Fluxion"><span aria-hidden="true"><span class="f">ƒ</span>l<span class="mu">µ</span>xion</span></h1>
                 <p class="tagline">A CAS for the TI-84 Plus CE and TI-Nspire CX II</p>
-                <p>Why? Why shouldn't I teach a TI-84 calculus<span class="tip star" tabindex="0" data-tip="Mostly algebra so far. Derivatives, limits and the easier integrals work.">*</span>? Can't be that hard.</p>
+                <p>Why? Why shouldn't I teach a TI-84 calculus<span class="tip star" tabindex="0" data-tip="Calc 1 works: derivatives, limits, integrals, series and the usual applications, and each one can show its work. No graphs yet.">*</span>? Can't be that hard.</p>
                 <p class="aside">Don't listen to the (other) voices, it's gonna be really <em>dih</em>ficult!<br>Too late, aren't&nbsp;I<span class="tip star" tabindex="0" data-tip="(Other voices): bwahahaha, we have won >:3">...</span></p>
                 <!-- a line each, : in front like a TI-BASIC program -->
                 <p class="lines">
                     <span>It does exact answers now,</span>
                     <span>with stacked fractions, roots, factoring,</span>
                     <span>and solving with letters, and good MathPrint.</span>
+                    <span>Calc 1 too, with the work shown on paper.</span>
                     <span>Better<span class="tip star" tabindex="0" data-tip="Working on it. There's a scoreboard against the Nspire in the docs.">*</span> simplify than Nspire's.</span>
                 </p>
                 <div class="buttons">
@@ -157,6 +158,12 @@
                     <li>From <a href="https://github.com/Cloveian/fluxion/releases">releases</a>, send <code>Fluxion-Nspire.tns</code> with the TI software or TiLP, then open it from My Documents.</li>
                     <li><code>home</code> quits it.</li>
                 </ol>
+                <h3>Linux (uber-beta)</h3>
+                <p>Not officially supported yet, it's the desktop version and it can be janky.</p>
+                <ol>
+                    <li>From <a href="https://github.com/Cloveian/fluxion/releases">releases</a>, get <code>Fluxion-Linux-x86_64-0.2.0(uber-beta).tar.gz</code> and unpack it anywhere.</li>
+                    <li>Run <code>./fluxion.sh</code>. SDL3 is in the folder, everything it saves stays in <code>fluxion-data/</code> next to it, and it needs a recent glibc.</li>
+                </ol>
             </section>
 
             <!-- the release notes, filled from docs/releases.md by whatsnew.js. stays hidden if that doesn't load -->
@@ -169,7 +176,7 @@
             </section>
 
             <footer>
-                <p>Made by <a href="https://github.com/Cloveian">Cloveian</a>. The math engine started as <a href="https://github.com/nathanfarlow/PineappleCAS">PineappleCAS</a> by Nathan Farlow, big numbers are <a href="https://github.com/creachadair/imath">imath</a>, the installer is <a href="https://github.com/RoccoLoxPrograms/CEaShell-Installer">CEaShell's</a>, and the keypad up there was measured off <a href="https://github.com/CE-Programming/CEmu">CEmu</a>'s (the Nspire's off the real thing, with its labels from <a href="https://github.com/nspire-emus/firebird">Firebird</a>'s).</p>
+                <p>Made by <a href="https://github.com/Cloveian">Cloveian</a>. The math engine started as <a href="https://github.com/nathanfarlow/PineappleCAS">PineappleCAS</a> by Nathan Farlow, big numbers are <a href="https://github.com/creachadair/imath">imath</a>, the installer is <a href="https://github.com/RoccoLoxPrograms/CEaShell-Installer">CEaShell's</a> (with a small patch), the desktop version's text is DejaVu Sans, and the keypad up there was measured off <a href="https://github.com/CE-Programming/CEmu">CEmu</a>'s (the Nspire's off the real thing, with its labels from <a href="https://github.com/nspire-emus/firebird">Firebird</a>'s).</p>
                 <p><a href="docs/">Design notes</a> · not made by or affiliated with Texas Instruments</p>
             </footer>
         </div>

@@ -32,11 +32,11 @@ Exact trig values |  | cos 3 2nd ^ alpha xt 4 enter
 Reciprocal trig |  | on+cos 2nd ^ alpha xt 3 enter
 Hyperbolic functions |  | window 1 alpha+ln alpha+x^2 alpha+log alpha+^ ( xt x^2 enter
 Trig identities |  | 2 sin xt right cos xt enter
-Domain | Rough inside roots and logs | y= alpha math 2 2nd x^2 4 - xt right alpha xt xt + 1 enter
-Range | Not trig ones | y= alpha math 3 xt 2nd ln neg xt enter
-Asymptotes and holes | Rational functions only | y= alpha math 1 alpha xt xt x^2 - 1 down xt x^2 - xt enter
+Domain | Rough inside roots and logs | y= f 2 2nd x^2 4 - xt right alpha xt xt + 1 enter
+Range | Not trig ones | y= f 3 xt 2nd ln neg xt enter
+Asymptotes and holes | Rational functions only | y= f 1 alpha xt xt x^2 - 1 down xt x^2 - xt enter
 Inverse functions |  | 2nd 0 alpha x^2 enter 2 xt + 3 enter
-Amplitude | Sin and cos only | zoom up enter 3 sin 2 xt right + 4 cos 2 xt enter
+Amplitude | Sin and cos only | zoom v 3 sin 2 xt right + 4 cos 2 xt enter
 Piecewise | No brace template | trace up enter xt x^2 , xt math 3 0 , 2 xt + 1 , xt math 6 0 enter
 Polynomial from roots |  | 2nd 0 alpha cos alpha cos enter 2 , neg 3 , 5 enter
 2D editor |  | 2nd x^2 alpha xt xt ^ 4 right down 9 enter
@@ -52,22 +52,59 @@ Soft key folders |  | y= right right down down down enter 1 enter
 Catalog |  | 2nd 0 alpha tan enter 1 2 , 1 8 enter
 Sticky modifiers |  | alpha alpha prgm 7 ln ^ alpha ( 0 enter
 Radians and degrees |  | mode enter clear sin 3 0 enter mode enter clear
-Themes (dark, light + 4 more) | From the mode menu | mode down down down down enter clear 2 / 3 + 1 / 4 enter mode down down down down enter enter enter enter enter clear
+Themes (dark, light + 5 more) | From the mode menu | mode down down down down enter clear 2 / 3 + 1 / 4 enter mode down down down down enter enter enter enter enter clear
 Remembers everything after closing |  |
 Stored variables |  | 5 sto alpha * enter 2nd ^ alpha * x^2 enter sto alpha * enter
 Cancelling slow answers |  |
 Out of memory recovery |  |
 Factorials |  | 1 0 math 7 enter
 Percent | From the catalog, no % key | 2 0 2nd 0 graph down enter * 5 0 enter
-GCD and LCM | Whole numbers only | zoom up up up up up enter 8 4 , 1 2 0 enter
+GCD and LCM | Whole numbers only | zoom r 8 4 , 1 2 0 enter
 Complex numbers | No complex division | 2nd x^2 neg 1 6 right + 2nd x^2 neg 9 right enter
-Big integers |  | y= 9 2 ^ 1 0 0 enter
-Slope, distance, midpoint |  | y= alpha apps 1 1 , 2 , 4 , 8 enter y= alpha apps 2 1 , 2 , 4 , 8 enter
+Big integers |  | y= e 9 2 ^ 1 0 0 enter
+Slope, distance, midpoint |  | y= g 1 1 , 2 , 4 , 8 enter y= g 2 1 , 2 , 4 , 8 enter
 Parallel and perpendicular lines |  | 2nd 0 alpha 8 alpha 8 enter 2 , 1 , 1 enter
 Triangle solving | Decimal answers | 2nd 0 alpha 4 enter 3 , 4 , 5 , , , enter
 Shape formulas | 2D and 3D | 2nd 0 alpha prgm alpha prgm alpha prgm enter 3 , 4 enter
-Ellipses | Axis-aligned only | y= alpha sin 1 4 xt x^2 + 9 alpha 1 x^2 2nd math 3 6 enter
-Hyperbolas | Axis-aligned only | y= alpha sin 2 xt x^2 alpha xt 9 right - alpha 1 x^2 alpha xt 1 6 right 2nd math 1 enter
-Conic from points |  | y= alpha sin 1 1 , 2 , 6 , 2 , 4 , 2 enter
-Combinations, permutations |  | zoom up up up enter 1 0 , 3 enter
-Independent events |  | y= alpha cos 2 1 alpha xt 2 right , 1 alpha xt 3 enter
+Ellipses | Axis-aligned only | y= j 1 4 xt x^2 + 9 alpha 1 x^2 2nd math 3 6 enter
+Hyperbolas | Axis-aligned only | y= j 2 xt x^2 alpha xt 9 right - alpha 1 x^2 alpha xt 1 6 right 2nd math 1 enter
+Conic from points |  | y= j 1 1 , 2 , 6 , 2 , 4 , 2 enter
+Combinations, permutations |  | zoom t 1 0 , 3 enter
+Independent events |  | y= k 2 1 alpha xt 2 right , 1 alpha xt 3 enter
+Numeric roots, no exact form (6 digits) | When solve has no exact answer | y= 3 xt ^ 5 right + xt + 1 2nd math 0 enter
+Steps for expand, factor, simplify | Tools -> show steps | y= 1 ( xt + 1 ) ( xt + 2 ) enter graph 1
+Steps for derivatives, limits, integrals | By parts writes u, dv, du and v | window 3 xt 2nd ln xt right , xt enter graph 1
+Steps for tangent, taylor, sums, area... | Every calc command | window 5 xt x^2 , 3 enter graph 1
+Working folds away on long step pages | Right opens a line's working | window 3 xt x^2 sin xt right , xt enter graph 1 right
+A long steps line slides left / right | Left and right on the line | window d 8 xt , 0 , 1 , 5 0 , neg 1 enter graph 1 down down right right right
+True / false statements |  | 1 2 2nd math 6 * 2 enter
+Partial fractions (apart) | Rational roots only | y= 8 1 alpha xt xt x^2 - 1 right , xt enter
+Polynomial long *dih*vision | The quotient and the remainder | y= 9 xt x^2 + 3 xt + 1 , xt + 1 , xt enter
+Improper integrals | Infinity is in the math popup | window 3 1 alpha xt xt x^2 right , xt , 1 , math 8 enter
+Numeric integrals (6 digits) | When there's no antiderivative | window 3 sin xt x^2 right , xt , 0 , 1 enter
+Tangent line, normal line | Normal is the folder's next one | window 5 xt x^2 , 3 enter
+Linear approximation |  | window d 9 2nd x^2 xt right , 4 , 4 . 1 enter
+Differentials (dy) |  | window d c xt x^2 , 3 , . 1 enter
+Newton's method | From a first guess, as decimals | window d a xt x^2 - 2 , 1 , 4 enter
+*Dih*rivative by definition |  | window d b xt x^2 , xt enter
+Implicit derivatives |  | window a xt x^2 + alpha 1 x^2 2nd math 2 5 enter
+Critical points |  | window 7 xt ^ 3 right - 3 xt enter
+Max, min, inflections | Max and min, extrema( and inflect( | window 8 xt ^ 3 right - 3 xt enter
+Absolute max, min on [a, b] |  | window d 6 xt ^ 3 right - 3 xt , neg 2 , 3 enter
+Up and down intervals |  | window b xt ^ 3 right - 3 xt enter
+Taylor polynomials | Up to order 8 | window c sin xt right , 0 , 3 enter
+Average value |  | window d 1 xt x^2 , 0 , 3 enter
+Area between curves | Across crossings too | window d 2 xt , xt x^2 , 0 , 1 enter
+Volume of revolution | Discs, washers and shells | window d 5 xt , 0 , 0 , 1 , alpha 1 2nd math 0 enter
+Arc length, surface area |  | window d d xt x^2 , 0 , 1 enter
+Riemann sums (n up to 50) | Left, middle or right | window d 8 xt x^2 , 0 , 1 , 5 , 0 enter
+f from f' or f'' |  | window d 7 2 xt , 1 , 0 , 3 enter
+Mean value theorem, Rolle |  | window d 3 xt x^2 , 0 , 4 enter
+Continuity at a point | Both limits and f(a) | window d 4 alpha xt xt x^2 - 1 down xt - 1 right , 1 enter
+Sums and products |  | y= a k x^2 , k , 1 , 4 enter
+Infinite series | Ratio, integral and alternating tests | y= a 1 alpha xt k x^2 right , k , 1 , math 8 enter
+Radius of convergence | The ends too | y= c alpha xt xt ^ k right down k right , k , xt enter
+Long answers wrap |  | y= 1 ( xt + 1 ) ^ 8 enter
+Floor, ceil, round, sign |  | zoom w 3 . 7 enter
+Mod, min, max |  | zoom up up up up up up up up enter 7 , 3 enter
+Conjugate, re, im, arg |  | zoom up up up up enter 3 + 4 2nd . enter

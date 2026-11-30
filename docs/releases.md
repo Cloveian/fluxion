@@ -1,5 +1,41 @@
 # Releases
 
+## v0.2.0 - 2026-11-29
+
+Calc 1 is in, answers can show their work, and Fluxion has a desktop version (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧
+
+### New toys
+
+- **Show the work, nearly everywhere.** Tools -> show steps on the highlighted answer works for `solve(`, systems, inequalities, `expand(`, `factor(`, `simplify`, derivatives, limits, integrals and all the calc commands below. Each rule over a line is what you'd write in the margin (`(uv)' = u'v + uv'`, `int x^n dx = x^(n+1)/(n+1)`), not a sentence, and the numbers go on the page. Long pages fold their working under the line it belongs to (a `+` marks it, right or enter opens it), and a line wider than the screen slides with left and right.
+- **Calc 1 commands.** `tangent(`, `normal(`, `critical(`, `extrema(`, `inflect(`, `implicit(`, `increasing(`, `taylor(`, `average(`, `area(` (across crossings too), `volume(` (discs, washers and shells), `arclength(`, `surface(`, `mvt(`, `continuous(`, `absolute(`, `initial(` (from f' or f''), `riemann(`, `linear(`, `delta(`, `newton(` and `definition(`.
+- **Series.** `sum(` and `product(` (geometric, telescoping, 1/k^p, the ratio, alternating and integral tests, else the number to 7 digits) and `radius(` for power series, with what each end does.
+- **More integrals.** Trig substitution, completing the square, by parts with u, dv, du and v written out, partial fractions, `e^x sin(x)`, `x atan(x)`, `x^5 e^x`, and improper ones (`1/x^2` from 1 to inf is 1).
+- **More limits.** DNE when it doesn't exist, the conjugate, l'Hopital, at inf and the squeeze, each with its steps.
+- **A desktop version.** `fluxion-desktop` (a Linux uber-beta tarball below, or build it from source with SDL3): a resizable HiDPI window, real vector text, Ctrl + and - zoom (remembered), F11 fullscreen, typed input with the usual Ctrl shortcuts, mouse, and your own theme on top of the presets.
+
+### Glow up
+
+- The integral sign grows with what's in it, and brackets and roots are drawn as smooth strokes on the desktop and web builds.
+- The fuzz against sympy covers limits, integrals and the calc commands now.
+
+### Unbroke
+
+- `0^(-1/2)` was 0, it's 1/0.
+- `initial(` put an i in the constant at a point where f' isn't real, and `mvt(1/x,-1,1)` opened a page that ended on x = +-i.
+- Several wrong integrals (a jump in the antiderivative across a definite integral, a pole from a sin or cos on the bottom, `1/(sin^2+cos^2)` coming out 1/0) and out of memory crashes in the common denominator code.
+
+### Linux (uber-beta)
+
+- `Fluxion-Linux-x86_64-0.2.0(uber-beta).tar.gz` is the desktop version for Linux. It's **not officially supported yet**: it's only been run on one machine (Arch, Hyprland), it can be janky, and the calculators are still what Fluxion is for.
+- Unpack it anywhere and run `./fluxion.sh`. SDL3 is in the folder, it keeps everything (history, settings, zoom) in `fluxion-data/` next to it, and it needs a recent glibc (built on 2.44).
+- The keys and what's missing are in `README-linux.txt` inside.
+
+### Not yet
+
+- No graphs, no `f(x)` definitions, no matrices.
+- A few commands are slow on the calculator (volumes with cubic roots).
+- Commands take one strict form for now (`riemann(f, a, b, n, side)`, no `a <= x <= b`).
+
 ## v0.1.0
 
 Calculus shows up, the Nspire shows up, and a pile of wrong answers stops being wrong ٩(>ᴗ<)و

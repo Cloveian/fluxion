@@ -27,7 +27,7 @@ shapes: c i r c l e ( 3 ) enter c o n e ( 3 , 4 ) enter
 numbers: f a c t o r ( 3 6 0 ) enter g c d ( 8 4 , 1 2 0 ) enter l c m ( 8 4 , 1 2 0 ) enter
 lines: d i s t ( 1 , 2 , 4 , 8 ) enter p e r p ( 2 , 1 , 1 ) enter
 big-numbers: e v a l ( 2 ^ 1 0 0 right ) enter e v a l ( 2 5 math 7 ) enter
-ncr-npr: zoom up up up enter 1 0 , 3 right enter zoom up up enter 1 0 , 3 right enter
+ncr-npr: zoom t 1 0 , 3 right enter zoom u 1 0 , 3 right enter
 exp-equations: s o l v e ( 3 ^ 2 x - 1 right 2nd math 2 4 3 , x ) enter s o l v e ( l n ( x + 1 ) 2nd math 2 , x ) enter
 cubic-cos: s o l v e ( x ^ 3 right - 3 x + 1 2nd math 0 , x ) enter
 stored-x: 3 sto x enter x ^ 3 right - 2 x + 1 enter
@@ -53,7 +53,7 @@ catalog-calculus: 2nd 0 window down
 asym-holes: a s y m ( alpha xt x x^2 - 1 down x - 1 right , x ) enter a s y m ( alpha xt 1 down x x^2 - 4 right , x ) enter
 vars-stored: 3 sto r enter 5 sto h enter 2 x + 1 sto f enter 1 2 sto r a t e enter vars
 solids: s p h e r e ( 3 ) enter c y l ( 2 , 5 ) enter
-chain-rule: d e r i v ( 2nd ln x x^2 right right , x , x ) enter d e r i v ( sin x right ^ 3 right , x , x ) enter
+chain-rule: d e r i v ( 2nd ln x x^2 right , x , x ) enter d e r i v ( sin x right ^ 3 right , x , x ) enter
 quotient-rule: d e r i v ( alpha xt x x^2 down x + 1 right , x , x ) enter d e r i v ( tan x right , x , x ) enter
 higher-derivs: d e r i v ( d e r i v ( x ^ 4 right , x , x ) , x , x ) enter d e r i v ( x ^ 3 right - 2 x , x , 2 ) enter
 inverse-trig: 2nd sin alpha xt 2nd x^2 2 right down 2 right right enter 2nd cos neg alpha xt 1 down 2 right right enter
@@ -63,3 +63,18 @@ domain-log-tan: d o m a i n ( ln x - 3 right , x ) enter d o m a i n ( tan x rig
 triangle-sas: mode enter clear t r i a n g l e ( 5 , 7 , , 6 0 , , ) enter
 conics-from-points: e l l i p s e ( 1 , 2 , 6 , 2 , 4 , 2 ) enter h y p e r b o l a ( 0 , 0 , 0 , 3 , 0 , 5 ) enter
 systems-more: s y s t e m ( a x + y 2nd math 1 , x - y 2nd math 2 , x , y ) enter s y s t e m ( y 2nd math x x^2 - 1 , y 2nd math x + 1 , x , y ) enter
+tangent-taylor: t a n g e n t ( x x^2 , 3 ) enter t a y l o r ( sin x right , 0 , 5 ) enter
+area-volume: a r e a ( x , x x^2 , 0 , 1 ) enter v o l u m e ( x , 0 , 0 , 1 , y 2nd math 0 ) enter
+newton-riemann: n e w t o n ( x x^2 - 2 , 1 , 4 ) enter r i e m a n n ( x x^2 , 0 , 1 , 5 , 0 ) enter
+critical-extrema: c r i t i c a l ( x ^ 3 right - 3 x , x ) enter e x t r e m a ( x ^ 3 right - 3 x , x ) enter
+series: y= a 1 alpha xt k x^2 right , k , 1 , math 8 enter
+radius: r a d i u s ( alpha xt x ^ k right down k right , k , x ) enter
+integrals: window 3 x 2nd ln x right , x enter window 3 sin x right x^2 , x enter
+improper: window 3 alpha xt 1 down x x^2 right , x , 1 , math 8 enter
+limits: window 4 alpha xt sin x right down x right , x , 0 enter window 4 alpha xt x - 1 down x x^2 - 1 right , x , 1 enter
+initial-mvt: i n i t i a l ( 2 x , 1 , 0 , 3 ) enter m v t ( x x^2 , 0 , 4 ) enter
+steps-solve: y= 3 5 x x^2 + 6 x 2nd math 3 enter graph 1
+steps-by-parts: window 3 x x^2 sin x right , x enter graph 1 right
+steps-limit: window 4 alpha xt sin x right down x right , x , 0 enter graph 1
+steps-tangent: window 5 x x^2 , 3 enter graph 1
+steps-riemann: window d 8 x x^2 , 0 , 1 , 5 , 0 enter graph 1

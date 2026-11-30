@@ -32,9 +32,9 @@ Exact trig values | cos 3 pi 1 ctrl+/ 4 enter
 Reciprocal trig | menu 3 8 pi 1 ctrl+/ 3 enter
 Hyperbolic functions | menu 2 1 menu 3 d x x^2 enter
 Trig identities | 2 sin x right cos x enter
-Domain | menu 1 a 2 ctrl+x^2 4 - x right ctrl+/ x + 1 enter
-Range | menu 1 a 3 x e^x neg x enter
-Asymptotes and holes | menu 1 a 1 ctrl+/ x x^2 - 1 down x x^2 - x enter
+Domain | menu 1 f 2 ctrl+x^2 4 - x right ctrl+/ x + 1 enter
+Range | menu 1 f 3 x e^x neg x enter
+Asymptotes and holes | menu 1 f 1 ctrl+/ x x^2 - 1 down x x^2 - x enter
 Inverse functions | menu 1 7 2 x + 3 enter
 Amplitude | a m p l i t u d e ( 3 sin 2 x right + 4 cos 2 x right ) enter
 Piecewise | menu 4 d x x^2 , x ctrl+= 3 0 , 2 x + 1 , x ctrl+= 6 0 enter
@@ -52,19 +52,56 @@ Soft key folders | menu 1
 Catalog | cat g enter 1 2 , 1 8 enter
 Sticky modifiers | ctrl x^2 9 right + ctrl / 1 down 2 enter
 Radians and degrees | doc enter esc sin 3 0 enter doc enter esc
-Themes (dark, light + 4 more) | doc down down down down enter esc 2 / 3 + 1 / 4 enter doc down down down down enter enter enter enter enter esc
+Themes (dark, light + 5 more) | doc down down down down enter esc 2 / 3 + 1 / 4 enter doc down down down down enter enter enter enter enter esc
 Stored variables | 5 ctrl+vars r enter pi 1 r x^2 enter ctrl+vars r enter
 Factorials | 1 0 ctrl+= 7 enter
 Percent | 2 0 ?! 2 * 5 0 enter
 GCD and LCM | g c d ( 8 4 , 1 2 0 ) enter
 Complex numbers | ctrl+x^2 neg 1 6 right + ctrl+x^2 neg 9 right enter
-Big integers | menu 1 9 2 ^ 1 0 0 enter
-Slope, distance, midpoint | menu 1 b 1 1 , 2 , 4 , 8 enter menu 1 b 2 1 , 2 , 4 , 8 enter
-Parallel and perpendicular lines | menu 1 b 5 2 , 1 , 1 enter
-Triangle solving | menu 1 c 1 3 , 4 , 5 , , , enter
-Shape formulas | menu 1 d 3 3 , 4 enter
-Ellipses | menu 1 e 1 4 x x^2 + 9 y x^2 = 3 6 enter
-Hyperbolas | menu 1 e 2 x x^2 ctrl+/ 9 right - y x^2 ctrl+/ 1 6 right = 1 enter
-Conic from points | menu 1 e 1 1 , 2 , 6 , 2 , 4 , 2 enter
+Big integers | menu 1 e 9 2 ^ 1 0 0 enter
+Slope, distance, midpoint | menu 1 g 1 1 , 2 , 4 , 8 enter menu 1 g 2 1 , 2 , 4 , 8 enter
+Parallel and perpendicular lines | menu 1 g 5 2 , 1 , 1 enter
+Triangle solving | menu 1 h 1 3 , 4 , 5 , , , enter
+Shape formulas | menu 1 i 3 3 , 4 enter
+Ellipses | menu 1 j 1 4 x x^2 + 9 y x^2 = 3 6 enter
+Hyperbolas | menu 1 j 2 x x^2 ctrl+/ 9 right - y x^2 ctrl+/ 1 6 right = 1 enter
+Conic from points | menu 1 j 1 1 , 2 , 6 , 2 , 4 , 2 enter
 Combinations, permutations | menu 3 t 1 0 , 3 enter
-Independent events | menu 1 f 2 1 ctrl+/ 2 right , 1 ctrl+/ 3 enter
+Independent events | menu 1 k 2 1 ctrl+/ 2 right , 1 ctrl+/ 3 enter
+Numeric roots, no exact form (6 digits) | menu 1 3 x ^ 5 right + x + 1 = 0 enter
+Steps for expand, factor, simplify | menu 1 1 ( x + 1 ) ( x + 2 ) enter menu 5 1
+Steps for derivatives, limits, integrals | menu 2 3 x e^x x right , x enter menu 5 1
+Steps for tangent, taylor, sums, area... | menu 2 5 x x^2 , 3 enter menu 5 1
+Working folds away on long step pages | menu 2 3 x x^2 sin x right , x enter menu 5 1 right
+A long steps line slides left / right | menu 2 d 8 x , 0 , 1 , 5 0 , neg 1 enter menu 5 1 down down right right right
+True / false statements | 1 2 = 6 * 2 enter
+Partial fractions (apart) | menu 1 8 1 ctrl+/ x x^2 - 1 right , x enter
+Polynomial long *dih*vision | menu 1 9 x x^2 + 3 x + 1 , x + 1 , x enter
+Improper integrals | menu 2 3 1 ctrl+/ x x^2 right , x , 1 , pi 4 enter
+Numeric integrals (6 digits) | menu 2 3 sin x x^2 right , x , 0 , 1 enter
+Tangent line, normal line | menu 2 5 x x^2 , 3 enter
+Linear approximation | menu 2 d 9 ctrl+x^2 x right , 4 , 4 . 1 enter
+Differentials (dy) | menu 2 d c x x^2 , 3 , . 1 enter
+Newton's method | menu 2 d a x x^2 - 2 , 1 , 4 enter
+*Dih*rivative by definition | menu 2 d b x x^2 , x enter
+Implicit derivatives | menu 2 a x x^2 + y x^2 = 2 5 enter
+Critical points | menu 2 7 x ^ 3 right - 3 x enter
+Max, min, inflections | menu 2 8 x ^ 3 right - 3 x enter
+Absolute max, min on [a, b] | menu 2 d 6 x ^ 3 right - 3 x , neg 2 , 3 enter
+Up and down intervals | menu 2 b x ^ 3 right - 3 x enter
+Taylor polynomials | menu 2 c sin x right , 0 , 3 enter
+Average value | menu 2 d 1 x x^2 , 0 , 3 enter
+Area between curves | menu 2 d 2 x , x x^2 , 0 , 1 enter
+Volume of revolution | menu 2 d 5 x , 0 , 0 , 1 , y = 0 enter
+Arc length, surface area | menu 2 d d x x^2 , 0 , 1 enter
+Riemann sums (n up to 50) | menu 2 d 8 x x^2 , 0 , 1 , 5 , 0 enter
+f from f' or f'' | menu 2 d 7 2 x , 1 , 0 , 3 enter
+Mean value theorem, Rolle | menu 2 d 3 x x^2 , 0 , 4 enter
+Continuity at a point | menu 2 d 4 ctrl+/ x x^2 - 1 down x - 1 right , 1 enter
+Sums and products | menu 1 a k x^2 , k , 1 , 4 enter
+Infinite series | menu 1 a 1 ctrl+/ k x^2 right , k , 1 , pi 4 enter
+Radius of convergence | menu 1 c ctrl+/ x ^ k right down k right , k , x enter
+Long answers wrap | menu 1 1 ( x + 1 ) ^ 8 enter
+Floor, ceil, round, sign | menu 3 w 3 . 7 enter
+Mod, min, max | menu 3 up up up up up up up up enter 7 , 3 enter
+Conjugate, re, im, arg | menu 3 up up up up enter 3 + 4 pi 3 enter

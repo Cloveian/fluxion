@@ -9,5 +9,5 @@ inequality: menu 1 3 x x^2 - 4 ctrl+= 3 0 , x enter
 roots: menu 1 5 x ^ 4 right - 1 , x enter
 derivative: menu 2 1 ctrl+e^x x right ctrl+/ x enter
 circle-line: menu 1 4 x x^2 + y x^2 = 2 5 , y = x + 1 enter
-range: menu 1 a 3 x x^2 + 1 , x enter
-hyperbola: menu 1 e 2 x x^2 ctrl+/ 9 right - y x^2 ctrl+/ 1 6 right = 1 enter
+range: menu 1 f 3 x x^2 + 1 , x enter
+hyperbola: menu 1 j 2 x x^2 ctrl+/ 9 right - y x^2 ctrl+/ 1 6 right = 1 enter
