@@ -1317,6 +1317,10 @@ bool ed_has_command(const char *s) {
     return false;
 }
 
+bool ed_command_empty(const editor_t *ed) {
+    return ed_command(ed) != NULL && ed->root->items[0]->slot[0]->len == 0;
+}
+
 char *ed_command_arg(const editor_t *ed) {
     out_t o = { NULL, 0, 0, false };
     const char *cmd = ed_command(ed);

@@ -1011,6 +1011,28 @@ static char *calls_forms(char *src) {
     return r;
 }
 
+/* usage for a command typed with empty brackets, the rest say it themselves on an empty line */
+static const char *bare_usage(const char *cmd) {
+    static const struct { const char *name, *usage; } table[] = {
+        { "expand", "expand(expression)" }, { "factor", "factor(expression), a whole number gives its primes" }, { "eval", "eval(expression)" },
+        { "asym", "asym(f, x)" }, { "domain", "domain(f, x)" }, { "range", "range(f, x)" },
+        { "slope", "slope(x1, y1, x2, y2) or ((x1, y1), (x2, y2))" }, { "dist", "dist(x1, y1, x2, y2) or ((x1, y1), (x2, y2))" },
+        { "mid", "mid(x1, y1, x2, y2) or ((x1, y1), (x2, y2))" }, { "par", "par(m, x1, y1) or (m, (x1, y1))" },
+        { "perp", "perp(m, x1, y1) or (m, (x1, y1))" }, { "fromroots", "fromroots(root, root, ..., x)" },
+        { "inverse", "inverse(f, x)" }, { "apart", "apart(f, x)" }, { "divide", "divide(p, q, x)" }, { "amplitude", "amplitude(f, x)" },
+        { "circle", "circle(r)" }, { "square", "square(s)" }, { "sphere", "sphere(r)" }, { "cube", "cube(s)" }, { "polygon", "polygon(n)" },
+        { "critical", "critical(f, x)" }, { "extrema", "extrema(f, x)" }, { "inflect", "inflect(f, x)" }, { "increasing", "increasing(f, x)" },
+        { "sum", "sum(f, k, from, to) or (f, from <= k <= to)" }, { "product", "product(f, k, from, to) or (f, from <= k <= to)" },
+        { "radius", "radius(f, k, x, from), from is 1 if left out" }, { "piecewise", "piecewise(f1, c1, f2, c2, ..., x=v)" },
+    };
+    int i;
+
+    for(i = 0; i < (int)(sizeof table / sizeof table[0]); i++)
+        if(strcmp(cmd, table[i].name) == 0)
+            return table[i].usage;
+    return NULL;
+}
+
 /* an = that isn't the second half of <= or >= */
 static bool has_equals(const char *s) {
     char prev = '\0';
@@ -1088,6 +1110,15 @@ static bool run(editor_t *line) {
     }
 
     src = cmd != NULL ? ed_command_arg(line) : ed_to_engine(line);
+    if(src == NULL && cmd != NULL && ed_command_empty(line)) {
+        const char *usage = bare_usage(cmd);
+
+        if(usage != NULL) {
+            push(ed_layout(line, &draw_font, false), NULL, usage, 0);
+            return true;
+        }
+        src = calloc(1, 1);
+    }
     if(src == NULL) {
         status = ed_error != NULL ? ed_error : "fill in the empty boxes first";
         return false;

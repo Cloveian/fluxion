@@ -205,6 +205,9 @@ bool ed_has_command(const char *s);
 /* ...and what's inside the command, in engine syntax (NULL if unfinished). caller frees. */
 char *ed_command_arg(const editor_t *ed);
 
+/* the line is a command with nothing in its brackets */
+bool ed_command_empty(const editor_t *ed);
+
 /* boxes for drawing, measured with font. the cursor is drawn if cursor is true. */
 box_t *ed_layout(const editor_t *ed, const layout_font_t *font, bool cursor);
 
