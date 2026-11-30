@@ -8,7 +8,7 @@ What has to be done before a release.
 - [ ] Doesn't crash or RAM-reset on nasty inputs (huge exponents, deep nesting, divide by zero)
 
 ## The page
-- [ ] `python3 tools/check_demos.py feature` and `demo` have no `??` (a stale demo plays the wrong thing on the page)
+- [ ] `python3 tools/check_demos.py feature` and `demo` have no `??` except stored variables, which ends on "deleted" on purpose (a stale demo plays the wrong thing on the page)
 - [ ] the Nspire demos still end right (the checker's node driver, or by hand on the page's Nspire toggle)
 - [ ] `python3 tools/wall.py` if a tile's answer changed, and the release notes are in `docs/releases.md` (the page's what's new reads them)
 
