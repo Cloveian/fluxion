@@ -296,11 +296,16 @@ static pcas_ast_t *typed_minus(pcas_ast_t *a, pcas_ast_t *b) {
 }
 
 #define RIEMANN_MAX 50
+#define RIEMANN_LIST 8 /* up to this many rectangles the page lists the points and the heights */
 
-/* steps page: h = (b - a)/n, h worked out, then h times the heights as they're added. side is -1, 0 or 1. false when nothing went on the page */
-static bool riemann_note(steps_t *st, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *count, pcas_ast_t *heights, double side) {
-    pcas_ast_t *h = ast_MakeSymbol(SYM_H), *w;
+static bool point_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **cand, pcas_ast_t **y, int from, int n);
+
+/* steps page: h = (b - a)/n, h worked out, the points and f at each when there are few, then h times the heights as they're added. side is -1, 0 or 1. false when nothing went on the page */
+static bool riemann_note(steps_t *st, pcas_ast_t *f, Symbol var, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *count, pcas_ast_t **pts, pcas_ast_t **ys, int n, pcas_ast_t *heights, double side) {
+    static const char *const where[] = { "x = a, a + h, a + 2h, ...", "x = a + h/2, a + 3h/2, ...", "x = a + h, a + 2h, ..., b" };
+    pcas_ast_t *h = ast_MakeSymbol(SYM_H), *w, *x;
     step_t *l;
+    bool ok = true;
 
     if(st->n > 0) {
         ast_Cleanup(h);
@@ -311,9 +316,24 @@ static bool riemann_note(steps_t *st, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *
     simplify(w, SIMP_ALL);
     steps_rule(l, "(b - a)/n");
     l = steps_eq(st, h, ast_Copy(w));
-    steps_rule(l, side < 0 ? "f(left end)" : side > 0 ? "f(right end)" : "f(middle)");
-    l = steps_expr(st, ast_MakeBinary(OP_MULT, w, ast_Copy(heights)));
+    if(n <= RIEMANN_LIST) {
+        steps_rule(l, where[(int)side + 1]);
+        x = ast_MakeSymbol((char)var);
+        ok = point_lines(st, NULL, x, pts, NULL, 0, n);
+        if(ok) {
+            steps_rule(&st->line[st->n - 1], "f(x)");
+            ok = point_lines(st, f, x, pts, ys, 0, n);
+        }
+        ast_Cleanup(x);
+        if(ok)
+            steps_rule(&st->line[st->n - 1], "times h");
+    } else {
+        steps_rule(l, side < 0 ? "f(left end)" : side > 0 ? "f(right end)" : "f(middle)");
+    }
+    l = ok ? steps_expr(st, ast_MakeBinary(OP_MULT, w, ast_Copy(heights))) : NULL;
     if(l == NULL) {
+        if(!ok)
+            ast_Cleanup(w); /* steps_expr frees it otherwise */
         steps_cut(st, 0);
         return false;
     }
@@ -323,7 +343,7 @@ static bool riemann_note(steps_t *st, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *
 
 /* n rectanlges under f from a to b, heights from the left end (side -1), the middle (0) or the right end (1) of each. the sum worked out */
 static box_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *count, pcas_ast_t *side, Symbol var, const char **message) {
-    pcas_ast_t *width, *sum, *at, *k, *y;
+    pcas_ast_t *width, *sum, *at, *k, *y, *pts[RIEMANN_LIST] = { NULL }, *ys[RIEMANN_LIST] = { NULL };
     double n, s, lo, hi;
     box_t *out = NULL;
     bool noted;
@@ -349,11 +369,16 @@ static box_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c
         at = ast_MakeBinary(OP_ADD, ast_Copy(a), ast_MakeBinary(OP_MULT, k, ast_Copy(width)));
         simplify(at, SIMP_ALL);
         y = value_at(f, var, at);
-        ast_Cleanup(at);
+        if(i < RIEMANN_LIST) {
+            pts[i] = at; /* the page lists these */
+            ys[i] = y;
+        } else {
+            ast_Cleanup(at);
+        }
         ast_ChildAppend(sum, y);
     }
     if(!pcas_cancelled) {
-        noted = rec != NULL && riemann_note(rec, a, b, count, sum, s);
+        noted = rec != NULL && riemann_note(rec, f, var, a, b, count, pts, ys, (int)n, sum, s);
         sum = ast_MakeBinary(OP_MULT, sum, width);
         width = NULL;
         simplify(sum, SIMP_ALL);
@@ -365,6 +390,8 @@ static box_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c
         out = labelled("sum =", value_box(sum));
         layout_finish(out, &draw_font);
     }
+    for(i = 0; i < RIEMANN_LIST; i++)
+        ast_Cleanup(pts[i]);
     ast_Cleanup(width);
     ast_Cleanup(sum);
     return out;
