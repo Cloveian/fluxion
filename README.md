@@ -49,6 +49,8 @@ It's still a work in progress: no graphs yet, and some answers are slow on the c
 
 The app is a bit over 790 KB, so keep some archive space free and run a garbage collect before installing.
 
+**Back up the whole calculator first** (TI Connect CE or TiLP, everything in memory, and the OS if you can). The installer writes straight into the calculator's flash, and an installer that goes wrong can leave the OS invalid so you have to reinstall it. An earlier build of this installer did exactly that on a real calculator, the cause is fixed and checked, but it's cheap to be safe.
+
 ### TI-Nspire CX / CX II
 
 1. Install [Ndless](https://ndless.me): r2022 on a CX II with OS 6.4.0.74, or r2021 on a CX with OS 4.5.5 (a CX II on 6.3 has to update to 6.4 first)

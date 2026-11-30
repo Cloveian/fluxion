@@ -30,6 +30,10 @@ Calc 1 is in, answers can show their work, and Fluxion has a desktop version (ï¾
 - Unpack it anywhere and run `./fluxion.sh`. SDL3 is in the folder, it keeps everything (history, settings, zoom) in `fluxion-data/` next to it, and it needs a recent glibc (built on 2.44).
 - The keys and what's missing are in `README-linux.txt` inside.
 
+### Before you install on a CE
+
+- **Back up the whole calculator first.** The installer writes straight into flash, and an earlier build of it left a real calculator with an invalid OS. That was an appvar naming bug (the 11th appvar was looked up as the 2nd), it's fixed and the installer now refuses to write when it sees it, but a backup costs nothing.
+
 ### Not yet
 
 - No graphs, no `f(x)` definitions, no matrices.
