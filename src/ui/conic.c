@@ -537,6 +537,8 @@ bool conic_run(const char *cmd, char *src, box_t *in) {
                 eq = s;
         }
     }
+    if(eq == NULL && n > 0)
+        n = args_tuples(piece, n, ARGS_MAX); /* (h, k), (vx, vy), (fx, fy) */
     if(eq != NULL) {
         *eq = '\0';
         a[0] = args_parse(src, &err);

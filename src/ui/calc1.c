@@ -23,14 +23,14 @@ static const struct {
     const char *name, *usage;
     int least, most;
 } cmds[C_COUNT] = {
-    { "tangent", "tangent(f, a, x)", 2, 3 },
+    { "tangent", "tangent(f, x = a) or tangent(f, a, x)", 2, 3 },
     { "critical", "critical(f, x)", 1, 2 },
     { "extrema", "extrema(f, x)", 1, 2 },
     { "inflect", "inflect(f, x)", 1, 2 },
     { "implicit", "implicit(equation, y, x)", 1, 3 },
     { "increasing", "increasing(f, x)", 1, 2 },
-    { "taylor", "taylor(f, a, n, x)", 3, 4 },
-    { "normal", "normal(f, a, x)", 2, 3 },
+    { "taylor", "taylor(f, x = a, n) or taylor(f, a, n, x)", 3, 4 },
+    { "normal", "normal(f, x = a) or normal(f, a, x)", 2, 3 },
 };
 
 pcas_ast_t *derive(pcas_ast_t *f, Symbol var, int times) {
@@ -397,7 +397,11 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
 
     n = args_split(src, piece, ARGS_MAX);
     if(n > 0 && c != C_IMPLICIT)
-        n = args_forms(piece, n, ARGS_MAX + 1, true);
+        n = args_forms(piece, n, ARGS_MAX + 1, -1, true, &message);
+    if(n < 0) {
+        push(in, NULL, message, 0);
+        return true;
+    }
     if(n < cmds[c].least || n > cmds[c].most) {
         push(in, NULL, cmds[c].usage, 0);
         return true;
@@ -464,7 +468,9 @@ const char *calc1_work(const char *cmd, char *src) {
         return "no steps for that one yet";
     n = args_split(src, piece, ARGS_MAX);
     if(n > 0 && c != C_IMPLICIT)
-        n = args_forms(piece, n, ARGS_MAX + 1, true);
+        n = args_forms(piece, n, ARGS_MAX + 1, -1, true, &message);
+    if(n < 0)
+        return message;
     if(n < cmds[c].least || n > cmds[c].most)
         return cmds[c].usage;
     if(c == C_IMPLICIT) {

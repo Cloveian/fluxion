@@ -25,11 +25,11 @@ static const struct {
     const char *name, *usage;
     int args;
 } cmds[G_COUNT] = {
-    { "slope", "slope(x1, y1, x2, y2)", 4 },
-    { "dist",  "dist(x1, y1, x2, y2)", 4 },
-    { "mid",   "mid(x1, y1, x2, y2)", 4 },
-    { "par",   "par(m, x1, y1)", 3 },
-    { "perp",  "perp(m, x1, y1)", 3 },
+    { "slope", "slope(x1, y1, x2, y2) or ((x1, y1), (x2, y2))", 4 },
+    { "dist",  "dist(x1, y1, x2, y2) or ((x1, y1), (x2, y2))", 4 },
+    { "mid",   "mid(x1, y1, x2, y2) or ((x1, y1), (x2, y2))", 4 },
+    { "par",   "par(m, x1, y1) or (m, (x1, y1))", 3 },
+    { "perp",  "perp(m, x1, y1) or (m, (x1, y1))", 3 },
 };
 
 pcas_ast_t *minus(pcas_ast_t *a, pcas_ast_t *b) {
@@ -60,11 +60,11 @@ bool geom_run(const char *cmd, char *src, box_t *in) {
     if(c == G_COUNT)
         return false;
 
-    n = args_read(src, a, ARGS_MAX, &err); /* too many is 0, the wrong count for all of them */
+    n = args_read_forms(src, a, ARGS_MAX, -1, FORM_TUPLES, &message, &err); /* too many is 0, the wrong count for all of them */
     if(n != cmds[c].args) {
         for(i = 0; i < n; i++)
             ast_Cleanup(a[i]);
-        push(in, NULL, n < 0 ? error_text[err] : cmds[c].usage, 0);
+        push(in, NULL, n < 0 ? (message != NULL ? message : error_text[err]) : cmds[c].usage, 0);
         return true;
     }
 

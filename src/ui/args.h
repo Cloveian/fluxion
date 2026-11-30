@@ -21,9 +21,21 @@ pcas_ast_t *args_parse_deg(const char *s, pcas_error_t *err);
 int args_read(char *src, pcas_ast_t **args, int max, pcas_error_t *err);
 
 /* the other ways to write a command's pieces, in place on the pieces args_split made (not piece 0, that's the function).
-   a <= x <= b (or < > >=) becomes a, b and x = a becomes a (points = false leaves those alone, volume's y=c is one), with the letter put on the end.
-   new count, -1 if it doesn't fit in room or the letters disagree */
-int args_forms(char **piece, int n, int room, bool points);
+   a <= x <= b (or < > >=) becomes a, b and x = a becomes a (points = false leaves those alone, volume's y=c is one).
+   the letter goes at var_at, -1 for the end. new count, -1 with why set to what's wrong when it doesn't fit in room or the letters *dih*sagree */
+int args_forms(char **piece, int n, int room, int var_at, bool points, const char **why);
+
+/* (1, 2) as one piece becomes 1 and 2, for the commands that take points: slope((1, 2), (4, 8)). new count, -1 if it doesn't fit in room */
+int args_tuples(char **piece, int n, int room);
+
+/* args_read with the forms of args_forms. -1 on a parse error (err set, why NULL) or a bad form (why set), nothing left allocated */
+#define FORM_POINTS 1 /* x = a */
+#define FORM_TUPLES 2 /* (1, 2) */
+int args_read_forms(char *src, pcas_ast_t **args, int max, int var_at, int flags, const char **why, pcas_error_t *err);
+
+/* src with integral( and limit( written the other ways, integral(f, a <= x <= b) and limit(f, x = a),
+   as their positional form. a new string to free, NULL when nothing changed (or out of memory) */
+char *args_calls(const char *src);
 
 /* one letter or theta. shown gets what the answer prints for it, NULL if not needed */
 bool args_var(const char *s, Symbol *var, char *shown);

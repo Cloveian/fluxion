@@ -134,9 +134,9 @@ ITEM(it_gcd,      "gcd",   "gcd", ITEM_FUNCTION, "gcd($,$)", HAVE_YES, "whole nu
      "greatest common divisor, the biggest whole number that divides both. gcd(12,18) -> 6")
 ITEM(it_lcm,      "lcm",   "lcm", ITEM_FUNCTION, "lcm($,$)", HAVE_YES, "whole numbers only, anything else stays as typed",
      "least common multiple, the smallest whole number both divide into. lcm(4,6) -> 12")
-ITEM(it_ncr,      "nCr",   NULL, ITEM_FUNCTION, "nCr($,$)", HAVE_YES, "n first, then r. menu only, typed letters come out lowercase",
+ITEM(it_ncr,      "nCr",   "ncr", ITEM_FUNCTION, "nCr($,$)", HAVE_YES, "n first, then r, typed ncr(",
      "combinations: ways to pick r things out of n when order doesn't matter. nCr(5,2) -> 10")
-ITEM(it_npr,      "nPr",   NULL, ITEM_FUNCTION, "nPr($,$)", HAVE_YES, "n first, then r. menu only, typed letters come out lowercase",
+ITEM(it_npr,      "nPr",   "npr", ITEM_FUNCTION, "nPr($,$)", HAVE_YES, "n first, then r, typed npr(",
      "permutations: ways to line up r things out of n. nPr(5,2) -> 20")
 ITEM(it_floor,    "floor", "floor", ITEM_FUNCTION, "floor($)", HAVE_YES, "the same as int(, it shows as int(",
      "rounds down to a whole number, toward minus infinity. floor(-7/2) -> -4")

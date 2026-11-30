@@ -1,6 +1,8 @@
 #include "args.h"
 #include "settings.h"
 
+#include <ctype.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "engine/parser.h"
@@ -88,12 +90,27 @@ static char *trim(char *s) {
     return s;
 }
 
-int args_forms(char **piece, int n, int room, bool points) {
+/* piece[i] gets lo, hi after it (the 2 pieces a range was), pieces after it move up. false when there's no room */
+static bool split_in(char **piece, int *n, int room, int i, char *lo, char *hi) {
+    int j;
+
+    if(*n == room)
+        return false;
+    for(j = *n; j > i + 1; j--)
+        piece[j] = piece[j - 1];
+    (*n)++;
+    piece[i] = lo;
+    piece[i + 1] = hi;
+    return true;
+}
+
+int args_forms(char **piece, int n, int room, int var_at, bool points, const char **why) {
     char *var = NULL, *at[3], *lo, *hi, *mid, kind[3], *tmp;
     int len[3], i, j, k, depth;
     Symbol sym;
     char c;
 
+    *why = NULL;
     for(i = 1; i < n; i++) {
         k = 0;
         depth = 0;
@@ -115,13 +132,18 @@ int args_forms(char **piece, int n, int room, bool points) {
             hi = at[1] + len[1];
             *at[0] = *at[1] = '\0';
             mid = trim(mid);
-            if(!args_var(mid, &sym, NULL) || n == room || (var != NULL && strcmp(var, mid) != 0))
+            if(!args_var(mid, &sym, NULL)) {
+                *why = "an interval is a <= x <= b, one letter in the middle";
                 return -1;
-            for(j = n; j > i + 1; j--)
-                piece[j] = piece[j - 1];
-            n++;
-            piece[i] = kind[0] == '<' ? lo : hi;
-            piece[i + 1] = kind[0] == '<' ? hi : lo;
+            }
+            if(var != NULL && strcmp(var, mid) != 0) {
+                *why = "the letters of the intervals and points don't match";
+                return -1;
+            }
+            if(!split_in(piece, &n, room, i, kind[0] == '<' ? lo : hi, kind[0] == '<' ? hi : lo)) {
+                *why = "too many arguments";
+                return -1;
+            }
             var = mid;
             i++;
         } else if(points && k == 1 && kind[0] == '=') {
@@ -130,18 +152,193 @@ int args_forms(char **piece, int n, int room, bool points) {
             hi = at[0] + len[0];
             *at[0] = '\0';
             lo = trim(lo);
-            if(!args_var(lo, &sym, NULL) || (var != NULL && strcmp(var, lo) != 0))
+            if(!args_var(lo, &sym, NULL)) {
+                *why = "a point is x = a, a letter before the =";
                 return -1;
+            }
+            if(var != NULL && strcmp(var, lo) != 0) {
+                *why = "the letters of the intervals and points don't match";
+                return -1;
+            }
             piece[i] = hi;
             var = lo;
         }
     }
-    if(var != NULL && strcmp(piece[n - 1], var) != 0) {
-        if(n == room)
+    if(var == NULL)
+        return n;
+    if(var_at < 0 ? strcmp(piece[n - 1], var) == 0 : var_at < n && strcmp(piece[var_at], var) == 0)
+        return n; /* typed out as well */
+    if(var_at < 0)
+        var_at = n;
+    if(n == room || var_at > n) {
+        *why = "too many arguments";
+        return -1;
+    }
+    for(j = n; j > var_at; j--)
+        piece[j] = piece[j - 1];
+    piece[var_at] = var;
+    return n + 1;
+}
+
+int args_tuples(char **piece, int n, int room) {
+    char *sub[ARGS_LIMIT], *s;
+    int i, j, m, depth, len;
+
+    for(i = 0; i < n; i++) {
+        s = piece[i];
+        len = (int)strlen(s);
+        if(s[0] != '(' || s[len - 1] != ')')
+            continue;
+        for(j = 0, depth = 0; j < len - 1; j++) {
+            depth += s[j] == '(' ? 1 : s[j] == ')' ? -1 : 0;
+            if(depth == 0)
+                break;
+        }
+        if(depth == 0)
+            continue; /* (a)(b), the first bracket ends before the last */
+        s[len - 1] = '\0';
+        m = args_split(s + 1, sub, ARGS_LIMIT);
+        if(m == 0)
             return -1;
-        piece[n++] = var;
+        if(m < 2) {
+            s[len - 1] = ')';
+            continue;
+        }
+        if(n - 1 + m > room)
+            return -1;
+        for(j = n - 1; j > i; j--)
+            piece[j + m - 1] = piece[j];
+        for(j = 0; j < m; j++)
+            piece[i + j] = sub[j];
+        n += m - 1;
+        i += m - 1;
     }
     return n;
+}
+
+int args_read_forms(char *src, pcas_ast_t **args, int max, int var_at, int flags, const char **why, pcas_error_t *err) {
+    char *piece[ARGS_LIMIT];
+    int n, i;
+
+    *why = NULL;
+    n = args_split(src, piece, ARGS_LIMIT);
+    if(n > 0 && (flags & FORM_TUPLES))
+        n = args_tuples(piece, n, max);
+    if(n < 0)
+        return 0; /* too many, the wrong count */
+    if(n > 0)
+        n = args_forms(piece, n, max, var_at, (flags & FORM_POINTS) != 0, why);
+    if(n > max)
+        return 0; /* the wrong count, like args_read */
+    if(n < 0)
+        return -1;
+    for(i = 0; i < n; i++) {
+        if((args[i] = args_parse(piece[i], err)) == NULL) {
+            while(i > 0)
+                ast_Cleanup(args[--i]);
+            return -1;
+        }
+    }
+    return n;
+}
+
+enum { CALL_INTEGRAL, CALL_LIMIT, CALL_COUNT };
+static const char *const calls[CALL_COUNT] = { "integral", "limit" };
+
+typedef struct {
+    char *s;
+    size_t len, cap;
+    bool bad;
+} sbuf_t;
+
+static void sput(sbuf_t *b, const char *t, size_t n) {
+    if(b->bad)
+        return;
+    if(b->len + n + 1 > b->cap) {
+        char *s = pcas_realloc(b->s, (b->len + n + 1) * 2);
+
+        if(s == NULL) {
+            b->bad = true;
+            return;
+        }
+        b->s = s;
+        b->cap = (b->len + n + 1) * 2;
+    }
+    memcpy(b->s + b->len, t, n);
+    b->len += n;
+    b->s[b->len] = '\0';
+}
+
+static void rewrite(sbuf_t *out, const char *s, size_t len);
+
+/* one call's inside, [f, a <= x <= b] as [f, x, a, b] and [f, x = a] as [f, x, a]. what was typed when it isn't one of those */
+static void call_out(sbuf_t *out, int c, const char *inner, size_t len) {
+    sbuf_t in = { NULL, 0, 0, false };
+    char *piece[ARGS_LIMIT], *orig;
+    const char *why;
+    int n, m, i;
+
+    rewrite(&in, inner, len); /* calls inside it first */
+    sput(&in, "", 1);
+    orig = in.bad ? NULL : malloc(in.len);
+    if(orig == NULL) {
+        in.bad = true;
+    } else {
+        memcpy(orig, in.s, in.len);
+        n = args_split(in.s, piece, ARGS_LIMIT);
+        m = n >= 2 ? args_forms(piece, n, ARGS_LIMIT, 1, c != CALL_INTEGRAL, &why) : n;
+        if(m <= 0) {
+            sput(out, orig, strlen(orig));
+        } else {
+            for(i = 0; i < m; i++) {
+                if(i > 0)
+                    sput(out, ",", 1);
+                sput(out, piece[i], strlen(piece[i]));
+            }
+        }
+    }
+    if(in.bad)
+        out->bad = true;
+    free(orig);
+    free(in.s);
+}
+
+static void rewrite(sbuf_t *out, const char *s, size_t len) {
+    size_t i = 0, j, k;
+    int depth, c;
+
+    while(i < len && !out->bad) {
+        for(c = 0; c < CALL_COUNT; c++)
+            if((i == 0 || !isalpha((unsigned char)s[i - 1])) && strncmp(s + i, calls[c], strlen(calls[c])) == 0 && s[i + strlen(calls[c])] == '(')
+                break;
+        if(c == CALL_COUNT) {
+            sput(out, s + i++, 1);
+            continue;
+        }
+        k = i + strlen(calls[c]) + 1;
+        for(j = k, depth = 1; j < len && depth > 0; j++)
+            depth += s[j] == '(' ? 1 : s[j] == ')' ? -1 : 0;
+        if(depth != 0) {
+            sput(out, s + i, len - i); /* never closed, leave it */
+            return;
+        }
+        j--; /* the ) */
+        sput(out, s + i, k - i);
+        call_out(out, c, s + k, j - k);
+        sput(out, ")", 1);
+        i = j + 1;
+    }
+}
+
+char *args_calls(const char *src) {
+    sbuf_t out = { NULL, 0, 0, false };
+
+    rewrite(&out, src, strlen(src));
+    if(out.bad || out.s == NULL || strcmp(out.s, src) == 0) {
+        free(out.s);
+        return NULL;
+    }
+    return out.s;
 }
 
 bool args_var(const char *s, Symbol *var, char *shown) {

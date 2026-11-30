@@ -963,13 +963,16 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
 /* the 4 pieces of sum( or product( into a, n of them to clean up. NULL when they're all there, or what to say */
 static const char *sum_args(char *src, bool product, pcas_ast_t *a[4], int *n) {
     pcas_error_t err = E_SUCCESS;
+    const char *why;
 
-    *n = args_read(src, a, 4, &err);
+    *n = args_read_forms(src, a, 4, 1, FORM_POINTS, &why, &err);
     if(*n == 4)
         index_i_as_letter(a);
     if(*n == 4 && a[1]->type == NODE_SYMBOL && a[1]->op.symbol >= SYM_A && a[1]->op.symbol <= SYM_Z)
         return NULL;
-    return *n < 0 ? error_text[err] : product ? "product(f, k, from, to)" : "sum(f, k, from, to)";
+    if(*n < 0)
+        return why != NULL ? why : error_text[err];
+    return product ? "product(f, k, from, to) or (f, from <= k <= to)" : "sum(f, k, from, to) or (f, from <= k <= to)";
 }
 
 /* the steps page for sum( or product( src: its own test or formula in front of the answer. NULL when it opened, or what to say */

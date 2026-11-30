@@ -26,20 +26,20 @@ static const struct {
     const char *name, *usage;
     int least, most;
 } cmds[P_COUNT] = {
-    { "average", "average(f, a, b, x)", 3, 4 },
-    { "area", "area(f, g, a, b, x)", 2, 5 },
-    { "mvt", "mvt(f, a, b, x)", 3, 4 },
-    { "continuous", "continuous(f, a, x)", 2, 3 },
-    { "volume", "volume(f, g, a, b, y=c, x)", 5, 6 },
-    { "absolute", "absolute(f, a, b, x)", 3, 4 },
-    { "initial", "initial(f', 1, a, A, x) or (f'', 2, a, A, B, x) or (f'', 2, a, A, b, B, x)", 4, 7 },
-    { "riemann", "riemann(f, a, b, n, -1 left | 0 middle | 1 right, x)", 5, 6 },
-    { "linear", "linear(f, a, x0, x)", 3, 4 },
-    { "newton", "newton(f, x1, n, x)", 3, 4 },
-    { "definition", "definition(f, x) or definition(f, a, x)", 2, 3 },
-    { "delta", "delta(f, a, dx, x)", 3, 4 }, /* "differential" is a letter too long for the editor's function node */
-    { "arclength", "arclength(f, a, b, x)", 3, 4 },
-    { "surface", "surface(f, a, b, x)", 3, 4 },
+    { "average", "average(f, a <= x <= b) or average(f, a, b, x)", 3, 4 },
+    { "area", "area(f, g, a <= x <= b) or area(f, g, a, b, x), area(f, g) from crossing to crossing", 2, 5 },
+    { "mvt", "mvt(f, a <= x <= b) or mvt(f, a, b, x)", 3, 4 },
+    { "continuous", "continuous(f, x = a) or continuous(f, a, x)", 2, 3 },
+    { "volume", "volume(f, g, a <= x <= b, y=c) or volume(f, g, a, b, y=c, x), x=c to turn about a vertical line", 5, 6 },
+    { "absolute", "absolute(f, a <= x <= b) or absolute(f, a, b, x)", 3, 4 },
+    { "initial", "initial(f', f(a) = A) or (f'', f(a) = A, f(b) = B), points (a, A) work too. Positional: (f', 1, a, A, x) (f'', 2, a, A, B, x) (f'', 2, a, A, b, B, x)", 4, 7 },
+    { "riemann", "riemann(f, a <= x <= b, n, side) or (f, a, b, n, side, x), side -1 left, 0 middle (the default), 1 right", 5, 6 },
+    { "linear", "linear(f, x = a, x0) or linear(f, a, x0, x)", 3, 4 },
+    { "newton", "newton(f, x = x1, n) or newton(f, x1, n, x)", 3, 4 },
+    { "definition", "definition(f, x) or definition(f, x = a) or (f, a, x)", 2, 3 },
+    { "delta", "delta(f, x = a, dx) or delta(f, a, dx, x)", 3, 4 }, /* "differential" is a letter too long for the editor's function node */
+    { "arclength", "arclength(f, a <= x <= b) or arclength(f, a, b, x)", 3, 4 },
+    { "surface", "surface(f, a <= x <= b) or surface(f, a, b, x)", 3, 4 },
 };
 
 /* is there an op node anywere in e, an integral the engine couldn't do or a limit it couldn't finish */
@@ -1280,6 +1280,65 @@ static int command_index(const char *cmd) {
     return -1;
 }
 
+/* f(a) = A cut in place into a and A. false (and untouched) when it isn't one */
+static bool value_cut(char *s, char **a, char **val) {
+    char *p;
+    int depth = 0;
+
+    if(s[0] != 'F' || s[1] != '(')
+        return false;
+    for(p = s + 1; *p != '\0'; p++) {
+        if(*p == '(')
+            depth++;
+        else if(*p == ')' && --depth == 0)
+            break;
+    }
+    if(*p != ')' || p[1] != '=')
+        return false;
+    *a = s + 2;
+    *p = '\0';
+    *val = p + 2;
+    return true;
+}
+
+/* initial(g, (a, A)) is (g, 1, a, A) and initial(g, (a, A), (b, B)) is (g, 2, a, A, b, B). new count, n when it isn't that form */
+static int initial_points(char **piece, int n) {
+    int k = 0, m, i;
+
+    while(k < 2 && 1 + k < n && piece[1 + k][0] == '(')
+        k++;
+    if(k == 0)
+        return n;
+    m = args_tuples(piece, n, ARGS_MAX + 1);
+    if(m != n + k) /* a point that isn't two numbers */
+        return n;
+    for(i = m; i > 1; i--)
+        piece[i] = piece[i - 1];
+    piece[1] = (char *)(k == 1 ? "1" : "2");
+    return m + 1;
+}
+
+/* initial(g, f(a) = A) is (g, 1, a, A) and initial(g, f(a) = A, f(b) = B) is (g, 2, a, A, b, B), the letter on the end stays. new count */
+static int initial_forms(char **piece, int n) {
+    char *at[2], *val[2], *out[ARGS_MAX + 1];
+    int k = 0, m = 0, i;
+
+    while(k < 2 && 1 + k < n && value_cut(piece[1 + k], &at[k], &val[k]))
+        k++;
+    if(k == 0)
+        return initial_points(piece, n);
+    out[m++] = piece[0];
+    out[m++] = (char *)(k == 1 ? "1" : "2");
+    for(i = 0; i < k; i++) {
+        out[m++] = at[i];
+        out[m++] = val[i];
+    }
+    for(i = 1 + k; i < n; i++)
+        out[m++] = piece[i];
+    memcpy(piece, out, (size_t)m * sizeof out[0]);
+    return m;
+}
+
 bool applied_run(const char *cmd, char *src, box_t *in) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
     pcas_error_t err = E_SUCCESS;
@@ -1297,8 +1356,14 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         return false;
 
     n = args_split(src, piece, ARGS_MAX);
+    if(n > 0 && c == P_INITIAL)
+        n = initial_forms(piece, n);
     if(n > 0)
-        n = args_forms(piece, n, ARGS_MAX + 1, c != P_VOLUME);
+        n = args_forms(piece, n, ARGS_MAX + 1, -1, c != P_VOLUME && c != P_INITIAL, &message);
+    if(n < 0) {
+        put(in, NULL, message, 0);
+        return true;
+    }
     if(c == P_RIEMANN && (n == 4 || (n == 5 && args_var(piece[4], &var, NULL)))) {
         /* no side is the middle */
         piece[n] = piece[4];

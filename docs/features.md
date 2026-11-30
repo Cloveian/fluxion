@@ -57,7 +57,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Numeric integrals (6 digits) | yes\* |
 | Limits                       | yes\* |
 | Tangent line, normal line    | yes   |
-| a <= x <= b and x = a inputs | yes   |
+| Intervals, points as input   | yes   |
 | Linear approximation         | yes\* |
 | Differentials (dy)           | yes\* |
 | Newton's method              | yes\* |

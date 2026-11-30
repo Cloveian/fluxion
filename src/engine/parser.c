@@ -168,7 +168,7 @@ mp_rat read_num(const uint8_t *equation, unsigned index, unsigned length, struct
 
 /*Fluxion: other names in text that parse as a token already there, they show as that one's name afterwards*/
 static const struct { const char *text; TokenType type; } aliases[] = {
-    {"floor(", TOK_INT}, {"binomial(", TOK_NCR}
+    {"floor(", TOK_INT}, {"binomial(", TOK_NCR}, {"ncr(", TOK_NCR}, {"npr(", TOK_NPR}
 };
 
 TokenType read_type(const uint8_t *equation, unsigned index, unsigned length, struct Identifier *lookup, unsigned *consumed) {

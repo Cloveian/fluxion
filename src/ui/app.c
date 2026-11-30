@@ -1001,9 +1001,29 @@ static void run_system(char *src, box_t *in) {
 
 static void busy_start(void);
 
+/* src, or the written out form of its integral( and limit( calls (src freed) */
+static char *calls_forms(char *src) {
+    char *r = args_calls(src);
+
+    if(r == NULL)
+        return src;
+    free(src);
+    return r;
+}
+
+/* an = that isn't the second half of <= or >= */
+static bool has_equals(const char *s) {
+    char prev = '\0';
+
+    for(; *s != '\0'; prev = *s++)
+        if(*s == '=' && prev != '<' && prev != '>')
+            return true;
+    return false;
+}
+
 /* commands that let an = through: conics (the equation), piecewise (x=v and conditions), implicit, volume (y=c), and the ones that take x = a for a point */
 static bool takes_equals(const char *cmd) {
-    static const char *const names[] = { "ellipse", "hyperbola", "piecewise", "implicit", "volume", "tangent", "normal", "taylor", "linear", "newton", "continuous", "delta", "definition" };
+    static const char *const names[] = { "ellipse", "hyperbola", "piecewise", "implicit", "volume", "tangent", "normal", "taylor", "linear", "newton", "continuous", "delta", "definition", "sum", "product", "initial" };
     int i;
 
     for(i = 0; i < (int)(sizeof names / sizeof names[0]); i++)
@@ -1072,6 +1092,8 @@ static bool run(editor_t *line) {
         status = ed_error != NULL ? ed_error : "fill in the empty boxes first";
         return false;
     }
+    if(cmd == NULL)
+        src = calls_forms(src);
 
     /* no nesting commands yet, expand(...) has to be the whole line (todo, ugh) */
     if(ed_has_command(src)) {
@@ -1106,7 +1128,7 @@ static bool run(editor_t *line) {
         free(src);
         return true;
     }
-    if(strchr(src, '=') != NULL && !takes_equals(cmd)) {
+    if(has_equals(src) && !takes_equals(cmd)) {
         free(src);
         status = "= goes in solve(, system(, piecewise(, implicit(, volume( or a conic";
         return false;
@@ -1250,6 +1272,7 @@ static void show_steps(void) {
         pcas_ast_t *e;
 
         src = ed_to_engine(&view);
+        src = src != NULL ? calls_forms(src) : NULL;
         e = src != NULL ? args_parse_deg(src, &err) : NULL; /* like run(), so the steps end at its answer */
         free(src);
         if(e != NULL) { /* anything but those 3 gets simplified a phase at a time */
@@ -1902,13 +1925,28 @@ static bool paste_part(paste_item_t *items, int *n, const char *from, const char
     return true;
 }
 
+/* the ( at p opens a point, (1, 2): a comma before its matching ) */
+static bool paste_tuple_at(const char *p, const char *end) {
+    int depth = 0;
+
+    for(; p < end; p++) {
+        if(*p == '(')
+            depth++;
+        else if(*p == ')' && --depth == 0)
+            return false;
+        else if(*p == ',' && depth == 1)
+            return true;
+    }
+    return false;
+}
+
 static bool paste_command(const char *text) {
     char name[16];
     paste_item_t items[PASTE_ITEMS_MAX];
     const char *p = text, *start, *end, *piece;
     size_t len;
     int n = 0, depth = 0, i;
-    bool ok = false, typed;
+    bool ok = false, typed, tuple = false, after_tuple = false;
 
     memset(items, 0, sizeof items);
     while(isspace((unsigned char)*p))
@@ -1928,15 +1966,36 @@ static bool paste_command(const char *text) {
     end--; /* the last ) */
     piece = start;
     for(p = start; p <= end; p++) { /* split at the commas outside brackets, and at = < > */
+        if(p < end && *p == '(' && depth == 0 && p == piece && paste_tuple_at(p, end)) {
+            if(n >= PASTE_ITEMS_MAX - 1)
+                goto done;
+            items[n++].ch = '(';
+            tuple = true;
+            piece = p + 1;
+            continue;
+        }
         if(p < end && *p == '(')
             depth++;
         else if(p < end && *p == ')')
             depth--;
+        if(depth < 0 && tuple) {
+            if(!paste_part(items, &n, piece, p) || n >= PASTE_ITEMS_MAX - 1)
+                goto done;
+            items[n++].ch = ')';
+            tuple = false;
+            after_tuple = true;
+            depth = 0;
+            piece = p + 1;
+            continue;
+        }
         if(depth < 0)
             goto done;
         if(p == end || (depth == 0 && (*p == ',' || *p == '=' || *p == '<' || *p == '>'))) {
-            if(!paste_part(items, &n, piece, p) || (p < end && n >= PASTE_ITEMS_MAX - 1))
+            if(!(after_tuple && p == piece) && !paste_part(items, &n, piece, p))
                 goto done;
+            if(p < end && n >= PASTE_ITEMS_MAX - 1)
+                goto done;
+            after_tuple = false;
             if(p < end) {
                 bool two = (*p == '<' || *p == '>') && p[1] == '='; /* <= and >= are one character */
 
@@ -2414,12 +2473,46 @@ static box_t *fit(const box_t *out) {
     return out != NULL ? layout_wrapped(out, areas.body.w - 2 * MARGIN, &draw_font) : NULL;
 }
 
+#define MSG_LINES 4
+
+/* a message cut at spaces into lines that fit the body, from[i] and len[i] of each. how many */
+static int message_lines(const char *msg, const font_t *f, const char **from, int *len) {
+    char buf[120];
+    const char *p = msg, *q, *last;
+    int n = 0, w = areas.body.w - 2 * MARGIN;
+    size_t k;
+
+    while(*p != '\0' && n < MSG_LINES) {
+        last = NULL;
+        for(q = p; ; q++) {
+            if(*q != ' ' && *q != '\0')
+                continue;
+            k = (size_t)(q - p) < sizeof buf - 1 ? (size_t)(q - p) : sizeof buf - 1;
+            memcpy(buf, p, k);
+            buf[k] = '\0';
+            if(last != NULL && draw_text_width(buf, f) > w)
+                break;
+            last = q;
+            if(*q == '\0')
+                break;
+        }
+        from[n] = p;
+        len[n++] = (int)(last - p);
+        for(p = last; *p == ' '; p++)
+            ;
+    }
+    return n;
+}
+
 /* how far up one history entry goes, the same steps draw_screen takes */
 static int entry_h(const entry_t *h) {
     const font_t *small = draw_label_font();
     box_t *lines = fit(h->out);
     const box_t *shown = lines != NULL ? lines : h->out;
-    int n = shown != NULL ? shown->ascent + shown->descent + 2 : small->ascent + small->descent + 2;
+    const char *from[MSG_LINES];
+    int len[MSG_LINES];
+    int n = shown != NULL ? shown->ascent + shown->descent + 2
+          : message_lines(h->message, small, from, len) * (small->ascent + small->descent + 2);
 
     layout_free(lines);
 
@@ -2547,10 +2640,19 @@ static void draw_screen(void) {
             }
             y -= out->ascent + out->descent + 2;
         } else {
+            const char *from[MSG_LINES];
+            int len[MSG_LINES], k, m = message_lines(h->message, small, from, len);
+            char buf[120];
+
             screen_color(COL_DIM);
-            draw_text(right - draw_text_width(h->message, small),
-                      y - small->ascent - small->descent, h->message, small);
-            y -= small->ascent + small->descent + 2;
+            for(k = m - 1; k >= 0; k--) {
+                size_t cut = (size_t)len[k] < sizeof buf - 1 ? (size_t)len[k] : sizeof buf - 1;
+
+                memcpy(buf, from[k], cut);
+                buf[cut] = '\0';
+                draw_text(right - draw_text_width(buf, small), y - small->ascent - small->descent, buf, small);
+                y -= small->ascent + small->descent + 2;
+            }
         }
 
         if(inb != NULL) {
