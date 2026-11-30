@@ -126,7 +126,11 @@ i did (and still do) the design and the core of it myself, the engine work, edit
 - **the grind**: timing every test line, and a couple of speedups that came out of that
 - **bug hunting**: crash sweeps and bisecting, which turned up a surprising number of bugs in upstream PineappleCAS (no hate)
 - small refactors
+- **the test rows**: the expected answers for the steps pages and the app's commands (`test/app_steps.expected`, `test/app_answers.expected`) get written from the program's output by a helper, and i check that only the lines i meant to change moved
+- **the verification runs**: sanitizer sweeps (ASan / UBSan, leaks too), the sympy fuzz over every mode, out of memory sweeps, `make budget`, and playing the page's demos through the app, reporting only what fails
+- **docs catching up**: the features table, README rows and the call sites after a rename
 - (some of) the website, CSS / layout and the demo problems (no 'content' besides those)
+- **rebase**: some of the calc 1 work i did on my laptop i did not realizing it wasnt up to date and there were a bunch of conflicts i didnt want to deal with.
 
 ## Credits
 
