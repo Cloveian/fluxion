@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include "render/layout.h"
+#include "engine/ast.h"
 
 /* the whole app - history, the input line, the soft-key folders. runs until
    [2nd][mode] (Esc / window closed on the PC). same code on both. */

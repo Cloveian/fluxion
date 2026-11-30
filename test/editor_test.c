@@ -22,6 +22,7 @@
 #include "editor/editor.h"
 #include "ui/names.h"
 #include "ui/theme.h"
+#include "render/ast_boxes.h"
 #include "render/draw.h"
 #include "platform/screen.h"
 

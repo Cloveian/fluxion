@@ -2,8 +2,7 @@
 #define FLUXION_LAYOUT_H
 
 /*
-    box layout: turns an engine expression tree into nested boxes with sizes and
-    positions, ready to draw. no drawing and no graphx here, so it runs on the PC
+    box layout: nested boxes with sizes and positions, ready to draw. the engine tree to boxes part is ast_boxes.c. no drawing and no graphx here, so it runs on the PC
     too. see docs/design-choices/rendering.md ("box thing").
 
     every box has an origin on its baseline, at its left edge:
@@ -16,7 +15,8 @@
     its parent's origin.
 */
 
-#include "engine/ast.h"
+#include <stdbool.h>
+#include <stdlib.h>
 
 /*
     characters that aren't plain ASCII. they go in BOX_TEXT strings like any other
@@ -109,15 +109,9 @@ typedef struct {
     unsigned char ascent[LAYOUT_MAX_SIZES], descent[LAYOUT_MAX_SIZES];
 } layout_font_t;
 
-/* builds and measures the boxes for e. returns NULL if out of memory. */
-box_t *layout_build(pcas_ast_t *e, const layout_font_t *font);
-
-/* a sum of body from k = lo up to hi, the sigma with the limits over and under it. NULL if out of memory */
-box_t *layout_sum(pcas_ast_t *body, Symbol k, pcas_ast_t *lo, pcas_ast_t *hi, const layout_font_t *font);
-
-/* the decimal form: numbers that aren't whole (and a/b of two numbers) come out as
-   1.25 / 0.333333 instead of fractions. stays on until it's turned off, gives back what it was */
-bool layout_decimal(bool on);
+/* a box couldn't be made. layout_oom says if one failed since it was last cleared (clear = true), for whoevver builds a tree out of layout_box and friends */
+void layout_fail(void);
+bool layout_oom(bool clear);
 
 void layout_free(box_t *b);
 

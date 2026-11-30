@@ -14,6 +14,7 @@
 #include "engine/parser.h"
 #include "engine/cas/cas.h"
 #include "engine/cas/derivative.h"
+#include "render/ast_boxes.h"
 #include "render/draw.h"
 
 /* sum(f, k, a, b) and product(f, k, a, b) */

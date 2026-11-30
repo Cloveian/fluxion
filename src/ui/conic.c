@@ -8,6 +8,7 @@
 
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
+#include "render/ast_boxes.h"
 #include "render/draw.h"
 
 /*

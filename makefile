@@ -85,7 +85,7 @@ ENGINE_OBJECTS := $(filter-out $(OBJDIR)/pc/%,$(OBJECTS))
 build-pc/identity-masks: test/identity_masks.c $(ENGINE_OBJECTS)
 	$(CC) $(CFLAGS) $^ $(LDLIBS) -o $@
 
-build-pc/layout-dump: test/layout_dump.c build-pc/obj-flux/render/layout.o $(ENGINE_OBJECTS)
+build-pc/layout-dump: test/layout_dump.c build-pc/obj-flux/render/layout.o build-pc/obj-flux/render/ast_boxes.o $(ENGINE_OBJECTS)
 	$(CC) $(FLUX_CFLAGS) $^ $(LDLIBS) -o $@
 
 # draws expressions like the calculator: ./build-pc/view 'X^2/2'  (or --png out.png ...)

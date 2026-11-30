@@ -7,12 +7,15 @@ ALLOWED = {
     'engine': ['engine'],
     'engine/pc': ['engine', 'engine/pc'],   # the command line and test runner
     'platform': ['platform'],
-    'render': ['engine', 'render', 'platform/screen.h'],
+    'render': ['render', 'platform/screen.h'],
     'editor': ['engine', 'render', 'editor'],
     'input': ['engine', 'editor', 'input', 'platform/keys.h', 'platform/keys_pc.h', 'platform/events_pc.h'],
     'ui': ['engine', 'render', 'editor', 'input', 'platform', 'ui'],
     '(root)': ['engine', 'render', 'editor', 'input', 'platform', 'ui', '(root)'],   # main.c, main_pc.c
 }
+
+# files that may include more than their folder. render/ast_boxes is the one place that turns an engine tree into boxes
+EXTRA = {'render/ast_boxes.c': ['engine'], 'render/ast_boxes.h': ['engine']}
 
 def where(rel):
     if rel.startswith('engine/pc/'):
@@ -40,7 +43,8 @@ for dirpath, _, names in sorted(os.walk('src')):
             target = resolve(dirpath, m.group(1)) if m else None
             if target is None or where(target) == mine:
                 continue
-            if target not in ALLOWED[mine] and where(target) not in ALLOWED[mine]:
+            allowed = ALLOWED[mine] + EXTRA.get(rel, [])
+            if target not in allowed and where(target) not in allowed:
                 print(f'{path}:{n}: {mine} includes {target}')
                 bad += 1
 if bad:

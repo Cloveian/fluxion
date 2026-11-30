@@ -9,6 +9,7 @@
 #include "engine/parser.h"
 #include "engine/cas/cas.h"
 #include "engine/cas/identities.h"
+#include "render/ast_boxes.h"
 #include "render/layout.h"
 
 static int text_width(const char *text, unsigned char level, unsigned char style) {

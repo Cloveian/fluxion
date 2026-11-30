@@ -37,6 +37,7 @@
 #include "engine/cas/identities.h"
 #include "engine/cas/steps.h"
 #include "editor/editor.h"
+#include "render/ast_boxes.h"
 #include "render/draw.h"
 #include "platform/screen.h"
 #include "platform/store.h"
