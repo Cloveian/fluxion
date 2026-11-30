@@ -3,6 +3,7 @@
 #include "work.h"
 #include "app.h"
 #include "areas.h"
+#include "mathtext.h"
 #include "menu.h"
 #include "settings.h"
 #include <stdio.h>
@@ -261,11 +262,10 @@ static box_t *line_box(const step_t *l, bool first) {
     return row;
 }
 
-/* a line of text as a finished row */
+/* a rule as a finished row of math */
 static box_t *text_row(const char *s) {
-    box_t *row = layout_box(BOX_ROW, 0);
+    box_t *row = mathtext(s);
 
-    layout_add(row, layout_text(s, 0));
     layout_finish(row, &draw_font);
     return row;
 }
@@ -275,14 +275,20 @@ static box_t *rule_box(const char *name) {
     char text[160] = "", *cut = NULL, *s;
     box_t *row = text_row(name), *two[2];
     long mid;
+    int depth = 0;
 
     if(row->width <= areas.body.w - 4 * GAP)
         return row;
     strncat(text, name, sizeof text - 1);
     mid = (long)strlen(text) / 2;
-    for(s = strchr(text, ' '); s != NULL; s = strchr(s + 1, ' '))
-        if(cut == NULL || labs((long)(s - text) - mid) < labs((long)(cut - text) - mid))
+    for(s = text; *s != '\0'; s++) {
+        if(*s == '(')
+            depth++;
+        else if(*s == ')')
+            depth--;
+        else if(*s == ' ' && depth == 0 && (cut == NULL || labs((long)(s - text) - mid) < labs((long)(cut - text) - mid)))
             cut = s;
+    }
     if(cut == NULL)
         return row;
     *cut = '\0';
