@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- the page tools/preview.py takes web/preview.png of (what a shared link shows): the pitch, both calcs side by side with a few demo answers typed in, no buttons. not linked from anywhere. python3 tools/preview.py -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Fluxion preview</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@700&family=IBM+Plex+Mono:wght@500&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans&family=Noto+Sans+Mandaic&text=(%20%E2%80%A2%E1%B7%84%E0%A1%87%E1%B7%85)&display=swap">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="frames.css">
+    <style>
+        /* the same page, only the three blocks side by side and the wall not drifting */
+        html, body { overflow: hidden; }
+        .wall-inner { animation: none; }
+        .layout { display: flex; align-items: center; justify-content: center; gap: 40px; max-width: none; height: 100vh; }
+        .layout > .pitch { min-height: 0; flex: 0 1 600px; }
+        .layout > .device { position: static; height: auto; width: min(24vw, 300px); flex: none; }
+        .layout .calc { width: 100%; filter: drop-shadow(0 30px 60px rgb(0 0 0 / .6)); }
+        .layout .calc svg { display: block; width: 100%; height: auto; }
+    </style>
+</head>
+<body>
+    <div class="wall" aria-hidden="true"><div class="wall-inner"></div></div>
+    <main class="layout">
+        <div class="pitch">
+            <div class="panel intro">
+                <h1 aria-label="Fluxion"><span aria-hidden="true"><span class="f">ƒ</span>l<span class="mu">µ</span>xion</span></h1>
+                <p class="tagline">A CAS for the TI-84 Plus CE and TI-Nspire CX II</p>
+                <p>Why? Why shouldn't I teach a TI-84 calculus<span class="tip star">*</span>? Can't be that hard.</p>
+                <p class="aside">Don't listen to the (other) voices, it's gonna be really <em>dih</em>ficult!<br>Too late, aren't&nbsp;I<span class="tip star">...</span></p>
+                <p class="lines">
+                    <span>It does exact answers now,</span>
+                    <span>with stacked fractions, roots, factoring,</span>
+                    <span>and solving with letters, and good MathPrint.</span>
+                    <span>Calc 1 too, with the work shown on paper.</span>
+                    <span>Better<span class="tip star">*</span> simplify than Nspire's.</span>
+                </p>
+            </div>
+        </div>
+        <div class="device"><div class="calc" id="ce"></div></div>
+        <div class="device"><div class="calc" id="nspire"></div></div>
+    </main>
+    <script type="module">
+        import { live } from "./live.js";
+        import { autoplay } from "./demo.js";
+
+        // which problems get typed (names in demo.txt / demo-nspire.txt), one script each calc
+        // so the answers pile up on one screen
+        const PLAY = ["fractions", "solve", "derivative", "taylor"];
+        const FILES = { ce: "demo.txt", nspire: "demo-nspire.txt" };
+
+        async function script(model) {
+            const lines = (await (await fetch(FILES[model])).text()).split("\n").filter(l => l.trim() && !l.startsWith("#"));
+            const by = Object.fromEntries(lines.map(l => [l.slice(0, l.indexOf(":")).trim(), l.slice(l.indexOf(":") + 1).trim()]));
+            return PLAY.map(n => by[n]).join(" ");
+        }
+
+        const todo = ["ce", "nspire"].map(async model => {
+            const fx = await live(document.getElementById(model), model);
+            await autoplay(fx, []).show(await script(model));
+        });
+        await Promise.all(todo);
+        document.title = "ready";
+    </script>
+</body>
+</html>
