@@ -72,6 +72,7 @@ The desktop version, `Fluxion-Linux-x86_64-0.2.0(uber-beta).tar.gz` from [releas
 | `↑` | into the history, `[enter]` pastes that answer where the cursor is |
 | `[alpha]` + `←` `→` | select, `[on]` + `[1]` `[2]` `[3]` is cut, copy, paste |
 | `[on]`+`[mode]` | stop it if it's taking forever |
+| Tools, show steps | on the highlighted answer (`↑` into the history first). `↑` `↓` move along the lines, `→` or `[enter]` opens a line's working, `←` closes it, a line wider than the screen slides with `←` `→` |
 | `[clear]` | backspace, `[on]`+`[clear]` clears the line (the screen too if the line's empty) |
 
 Variables are lowercase, like on the Nspire.

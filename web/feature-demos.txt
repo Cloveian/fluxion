@@ -83,25 +83,25 @@ Polynomial long *dih*vision | The quotient and the remainder | y= 9 xt x^2 + 3 x
 Improper integrals | Infinity is in the math popup | window 3 1 alpha xt xt x^2 right , xt , 1 , math 8 enter
 Numeric integrals (6 digits) | When there's no antiderivative | window 3 sin xt x^2 right , xt , 0 , 1 enter
 Tangent line, normal line | Normal is the folder's next one | window 5 xt x^2 , 3 enter
-Linear approximation |  | window d 9 2nd x^2 xt right , 4 , 4 . 1 enter
-Differentials (dy) |  | window d c xt x^2 , 3 , . 1 enter
+Linear approximation | The tangent line, its estimate and the real value | window d 9 2nd x^2 xt right , 4 , 4 . 1 enter
+Differentials (dy) | dy next to the real change in y | window d c xt x^2 , 3 , . 1 enter
 Newton's method | From a first guess, as decimals | window d a xt x^2 - 2 , 1 , 4 enter
-*Dih*rivative by definition |  | window d b xt x^2 , xt enter
-Implicit derivatives |  | window a xt x^2 + alpha 1 x^2 2nd math 2 5 enter
-Critical points |  | window 7 xt ^ 3 right - 3 xt enter
+*Dih*rivative by definition | The limit of (f(x+h) - f(x))/h, worked out | window d b xt x^2 , xt enter
+Implicit derivatives | dy/dx of one equation in x and y | window a xt x^2 + alpha 1 x^2 2nd math 2 5 enter
+Critical points | Real ones, as far as solve gets | window 7 xt ^ 3 right - 3 xt enter
 Max, min, inflections | Max and min, extrema( and inflect( | window 8 xt ^ 3 right - 3 xt enter
-Absolute max, min on [a, b] |  | window d 6 xt ^ 3 right - 3 xt , neg 2 , 3 enter
+Absolute max, min on [a, b] | The ends and where f' is 0 or isn't there | window d 6 xt ^ 3 right - 3 xt , neg 2 , 3 enter
 Up and down intervals |  | window b xt ^ 3 right - 3 xt enter
 Taylor polynomials | Up to order 8 | window c sin xt right , 0 , 3 enter
-Average value |  | window d 1 xt x^2 , 0 , 3 enter
+Average value | The integral over b - a | window d 1 xt x^2 , 0 , 3 enter
 Area between curves | Across crossings too | window d 2 xt , xt x^2 , 0 , 1 enter
 Volume of revolution | Discs, washers and shells | window d 5 xt , 0 , 0 , 1 , alpha 1 2nd math 0 enter
-Arc length, surface area |  | window d d xt x^2 , 0 , 1 enter
+Arc length, surface area | Surface area is about the x axis | window d d xt x^2 , 0 , 1 enter
 Riemann sums (n up to 50) | Left, middle or right | window d 8 xt x^2 , 0 , 1 , 5 , 0 enter
-f from f' or f'' |  | window d 7 2 xt , 1 , 0 , 3 enter
-Mean value theorem, Rolle |  | window d 3 xt x^2 , 0 , 4 enter
+f from f' or f'' | f'' takes f(a) and f'(a), f(a) and f(b) has no steps yet | window d 7 2 xt , 1 , 0 , 3 enter
+Mean value theorem, Rolle | The c between a and b, Rolle's when the ends match | window d 3 xt x^2 , 0 , 4 enter
 Continuity at a point | Both limits and f(a) | window d 4 alpha xt xt x^2 - 1 down xt - 1 right , 1 enter
-Sums and products |  | y= a k x^2 , k , 1 , 4 enter
+Sums and products | Up to 100 terms, or inf on top for a sum | y= a k x^2 , k , 1 , 4 enter
 Infinite series | Ratio, integral and alternating tests | y= a 1 alpha xt k x^2 right , k , 1 , math 8 enter
 Radius of convergence | The ends too | y= c alpha xt xt ^ k right down k right , k , xt enter
 Long answers wrap |  | y= 1 ( xt + 1 ) ^ 8 enter

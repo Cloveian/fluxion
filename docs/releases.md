@@ -36,7 +36,7 @@ Calc 1 is in, answers can show their work, and Fluxion has a desktop version (�
 - A few commands are slow on the calculator (volumes with cubic roots).
 - Commands take one strict form for now (`riemann(f, a, b, n, side)`, no `a <= x <= b`).
 
-## v0.1.0
+## v0.1.0 - 2026-11-22
 
 Calculus shows up, the Nspire shows up, and a pile of wrong answers stops being wrong ٩(>ᴗ<)و
 
@@ -72,7 +72,7 @@ Calculus shows up, the Nspire shows up, and a pile of wrong answers stops being 
 - `cbrt(` never parsed, `5*2^x` printed as `52^x`, and `factor((x^2-1)^2)` printed `((x-1)(x+1))^2`.
 - Wrong answers that a sympy fuzz found in solve and limits (limits landing on `asin(2)` or `ln(-2)`, solutions that didn't check out).
 
-## v0.0.1
+## v0.0.1 - 2026-10-18
 
 The first release: the app (`Fluxion-app.b84`) and the program (`Fluxion-program.b84`) for the TI-84 Plus CE. Everyone's got to start somewhere.
 

@@ -60,7 +60,7 @@ GCD and LCM | g c d ( 8 4 , 1 2 0 ) enter
 Complex numbers | ctrl+x^2 neg 1 6 right + ctrl+x^2 neg 9 right enter
 Big integers | menu 1 e 9 2 ^ 1 0 0 enter
 Slope, distance, midpoint | menu 1 g 1 1 , 2 , 4 , 8 enter menu 1 g 2 1 , 2 , 4 , 8 enter
-Parallel and perpendicular lines | menu 1 g 5 2 , 1 , 1 enter
+Parallel and perpendicular lines | menu 1 g 4 2 , 1 , 1 enter
 Triangle solving | menu 1 h 1 3 , 4 , 5 , , , enter
 Shape formulas | menu 1 i 3 3 , 4 enter
 Ellipses | menu 1 j 1 4 x x^2 + 9 y x^2 = 3 6 enter
