@@ -259,9 +259,10 @@ INSTALLER_BUILD = build-installer
 INSTALLER_OUT = bin-installer
 INSTALLER_NAME = FLUXINST
 INSTALLER_DESCRIPTION = "Fluxion Installer"
-# appvar names are APPVAR_PREFIX + index (FLUXAPP0, FLUXAPP1, ...); the
-# installer and convbin must agree on the prefix and the split size
-APPVAR_PREFIX = FLUXAPP
+# appvar names are APPVAR_PREFIX + index (FLUXAP0, FLUXAP1, ... FLUXAP12); the
+# installer and convbin must agree on the prefix and the split size. os_ChkFindSym cuts a
+# name at 8 characters (FLUXAPP10 was found as FLUXAPP1), so 6 for the prefix + 2 digits
+APPVAR_PREFIX = FLUXAP
 APPVAR_SPLIT_SIZE = 65200
 
 installer:
@@ -270,9 +271,11 @@ installer:
 	rm -rf $(INSTALLER_BUILD) $(INSTALLER_OUT)
 	mkdir -p $(INSTALLER_BUILD) $(INSTALLER_OUT)
 	git -C $(INSTALLER_SRC) archive --format=tar $$(git rev-parse :$(INSTALLER_SRC)) | tar -xf - -C $(INSTALLER_BUILD)
+	for p in installer/patches/*.patch; do patch -p1 -d $(INSTALLER_BUILD) < $$p || exit 1; done
 	$(MAKE) -C $(INSTALLER_BUILD) NAME=$(INSTALLER_NAME) DESCRIPTION='$(INSTALLER_DESCRIPTION)' ICON=$(CURDIR)/$(ICON) APPVAR_PREFIX=$(APPVAR_PREFIX) APPVAR_SPLIT_SIZE=$(APPVAR_SPLIT_SIZE)
 	cp $(INSTALLER_BUILD)/bin/$(INSTALLER_NAME).8xp $(INSTALLER_OUT)/
 	$(CONVBIN) --iformat 8ek --input $(BINDIR)/$(NAME).8ek --oformat 8xv-split --maxvarsize $(APPVAR_SPLIT_SIZE) --name $(APPVAR_PREFIX) --output $(INSTALLER_OUT)/$(APPVAR_PREFIX).8xv
+	python3 tools/check_appvars.py $(INSTALLER_OUT) $(APPVAR_PREFIX)
 	@ls -l $(INSTALLER_OUT)
 .PHONY: installer
 

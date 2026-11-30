@@ -1,0 +1,50 @@
+--- a/src/main.c
++++ b/src/main.c
+@@ -14,6 +14,8 @@
+ #include "ports.h"
+ 
+ #define MAX_APPVARS 99
++#define MAX_APP_SIZE 0x300000 /* 3 MB, a bigger sum means the appvars were found wrong */
++#define APP_FLOOR 0x100000 /* the OS lives below */
+ 
+ enum
+ {
+@@ -130,6 +132,15 @@
+             appvar->data = d + 2;
+             appvar->app_offset = app_size;
+ 
++            /* the OS reads 8 characters of a name, a longer one finds an ealier appvar again */
++            for (uint8_t j = 0; j < i; ++j)
++            {
++                if (appvars[j].data == appvar->data)
++                {
++                    return MISSING_VAR;
++                }
++            }
++
+             /* first appvar contains app name */
+             if (i == 0)
+             {
+@@ -160,12 +171,22 @@
+         }
+     }
+ 
++    if (appvar >= &appvars[MAX_APPVARS] || app_size > MAX_APP_SIZE)
++    {
++        return NO_SPACE;
++    }
++
+     /* size at end of application stored in flash */
+     appvar->size += sizeof(uint24_t);
+ 
+     uint8_t *app_end = find_last_app();
+     uint8_t *app_start = app_end - app_size - sizeof(uint24_t);
+ 
++    if (app_start < (uint8_t*)APP_FLOOR || app_start >= app_end)
++    {
++        return NO_SPACE;
++    }
++
+     dbg_printf("App from %p to %p\n", app_start, app_end);
+ 
+     if (!check_variable_overlaps(app_start))
