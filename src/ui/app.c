@@ -162,7 +162,7 @@ void push_ans(ans_t *a, const char *message, unsigned long ms) {
 
     ans_free(a);
     if(out == NULL && message == NULL)
-        message = "out of memory"; /* laying it out failed, an entry needs one or the other */
+        message = "no memory"; /* laying it out failed, an entry needs one or the other */
     push(out, message, ms);
 }
 
@@ -369,11 +369,11 @@ static void run_solve(char *src) {
     ast_Cleanup(e);
 
     if(pcas_cancelled)
-        push(NULL, pcas_oom ? "out of memory" : "cancelled", ms);
+        push(NULL, pcas_oom ? "no memory" : "break", ms);
     else if(n == SOLVE_UNKNOWN && found > 0)
         push_ans(numeric_ans(shown, num, found), NULL, ms);
     else if(n == SOLVE_UNKNOWN)
-        push(NULL, "can't solve this one yet", ms);
+        push(NULL, "no solution", ms);
     else if(n == SOLVE_ALL)
         push_ans(ans_text("true", 0), NULL, ms);
     else if(n == 0)
@@ -417,12 +417,12 @@ static void run_asym(char *src) {
     ast_Cleanup(e);
 
     if(pcas_cancelled) {
-        push(NULL, pcas_oom ? "out of memory" : "cancelled", ms);
+        push(NULL, pcas_oom ? "no memory" : "break", ms);
         asym_free(&a);
         return;
     }
     if(!ok) {
-        push(NULL, "can't solve where the bottom is 0", ms);
+        push(NULL, "bottom=0: no solution", ms);
         return;
     }
     ne = asym_ends(&a, ends);
@@ -483,12 +483,12 @@ static void run_domain(char *src) {
     ast_Cleanup(e);
 
     if(pcas_cancelled) {
-        push(NULL, pcas_oom ? "out of memory" : "cancelled", ms);
+        push(NULL, pcas_oom ? "no memory" : "break", ms);
         domain_free(&d);
         return;
     }
     if(!ok) {
-        push(NULL, "the bottom is 0 everywhere", ms);
+        push(NULL, "bottom: always 0", ms);
         return;
     }
     if(d.empty) {
@@ -502,7 +502,7 @@ static void run_domain(char *src) {
     if(d.lower == NULL && d.upper == NULL && d.nholes == 0) {
         /* "all reals (and maybe more)" would be a lie the other way round */
         if(d.partial)
-            push(NULL, "can't work all of this one out yet", ms);
+            push(NULL, "no solution", ms);
         else
             push_ans(ans_text("all reals", 0), NULL, ms);
         return;
@@ -539,7 +539,7 @@ static void run_truth(char *src) {
 
     if(why != NULL || r == NULL) {
         ast_Cleanup(l);
-        push(NULL, why != NULL ? why : "= goes in solve(, system(, piecewise(, implicit( or a conic", 0);
+        push(NULL, why != NULL ? why : "no = here", 0);
         return;
     }
     if(setting_angle == ANGLE_DEGREES) {
@@ -552,7 +552,7 @@ static void run_truth(char *src) {
     ast_Cleanup(l);
     ast_Cleanup(r);
     if(pcas_cancelled) {
-        push(NULL, pcas_oom ? "out of memory" : "cancelled", 0);
+        push(NULL, pcas_oom ? "no memory" : "break", 0);
         return;
     }
     if(res == TRUTH_FALSE && t.nvars > 0) { /* x = 1, y = 1/2 */
@@ -563,7 +563,7 @@ static void run_truth(char *src) {
         snprintf(detail, sizeof detail, "checked at %d points, not a proof", t.points);
     }
     col = ans_col(0);
-    ans_add(col, ans_text(res == TRUTH_TRUE ? "true" : res == TRUTH_FALSE ? "false" : "can't tell", 0));
+    ans_add(col, ans_text(res == TRUTH_TRUE ? "true" : res == TRUTH_FALSE ? "false" : "undecided", 0));
     if(detail[0] != '\0')
         ans_add(col, ans_text(detail, 0));
     push_ans(col, NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
@@ -591,11 +591,11 @@ static void run_system(char *src) {
         ast_Cleanup(eqs[i]);
 
     if(pcas_cancelled)
-        push(NULL, pcas_oom ? "out of memory" : "cancelled", ms);
+        push(NULL, pcas_oom ? "no memory" : "break", ms);
     else if(got == SOLVE_UNKNOWN)
-        push(NULL, "can't solve this one yet", ms);
+        push(NULL, "no solution", ms);
     else if(got == SOLVE_ALL)
-        push(NULL, "infinitely many, they say the same thing", ms);
+        push(NULL, "system: same equation", ms);
     else if(got == 0)
         push_ans(ans_text("false", 0), NULL, ms);
     else {
@@ -714,7 +714,7 @@ static bool run(editor_t *line) {
             }
             push(NULL, deleted ? "deleted" : "stored", 0);
             if(!names_save())
-                status = "stored, not saved";
+                status = "store: not saved";
             return true;
         }
     }
@@ -727,10 +727,10 @@ static bool run(editor_t *line) {
         char var[NAME_LEN + 1];
 
         if(comma >= 0 && ed_row_word(arg, comma + 1, var, NAME_LEN) == 1 && names_is_stored_letter(var[0])) {
-            static char msg[40];
+            static char msg[16];
 
-            strcpy(msg, "x is stored, delete it to solve for x");
-            msg[0] = msg[36] = var[0];
+            strcpy(msg, "x: stored");
+            msg[0] = var[0];
             status = msg;
             return false;
         }
@@ -747,7 +747,7 @@ static bool run(editor_t *line) {
         src = calloc(1, 1);
     }
     if(src == NULL) {
-        status = ed_error != NULL ? ed_error : "fill in the empty boxes first";
+        status = ed_error != NULL ? ed_error : "empty box";
         return false;
     }
     if(cmd == NULL)
@@ -756,7 +756,7 @@ static bool run(editor_t *line) {
     /* no nesting commands yet, expand(...) has to be the whole line (todo, ugh) */
     if(ed_has_command(src)) {
         free(src);
-        status = "command: whole line only";
+        status = "command: whole line";
         return false;
     }
 
@@ -850,7 +850,7 @@ static bool run(editor_t *line) {
 
     /* cancelled (or out of memory): the tree is half simplified, nobody wants to see that lol */
     push_ans(pcas_cancelled ? NULL : ans_expr(ast_Copy(e), false),
-         !pcas_cancelled ? NULL : pcas_oom ? "out of memory" : "cancelled",
+         !pcas_cancelled ? NULL : pcas_oom ? "no memory" : "break",
          (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     ast_Cleanup(e);
     return true;
@@ -885,7 +885,7 @@ static void show_steps(void) {
     char *src;
 
     if(at < 0 || !ed_load(&view, history[at].row, true)) {
-        status = "nothing to show the work for";
+        status = "no steps";
         return;
     }
     cmd = ed_command(&view);
@@ -897,7 +897,7 @@ static void show_steps(void) {
         e = src != NULL ? args_parse_deg(src, &err) : NULL;
         free(src);
         if(e == NULL) {
-            status = "nothing to show the work for";
+            status = "no steps";
             return;
         }
         status = work_open_expr(strcmp(cmd, "expand") == 0 ? 'e' : 'f', e);
@@ -907,25 +907,25 @@ static void show_steps(void) {
                        || strcmp(cmd, "inflect") == 0 || strcmp(cmd, "implicit") == 0 || strcmp(cmd, "normal") == 0
                        || strcmp(cmd, "taylor") == 0 || strcmp(cmd, "increasing") == 0)) {
         src = ed_command_arg(&view);
-        status = src != NULL ? calc1_work(cmd, src) : "nothing to show the work for";
+        status = src != NULL ? calc1_work(cmd, src) : "no steps";
         free(src);
         return;
     }
     if(cmd != NULL && (strcmp(cmd, "sum") == 0 || strcmp(cmd, "product") == 0 || strcmp(cmd, "radius") == 0)) {
         src = ed_command_arg(&view);
-        status = src != NULL ? series_work(cmd, src) : "nothing to show the work for";
+        status = src != NULL ? series_work(cmd, src) : "no steps";
         free(src);
         return;
     }
     if(cmd != NULL && (strcmp(cmd, "divide") == 0 || strcmp(cmd, "apart") == 0)) {
         src = ed_command_arg(&view);
-        status = src != NULL ? polyfn_work(cmd, src) : "nothing to show the work for";
+        status = src != NULL ? polyfn_work(cmd, src) : "no steps";
         free(src);
         return;
     }
     if(applied_has(cmd)) {
         src = ed_command_arg(&view);
-        status = src != NULL ? applied_work(cmd, src) : "nothing to show the work for";
+        status = src != NULL ? applied_work(cmd, src) : "no steps";
         free(src);
         return;
     }
@@ -944,12 +944,12 @@ static void show_steps(void) {
         }
     }
     if(cmd == NULL || (strcmp(cmd, "solve") != 0 && strcmp(cmd, "roots") != 0 && strcmp(cmd, "system") != 0)) {
-        status = "no steps for that";
+        status = "no steps";
         return;
     }
     src = ed_command_arg(&view);
     if(src == NULL) {
-        status = "nothing to show the work for";
+        status = "no steps";
         return;
     }
     status = strcmp(cmd, "system") == 0 ? work_open_system(src) : work_open(src);
@@ -1349,7 +1349,7 @@ static bool cat_pick(int i) {
         return false;   /* page.c doesnt send these, but still */
     it = cat_item(i);
     if(!pick(it, true)) {
-        status = it->have == HAVE_NO ? "not in Fluxion yet" : "use the keys on the right for that";
+        status = it->have == HAVE_NO ? "unsupported" : "keypad only";
         return true;
     }
     will_edit(false);
@@ -1822,7 +1822,7 @@ static bool edit_act(action_t a) {
         ed_row_t *copy = ed_copy(&ed);
 
         if(copy == NULL) {
-            status = ed_has_selection(&ed) ? "out of memory" : "nothing selected ([alpha] + arrows)";
+            status = ed_has_selection(&ed) ? "no memory" : "no selection";
             break;
         }
         ed_row_free(clipboard);
@@ -1843,10 +1843,10 @@ static bool edit_act(action_t a) {
             if(!paste_command(outside)) {
                 bool template = strstr(outside, "integral(") != NULL || strstr(outside, "limit(") != NULL;
 
-                status = template ? "integral( and limit( paste on their own" : "can't read that as math";
+                status = template ? "paste: no template" : "paste: not math";
             }
         } else if(row == NULL && clipboard == NULL) {
-            status = "nothing copied yet";
+            status = "no copy";
         } else {
             will_edit(false);
             ed_paste(&ed, row != NULL ? row : clipboard);
@@ -1858,7 +1858,7 @@ static bool edit_act(action_t a) {
     case A_UNDO:
         typing_run = false;
         if(!ed_undo(&ed))
-            status = "nothing to undo";
+            status = "no undo";
         break;
     case A_SELECT_ALL:
         typing_run = false;
@@ -1882,7 +1882,7 @@ static bool edit_act(action_t a) {
     case A_KEYPAD:
         keypad_toggle();
         if(keypad_wanted() && areas.pad.w == 0)
-            status = "too narrow for the panel, Ctrl - zooms out";
+            status = "window too narrow";
         break;
 
     default:

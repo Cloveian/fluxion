@@ -172,7 +172,7 @@ const char *work_open(char *src) {
     method = METHOD_OPTIMAL;
     if(!compute()) {
         work_close();
-        return "no steps for this one yet";
+        return "no steps";
     }
     off = 0;
     for(m = 0; m < METHOD_COUNT; m++)
@@ -193,7 +193,7 @@ const char *work_open_system(char *src) {
     rel = 0;
     if(!compute()) {
         work_close();
-        return "steps are for linear systems";
+        return "steps: linear only";
     }
     open = true;
     return NULL;
@@ -221,24 +221,24 @@ const char *work_open_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Sym
     rel = 0;
     if(!compute()) {
         work_close();
-        return "no steps for this one yet";
+        return "no steps";
     }
     open = true;
     return NULL;
 }
 
 const char *work_open_expr(char kind, pcas_ast_t *e) {
-    const char *why = "no steps for this one yet";
+    const char *why = "no steps";
 
     if(kind == 'e')
-        why = "nothing to open up";
+        why = "no steps";
     else if(kind == 's')
-        why = "nothing to simplify";
+        why = "no steps";
     return open_node(e, kind, why);
 }
 
 const char *work_open_calc(pcas_ast_t *e) {
-    return open_node(e, 0, "no steps for this one yet");
+    return open_node(e, 0, "no steps");
 }
 
 steps_t *work_prepare(void) {
@@ -252,7 +252,7 @@ const char *work_open_prepared(void) {
     prepared = true;
     if(!compute()) {
         work_close();
-        return "no steps for this one yet";
+        return "no steps";
     }
     open = true;
     return NULL;

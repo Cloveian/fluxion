@@ -78,9 +78,9 @@ static const char *check(const char *s, bool sides) {
     approx(e);
     if(!pcas_cancelled && num_float(e, &x)) {
         if(sides && (x < 3 - EPS || fabsf(x - floorf(x + 0.5F)) > EPS))
-            msg = "n has to be a whole number, 3 or more";
+            msg = "n: whole 3 or more";
         else if(!sides && x < 0)
-            msg = "no negative lengths";
+            msg = "length: not negative";
     }
     ast_Cleanup(e);
     return msg;
@@ -131,7 +131,7 @@ static const char *add_line(ans_t *col, const char *label, const char *formula, 
     ans_t *row;
 
     if(text == NULL)
-        return "out of memory";
+        return "no memory";
     e = args_parse_deg(text, &err);
     free(text);
     if(e == NULL)
@@ -190,7 +190,7 @@ bool shapes_run(const char *cmd, char *src) {
     }
 
     if(pcas_cancelled)
-        message = pcas_oom ? "out of memory" : "cancelled";
+        message = pcas_oom ? "no memory" : "break";
     if(message != NULL) {
         ans_free(out);
         out = NULL;

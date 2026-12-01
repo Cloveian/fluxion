@@ -199,7 +199,7 @@ static ans_t *integral_answer(const char *label, pcas_ast_t *e, const char **mes
     if(rec != NULL && rec->n > 1 && !rec_flat && !has_op(e, OP_INTEGRAL))
         steps_expr(rec, ast_Copy(e));
     if(has_op(e, OP_INTEGRAL)) {
-        *message = "can't integrate that";
+        *message = "no integral";
     } else if(!pcas_cancelled) {
         out = labelled_ans(label, value_ans(e));
     }
@@ -211,7 +211,7 @@ static ans_t *average(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, c
     ans_t *out;
 
     if(ast_Compare(a, b)) {
-        *message = "a and b are the same point";
+        *message = "a = b";
         return NULL;
     }
     width = minus(ast_Copy(b), ast_Copy(a));
@@ -245,7 +245,7 @@ static pcas_ast_t *area_sum(pcas_ast_t *d, Symbol var, pcas_ast_t **edge, int ed
         piece = value_at(d, var, mid);
         ast_Cleanup(mid);
         if(!approx_double(piece, &v)) {
-            *message = "can't tell which one is on top";
+            *message = "order: undecided";
             ast_Cleanup(piece);
             ast_Cleanup(total);
             return NULL;
@@ -302,7 +302,7 @@ static ans_t *area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, S
     ans_t *out = NULL;
 
     if(a != NULL && (!approx_double(a, &lo) || !approx_double(b, &hi))) {
-        *message = "the limits have to be numbers";
+        *message = "ends: numbers";
         return NULL;
     }
     if(a != NULL && lo >= hi) {
@@ -313,9 +313,9 @@ static ans_t *area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, S
     simplify(d, SIMP_ALL);
     n = roots_between(d, var, a != NULL, lo, hi, roots);
     if(n == SOLVE_ALL) {
-        *message = "they're the same curve";
+        *message = "f = g";
     } else if(n < 0) {
-        *message = "can't solve f=g";
+        *message = "f=g: no solution";
     } else {
         if(a != NULL)
             edge[edges++] = a;
@@ -324,7 +324,7 @@ static ans_t *area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, S
         if(a != NULL)
             edge[edges++] = b;
         if(edges < 2)
-            *message = "under 2 crossings, give a<=x<=b";
+            *message = "crossings: under 2";
         else
             total = area_sum(d, var, edge, edges, message);
     }
@@ -346,7 +346,7 @@ static bool edges_from(pcas_ast_t *d, Symbol var, double lo, double hi, pcas_ast
     int found = roots_between(d, var, true, lo, hi, roots), i;
 
     if(found < 0 && found != SOLVE_ALL) {
-        *message = "can't solve f=g";
+        *message = "f=g: no solution";
         return false;
     }
     for(i = 0; i < found; i++)
@@ -417,7 +417,7 @@ static ans_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c
     int i;
 
     if(!approx_double(count, &n) || n < 1 || n > RIEMANN_MAX || n != floor(n) || !approx_double(side, &s) || (s != -1 && s != 0 && s != 1)) {
-        *message = "n: 1-50, side: left, middle or right";
+        *message = "args: n 1-50 and side l m r";
         return NULL;
     }
     if(!approx_double(a, &lo) || !approx_double(b, &hi)) {
@@ -490,7 +490,7 @@ static ans_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
         ast_Cleanup(x);
     }
     if(real == NULL) {
-        *message = "f undefined at x0";
+        *message = "f: undefined at x0";
     } else if(!pcas_cancelled) {
         col = ans_col(0);
         ans_add(col, labelled_ans("line =", value_ans(line)));
@@ -546,7 +546,7 @@ static ans_t *differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol 
     to = ast_MakeBinary(OP_ADD, ast_Copy(a), ast_Copy(dx));
     simplify(to, SIMP_ALL);
     if(bottom_zero(f, var, to)) {
-        *message = "f isn't defined at a + dx";
+        *message = "f: undefined at a+dx";
     } else if(!pcas_cancelled) {
         change = minus(value_at(f, var, to), value_at(f, var, a));
         simplify(dy, SIMP_ALL);
@@ -592,7 +592,7 @@ static ans_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
         if(spare[i] != var && !has_symbol(f, spare[i]) && (a == NULL || !has_symbol(a, spare[i])))
             h = spare[i];
     if(h == 0) {
-        *message = "f already uses h, k, j and m";
+        *message = "f: uses h k j m";
         return NULL;
     }
     at = a != NULL ? ast_Copy(a) : ast_MakeSymbol((char)var);
@@ -614,7 +614,7 @@ static ans_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
     simplify(lim, SIMP_ALL);
     if(has_op(lim, OP_LIMIT)) {
         if(!pcas_cancelled)
-            *message = "can't work that limit out";
+            *message = "no limit";
     } else if(!pcas_cancelled) {
         col = ans_col(0);
         ans_add(col, labelled_ans(name[0], value_ans(shifted)));
@@ -691,16 +691,16 @@ static ans_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol va
     if(!approx_double(count, &n) || n < 2 || n > NEWTON_MAX || n != floor(n)) {
         *message = "n: 2-10";
     } else if(!approx_double(x1, &x)) {
-        *message = "the first guess has to be a number";
+        *message = "guess: number";
     } else if((letter = ast_MakeSymbol((char)var)) != NULL) {
         col = ans_col(0);
         for(k = 2; k <= (int)n && col != NULL && *message == NULL && !pcas_cancelled; k++) {
             if(!number_at(f, letter, x, &fx) || !number_at(d, letter, x, &dx))
-                *message = "f isn't a number there";
+                *message = "f: not a number";
             else if(fabs(dx) < 1e-12)
-                *message = "f'=0 there, no root";
+                *message = "f'=0: no root";
             else if(fabs(x) > 1e9)
-                *message = "it's heading off to infinity";
+                *message = "diverges";
             else {
                 x -= fx / dx;
                 snprintf(text, sizeof text, "x%d = %.8g", k, x);
@@ -902,7 +902,7 @@ static ans_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
         g2 = antiderivative_of(g1, var);
     if(g1 == NULL || (order == 2 && g2 == NULL)) {
         if(!pcas_cancelled)
-            *message = "can't integrate that";
+            *message = "no integral";
         ast_Cleanup(g1);
         return NULL;
     }
@@ -912,7 +912,7 @@ static ans_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
     else /* f(a) is g2 at a, then f'(a) is g1 at a or f(b) is g2 at b */
         bad = bad_value(g2, var, c[0]) || (nc == 3 ? bad_value(g1, var, c[0]) : bad_value(g2, var, c[2]));
     if(bad) {
-        *message = "F isn't defined at that point";
+        *message = "F: undefined there";
         ast_Cleanup(g1);
         ast_Cleanup(g2);
         return NULL;
@@ -926,7 +926,7 @@ static ans_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
         if(nc == 3)
             slope = minus(ast_Copy(c[2]), value_at(g1, var, c[0]));
         else if(ast_Compare(c[0], c[2]))
-            *message = "the two points are the same";
+            *message = "points: equal";
         else /* (B - A - (G(b) - G(a))) / (b - a) */
             slope = ast_MakeBinary(OP_DIV, minus(minus(ast_Copy(c[3]), ast_Copy(c[1])), minus(value_at(g2, var, c[2]), value_at(g2, var, c[0]))),
                                    minus(ast_Copy(c[2]), ast_Copy(c[0])));
@@ -1041,7 +1041,7 @@ static ans_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, 
     ok = x != NULL && defined_across(f, x, a, b);
     ast_Cleanup(x);
     if(!ok) {
-        *message = "f has a break in [a,b]";
+        *message = "f: break in [a,b]";
         return NULL;
     }
     d = derive(f, var, 1);
@@ -1049,7 +1049,7 @@ static ans_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, 
         return NULL;
     found = roots_between(d, var, true, lo, hi, roots);
     if(found < 0 && found != SOLVE_ALL) {
-        *message = "can't solve where the slope is 0";
+        *message = "f'=0: no solution";
         ast_Cleanup(d);
         return NULL;
     }
@@ -1069,7 +1069,7 @@ static ans_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, 
         ok = !pcas_cancelled && approx_double(y[i], &v[i]);
     }
     if(!ok) {
-        *message = "f undefined at a point";
+        *message = "f: undefined there";
     } else {
         top = bottom = v[0];
         for(i = 1; i < n; i++) {
@@ -1174,7 +1174,7 @@ static ans_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
     ans_t *col = NULL, *out;
 
     if(!approx_double(a, &lo) || !approx_double(b, &hi) || !approx_double(c, &cv)) {
-        *message = "limits, axis: numbers";
+        *message = "limits axis: numbers";
         return NULL;
     }
     if(lo >= hi) {
@@ -1182,7 +1182,7 @@ static ans_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
         return NULL;
     }
     if(shells && cv > lo + 1e-9 && cv < hi - 1e-9) {
-        *message = "the axis goes through the region";
+        *message = "axis: in region";
         return NULL;
     }
     d[0] = minus(ast_Copy(f), ast_Copy(g));
@@ -1217,7 +1217,7 @@ static ans_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
         u = value_at(d[shells ? 0 : 1], var, mid);
         w = shells ? NULL : value_at(d[2], var, mid);
         if(!approx_double(u, &uv) || (w != NULL && !approx_double(w, &wv)) || !approx_double(mid, &mv)) {
-            *message = "can't tell which one is on top";
+            *message = "order: undecided";
             ok = false;
         } else {
             if(rec != NULL && n == 2)
@@ -1294,7 +1294,7 @@ static ans_t *tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, con
     x = ast_MakeSymbol((char)var);
     body = ast_Copy(f);
     if(width == NULL || at == NULL || x == NULL || body == NULL || step == NULL || pcas_cancelled) {
-        *message = pcas_oom ? "out of memory" : "cancelled";
+        *message = pcas_oom ? "no memory" : "break";
         ast_Cleanup(width);
         ast_Cleanup(at);
         ast_Cleanup(body);
@@ -1311,7 +1311,7 @@ static ans_t *tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, con
     body = ast_MakeBinary(OP_MULT, body, ast_Copy(step));
     sigma = ans_sum(ast_Copy(body), SYM_K, ast_Copy(one), ast_Copy(n));
     if(sigma == NULL || pcas_cancelled)
-        *message = pcas_oom ? "out of memory" : "cancelled";
+        *message = pcas_oom ? "no memory" : "break";
     row = ans_row(0);
     to = ans_row(1);
     if(row == NULL || to == NULL) { /* ans_add drops a child when the parent is NULL */
@@ -1321,7 +1321,7 @@ static ans_t *tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, con
         ans_free(sigma);
         ans_free(row);
         row = NULL;
-        *message = "out of memory";
+        *message = "no memory";
     } else {
         ans_add(to, ans_text("n", 1));
         ans_add(to, ans_text(arrow, 1));
@@ -1441,12 +1441,12 @@ static ans_t *curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol v
     ok = x != NULL && defined_across(f, x, a, b);
     ast_Cleanup(x);
     if(!ok) {
-        *message = "f has a break in [a,b]";
+        *message = "f: break in [a,b]";
         return NULL;
     }
     for(i = 0; surface && i <= 20; i++) /* the area formula wants f over the axis */
         if(!sample_between(f, var, a, b, i, 20, &v) || v < -1e-9) {
-            *message = "f must stay >= 0";
+            *message = "f: >= 0";
             return NULL;
         }
     d = derive(f, var, 1);
@@ -1524,13 +1524,13 @@ static ans_t *mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var
     n = roots_between(eq, var, true, lo, hi, roots);
     ast_Cleanup(eq);
     if(n == SOLVE_ALL)
-        *message = "f' constant, any c works";
+        *message = "f': constant";
     else if(n < 0) {
-        *message = "can't solve where f' is that slope";
+        *message = "f'=slope: no solution";
         if(rec != NULL)
             steps_cut(rec, 0); /* the page would end on a root that isn't one (1/x over -1, 1 says x = +-i) */
     } else if(n == 0)
-        *message = "no c, f not continuous/smooth";
+        *message = "no c: f not smooth";
     else
         out = solutions_ans('c', roots, n);
     for(i = 0; i < n; i++)
@@ -1584,17 +1584,17 @@ static ans_t *continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
     if(pcas_cancelled) {
         /* nothing to say, the caller reads pcas_cancelled */
     } else if(has_op(left, OP_LIMIT) || has_op(right, OP_LIMIT)) {
-        *message = "can't work that limit out";
+        *message = "no limit";
     } else {
         left_ok = approx_double(left, &l);
         right_ok = approx_double(right, &r);
         at_ok = at != NULL && approx_double(at, &v);
         if(left_ok && right_ok && numbers_same(l, r))
-            verdict = at_ok && numbers_same(v, l) ? "continuous" : "removable discontinuity";
+            verdict = at_ok && numbers_same(v, l) ? "continuous" : "discontinuity: removable";
         else if(left_ok && right_ok)
-            verdict = "jump discontinuity";
+            verdict = "discontinuity: jump";
         else
-            verdict = "infinite discontinuity";
+            verdict = "discontinuity: infinite";
         if(rec != NULL)
             continuity_note(rec, f, a, var, left, right, at_ok ? at : NULL, verdict);
         col = limits_ans(left, right, at_ok ? at : NULL, verdict);
@@ -1757,7 +1757,7 @@ bool applied_run(const char *cmd, char *src) {
     /* the ends and the point, not f and g: the full simplify splits (x^2-1)/(x-1) into a sum whose limits don't come out */
     for(i = c == P_AREA || c == P_VOLUME ? 2 : 1; i < parsed; i++)
         simplify(a[i], SIMP_ALL);
-    if(has_var && !has_symbol(a[0], var) && !((c == P_AREA || c == P_VOLUME) && has_symbol(a[1], var)))        message = "no such letter in f";
+    if(has_var && !has_symbol(a[0], var) && !((c == P_AREA || c == P_VOLUME) && has_symbol(a[1], var)))        message = "f: no such letter";
     else if(c == P_AVERAGE)
         out = average(a[0], a[1], a[2], var, &message);
     else if(c == P_AREA)
@@ -1796,7 +1796,7 @@ bool applied_run(const char *cmd, char *src) {
         out = continuity(a[0], a[1], var, &message);
 
     if(pcas_cancelled && out == NULL)
-        message = pcas_oom ? "out of memory" : "cancelled";
+        message = pcas_oom ? "no memory" : "break";
     put(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     for(i = 0; i < ARGS_MAX; i++)
         ast_Cleanup(a[i]);
@@ -1808,7 +1808,7 @@ bool applied_has(const char *cmd) {
 }
 
 const char *applied_work(const char *cmd, char *src) {
-    const char *why = "no steps for this one yet";
+    const char *why = "no steps";
 
     rec = work_prepare();
     rec_base = 0;

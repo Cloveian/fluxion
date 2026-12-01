@@ -23,7 +23,7 @@ answer: V =((264pi)/(5))
 answer: SeT UPpi(integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,sqrt(2),2)+integral((X^(3)_2)^(2),X,((((3)root(6sqrt(78)+53))+((3)root(53_6sqrt(78)))_1)/(3)),sqrt(2))+integral((X^(2)_2)^(2),X,((3)root(2)),((((3)root(6sqrt(78)+53))+((3)root(53_6sqrt(78)))_1)/(3)))+integral((-(X^(3)_2)^(2)+(X^(2)_2)^(2)),X,1,((3)root(2)))+integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,-1,0)+integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,0,1))
 answer: V =28.0592(NUMeRiC)
 == volume(x^2,0,-1,2,x=0)
-message: the axis goes through the region
+message: axis: in region
 == absolute(x^3-3x,-2,3)
 answer: absolute max(3,18)
 answer: absolute min(-2,-2)
@@ -38,7 +38,7 @@ answer: absolute min(0,0)
 answer: absolute max(((pi)/(2)),1)
 answer: absolute min(((3pi)/(2)),-1)
 == absolute(1/x,-1,1)
-message: f has a break in [a,b]
+message: f: break in [a,b]
 == absolute(5,0,1)
 answer: absolute max(0,5)
 answer: absolute min(0,5)
@@ -51,19 +51,19 @@ answer: F =3X^(4)+X^(3)+2X^(2)+2X+5
 == initial(4cos(t)+7sin(t),1,0,2,t)
 answer: F =9+4sin(T)_7cos(T)
 == initial(1/x,1,0,3)
-message: F isn't defined at that point
+message: F: undefined there
 == initial(1/x^2,1,0,1)
-message: F isn't defined at that point
+message: F: undefined there
 == initial(k*x,1,1,3)
 answer: F =((KX^(2)_K+6)/(2))
 == initial(1/sqrt(x),1,-4,0)
-message: F isn't defined at that point
+message: F: undefined there
 == initial(ln(x),1,-1,0)
-message: F isn't defined at that point
+message: F: undefined there
 == initial(1/sqrt(x),1,4,0)
 answer: F =-4+2sqrt(X)
 == initial(1/x^2,2,0,0,1,1)
-message: F isn't defined at that point
+message: F: undefined there
 == initial(x^(-1/2),1,0,0)
 answer: F =2sqrt(X)
 == initial(x^(-2/3),1,0,1)
@@ -71,9 +71,9 @@ answer: F =1+3((3)root(X))
 == initial(x^(-1/2),2,0,0,0)
 answer: F =((4X^(((3)/(2))))/(3))
 == initial(1/sqrt(1-x^2),1,2,0)
-message: F isn't defined at that point
+message: F: undefined there
 == initial(tan(x),1,pi/2,0)
-message: F isn't defined at that point
+message: F: undefined there
 == initial(e^x,1,1000,1)
 answer: F =1+e^(X)_e^(1000)
 == riemann(3/x,1,3,4,1)
@@ -83,7 +83,7 @@ answer: sum =((77)/(20))
 == riemann(x^2,0,2,4,0)
 answer: sum =((21)/(8))
 == riemann(x,0,1,100,1)
-message: n: 1-50, side: left, middle or right
+message: args: n 1-50 and side l m r
 == linear(sqrt(1-x),0,0.1)
 answer: LiNe =((-X+2)/(2))
 answer: eSTimATe =((19)/(20))
@@ -101,7 +101,7 @@ answer: LiNe =X+1
 answer: eSTimATe =((99)/(100))
 answer: ACTUAL =((e^(((99)/(100))))/(e))
 == linear(1/x,0,1)
-message: f or f' undefined there
+message: f or f': undefined
 == newton(x^2-2,1,4)
 answer: X2 = 1.5
 answer: X3 = 1.4166667
@@ -110,7 +110,7 @@ answer: X4 = 1.4142157
 answer: X2 = -0.75
 answer: X3 = -0.68253968
 == newton(x^2+1,0,3)
-message: f'=0 there, no root
+message: f'=0: no root
 == newton(x,1,1)
 message: n: 2-10
 == definition(x/(x+7),x)
@@ -132,9 +132,9 @@ answer: CHANGe iN Y =((61)/(100))
 answer: DY =((3)/(5))
 answer: CHANGe iN Y =-1+e^(((3)/(5)))
 == delta(1/x,1,-1)
-message: f isn't defined at a + dx
+message: f: undefined at a+dx
 == delta(sqrt(x),0,1)
-message: f or f' undefined there
+message: f or f': undefined
 == tangent(x^2,3)
 answer: Y =6X_9
 == normal(x^2,3)
@@ -142,11 +142,11 @@ answer: Y =((-X+57)/(6))
 == normal(x^2,0)
 answer: X =0
 == tangent(sqrt(x),0)
-message: f or f' undefined there
+message: f or f': undefined
 == tangent(abs(x),0)
-message: f or f' undefined there
+message: f or f': undefined
 == tangent(1/x,0)
-message: f or f' undefined there
+message: f or f': undefined
 == asym(9e^x/(e^x-5),x)
 answer: VeRTiCALX=ln(5)
 answer: HORiZONTALY=0,9
@@ -165,17 +165,17 @@ answer: -35
 answer: FROM THe LeFT4
 answer: FROM THe RiGHT1
 answer: F(A)1
-answer: JUMP, continuous FROM THe RiGHT
+answer: JUMP: continuous FROM RiGHT
 == piecewise(x,x<1,2,x=1,2-x^2,1<x<=2,x-5,x>2,x=1)
 answer: FROM THe LeFT1
 answer: FROM THe RiGHT1
 answer: F(A)2
-answer: reMOVABLe DiSCONTiNUiTY
+answer: DiSCONTiNUiTY: reMOVABLe
 == piecewise(x,x<1,2,x=1,2-x^2,1<x<=2,x-5,x>2,x=2)
 answer: FROM THe LeFT-2
 answer: FROM THe RiGHT-3
 answer: F(A)-2
-answer: JUMP, continuous FROM THe LeFT
+answer: JUMP: continuous FROM LeFT
 == piecewise(6x^2,x<-1,6x,-1<=x<1,6/x,x>=1,x=1)
 answer: FROM THe LeFT6
 answer: FROM THe RiGHT6
@@ -185,7 +185,7 @@ answer: continuous
 answer: FROM THe LeFT-inf
 answer: FROM THe RiGHT0
 answer: F(A) iS UNDeFiNeD
-answer: iNFiNiTe DiSCONTiNUiTY
+answer: DiSCONTiNUiTY: iNFiNiTe
 == critical(x(x+68),x)
 answer: X=-34
 == volume(-2x^2-4x,2x,-2,4,y=-3,x)
@@ -223,19 +223,19 @@ answer: ((pi^(2))/(6))
 == sum(1/k^2,k,3,inf)
 answer: ((pi^(2))/(6))_((5)/(4))
 == sum(1/k^3,k,1,inf)
-message: converges, about 1.202057
+message: converges: about 1.202057
 == sum(2^k,k,0,inf)
 answer: inf
 == sum((-2)^k,k,0,inf)
 answer: DNe
 == sum(1/k!,k,0,inf)
-message: converges, about 2.718282
+message: converges: about 2.718282
 == sum(k^2/k!,k,0,inf)
-message: converges, about 5.436564
+message: converges: about 5.436564
 == sum((-1)^k/k,k,1,inf)
-message: converges, about -0.693147
+message: converges: about -0.693147
 == sum(1/(4k^2-1),k,1,inf)
-message: converges, about 0.5
+message: converges: about 0.5
 == sum(k/(k+1),k,1,inf)
 answer: inf
 == sum(2^k k,k,1,inf)
@@ -245,7 +245,7 @@ answer: -inf
 == sum((-1)^k k,k,2,inf)
 answer: DNe
 == sum((-1)^k/sqrt(k),k,1,inf)
-message: converges, about -0.604899
+message: converges: about -0.604899
 == arclength(x^3/6+1/(2x),1,2)
 answer: SeT UPintegral(sqrt((((X^(4)_1)/(2X^(2))))^(2)+1),X,1,2)
 answer: L =((17)/(12))
@@ -259,12 +259,12 @@ answer: L =((3+ln(4))/(4))
 answer: SeT UPintegral(sqrt((sqrt(X))^(2)+1),X,0,3)
 answer: L =((14)/(3))
 == arclength(1/x,0,1)
-message: f has a break in [a,b]
+message: f: break in [a,b]
 == surface(x^3/6+1/(2x),1,2)
 answer: SeT UPintegral(((2pi(X^(4)+3)sqrt((((X^(4)_1)/(2X^(2))))^(2)+1))/(6X)),X,1,2)
 answer: S =((47pi)/(16))
 == surface(x-1,0,2)
-message: f must stay >= 0
+message: f: >= 0
 == arclength(cosh(x),0,1)
 answer: SeT UPintegral(sqrt(sinh(X)^(2)+1),X,0,1)
 answer: L =sinh(1)
@@ -295,22 +295,22 @@ answer: CeNTre3
 answer: radius1
 answer: CeNTre0
 answer: LeFT eND -1 CONVeRGeS
-answer: RiGHT eND 1 CAN'T TeLL
+answer: RiGHT eND 1 UNDeCiDeD
 == radius(k^k x^k,k,x)
 answer: radius = 0, iT ADDS UP ONLY AT THe CeNTre
 answer: CeNTre0
 == radius(5,k,x)
-message: the ratio doesn't depend on x
+message: ratio: no x
 == sum((-2)^k/(k 2^k),k,1,inf)
-message: converges, about -0.693147
+message: converges: about -0.693147
 == sum(1/(k ln(k)),k,2,inf)
 answer: inf
 == sum(1/(k ln(k)^2),k,2,inf)
-message: converges, about 2.11
+message: converges: about 2.11
 == sum(ln(k)/k^2,k,1,inf)
-message: converges, about 0.9375
+message: converges: about 0.9375
 == sum(e^(-k^2),k,1,inf)
-message: converges, about 0.3863186
+message: converges: about 0.3863186
 == integral(1/x^2,x,1,inf)
 answer: 1
 == integral(1/(1+x^2),x,-inf,inf)
@@ -391,11 +391,11 @@ answer: FROM THe RiGHT1
 answer: F(A)1
 answer: continuous
 == tangent(x^2,x=3,y=2)
-message: letters differ
+message: letters: differ
 == tangent(x^2,3<=y<=4)
 message: tangent(f, x=a)
 == tangent(x^2,1<=2x<=3)
-message: a<=x<=b, 1 letter
+message: a<=x<=b: 1 letter
 == sum(k^2,k,1,4)
 answer: 30
 == sum(k^2,1<=k<=4)

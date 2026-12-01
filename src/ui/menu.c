@@ -155,7 +155,7 @@ static void menu_choose(int i) {
     if(it->kind != ITEM_SETTING && host->pick(it, true))
         host->will_edit();
     if(!host->pick(it, false)) {
-        host->say("not in Fluxion yet");
+        host->say("unsupported");
         return;
     }
     /* settings stay open so several can be toggled. show steps opened its page, hidden under it the menu ate the keys */

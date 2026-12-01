@@ -1372,7 +1372,7 @@ static void put_char(out_t *o, char c) {
     case CH_INF:    put(o, "inf");   return;
     case ED_SCI:    put(o, "[E]");   return;
     case CH_STO:    /* the app catches store lines before this, so it's in the wrong place */
-        ed_error = "the arrow goes at the end: value -> name";
+        ed_error = "store: value -> name";
         o->bad = true;
         return;
     default:
@@ -1402,7 +1402,7 @@ static void put_tmpl(out_t *o, const ed_node_t *n) {
     } else if(strcmp(n->name, "derivat") == 0) {
         put(o, "deriv("); put_row(o, n->slot[DER_BODY]); put(o, ",X,"); put_row(o, n->slot[DER_AT]); put(o, ")");
     } else {
-        ed_error = "sum( and product( go on a line of their own";
+        ed_error = "sum or product: own line";
         o->bad = true;
     }
 }
@@ -1496,7 +1496,7 @@ static void put_row(out_t *o, const ed_row_t *r) {
                 if(row_has_equals(nm.row)) {
                     if(!allow_equations) {
                         memcpy(error_buf, letters + k, (size_t)nm.len);
-                        strcpy(error_buf + nm.len, " is an equation, only solve and system take those");
+                        strcpy(error_buf + nm.len, ": equation");
                         ed_error = error_buf;
                         o->bad = true;
                         return;

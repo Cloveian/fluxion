@@ -305,7 +305,7 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
         spans[0].hi = ast_Copy(f);
         if(!decimal(f, &spans[0].ylo)) {
             span_free(&spans[0]);
-            return "that isn't a real number";
+            return "not real";
         }
         spans[0].yhi = spans[0].ylo;
         spans[0].lo_in = spans[0].hi_in = true;
@@ -313,10 +313,10 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
         return NULL;
     }
     if(!domain(f, var, &d))
-        return "nothing's defined there";
+        return "no domain";
     if(d.empty) {
         domain_free(&d);
-        return "it's not defined anywhere";
+        return "no domain";
     }
     have_a = asym(f, var, &a);
     if(!have_a)
@@ -326,7 +326,7 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
         cuts[nc].at = d.holes[i];
         cuts[nc].kind = CUT_HOLE;
         if(!decimal(d.holes[i], &cuts[nc].x))
-            fail = "can't do the periodic ones yet";
+            fail = "periodic: unsupported";
         for(j = 0; j < a.nvert && fail == NULL; j++) {
             float v;
 
@@ -339,12 +339,12 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
 
     nx = fail == NULL ? turning(f, var, xs) : 0;
     if(nx == SOLVE_UNKNOWN)
-        fail = "can't find where it turns around";
+        fail = "turns: undecided";
     if(nx < 0)
         nx = 0;
     for(i = 0; i < nx && fail == NULL; i++)
         if(!decimal(xs[i], &xf[i]))
-            fail = "can't do the periodic ones yet";
+            fail = "periodic: unsupported";
 
     /* the ends of each piece, in order: the lower bound (or NULL), the holes, the upper bound */
     if(fail == NULL) {
@@ -354,13 +354,13 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
             lower.at = d.lower;
             lower.kind = d.lower_open ? CUT_OPEN : CUT_CLOSED;
             if(!decimal(d.lower, &lower.x))
-                fail = "can't tell where the domain starts";
+                fail = "domain start: undecided";
         }
         if(d.upper != NULL) {
             upper.at = d.upper;
             upper.kind = d.upper_open ? CUT_OPEN : CUT_CLOSED;
             if(!decimal(d.upper, &upper.x))
-                fail = "can't tell where the domain ends";
+                fail = "domain end: undecided";
         }
         ends[ne++] = d.lower != NULL ? &lower : NULL;
         for(i = 0; i < nc; i++)
@@ -383,7 +383,7 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
         if(piece_span(f, flat, var, &a, ends[i], ends[i + 1], xs, xf, nx, far, &spans[ns]))
             ns++;
         else
-            fail = "can't work out what it heads towards";
+            fail = "no limit";
 
     if(fail == NULL)
         *out = union_ans(spans, ns, d.partial);
@@ -420,13 +420,13 @@ bool range_run(const char *cmd, char *src) {
     start = clock();
     simplify(f, SIMP_ALL);
     if(pcas_cancelled)
-        fail = pcas_oom ? "out of memory" : "cancelled";
+        fail = pcas_oom ? "no memory" : "break";
     else
         fail = work_out(f, var, &out);
     if(fail == NULL && pcas_cancelled) {
         ans_free(out);
         out = NULL;
-        fail = pcas_oom ? "out of memory" : "cancelled";
+        fail = pcas_oom ? "no memory" : "break";
     }
     push_ans(out, fail, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     ast_Cleanup(f);

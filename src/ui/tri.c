@@ -127,7 +127,7 @@ static int solve_tri(float *s, float *t, float *s2, float *t2, const char **msg)
     if(ns == 3) {
         for(i = 0; i < 3; i++)
             if(s[i] >= s[(i + 1) % 3] + s[(i + 2) % 3]) {
-                *msg = "those sides don't close up, one's too long";
+                *msg = "sides: no triangle";
                 return 0;
             }
         angles_from_sides(s, t);
@@ -156,7 +156,7 @@ static int solve_tri(float *s, float *t, float *s2, float *t2, const char **msg)
     }
     h = s[k] * sinf(t[j]) / s[j];
     if(h > 1 + EPS) {
-        *msg = "no triangle fits, that side's too short";
+        *msg = "side: too short";
         return 0;
     }
     if(h > 1)
@@ -186,7 +186,7 @@ static int solve_tri(float *s, float *t, float *s2, float *t2, const char **msg)
         n++;
     }
     if(n == 0)
-        *msg = "no triangle fits, that angle's too big";
+        *msg = "angle: too big";
     return n;
 }
 
@@ -239,9 +239,9 @@ static const char *run_triangle(char **piece, ans_t **out) {
         if(piece[i][0] == '\0')
             continue;
         if(!number_of(piece[i], &v[i], &err))
-            return err != E_SUCCESS ? error_text[err] : "triangle takes numbers, not letters";
+            return err != E_SUCCESS ? error_text[err] : "args: numbers";
         if(v[i] < 0)
-            return "no negative sides or angles";
+            return "sides angles: not negative";
         if(i < 3)
             ns += v[i] != 0;
         else {
@@ -251,14 +251,14 @@ static const char *run_triangle(char **piece, ans_t **out) {
     }
 
     if(ns + na < 3)
-        return "need 3 of 6, one a side";
+        return "args: 3 of 6 with a side";
     if(ns + na > 3)
-        return "give just 3 of 6";
+        return "args: 3 of 6";
     if(ns == 0)
-        return "need a side";
+        return "args: no side";
     if(sum >= limit * (1 - EPS))
-        return setting_angle == ANGLE_DEGREES ? "the angles add up to 180 or more"
-                                              : "the angles add up to pi or more";
+        return setting_angle == ANGLE_DEGREES ? "angles: under 180"
+                                              : "angles: under pi";
 
     /* ab is across from c, bc from a, ca from b */
     for(i = 0; i < 3; i++)
@@ -451,7 +451,7 @@ bool tri_run(const char *cmd, char *src) {
                 v = ast_Copy(a[i]);
                 approx(v);
                 if(num_float(v, &x) && (x < -EPS || x > 1 + EPS))
-                    message = "probabilities go from 0 to 1";
+                    message = "p: 0 to 1";
                 ast_Cleanup(v);
             }
         }
@@ -466,7 +466,7 @@ bool tri_run(const char *cmd, char *src) {
     }
 
     if(pcas_cancelled) {
-        message = pcas_oom ? "out of memory" : "cancelled";
+        message = pcas_oom ? "no memory" : "break";
         ans_free(out);
         out = NULL;
     } else if(message == NULL && out == NULL)

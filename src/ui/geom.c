@@ -79,7 +79,7 @@ bool geom_run(const char *cmd, char *src) {
             break; /* out of memory, said below */
         simplify(f, SIMP_ALL);
         if(is_ast_int(f, 0)) {
-            message = "undefined, it's vertical";
+            message = "slope: vertical";
             break;
         }
         e = ast_MakeBinary(OP_DIV, minus(ast_Copy(a[3]), ast_Copy(a[1])), f);
@@ -122,7 +122,7 @@ bool geom_run(const char *cmd, char *src) {
     }
 
     if(pcas_cancelled)
-        message = pcas_oom ? "out of memory" : "cancelled";
+        message = pcas_oom ? "no memory" : "break";
     else if(message == NULL) {
         if(c == G_MID)
             out = point_ans(e, f);

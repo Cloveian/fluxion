@@ -241,9 +241,9 @@ static const char *standard(pcas_ast_t *p, pcas_ast_t **h, pcas_ast_t **k, pcas_
     *h = *k = *xx = *yy = NULL;
     deg = degree(p, &other);
     if(other)
-        return "numbers only, no other letters";
+        return "terms: x y numbers only";
     if(deg < 0 || deg > 2)
-        return "only x^2 y^2 x y and numbers";
+        return "terms: x^2 y^2 x y";
 
     for(i = 0; i < Q_COUNT; i++) {
         q[i] = num_FromInt(0);
@@ -274,11 +274,11 @@ static const char *standard(pcas_ast_t *p, pcas_ast_t **h, pcas_ast_t **k, pcas_
     sa = ok ? mp_rat_compare_zero(q[Q_A]) : 0;
     sc = ok ? mp_rat_compare_zero(q[Q_C]) : 0;
     if(!ok)
-        message = pcas_cancelled ? "out of memory" : "there's a divide by 0 in it";
+        message = pcas_oom ? "no memory" : pcas_cancelled ? "break" : "divide by 0";
     else if(mp_rat_compare_zero(q[Q_B]) != 0)
         message = "xy term: axis-aligned only";
     else if(sa == 0 || sc == 0)
-        message = "it needs an x^2 and a y^2";
+        message = "terms: x^2 and y^2";
     else {
         /* h = -D/2A, k = -E/2C, then A(x-h)^2 + C(y-k)^2 = r with r = A h^2 + C k^2 - F.
            T is the -1/2 and then the scratch for the squares */
@@ -294,7 +294,7 @@ static const char *standard(pcas_ast_t *p, pcas_ast_t **h, pcas_ast_t **k, pcas_
         mp_rat_add(q[Q_R], q[Q_T], q[Q_R]);
         mp_rat_sub(q[Q_R], q[V_00], q[Q_R]);
         if(mp_rat_compare_zero(q[Q_R]) == 0)
-            message = (sa > 0) == (sc > 0) ? "that's just one point" : "that's two lines crossing";
+            message = (sa > 0) == (sc > 0) ? "one point" : "two lines";
         else {
             /* D and E are done with, they hold xx and yy now */
             mp_rat_div(q[Q_R], q[Q_A], q[Q_D]);
@@ -312,7 +312,7 @@ static const char *standard(pcas_ast_t *p, pcas_ast_t **h, pcas_ast_t **k, pcas_
     for(i = 0; i < Q_COUNT; i++)
         num_Cleanup(q[i]);
     if(message == NULL && pcas_cancelled)
-        message = "out of memory";
+        message = "no memory";
     if(message != NULL) {
         ast_Cleanup(*h);
         ast_Cleanup(*k);
@@ -332,7 +332,7 @@ static const char *from_equation(bool hyper, pcas_ast_t *lhs, pcas_ast_t *rhs, a
     ans_t *col;
 
     p = sub(ast_Copy(lhs), ast_Copy(rhs));
-    message = pcas_cancelled ? "out of memory" : standard(p, &h, &k, &xx, &yy, signs);
+    message = pcas_cancelled ? (pcas_oom ? "no memory" : "break") : standard(p, &h, &k, &xx, &yy, signs);
     ast_Cleanup(p);
     if(message != NULL)
         return message;
@@ -340,11 +340,11 @@ static const char *from_equation(bool hyper, pcas_ast_t *lhs, pcas_ast_t *rhs, a
     sx = signs[0] < 0 ? -1 : 1;
     sy = signs[1] < 0 ? -1 : 1;
     if(!hyper && sx != sy)
-        message = "opposite signs: a hyperbola";
+        message = "opposite signs: hyperbola";
     else if(!hyper && sx < 0)
         message = "no points";
     else if(hyper && sx == sy)
-        message = "same signs: not a hyperbola";
+        message = "same signs: no hyperbola";
     if(message != NULL) {
         ast_Cleanup(h);
         ast_Cleanup(k);
@@ -434,15 +434,15 @@ static const char *from_points(bool hyper, pcas_ast_t **p, ans_t **out) {
     dfy = simp(sub(ast_Copy(p[5]), ast_Copy(p[1])));
 
     if(pcas_cancelled)
-        message = "out of memory";
+        message = "no memory";
     else if(zero(dvx) && zero(dvy))
-        message = "the vertex can't be the center";
+        message = "vertex: not center";
     else if(!zero(dvx) && !zero(dvy))
-        message = "vertex not in line with center";
+        message = "vertex: not in line with center";
     else {
         across = zero(dvy);
         if(!zero(across ? dfy : dfx))
-            message = "focus not in line with vertex";
+            message = "focus: not in line with vertex";
     }
     if(message != NULL) {
         ast_Cleanup(dvx);
@@ -463,10 +463,10 @@ static const char *from_points(bool hyper, pcas_ast_t **p, ans_t **out) {
     /* letters in it, it can't tell, so it just goes ahead */
     sb = sign_of(ast_Copy(b2));
     if(pcas_cancelled)
-        message = "out of memory";
+        message = "no memory";
     else if(sb == 0 || sb == -1)
-        message = hyper ? "the focus has to be further out than the vertex"
-                        : "the focus has to be closer in than the vertex";
+        message = hyper ? "focus: beyond vertex"
+                        : "focus: inside vertex";
     if(message != NULL) {
         ast_Cleanup(a2);
         ast_Cleanup(b2);
@@ -560,7 +560,7 @@ bool conic_run(const char *cmd, char *src) {
     if(pcas_cancelled) {
         ans_free(out);
         out = NULL;
-        message = pcas_oom ? "out of memory" : "cancelled";
+        message = pcas_oom ? "no memory" : "break";
     }
     push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 

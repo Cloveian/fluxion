@@ -16,7 +16,7 @@ static bool empty(void) {
 }
 
 static const char *vars_label(int i) {
-    return empty() ? "nothing stored yet" : names_name(i);
+    return empty() ? "no names" : names_name(i);
 }
 
 static const char *vars_value(int i) {
@@ -54,8 +54,8 @@ static const char *vars_value(int i) {
 static const char *vars_help(int i) {
     (void)i;
     if(empty())
-        return "type a value, then sto and a name: 2x+1 -> ab";
-    return "enter deletes it. values are live, they follow what they use";
+        return "store: value -> name";
+    return "enter: delete";
 }
 
 static bool vars_pick(int i);

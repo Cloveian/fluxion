@@ -96,7 +96,7 @@ static const char *read_cond(char *s, cond_t *c) {
         two = (*s == '<' || *s == '>') && s[1] == '=';
         r = two ? (*s == '<' ? CH_LE : CH_GE) : *s;
         if(n == SIDES_MAX)
-            return "chains go up to 3 signs";
+            return "chain: 3 signs max";
         *s = '\0';
         if(two)
             *++s = '\0';
@@ -104,7 +104,7 @@ static const char *read_cond(char *s, cond_t *c) {
         side[n++] = s + 1;
     }
     if(n == 1)
-        return "a condition isn't an inequality";
+        return "condition: inequality";
 
     for(k = 0; k < n; k++) {
         if((c->side[k] = args_parse_deg(side[k], &err)) == NULL)
@@ -113,7 +113,7 @@ static const char *read_cond(char *s, cond_t *c) {
         c->letters |= letters(c->side[k]);
     }
     if(c->letters == 0)
-        return "a condition has no letter in it";
+        return "condition: letter";
     return NULL;
 }
 
@@ -227,19 +227,19 @@ static ans_t *edge_ans(pcas_ast_t **f, int lp, int rp, int mid, Symbol sym, pcas
     if(pcas_cancelled) {
         /* nothing to say, piece_run reads pcas_cancelled */
     } else if((left != NULL && has_operator(left, OP_LIMIT)) || (right != NULL && has_operator(right, OP_LIMIT))) {
-        *message = "can't work that limit out";
+        *message = "no limit";
     } else {
         if(left != NULL && right != NULL && approx_double(left, &l) && approx_double(right, &r)) {
             bool have = at != NULL && approx_double(at, &a);
 
             if(numbers_same(l, r))
-                verdict = have && numbers_same(a, l) ? "continuous" : "removable discontinuity";
+                verdict = have && numbers_same(a, l) ? "continuous" : "discontinuity: removable";
             else /* which side f(a) belogns to, if either */
-                verdict = have && numbers_same(a, l) ? "jump, continuous from the left" : have && numbers_same(a, r) ? "jump, continuous from the right" : "jump discontinuity";
+                verdict = have && numbers_same(a, l) ? "jump: continuous from left" : have && numbers_same(a, r) ? "jump: continuous from right" : "discontinuity: jump";
         } else if(left != NULL && right != NULL)
-            verdict = "infinite discontinuity";
+            verdict = "discontinuity: infinite";
         else
-            verdict = "defined on one side only";
+            verdict = "one side only";
         col = limits_ans(left, right, at, verdict);
     }
     ast_Cleanup(left);
@@ -266,7 +266,7 @@ bool piece_run(const char *cmd, char *src) {
 
     n = args_split(src, arg, ARGS_MAX);
     if(n == 0) {
-        push_ans(NULL, "8 pieces at most", 0);
+        push_ans(NULL, "max 8 pieces", 0);
         return true;
     }
 
@@ -283,7 +283,7 @@ bool piece_run(const char *cmd, char *src) {
             bit = 1UL << (p[0] - 'A');
             at = p + 2;
         } else {
-            push_ans(NULL, "every piece needs a condition after it", 0);
+            push_ans(NULL, "piece: needs condition", 0);
             return true;
         }
     }
@@ -305,7 +305,7 @@ bool piece_run(const char *cmd, char *src) {
         message = "conditions: 2 letters";
     if(message == NULL && at != NULL) {
         if((both & bit) == 0)
-            message = "conditions: not the x=v letter";
+            message = "conditions: not x=v letter";
         else if((v = args_parse_deg(at, &err)) == NULL)
             message = error_text[err];
     }
@@ -331,7 +331,7 @@ bool piece_run(const char *cmd, char *src) {
                 break;
         }
         if(r < 0 || pcas_cancelled) {
-            message = "a condition isn't a number there";
+            message = "condition: not a number";
         } else {
             pcas_ast_t *pl = beside(vn, -1), *pr = beside(vn, 1);
             int lp = piece_at(c, pieces, var, pl), rp = piece_at(c, pieces, var, pr);
@@ -352,7 +352,7 @@ bool piece_run(const char *cmd, char *src) {
     }
 
     if(pcas_cancelled) {
-        message = pcas_oom ? "out of memory" : "cancelled";
+        message = pcas_oom ? "no memory" : "break";
         ans_free(out);
         out = NULL;
     } else if(message == NULL && out == NULL)

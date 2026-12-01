@@ -216,34 +216,34 @@ const char *names_store_line(const ed_row_t *line, int arrow, bool *deleted) {
 
   n = ed_row_word(line, arrow + 1, name, NAME_LEN);
   if (n < 0)
-    return "a name is just letters, up to 8 of them";
+    return "name: 1-8 letters";
   if (n == 0)
-    return "nothing to store it as";
+    return "store: no name";
   if (names_builtin(name, n) != NULL)
-    return about(name, " is built in, pick another");
+    return about(name, ": built in");
 
   i = names_find(name, n);
 
   /* nothing left of the arrow means delete */
   if (arrow == 0) {
     if (i < 0)
-      return about(name, " isn't stored");
+      return about(name, ": not stored");
     names_delete(i);
     *deleted = true;
     return NULL;
   }
 
   if (i < 0 && count == NAMES_MAX)
-    return "32 names stored, delete one first";
+    return "names: 32 max";
 
   value = ed_row_slice(line, 0, arrow);
   if (value == NULL)
-    return "out of memory";
+    return "no memory";
 
   /* a+1 -> a, or a -> b -> a: it'd loop forever at the next keypress */
   if (i >= 0 && ed_row_reaches(value, vars[i].row)) {
     ed_row_free(value);
-    return about(name, " would loop");
+    return about(name, ": loop");
   }
 
   if (i < 0) {

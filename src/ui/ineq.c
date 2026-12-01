@@ -157,7 +157,7 @@ ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
     int n = 0, i, p, runs = 0;
 
     if(g == NULL) {
-        *failure = "out of memory";
+        *failure = "no memory";
         return NULL;
     }
     simplify(g, SIMP_ALL);
@@ -173,19 +173,19 @@ ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
         int s = sign_at(g, var, 0);
 
         if(s == 2)
-            fail = "can't tell the sign of that";
+            fail = "sign: undecided";
         else
             col = ans_text(wanted(s, rel) || (s == 0 && (rel == CH_LE || rel == CH_GE)) ? "true" : "false", 0);
     } else if(!add_roots(top, var, false, edges, &n)
               || (bottom != NULL && has_symbol(bottom, var) && !add_roots(bottom, var, true, edges, &n))) {
-        fail = "can't solve this one yet";
+        fail = "no solution";
     } else {
         qsort(edges, (size_t)n, sizeof *edges, by_x);
         for(i = 0; i <= n && fail == NULL; i++) {
             int s = sign_at(g, var, test_point(edges, n, i));
 
             if(s == 2)
-                fail = "can't tell the sign in between";
+                fail = "sign: undecided";
             gap[i] = wanted(s, rel);
         }
         for(i = 0; i < n; i++)

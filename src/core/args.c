@@ -132,11 +132,11 @@ int args_forms(char **piece, int n, int room, int var_at, bool points, const cha
             *at[0] = *at[1] = '\0';
             mid = trim(mid);
             if(!args_var(mid, &sym, NULL)) {
-                *why = "a<=x<=b, 1 letter";
+                *why = "a<=x<=b: 1 letter";
                 return -1;
             }
             if(var != NULL && strcmp(var, mid) != 0) {
-                *why = "letters differ";
+                *why = "letters: differ";
                 return -1;
             }
             if(!split_in(piece, &n, room, i, kind[0] == '<' ? lo : hi, kind[0] == '<' ? hi : lo)) {
@@ -152,11 +152,11 @@ int args_forms(char **piece, int n, int room, int var_at, bool points, const cha
             *at[0] = '\0';
             lo = trim(lo);
             if(!args_var(lo, &sym, NULL)) {
-                *why = "x=a, 1 letter";
+                *why = "x=a: 1 letter";
                 return -1;
             }
             if(var != NULL && strcmp(var, lo) != 0) {
-                *why = "letters differ";
+                *why = "letters: differ";
                 return -1;
             }
             piece[i] = hi;
@@ -494,7 +494,7 @@ const char *read_system(char *src, pcas_ast_t **eqs, Symbol *vars, char *shown, 
         for(i = 0; i < n; i++)
             ast_Cleanup(eqs[i]);
         return err != E_SUCCESS ? error_text[err]
-               : too_many ? "6 equations is the most it does"
+               : too_many ? "max 6 equations"
                : "system(eq1, eq2 [,x, y])";
     }
     *count = n;

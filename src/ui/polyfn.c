@@ -74,7 +74,7 @@ static ans_t *inverse_of(pcas_ast_t *f, Symbol var, const char **message) {
             if(tmp != var && tmp != SYM_N && !has_symbol(f, tmp))
                 break;
     if(tmp > SYM_Z) {
-        *message = "no letter left over to use";
+        *message = "no free letter";
         return NULL;
     }
 
@@ -93,7 +93,7 @@ static ans_t *inverse_of(pcas_ast_t *f, Symbol var, const char **message) {
     }
     /* SOLVE_ALL too, f didn't have x in it so there's nothing to undo */
     if(n <= 0) {
-        *message = "no inverse found";
+        *message = "no inverse";
         return NULL;
     }
 
@@ -127,12 +127,12 @@ static ans_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
     comdenom(e, true);
     if(pcas_cancelled || e == NULL) {
         ast_Cleanup(e);
-        *message = pcas_oom ? "out of memory" : "cancelled";
+        *message = pcas_oom ? "no memory" : "break";
         return NULL;
     }
     if(!isoptype(e, OP_DIV) || !has_symbol(ast_ChildGet(e, 1), var)) {
         ast_Cleanup(e);
-        *message = "not a rational function";
+        *message = "f: rational only";
         return NULL;
     }
     top = ast_ChildGet(e, 0);
@@ -141,7 +141,7 @@ static ans_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
         q = poly_quotient(top, bottom, var, &exact);
         r = q != NULL ? poly_remainder(top, bottom, var) : NULL;
         if(q == NULL || r == NULL) {
-            *message = "top, bottom: polynomials";
+            *message = "top bottom: polynomials";
             goto done;
         }
         top = r;
@@ -184,7 +184,7 @@ static ans_t *divide_of(pcas_ast_t *p, pcas_ast_t *q, Symbol var, const char **m
     quo = poly_quotient(top, bottom, var, &exact);
     rem = quo != NULL ? poly_remainder(top, bottom, var) : NULL;
     if(quo == NULL || rem == NULL) {
-        *message = "p, q: polynomials in x";
+        *message = "p q: polynomials in x";
     } else {
         simplify(quo, SIMP_ALL);
         simplify(rem, SIMP_ALL);
@@ -388,7 +388,7 @@ static bool apart_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
 const char *polyfn_work(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
     pcas_error_t err = E_SUCCESS;
-    const char *why = "no steps for this one yet";
+    const char *why = "no steps";
     steps_t *st;
     int n, i;
 
@@ -459,7 +459,7 @@ bool polyfn_run(const char *cmd, char *src) {
         out = from_roots(a, n);
 
     if(pcas_cancelled && out == NULL)
-        message = pcas_oom ? "out of memory" : "cancelled";
+        message = pcas_oom ? "no memory" : "break";
     push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     for(i = 0; i < n; i++)

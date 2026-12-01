@@ -114,9 +114,9 @@ static int zeros_of(pcas_ast_t *f, Symbol var, pcas_ast_t **roots, const char **
     int n = solve_ex(f, var, roots, false);
 
     if(n == SOLVE_ALL)
-        *message = "it's 0 everywhere";
+        *message = "always 0";
     else if(n < 0)
-        *message = "can't solve where that is 0";
+        *message = "f'=0: no solution";
     return n;
 }
 
@@ -127,7 +127,7 @@ pcas_ast_t *slope_at(pcas_ast_t *f, Symbol var, pcas_ast_t *a, const char **mess
     if(d == NULL)
         return NULL;
     if(bottom_zero(f, var, a) || bottom_zero(d, var, a)) { /* simplify says 0/0 is 1, |x| at 0 would get a slope */
-        *message = "f or f' undefined there";
+        *message = "f or f': undefined";
         ast_Cleanup(d);
         return NULL;
     }
@@ -192,10 +192,10 @@ static ans_t *turning_points(pcas_ast_t *f, Symbol var, bool inflection, const c
         if(lines == 0) {
             ans_free(col);
             col = NULL;
-            *message = unsure > 0 ? "can't tell where it turns" : inflection ? "no inflection points" : "no maximums or minimums";
+            *message = unsure > 0 ? "turns: undecided" : inflection ? "no inflection points" : "no max or min";
         }
     } else if(n == 0) {
-        *message = inflection ? "no inflection points" : "no maximums or minimums";
+        *message = inflection ? "no inflection points" : "no max or min";
     }
     for(i = 0; i < n; i++)
         ast_Cleanup(roots[i]);
@@ -217,7 +217,7 @@ static ans_t *slopes(pcas_ast_t *f, Symbol var, char shown, const char **message
     if(d == NULL)
         return NULL;
     if(!has_symbol(d, var)) { /* a line, or a constant */
-        *message = "the slope is the same everywhere";
+        *message = "slope: constant";
         ast_Cleanup(d);
         return NULL;
     }
@@ -236,7 +236,7 @@ static ans_t *slopes(pcas_ast_t *f, Symbol var, char shown, const char **message
         if(col->child == NULL) { /* both said no x at all */
             ans_free(col);
             col = NULL;
-            *message = "can't tell up or down";
+            *message = "direction: undecided";
         }
     } else {
         ans_free(up);
@@ -277,7 +277,7 @@ static ans_t *taylor(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *order, Symbol var
             fact *= (int)k + 1;
         }
         if(pcas_cancelled) {
-            *message = pcas_oom ? "out of memory" : "cancelled";
+            *message = pcas_oom ? "no memory" : "break";
         } else if(ast_ChildLength(sum) == 0) {
             out = ans_text("0", 0);
         } else {
@@ -330,14 +330,14 @@ static void implicit(char **piece, int n) {
     fx = slope_of(f, x);
     fy = slope_of(f, y);
     if(fx == NULL || fy == NULL)
-        message = pcas_oom ? "out of memory" : "cancelled";
+        message = pcas_oom ? "no memory" : "break";
     else if(is_ast_int(fy, 0))
-        message = "no y in it, so no dy/dx";
+        message = "no y: no dy/dx";
     else {
         answer = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(fx)), ast_Copy(fy));
         simplify(answer, SIMP_ALL);
         if(pcas_cancelled) {
-            message = pcas_oom ? "out of memory" : "cancelled";
+            message = pcas_oom ? "no memory" : "break";
         } else {
             out = labelled_ans(label, value_ans(answer));
         }
@@ -439,7 +439,7 @@ bool calc1_run(const char *cmd, char *src) {
     }
 
     if(pcas_cancelled && out == NULL)
-        message = pcas_oom ? "out of memory" : "cancelled";
+        message = pcas_oom ? "no memory" : "break";
     push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     for(i = 0; i < ARGS_MAX; i++)
         ast_Cleanup(a[i]);
@@ -460,7 +460,7 @@ const char *calc1_work(const char *cmd, char *src) {
     for(c = 0; c < C_COUNT && strcmp(cmd, cmds[c].name) != 0; c++)
         ;
     if(c == C_COUNT || c == C_SUBST)
-        return "no steps for that one yet";
+        return "no steps";
     n = args_split(src, piece, ARGS_MAX);
     if(n > 0 && c != C_IMPLICIT)
         n = args_forms(piece, n, ARGS_MAX + 1, -1, true, &message);

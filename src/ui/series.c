@@ -139,13 +139,13 @@ static pcas_ast_t *sum_formula(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *a, pcas
 
 #define DIGITS_RING 16 /* history keeps the message pointer, one buffer per entry that can be on screen */
 
-/* "converges, about 1.202057" with n *dih*gits, in a buffer that lasts as long as the history entry */
+/* "converges: about 1.202057" with n *dih*gits, in a buffer that lasts as long as the history entry */
 static const char *converges(double v, int n) {
     static char ring[DIGITS_RING][40];
     static int next;
     char *t = ring[next++ % DIGITS_RING];
 
-    snprintf(t, sizeof ring[0], "converges, about %.*g", n, v);
+    snprintf(t, sizeof ring[0], "converges: about %.*g", n, v);
     return t;
 }
 
@@ -446,7 +446,7 @@ static pcas_ast_t *integral_test(pcas_ast_t *f, pcas_ast_t *k, long lo, const ch
     if(e != NULL && approx_double(e, &tail)) /* what is left after the 200 is about its integral and half the next term */
         *message = converges(total + tail + last / 2, 4);
     else
-        *message = "converges (integral test)";
+        *message = "converges: integral test";
     ast_Cleanup(e);
     return NULL;
 }
@@ -517,7 +517,7 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     step_t *line;
 
     if(!whole_value(first, &lo)) {
-        *message = "from: a whole number";
+        *message = "from: whole number";
         return NULL;
     }
     if(!has_symbol(f, k->op.symbol)) { /* the same number every time */
@@ -703,17 +703,17 @@ static ans_t *radius_zero(pcas_ast_t *r, pcas_ast_t *k, pcas_ast_t *x, const cha
         ans_add(col, ans_text("radius = 0, it adds up only at the centre", 0));
         ans_add(col, labelled_ans("centre", value_ans(roots[0])));
     } else {
-        *message = "can't find the limit of the ratio";
+        *message = "ratio limit: none";
     }
     for(i = 0; i < SOLVE_MAX; i++)
         ast_Cleanup(roots[i]);
     return col;
 }
 
-/* steps page: the sum with the ratio's limit, r < 1 and r = 1 solved for x, the centre and radius, then each end with what it does. the verdicts are -1 can't tell, 0 *dih*verges, 1 converges */
+/* steps page: the sum with the ratio's limit, r < 1 and r = 1 solved for x, the centre and radius, then each end with what it does. the verdicts are -1 undecided, 0 *dih*verges, 1 converges */
 static void radius_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, pcas_ast_t *lim, pcas_ast_t *x, pcas_ast_t **roots, pcas_ast_t *centre, pcas_ast_t *width, const int *verdict) {
     static char interval[64];
-    static const char *const ends[2][3] = { { "left end, can't tell", "left end, diverges", "left end, converges" }, { "right end, can't tell", "right end, diverges", "right end, converges" } };
+    static const char *const ends[2][3] = { { "left end: undecided", "left end: diverges", "left end: converges" }, { "right end: undecided", "right end: diverges", "right end: converges" } };
     pcas_ast_t *inf = ast_MakeSymbol(SYM_INF), *sym = ast_MakeSymbol(x->op.symbol);
     step_t *l;
     double lo, hi;
@@ -767,7 +767,7 @@ static ans_t *radius_ans(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
             col = ans_col(0);
             ans_add(col, ans_text("radius = inf, it adds up for every x", 0));
         } else {
-            *message = "the ratio doesn't depend on x";
+            *message = "ratio: no x";
         }
         ast_Cleanup(l);
         return col;
@@ -780,7 +780,7 @@ static ans_t *radius_ans(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
         for(i = 0; i < SOLVE_MAX; i++)
             ast_Cleanup(roots[i]);
         ast_Cleanup(lim);
-        *message = "ratio test gives no ends";
+        *message = "ratio test: no ends";
         return NULL;
     }
     sort_roots(roots, 2);
@@ -803,7 +803,7 @@ static ans_t *radius_ans(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
         row = ans_row(0);
         ans_add(row, ans_text(i == 0 ? "left end " : "right end ", 0));
         ans_add(row, value_ans(roots[i]));
-        ans_add(row, ans_text(verdict[i] < 0 ? " can't tell" : verdict[i] ? " converges" : " diverges", 0));
+        ans_add(row, ans_text(verdict[i] < 0 ? " undecided" : verdict[i] ? " converges" : " diverges", 0));
         ans_add(col, row);
     }
     if(verdict[0] >= 0 && verdict[1] >= 0) {
@@ -843,7 +843,7 @@ static const char *radius_work(char *src) {
 
     why = radius_args(src, a, &n);
     if(why == NULL) {
-        why = "no steps for this one yet";
+        why = "no steps";
         st = work_prepare();
         first = n == 4 ? a[3] : ast_MakeInt(1);
         ans_free(radius_ans(a[0], a[1], a[2], first, &message, st)); /* only for the lines it writes */
@@ -877,10 +877,10 @@ static void radius_run(char *src) {
         out = radius_ans(a[0], a[1], a[2], first, &message, NULL);
         if(n != 4)
             ast_Cleanup(first);
-        if(pcas_cancelled) { /* an end that ran out of memory would say can't tell */
+        if(pcas_cancelled) { /* an end that ran out of memory would say undecided */
             ans_free(out);
             out = NULL;
-            message = pcas_oom ? "out of memory" : "cancelled";
+            message = pcas_oom ? "no memory" : "break";
         }
     }
     push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
@@ -918,7 +918,7 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
     head_hi = a[3];
     if(inf_sign(a[3]) > 0) {
         if(product) {
-            *message = "product needs numbers at both ends";
+            *message = "ends: numbers";
         } else {
             e = infinite_sum(a[0], a[1], a[2], message, st);
             if(e != NULL && !pcas_cancelled && is_ast_int(e, 0) == false && e->type != NODE_SYMBOL)
@@ -928,7 +928,7 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
         if(hi < lo)
             e = ast_MakeInt(product ? 1 : 0);
         else if(hi - lo >= TERMS_MAX)
-            *message = "max 100 terms, or n for a formula";
+            *message = "max 100 terms";
         else
             e = run_terms(a[0], a[1], lo, hi, product);
         if(e != NULL && st != NULL && hi >= lo)
@@ -938,12 +938,12 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
             e = ast_MakeUnary(OP_FACTORIAL, ast_Copy(a[3]));
             note_term(st, a[0], "k! = 1*2*...*k");
         } else {
-            *message = "product: number ends, or 1<=k<=n";
+            *message = "product: number ends or 1<=k<=n";
         }
     } else {
         e = sum_formula(a[0], a[1], a[2], a[3]);
         if(e == NULL) {
-            *message = "term: poly in k to k^3, or r^k";
+            *message = "term: poly in k to k^3 or r^k";
         } else {
             note_term(st, a[0], "sum formula");
             expand(e, EXP_ALL);
@@ -981,7 +981,7 @@ const char *series_work(const char *cmd, char *src) {
         return radius_work(src);
     why = sum_args(src, product, a, &n);
     if(why == NULL) {
-        why = "no steps for this one yet";
+        why = "no steps";
         st = work_prepare();
         e = sum_value(a, product, &message, st);
         if(e != NULL && !pcas_cancelled && st->n > 0) {
@@ -999,7 +999,7 @@ const char *series_work(const char *cmd, char *src) {
                     steps_rule(last, message);
                 steps_shown(st);
                 why = work_open_prepared();
-            } else if(message != NULL) { /* why it can't, like "product needs numbers at both ends" */
+            } else if(message != NULL) { /* why it can't, like "ends: numbers" */
                 why = message;
             }
             ast_Cleanup(e);
@@ -1044,7 +1044,7 @@ bool series_run(const char *cmd, char *src) {
         out = ans_expr(ast_Copy(e), false);
     }
     if(pcas_cancelled && out == NULL)
-        message = pcas_oom ? "out of memory" : "cancelled";
+        message = pcas_oom ? "no memory" : "break";
     push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     ast_Cleanup(e);
     for(i = 0; i < n; i++)
