@@ -2042,6 +2042,24 @@ static bool paste_command(const char *text) {
     }
     if(depth != 0)
         goto done;
+    /* integral(, limit(, sum( and product( with plain arguments go in as the template */
+    if(n % 2 == 1) {
+        const ed_row_t *args[4];
+        int k;
+        bool plain = n / 2 + 1 <= 4;
+
+        for(k = 0; plain && k < n; k++)
+            plain = k % 2 == 0 ? items[k].row != NULL : items[k].row == NULL && items[k].ch == ',';
+        for(k = 0; plain && k < n; k += 2)
+            args[k / 2] = items[k].row;
+        if(plain) {
+            will_edit(false);
+            if(ed_insert_call(&ed, name, args, n / 2 + 1)) {
+                ok = true;
+                goto done;
+            }
+        }
+    }
     will_edit(false);
     type_text(&ed, name);
     ed_insert_char(&ed, '(');

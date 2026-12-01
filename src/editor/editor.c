@@ -30,12 +30,12 @@ enum { LIM_VAR, LIM_TO, LIM_BODY };
 enum { SUM_VAR, SUM_LO, SUM_HI, SUM_BODY };
 enum { DER_BODY, DER_AT };
 
-static const struct { const char *name; int slots, main, enter; char var_slot, var; } tmpls[] = {
-    { "integral", 4, INT_BODY, INT_BODY, INT_VAR, 'x' }, /* with both limits empty it's an antiderivative */
-    { "limit", 3, LIM_BODY, LIM_TO, LIM_VAR, 'x' },
-    { "sum", 4, SUM_BODY, SUM_LO, SUM_VAR, 'k' },
-    { "product", 4, SUM_BODY, SUM_LO, SUM_VAR, 'k' },
-    { "derivat", 2, DER_BODY, DER_BODY, -1, 0 } /* d/dx at a point */
+static const struct { const char *name; int slots, main, enter; char var_slot, var; signed char call[4]; } tmpls[] = {
+    { "integral", 4, INT_BODY, INT_BODY, INT_VAR, 'x', { INT_BODY, INT_VAR, INT_LO, INT_HI } }, /* with both limits empty it's an antiderivative */
+    { "limit", 3, LIM_BODY, LIM_TO, LIM_VAR, 'x', { LIM_BODY, LIM_VAR, LIM_TO, -1 } },
+    { "sum", 4, SUM_BODY, SUM_LO, SUM_VAR, 'k', { SUM_BODY, SUM_VAR, SUM_LO, SUM_HI } },
+    { "product", 4, SUM_BODY, SUM_LO, SUM_VAR, 'k', { SUM_BODY, SUM_VAR, SUM_LO, SUM_HI } },
+    { "derivat", 2, DER_BODY, DER_BODY, -1, 0, { -1, -1, -1, -1 } } /* d/dx at a point */
 };
 
 static int tmpl_index(const char *name) {
@@ -481,6 +481,36 @@ bool ed_insert(editor_t *ed, ed_kind_t kind, const char *name) {
     } else {
         enter_first(ed, n);
     }
+    return true;
+}
+
+bool ed_insert_call(editor_t *ed, const char *name, const ed_row_t *const *args, int n) {
+    int t = tmpl_index(name), i, slots = 0;
+    ed_node_t *node;
+
+    if(t < 0 || n < 1)
+        return false;
+    for(i = 0; i < 4; i++)
+        slots += tmpls[t].call[i] >= 0;
+    if(n > slots || (n < slots && strcmp(name, "integral") != 0))
+        return false;
+    node = node_new(ED_TMPL, 0, name);
+    if(node == NULL || !row_insert(ed->row, ed->pos, node)) {
+        if(node != NULL)
+            node_free(node);
+        return false;
+    }
+    for(i = 0; i < n; i++) {
+        int s = tmpls[t].call[i];
+        ed_row_t *copy = row_copy(args[i], 0, args[i]->len, node, s, NULL, NULL);
+
+        if(copy == NULL)
+            return false;
+        row_free(node->slot[s]);
+        node->slot[s] = copy;
+    }
+    after(ed, node);
+    ed->anchor = -1;
     return true;
 }
 

@@ -76,6 +76,10 @@ bool ed_is_empty(const editor_t *ed);
 bool ed_insert_char(editor_t *ed, char c);              /* ')' with no ( open before it leaves the brackets it's in */
 bool ed_insert(editor_t *ed, ed_kind_t kind, const char *name);  /* name: ED_FUNC and ED_TMPL only. ED_FRAC pulls the term before the cursor on top */
 
+/* a pasted integral(f,x,a,b), limit(f,x,a), sum(f,k,a,b) or product(f,k,a,b) as the template, args in the call's order (copies are taken).
+   false (and nothing inserted) when name isn't one of those or there are too many or few args */
+bool ed_insert_call(editor_t *ed, const char *name, const ed_row_t *const *args, int n);
+
 /* moving. these drop the selection. up/down return false if there was nowhere to go
    (the app goes into the history then) */
 void ed_left(editor_t *ed);
