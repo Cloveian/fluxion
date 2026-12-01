@@ -441,9 +441,43 @@ static void number_first(pcas_ast_t *e) {
     }
 }
 
+#define RADICALS_MAX 15 /* past this comdenom takes minutes (cubic roots squared and added) */
+
+static int radicals(pcas_ast_t *e) {
+    pcas_ast_t *c;
+    int n = 0;
+
+    if(e == NULL || e->type != NODE_OPERATOR)
+        return 0;
+    if(isoptype(e, OP_ROOT))
+        n = 1;
+    else if(isoptype(e, OP_POW)) {
+        pcas_ast_t *exp = ast_ChildGet(e, 1);
+
+        if(exp != NULL && (exp->type != NODE_NUMBER || !mp_rat_is_integer(exp->op.num)))
+            n = 1;
+    }
+    for(c = e->op.operator.base; c != NULL; c = c->next)
+        n += radicals(c);
+    return n;
+}
+
 /* one answer value, over one denominator, number first. the trig families stay
    as a sum, pi/6 + 2pi n reads better than (12pi n + pi)/6 */
 box_t *value_box(pcas_ast_t *v) {
+    if(radicals(v) > RADICALS_MAX && !has_symbol(v, SYM_N)) {
+        box_t *row = layout_box(BOX_ROW, 0), *num;
+        bool was = layout_decimal(true);
+
+        approx(v);
+        simplify(v, SIMP_BASIC | SIMP_EVAL);
+        num = layout_build(v, &draw_font);
+        layout_decimal(was);
+        layout_add(row, num);
+        layout_add(row, layout_space(2 * SPACE_BINARY));
+        layout_add(row, layout_text("(numeric)", 0));
+        return row;
+    }
     if(!has_symbol(v, SYM_N))
         comdenom(v, false);
     simplify_canonical_form(v, canon_flags);

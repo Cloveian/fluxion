@@ -19,6 +19,9 @@ answer: V =150pi
 == volume(x^3,8,0,2,x=3)
 answer: SeT UP2piintegral((-X+3)(-X^(3)+8),X,0,2)
 answer: V =((264pi)/(5))
+== volume(x^2,x^3,-1,2,y=2)
+answer: SeT UPpi(integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,sqrt(2),2)+integral((X^(3)_2)^(2),X,((((3)root(6sqrt(78)+53))+((3)root(53_6sqrt(78)))_1)/(3)),sqrt(2))+integral((X^(2)_2)^(2),X,((3)root(2)),((((3)root(6sqrt(78)+53))+((3)root(53_6sqrt(78)))_1)/(3)))+integral((-(X^(3)_2)^(2)+(X^(2)_2)^(2)),X,1,((3)root(2)))+integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,-1,0)+integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,0,1))
+answer: V =28.0592(NUMeRiC)
 == volume(x^2,0,-1,2,x=0)
 message: the axis goes through the region
 == absolute(x^3-3x,-2,3)
