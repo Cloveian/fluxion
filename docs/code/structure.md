@@ -32,7 +32,10 @@ fluxion/
 │       ├── menu.c  the folder bar under the screen, the menus that open from it and the five keys a page draws on that bar, app.c just hands it hooks for picking, previews and the status line
 │       ├── topbar.c  the bar along the top: a padlock each for 2nd / alpha / ctl, the battery, the form name and the working dot with its busy hint. app.c just hands it the form name
 │       ├── popup.c  the little grids that open at the cursor: [math]'s symbols, the nspire's [trig], pi and ?!> keys. app.c lends it the line to type into and where the cursor is
-│       ├── args.c  cutting a command's line at its commas and parsing the pieces, for every command file
+│       ├── args.c  cutting a command's line at its commas and parsing the pieces, for every command file, and the other ways to write them (a <= x <= b, x = a, (x, y), integral and limit calls)
+│       ├── mathtext.c  a formula written as plain text (x^2, a/b, int, <=) as boxes, and the same signs for plain strings, no engine include
+│       ├── usage.c  the catalog's usage pages by word, shown through work.c's text page
+│       ├── keypad.c  the desktop's button panel (F8), each button is an action
 │       ├── catalog.c  everything you can type or pick, and what the engine can do. its words are the name table too
 │       ├── work.c  the show-the-work page (long ones fold the working lines behind a + on the line above them, steps.h's `level` says which), and calc1.c / polyfn.c / series.c / ineq.c the commands behind it (derivative at a point, tangent, apart, sum(, inequalities ...)
 │       ├── page.c  full screen list pages (catalog, vars, mode)

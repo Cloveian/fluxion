@@ -73,6 +73,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Volume of revolution         | yes\* |
 | Arc length, surface area     | yes\* |
 | Riemann sums (n up to 50)    | yes\* |
+| A limit of sums as an integral, and back (toint, tosum) | yes\* |
 | f from f' or f''             | yes\* |
 | Mean value theorem, Rolle    | yes\* |
 | Continuity at a point        | yes\* |
@@ -132,6 +133,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | ------------------ | --- |
 | 2D editor          | yes |
 | Templates          | yes |
+| Integral, limit, sum, product, nCr templates | yes |
 | Grabbing fractions | yes |
 | Ghost brackets     | yes |
 | Auto ans           | yes |
@@ -154,6 +156,8 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | ---------------- | --- |
 | Soft key folders | yes |
 | Catalog          | yes |
+| Usage page (right on a catalog row) | yes |
+| Button panel on the desktop (F8)    | yes |
 | Sticky modifiers | yes |
 
 ### Modes and settings
