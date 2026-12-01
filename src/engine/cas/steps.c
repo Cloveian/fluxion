@@ -564,6 +564,25 @@ static bool factoring(pcas_ast_t *left, pcas_ast_t *right, Symbol var, side_t *s
         }
     }
 
+    /*a = 1: p + q = b and pq = c for (x + p)(x + q), the numbers that are the roots with the signs swapped*/
+    if(mp_rat_compare_value(c[2], 1, 1) == 0) {
+        mp_rat p = num_FromInt(0), q = num_FromInt(0);
+        step_t *l;
+
+        mp_rat_neg(r[0], p);
+        mp_rat_neg(r[1], q);
+        steps_rule(&s->line[s->n - 1], "p + q = b, pq = c");
+        l = steps_eq_typed(s, ast_MakeBinary(OP_ADD, steps_number(p), steps_number(q)), steps_number(c[1]));
+        if(l != NULL) {
+            l->list = true;
+            l->eq[1].left = ast_MakeBinary(OP_MULT, steps_number(p), steps_number(q));
+            l->eq[1].right = steps_number(c[0]);
+            l->eqs = 2;
+        }
+        num_Cleanup(p);
+        num_Cleanup(q);
+    }
+
     f[0] = root_factor(r[0], var);
     f[1] = root_factor(r[1], var);
     if(twice)

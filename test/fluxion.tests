@@ -1521,13 +1521,13 @@ steps; 5=X^2_4; X; 5=X^2_4 | +4 | 9=X^2 | X^2=9 | r | X=+-3 | X=3 or X=-3
 steps; X^2=0; X; X^2=0 | r | X=0
 steps; X^2=-4; X; X^2=-4 | r | X=+-sqrt(-4) | X=+-2i | X=2i or X=-2i
 #the rest of the quadratics: to = 0 first, then factoring (the ac method when a isnt 1), completing the square, the formula. optimal goes in that order, the square only for a 1 and an even b
-steps; X^2+5X+6=0; X; X^2+5X+6=0 | (X+2)(X+3)=0 | X+2=0 or X+3=0 | X=-2 or X=-3
+steps; X^2+5X+6=0; X; X^2+5X+6=0 | p+q=b,pq=c | 2+3=5,2*3=6 | (X+2)(X+3)=0 | X+2=0 or X+3=0 | X=-2 or X=-3
 steps; 2X^2+7X+3=0; X; 2X^2+7X+3=0 | 2X^2+X+6X+3=0 | (2X+1)(X+3)=0 | 2X+1=0 or X+3=0 | X=-1/2 or X=-3
-steps; X^2+5X=0; X; X^2+5X=0 | X(X+5)=0 | X=0 or X+5=0 | X=0 or X=-5
-steps; X^2+6X+9=0; X; X^2+6X+9=0 | (X+3)^2=0 | X+3=0 | X=-3
-steps; 2X^2+4X=6; X; 2X^2+4X=6 | _6 | 2X^2+4X_6=0 | /2 | X^2+2X_3=0 | (X_1)(X+3)=0 | X_1=0 or X+3=0 | X=1 or X=-3
-steps; -X^2+X+6=0; X; -X^2+X+6=0 | *-1 | X^2_X_6=0 | (X_3)(X+2)=0 | X_3=0 or X+2=0 | X=3 or X=-2
-steps; X^2+X=2; X; X^2+X=2 | _2 | X^2+X_2=0 | (X_1)(X+2)=0 | X_1=0 or X+2=0 | X=1 or X=-2
+steps; X^2+5X=0; X; X^2+5X=0 | p+q=b,pq=c | 0+5=5,0*5=0 | X(X+5)=0 | X=0 or X+5=0 | X=0 or X=-5
+steps; X^2+6X+9=0; X; X^2+6X+9=0 | p+q=b,pq=c | 3+3=6,3*3=9 | (X+3)^2=0 | X+3=0 | X=-3
+steps; 2X^2+4X=6; X; 2X^2+4X=6 | _6 | 2X^2+4X_6=0 | /2 | X^2+2X_3=0 | p+q=b,pq=c | -1+3=2,-3=-3 | (X_1)(X+3)=0 | X_1=0 or X+3=0 | X=1 or X=-3
+steps; -X^2+X+6=0; X; -X^2+X+6=0 | *-1 | X^2_X_6=0 | p+q=b,pq=c | -3+2=-1,-3*2=-6 | (X_3)(X+2)=0 | X_3=0 or X+2=0 | X=3 or X=-2
+steps; X^2+X=2; X; X^2+X=2 | _2 | X^2+X_2=0 | p+q=b,pq=c | -1+2=1,-2=-2 | (X_1)(X+2)=0 | X_1=0 or X+2=0 | X=1 or X=-2
 steps; X^2+6X+1=0; X; X^2+6X+1=0 | _1 | X^2+6X=-1 | +9 | X^2+6X+9=8 | (X+3)^2=8 | r | X+3=+-sqrt(8) | X+3=+-2sqrt(2) | _3 | X=-3+-2sqrt(2) | X=2sqrt(2)_3 or X=-2sqrt(2)_3
 steps; X^2+2X+5=0; X; X^2+2X+5=0 | _5 | X^2+2X=-5 | +1 | X^2+2X+1=-4 | (X+1)^2=-4 | r | X+1=+-sqrt(-4) | X+1=+-2i | _1 | X=-1+-2i | X=2i_1 or X=-2i_1
 steps; X^2+6X+1=0; Xformula; X^2+6X+1=0 | A=1, B=6, C=1 | X=(-6+-sqrt((6^2_4)))/2 | X=(-6+-sqrt(32))/2 | X=(-6+-4sqrt(2))/2 | X=2sqrt(2)_3 or X=-2sqrt(2)_3
@@ -1623,12 +1623,12 @@ steps; 2^X=8; X;2^X=8|ln()|X=3
 steps; abs(X_1)=4; X; abs(X_1)=4|twocases|X_1=4orX_1=-4|+1|X=5orX=-3
 #an x in the other side: squared, the quadratic steps, then the check drops what the squaring made up
 steps; abs(X_3)=2X+1; X;abs(X_3)=2X+1|()^2|(X_3)^2=(2X+1)^2|X^2_6X+9=4X^2+4X+1|_4X^2+4X+1|-3X^2_10X+8=0|*-1|3X^2+10X_8=0|3X^2+12X_2X_8=0|(3X_2)(X+4)=0|3X_2=0orX+4=0|X=2/3orX=-4|check|X=2/3
-steps; abs(X)=2X+3; X;abs(X)=2X+3|()^2|X^2=(2X+3)^2|X^2=4X^2+12X+9|_4X^2+12X+9|-3X^2_12X_9=0|*-1|3X^2+12X+9=0|/3|X^2+4X+3=0|(X+1)(X+3)=0|X+1=0orX+3=0|X=-1orX=-3|check|X=-1
+steps; abs(X)=2X+3; X;abs(X)=2X+3|()^2|X^2=(2X+3)^2|X^2=4X^2+12X+9|_4X^2+12X+9|-3X^2_12X_9=0|*-1|3X^2+12X+9=0|/3|X^2+4X+3=0|p+q=b,pq=c|1+3=4,3=3|(X+1)(X+3)=0|X+1=0orX+3=0|X=-1orX=-3|check|X=-1
 steps; ln(X)=2; X;ln(X)=2|b^()|X=e^2
 steps; 3e^(2X)=12; X;3e^(2X)=12|/3|e^(2X)=4|ln()|2X=ln(4)|/2|X=ln(4)/2
 steps; 2sqrt(X_1)=6; X;2sqrt((X_1))=6|/2|sqrt((X_1))=3|()^2|X_1=9|+1|X=10
-steps; sqrt(2X+3)=X; X;sqrt((2X+3))=X|()^2|2X+3=X^2|_X^2|-X^2+2X+3=0|*-1|X^2_2X_3=0|(X_3)(X+1)=0|X_3=0orX+1=0|X=3orX=-1|check|X=3
-steps; sqrt(X)=X_2; X;sqrt(X)=X_2|()^2|X=(X_2)^2|X=X^2_4X+4|_X^2_4X+4|-X^2+5X_4=0|*-1|X^2_5X+4=0|(X_4)(X_1)=0|X_4=0orX_1=0|X=4orX=1|check|X=4
+steps; sqrt(2X+3)=X; X;sqrt((2X+3))=X|()^2|2X+3=X^2|_X^2|-X^2+2X+3=0|*-1|X^2_2X_3=0|p+q=b,pq=c|-3+1=-2,-3*=-3|(X_3)(X+1)=0|X_3=0orX+1=0|X=3orX=-1|check|X=3
+steps; sqrt(X)=X_2; X;sqrt(X)=X_2|()^2|X=(X_2)^2|X=X^2_4X+4|_X^2_4X+4|-X^2+5X_4=0|*-1|X^2_5X+4=0|p+q=b,pq=c|-4_1=-5,-4*-1=4|(X_4)(X_1)=0|X_4=0orX_1=0|X=4orX=1|check|X=4
 #fractions with an x on the bottom: times the bottom, cancelled, the top = 0 from there. solve has the last word on what's left
 steps; 1/X+1/2=3; X; 1/X+1/2=3|*2X|2X*(1/X+1/2)=32X|distribute|2X*1/X+2X*1/2=32X|cancel|X+2=6X|_X+2|5X_2=0|+2|5X=2|/5|X=2/5
 steps; 6/X=3; X; 6/X=3|*X|X6/X=3X|cancel|6=3X|_6|3X_6=0|+6|3X=6|/3|X=2
@@ -1696,18 +1696,18 @@ steps; X/2+Y/3=1,X_Y=2; XY;X1/2+Y1/3=1,X_Y=2|*LCD|6(1/2X+1/3Y)=6*,X_Y=2|cancel|3
 steps; X+Y+Z=6,2X_Y+Z=3,X+2Y_Z=2; XYZ;X+Y+Z=6,2X_Y+Z=3,X+2Y_Z=2|eliminate|X+Y+Z=6,-3Y_Z=-9,Y_2Z=-4|swaptwoequations|X+Y+Z=6,Y_2Z=-4,-3Y_Z=-9|eliminate|X+3Z=10,Y_2Z=-4,-Z=-3|eliminate|-X=-1,-Y=-2,-Z=-3|/a|X=1,Y=2,Z=3
 steps; 2Y=4,X+Y=3; XY;2Y=4,X+Y=3|swaptwoequations|X+Y=3,2Y=4|eliminate|X=1,2Y=4|/a|X=1,Y=2
 #two equations where one is a line: it gives one letter, goes in the other, the quadratic steps, then the other letter for each root
-steps; X^2+Y^2=25,X+Y=7; XY;X^2+Y^2_25=0,X+Y_7=0|isolate|X=-Y+7,X^2+Y^2_25=0|substitute|Y^2+(-Y+7)^2_25=0|2Y^2_14Y+24=0|/2|Y^2_7Y+12=0|(Y_4)(Y_3)=0|Y_4=0orY_3=0|Y=4orY=3|backin|X=3,Y=4|andtheother|X=4,Y=3
-steps; X^2_Y=0,X+Y=2; XY;X^2_Y=0,X+Y_2=0|isolate|Y=X^2,X+Y_2=0|substitute|X^2+X_2=0|(X_1)(X+2)=0|X_1=0orX+2=0|X=1orX=-2|backin|X=1,Y=1|andtheother|X=-2,Y=4
-steps; X*Y=6,X_Y=1; XY;XY_6=0,X_Y_1=0|isolate|X=Y+1,XY_6=0|substitute|Y(Y+1)_6=0|Y^2+Y_6=0|(Y_2)(Y+3)=0|Y_2=0orY+3=0|Y=2orY=-3|backin|X=3,Y=2|andtheother|X=-2,Y=-3
+steps; X^2+Y^2=25,X+Y=7; XY;X^2+Y^2_25=0,X+Y_7=0|isolate|X=-Y+7,X^2+Y^2_25=0|substitute|Y^2+(-Y+7)^2_25=0|2Y^2_14Y+24=0|/2|Y^2_7Y+12=0|p+q=b,pq=c|-4_3=-7,-4*-3=12|(Y_4)(Y_3)=0|Y_4=0orY_3=0|Y=4orY=3|backin|X=3,Y=4|andtheother|X=4,Y=3
+steps; X^2_Y=0,X+Y=2; XY;X^2_Y=0,X+Y_2=0|isolate|Y=X^2,X+Y_2=0|substitute|X^2+X_2=0|p+q=b,pq=c|-1+2=1,-2=-2|(X_1)(X+2)=0|X_1=0orX+2=0|X=1orX=-2|backin|X=1,Y=1|andtheother|X=-2,Y=4
+steps; X*Y=6,X_Y=1; XY;XY_6=0,X_Y_1=0|isolate|X=Y+1,XY_6=0|substitute|Y(Y+1)_6=0|Y^2+Y_6=0|p+q=b,pq=c|-2+3=1,-2*3=-6|(Y_2)(Y+3)=0|Y_2=0orY+3=0|Y=2orY=-3|backin|X=3,Y=2|andtheother|X=-2,Y=-3
 #expand( opens one product with a sum in it a line, then the powers and like terms. factor( is the polynomial factoring lines up to the product
 steps; expand:(X+1)(X+2); X;(X+1)(X+2)|distribute|X(X+2)+X+2|distribute|X^2+X+2X+2|collect|X^2+3X+2
 steps; expand:2(X+3); X;2(X+3)|distribute|2X+6
 steps; expand:X(X+1); X;X(X+1)|distribute|X^2+X
 steps; expand:(2X+1)^2; X;(2X+1)^2|writethepowerasaproduct|(2X+1)(2X+1)|distribute|2X(2X+1)+2X+1|distribute|4X^2+2X+2X+1|collect|4X^2+4X+1
-steps; factor:X^2+5X+6; X; X^2+5X+6|(X+2)(X+3)
+steps; factor:X^2+5X+6; X; X^2+5X+6|p+q=b,pq=c|2+3=5,2*3=6|(X+2)(X+3)
 steps; factor:2X^2+7X+3; X; 2X^2+7X+3|2X^2+X+6X+3|(2X+1)(X+3)
 steps; factor:X^3_2X^2_X+2; X; X^3_2X^2_X+2|factor|(X_1)(X+1)(X_2)
-steps; factor:X^2_9; X; X^2_9|(X_3)(X+3)
+steps; factor:X^2_9; X; X^2_9|p+q=b,pq=c|-3+3=0,-3*3=-9|(X_3)(X+3)
 steps; factor:2X^3_6X^2; X; 2X^3_6X^2|factor|2X^2(X_3)
 #tangent(, critical(, extrema( and inflect(: the derivative steps, then where it is 0 with the equation steps. extrema ends on f'' at each, the sign says max or min
 steps; tangent:X^2,3; X;deriv(X^2,X,3)|(x^n)'=nx^(n-1)|~2X|plugin|~2*3|6|f(a)|3^2|9|point-slopeform|Y_9=6(X_3)|solvefory|Y=6X_9

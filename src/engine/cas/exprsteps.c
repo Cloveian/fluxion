@@ -233,6 +233,8 @@ bool steps_factor(pcas_ast_t *e, steps_t *out) {
     for(i = 0; i < out->n; i++) { /*= 0 is for the equation, a factored form has none*/
         step_eq_t *q = &out->line[i].eq[0];
 
+        if(out->line[i].list)
+            continue; /*p + q = b, pq = c keeps its right sides*/
         ast_Cleanup(q->right);
         q->right = NULL;
         out->line[i].eqs = 1;
