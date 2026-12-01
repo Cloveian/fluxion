@@ -72,3 +72,17 @@ answer: ((3)/(2))
 answer: 10
 == initial(-2+12x-12x^2,f(0)=2,f(1)=18)
 answer: F =-X^(4)+2X^(3)_X^(2)+16X+2
+== integral(x^2,x,0,3)
+answer: 9
+== integral(x^2,x)
+answer: ((X^(3))/(3))
+== limit(sin(x)/x,x,0)
+answer: 1
+== sum(k^2,k,1,4)
+answer: 30
+== product(k,k,1,5)
+answer: 120
+== ncr(5,2,1,1)
+message: Generic failure
+== integral(x,x,0<=1,2)
+message: Invalid token

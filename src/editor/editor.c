@@ -1700,6 +1700,61 @@ const ed_row_t *ed_command_row(const editor_t *ed) {
     return ed_command(ed) != NULL ? ed->root->items[0]->slot[0] : NULL;
 }
 
+/* integral( limit( sum( product( typed with plain commas become the template, so the history shows the sign. a relation in an argument (0<=x<=3) leaves it typed */
+static bool fold_call(editor_t *ed, const char *word, int w) {
+    ed_row_t *r = ed->root, *args[4];
+    int i, depth = 0, start = w + 1, n = 0, end, t = tmpl_index(word), want = 0;
+    bool ok = true;
+    editor_t built;
+
+    if(t < 0 || r->len <= w + 1 || r->items[w]->kind != ED_CHAR || r->items[w]->ch != '(')
+        return false;
+    for(i = w; i < r->len; i++) { /* the first bracket is the last one's partner, or the last is a ghost */
+        if(r->items[i]->kind != ED_CHAR)
+            continue;
+        if(r->items[i]->ch == '(')
+            depth++;
+        else if(r->items[i]->ch == ')' && --depth == 0 && i < r->len - 1)
+            return false;
+    }
+    end = depth == 0 ? r->len - 1 : r->len;
+    depth = 0;
+    for(i = w + 1; i <= end && ok; i++) {
+        const ed_node_t *c = i < end ? r->items[i] : NULL;
+
+        if(c != NULL && c->kind == ED_CHAR) {
+            if(c->ch == '(')
+                depth++;
+            else if(c->ch == ')')
+                depth--;
+            else if(depth == 0 && (c->ch == '<' || c->ch == '>' || c->ch == '=' || c->ch == CH_LE || c->ch == CH_GE || c->ch == CH_NE))
+                ok = false;
+        }
+        if(ok && (i == end || (depth == 0 && c->kind == ED_CHAR && c->ch == ','))) {
+            ok = n < 4 && i > start && (args[n] = row_copy(r, start, i, NULL, 0, NULL, NULL)) != NULL;
+            n += ok;
+            start = i + 1;
+        }
+    }
+    for(i = 0; i < 4; i++)
+        want += tmpls[t].call[i] >= 0; /* ncr( and derivat( aren't calls with commas */
+    ok = ok && want >= 3 && (n == want || (n == 2 && t == tmpl_index("integral")));
+    if(ok) { /* built on the side, so a failure keeps the typed line */
+        ok = ed_init(&built) && ed_insert_call(&built, word, (const ed_row_t *const *)args, n);
+        if(ok) {
+            row_free(ed->root);
+            ed->root = built.root;
+            ed->row = built.row;
+            ed->pos = built.pos;
+            ed->anchor = -1;
+        } else if(built.root != NULL)
+            ed_free(&built);
+    }
+    for(i = 0; i < n; i++)
+        row_free(args[i]);
+    return ok;
+}
+
 /* a command typed out, solve(2x=6,x) with the brackets typed too, folded into the
    one ED_FUNC item the folders insert, so ed_command() and the history see the
    same thing either way. only if the brackets are the whole line */
@@ -1713,6 +1768,8 @@ bool ed_fold_command(editor_t *ed) {
     word[w] = '\0';
     if(w == 0 || r->len <= w)
         return false;
+    if(fold_call(ed, word, w))
+        return true;
     for(c = 0; c < sizeof commands / sizeof commands[0]; c++)
         if(strcmp(word, commands[c]) == 0)
             break;
