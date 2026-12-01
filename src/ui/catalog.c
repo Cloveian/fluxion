@@ -439,7 +439,8 @@ static const item_t *const functions[] = {
 };
 static const item_t *const templates[] = {
     &it_frac, &it_power, &it_sqrt, &it_cbrt, &it_nroot, &it_abs, &it_logb, &it_parens,
-    &it_pi, &it_e, &it_i, &it_theta, &it_piecewise
+    &it_pi, &it_e, &it_i, &it_theta, &it_piecewise,
+    &it_integral, &it_limit, &it_sum, &it_product, &it_deriv, &it_deriv_at
 };
 static const item_t *const tools[] = {
     &it_steps, &it_id_basic, &it_id_trig, &it_id_hyp, &it_id_cplx, &it_id_tconst, &it_id_iconst,
