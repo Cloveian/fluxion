@@ -22,17 +22,18 @@
 (sorry for the massive block of text, I'm too lazy to make it look nice rn ( • ᴗ - ) ✧)
 
 - enter simplifies, cancels stuff in fractions, pulls square factors out of roots ($\sqrt{35\cdot108} \to 6\sqrt{105}$), keeps everything as exact fractions. By hand, it comes out as one fraction: $\frac{6x}{x+1}-\frac{5}{x+1} \to \frac{6x-5}{x+1}$
+- commands take the way you'd write it: `riemann(f, 2 <= x <= 14, 6, left)`, `tangent(f, x = 3)`, `slope((1,2),(4,8))`, `initial(2x, f(1) = 3)`. right on a row in the catalog opens a page with how to use it and an example
 - other answer forms one key away: expanded, factored, decimal (`[2nd][enter]` cycles them, `[alpha][enter]` is a decimal just once)
 - `factor(` and `expand(`, more than one letter too, $x^2-y^2 \to (x-y)(x+y)$
 - `solve(` polynomials (cubics with no nice root too), with letters in it ($\frac{3x-y}{x+y}=\frac{5}{8} \to x = \frac{13y}{19}$), trig equations, complex roots, and inequalities with a sign chart ($x^2-4<0 \to -2<x<2$)
 - systems, linear and 2x2 nonlinear ($x^2+y^2=25,\ y=x+1$)
 - calculus: `d/dx(`, `integral(` (u-substitution, by parts, partial fractions, trig substitution, improper ones), `limit(` (one-sided, at infinity, l'Hôpital), and the calc 1 commands, `tangent(`, `taylor(`, `critical(`, `extrema(`, `area(`, `volume(`, `arclength(`, `newton(`, `riemann(`, `initial(`, series with `sum(` and `radius(`, and more (the full list is in [docs/features.md](docs/features.md))
-- show the work: Tools -> show steps on an answer writes it out the way you would on paper, the rule in the margin and the numbers on the page, for equations, derivatives, limits, integrals and the calc commands. long pages fold their working under the line it belongs to
+- show the work: Tools -> show steps on an answer writes it out the way you would on paper, the rule in the margin and the numbers on the page, for equations, derivatives, limits, integrals and the calc commands. long pages fold their working under the line it belongs to, and the rules in blue are typeset as math (`divide(` and `apart(` have pages too)
 - trig / log / hyperbolic identities, complex numbers
 - functions: domain, range, holes and asymptotes (slant ones too), inverse, amplitude, piecewise, roots to a polynomial and back
 - geometry: a triangle solver, shape formulas (`circle(`, `cone(`, `polygon(` ...), slope / distance / midpoint, parallel and perpendicular lines, ellipses and hyperbolas from the equation or from points
 - gcd, lcm, prime factors, nCr / nPr, and probability of independent events
-- an actual 2D editor with templates for fractions, roots, exponents and $\lvert x\rvert$, ghost close parens, select / cut / copy / paste, and the cursor moves through all of it
+- an actual 2D editor with templates for fractions, roots, exponents, $\lvert x\rvert$, integrals, limits, sums, products and $\binom{n}{r}$, ghost close parens, select / cut / copy / paste, and the cursor moves through all of it
 - Nspire-style layout: history on top (arrow up into it to reuse an answer), input on the bottom, the five keys under the screen open folders of commands
 - variables you can store and look through, degrees / radians, a few colour themes, and the screen goes off by itself when you leave it
 
