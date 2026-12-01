@@ -2,6 +2,7 @@
 #define FLUXION_CALC1_H
 
 #include <stdbool.h>
+#include "core/answer.h"
 #include "engine/ast.h"
 #include "render/layout.h"
 
@@ -27,7 +28,10 @@ pcas_ast_t *beside(pcas_ast_t *r, int side);
 /* equal to about 9 digits, relative once past 1 */
 bool numbers_same(double a, double b);
 
-/* the box under a continuity answer. NULL left, right or at say undefined, verdict is the last line */
+/* the answer under a continuity answer. NULL left, right or at say undefined, verdict is the last line */
+ans_t *limits_ans(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict);
+
+/* limits_ans laid out, for applied.c */
 box_t *limits_box(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict);
 
 /* the steps page for tangent(, critical(, extremma( or inflect(, src is what's inside. NULL when it opened, or what to say */

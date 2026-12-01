@@ -13,7 +13,6 @@
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
 #include "editor/editor.h"
-#include "render/draw.h"
 
 /*
     the area / volume / whatever formulas for one shape, all of them in one go.

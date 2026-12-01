@@ -1,7 +1,6 @@
 #include "ineq.h"
 
 #include "app.h"
-#include "answer_boxes.h"
 #include "core/numval.h"
 
 #include <math.h>
@@ -10,7 +9,6 @@
 
 #include "engine/cas/cas.h"
 #include "editor/editor.h"
-#include "render/draw.h"
 
 /*
     inequalities by a sign chart, the way you'd do it on paper. the edges are
@@ -238,14 +236,6 @@ ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
         ast_Cleanup(edges[i].at);
     ast_Cleanup(g);
     return col;
-}
-
-box_t *ineq_box(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, const char **failure) {
-    ans_t *a = ineq_ans(f, var, shown, rel, one_row, failure);
-    box_t *b = ans_boxes(a);
-
-    ans_free(a);
-    return b;
 }
 
 void ineq_run(pcas_ast_t *f, Symbol var, char shown, char rel, box_t *in) {

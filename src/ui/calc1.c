@@ -2,6 +2,7 @@
 
 #include "app.h"
 #include "core/args.h"
+#include "answer_boxes.h"
 #include "ineq.h"
 #include "work.h"
 #include "engine/cas/steps.h"
@@ -12,8 +13,6 @@
 
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
-#include "render/ast_boxes.h"
-#include "render/draw.h"
 
 #define ARGS_MAX 4
 
@@ -87,15 +86,22 @@ bool numbers_same(double a, double b) {
 }
 
 /* the limit from each side and f(a), each NULL when there isn't one, with the verdict under them */
-box_t *limits_box(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict) {
-    box_t *col = layout_box(BOX_COL, 0);
+ans_t *limits_ans(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict) {
+    ans_t *col = ans_col(0);
 
-    layout_add(col, labelled("from the left", left != NULL ? value_box(left) : layout_text("undefined", 0)));
-    layout_add(col, labelled("from the right", right != NULL ? value_box(right) : layout_text("undefined", 0)));
-    layout_add(col, at != NULL ? labelled("f(a)", value_box(at)) : layout_text("f(a) is undefined", 0));
-    layout_add(col, layout_text(verdict, 0));
-    layout_finish(col, &draw_font);
+    ans_add(col, labelled_ans("from the left", left != NULL ? value_ans(left) : ans_text("undefined", 0)));
+    ans_add(col, labelled_ans("from the right", right != NULL ? value_ans(right) : ans_text("undefined", 0)));
+    ans_add(col, at != NULL ? labelled_ans("f(a)", value_ans(at)) : ans_text("f(a) is undefined", 0));
+    ans_add(col, ans_text(verdict, 0));
     return col;
+}
+
+box_t *limits_box(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict) {
+    ans_t *a = limits_ans(left, right, at, verdict);
+    box_t *b = ans_boxes(a);
+
+    ans_free(a);
+    return b;
 }
 
 /* the sign of f a thousanth to one side of r (side is -1 or 1), 0 if it's 0, 2 if it isn't a number (a root with an n in it) */
@@ -140,17 +146,16 @@ pcas_ast_t *slope_at(pcas_ast_t *f, Symbol var, pcas_ast_t *a, const char **mess
 }
 
 /* y = f'(a)x + b, or the line across it (slope -1 / f'(a), x = a where f' is 0) when normal */
-static box_t *tangent(pcas_ast_t *f, pcas_ast_t *a, Symbol var, bool normal, const char **message) {
+static ans_t *tangent(pcas_ast_t *f, pcas_ast_t *a, Symbol var, bool normal, const char **message) {
     pcas_ast_t *m = slope_at(f, var, a, message), *fa, *line;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     double v;
 
     if(m == NULL)
         return NULL;
     fa = value_at(f, var, a);
     if(normal && approx_double(m, &v) && v == 0) { /* flat there, the normal is straight up */
-        out = labelled("x =", value_box(a));
-        layout_finish(out, &draw_font);
+        out = labelled_ans("x =", value_ans(a));
         ast_Cleanup(m);
         ast_Cleanup(fa);
         return out;
@@ -162,25 +167,23 @@ static box_t *tangent(pcas_ast_t *f, pcas_ast_t *a, Symbol var, bool normal, con
                           ast_MakeBinary(OP_MULT, ast_Copy(m), ast_Copy(a)))),
                           ast_MakeBinary(OP_MULT, m, ast_MakeSymbol((char)var)));
     simplify(line, SIMP_ALL);
-    if(!pcas_cancelled) {
-        out = labelled("y =", value_box(line));
-        layout_finish(out, &draw_font); /* no column around it to finish it */
-    }
+    if(!pcas_cancelled)
+        out = labelled_ans("y =", value_ans(line));
     ast_Cleanup(line);
     return out;
 }
 
 /* the points where f' = 0 and changes sign (f'' for inflection), a line each */
-static box_t *turning_points(pcas_ast_t *f, Symbol var, bool inflection, const char **message) {
+static ans_t *turning_points(pcas_ast_t *f, Symbol var, bool inflection, const char **message) {
     pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *d = derive(f, var, inflection ? 2 : 1), *y;
-    box_t *col = NULL;
+    ans_t *col = NULL;
     int n, i, before, after, lines = 0, unsure = 0;
 
     if(d == NULL)
         return NULL;
     n = zeros_of(d, var, roots, message);
     if(n > 0) {
-        col = layout_box(BOX_COL, 0);
+        col = ans_col(0);
         for(i = 0; i < n && !pcas_cancelled; i++) {
             before = sign_beside(d, var, roots[i], -1);
             after = sign_beside(d, var, roots[i], 1);
@@ -191,16 +194,14 @@ static box_t *turning_points(pcas_ast_t *f, Symbol var, bool inflection, const c
             if(before == 0 || after == 0 || before == after)
                 continue;
             y = value_at(f, var, roots[i]);
-            layout_add(col, labelled(inflection ? "inflection" : before > 0 ? "max" : "min", point_box(roots[i], y)));
+            ans_add(col, labelled_ans(inflection ? "inflection" : before > 0 ? "max" : "min", point_ans(roots[i], y)));
             ast_Cleanup(y);
             lines++;
         }
         if(lines == 0) {
-            layout_free(col);
+            ans_free(col);
             col = NULL;
             *message = unsure > 0 ? "can't tell where it turns" : inflection ? "no inflection points" : "no maximums or minimums";
-        } else {
-            layout_finish(col, &draw_font);
         }
     } else if(n == 0) {
         *message = inflection ? "no inflection points" : "no maximums or minimums";
@@ -211,15 +212,15 @@ static box_t *turning_points(pcas_ast_t *f, Symbol var, bool inflection, const c
     return col;
 }
 
-/* what ineq_box says when no x does it */
-static bool never(const box_t *b) {
-    return b->kind == BOX_TEXT && b->text != NULL && strcmp(b->text, "false") == 0;
+/* what ineq_ans says when no x does it */
+static bool never(const ans_t *a) {
+    return a->kind == ANS_TEXT && a->text != NULL && strcmp(a->text, "false") == 0;
 }
 
 /* where f' is over 0 and where it's under, one line each, none for a side that never happens */
-static box_t *slopes(pcas_ast_t *f, Symbol var, char shown, const char **message) {
+static ans_t *slopes(pcas_ast_t *f, Symbol var, char shown, const char **message) {
     pcas_ast_t *d = derive(f, var, 1);
-    box_t *col = NULL, *up, *down;
+    ans_t *col = NULL, *up, *down;
     const char *why = NULL;
 
     if(d == NULL)
@@ -229,28 +230,26 @@ static box_t *slopes(pcas_ast_t *f, Symbol var, char shown, const char **message
         ast_Cleanup(d);
         return NULL;
     }
-    up = ineq_box(d, var, shown, '>', true, &why);
-    down = up != NULL ? ineq_box(d, var, shown, '<', true, &why) : NULL;
+    up = ineq_ans(d, var, shown, '>', true, &why);
+    down = up != NULL ? ineq_ans(d, var, shown, '<', true, &why) : NULL;
     if(up != NULL && down != NULL) {
-        col = layout_box(BOX_COL, 0);
+        col = ans_col(0);
         if(never(up))
-            layout_free(up);
+            ans_free(up);
         else
-            layout_add(col, labelled("increasing", up));
+            ans_add(col, labelled_ans("increasing", up));
         if(never(down))
-            layout_free(down);
+            ans_free(down);
         else
-            layout_add(col, labelled("decreasing", down));
+            ans_add(col, labelled_ans("decreasing", down));
         if(col->child == NULL) { /* both said no x at all */
-            layout_free(col);
+            ans_free(col);
             col = NULL;
             *message = "can't tell up or down";
-        } else {
-            layout_finish(col, &draw_font);
         }
     } else {
-        layout_free(up);
-        layout_free(down);
+        ans_free(up);
+        ans_free(down);
         *message = why;
     }
     ast_Cleanup(d);
@@ -265,9 +264,9 @@ static bool read_order(pcas_ast_t *order, mp_small *n) {
 }
 
 /* f(a) + f'(a)(x-a) + f''(a)/2 (x-a)^2 + ... up to the order, zero terms left out. order and a are worked out already. NULL and a message when it doesn't work */
-static box_t *taylor(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *order, Symbol var, const char **message) {
+static ans_t *taylor(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *order, Symbol var, const char **message) {
     pcas_ast_t *d = ast_Copy(f), *sum = ast_MakeOperator(OP_ADD), *c, *next;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     mp_small n, k;
     int fact = 1;
 
@@ -289,11 +288,11 @@ static box_t *taylor(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *order, Symbol var
         if(pcas_cancelled) {
             *message = pcas_oom ? "out of memory" : "cancelled";
         } else if(ast_ChildLength(sum) == 0) {
-            out = layout_text("0", 0);
+            out = ans_text("0", 0);
         } else {
             simplify(sum, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
             simplify_canonical_form(sum, CANONICAL_ALL);
-            out = layout_build(sum, &draw_font);
+            out = ans_expr(ast_Copy(sum), false);
         }
     }
     ast_Cleanup(d);
@@ -329,10 +328,10 @@ static void implicit(char **piece, int n, box_t *in) {
     Symbol dep, ind;
     char label[12] = "dy/dx =";
     const char *message = read_implicit(piece, n, &f, &dep, &ind, label);
-    box_t *out = NULL;
+    ans_t *out = NULL;
 
     if(message != NULL) {
-        push(in, NULL, message, 0);
+        push_ans(in, NULL, message, 0);
         return;
     }
     x = ast_MakeSymbol((char)ind);
@@ -349,12 +348,11 @@ static void implicit(char **piece, int n, box_t *in) {
         if(pcas_cancelled) {
             message = pcas_oom ? "out of memory" : "cancelled";
         } else {
-            out = labelled(label, value_box(answer));
-            layout_finish(out, &draw_font);
+            out = labelled_ans(label, value_ans(answer));
         }
         ast_Cleanup(answer);
     }
-    push(in, out, message, 0);
+    push_ans(in, out, message, 0);
     ast_Cleanup(f);
     ast_Cleanup(x);
     ast_Cleanup(y);
@@ -382,7 +380,7 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
     pcas_ast_t *a[ARGS_MAX] = { NULL }, *d, *roots[SOLVE_MAX] = { NULL };
     char *piece[ARGS_MAX + 1];
     const char *message = NULL;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     clock_t start;
     Symbol var = SYM_X;
     char shown = 'x';
@@ -400,11 +398,11 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
     if(n > 0 && c != C_IMPLICIT)
         n = args_forms(piece, n, ARGS_MAX + 1, -1, true, &message);
     if(n < 0) {
-        push(in, NULL, message, 0);
+        push_ans(in, NULL, message, 0);
         return true;
     }
     if(n < cmds[c].least || n > cmds[c].most) {
-        push(in, NULL, cmds[c].usage, 0);
+        push_ans(in, NULL, cmds[c].usage, 0);
         return true;
     }
     if(c == C_IMPLICIT) {
@@ -413,7 +411,7 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
     }
     message = read_command(c, piece, n, a, &var, &shown);
     if(message != NULL) {
-        push(in, NULL, message, 0);
+        push_ans(in, NULL, message, 0);
         for(i = 0; i < ARGS_MAX; i++)
             ast_Cleanup(a[i]);
         return true;
@@ -424,7 +422,7 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
     if(c == C_SUBST) {
         simplify(a[1], SIMP_ALL);
         d = value_at(a[0], var, a[1]);
-        out = d != NULL ? value_box(d) : NULL;
+        out = d != NULL ? value_ans(d) : NULL;
         ast_Cleanup(d);
     } else if(c == C_TANGENT || c == C_NORMAL) {
         simplify(a[1], SIMP_ALL);
@@ -433,7 +431,7 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
         d = derive(a[0], var, 1);
         k = d != NULL ? zeros_of(d, var, roots, &message) : 0;
         if(k > 0)
-            out = solutions_box(shown, roots, k);
+            out = solutions_ans(shown, roots, k);
         else if(k == 0 && message == NULL && d != NULL)
             message = "no critical points";
         ast_Cleanup(d);
@@ -451,7 +449,7 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
 
     if(pcas_cancelled && out == NULL)
         message = pcas_oom ? "out of memory" : "cancelled";
-    push(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     for(i = 0; i < ARGS_MAX; i++)
         ast_Cleanup(a[i]);
     return true;

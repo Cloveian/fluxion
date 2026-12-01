@@ -10,7 +10,6 @@
 #include <time.h>
 
 #include "engine/cas/cas.h"
-#include "render/draw.h"
 
 /*
     range(f [,x]), in pieces. domain() and

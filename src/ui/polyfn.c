@@ -11,8 +11,6 @@
 
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
-#include "render/ast_boxes.h"
-#include "render/draw.h"
 
 /*
     fromroots(, inverse(, apart( and divide(, run by the app like geom's. same deal: the line gets

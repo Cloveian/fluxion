@@ -14,8 +14,6 @@
 #include "engine/parser.h"
 #include "engine/cas/cas.h"
 #include "engine/cas/derivative.h"
-#include "render/ast_boxes.h"
-#include "render/draw.h"
 
 /* sum(f, k, a, b) and product(f, k, a, b) */
 
@@ -691,9 +689,9 @@ static pcas_ast_t *abs_limit_inf(pcas_ast_t *f, pcas_ast_t *k) {
 }
 
 /* a ratio that grows like k (k! x^k, (k+1) x): radius 0, the centre where abs(ratio / k) has gone to 0 */
-static box_t *radius_zero(pcas_ast_t *r, pcas_ast_t *k, pcas_ast_t *x, const char **message) {
+static ans_t *radius_zero(pcas_ast_t *r, pcas_ast_t *k, pcas_ast_t *x, const char **message) {
     pcas_ast_t *v = ast_MakeBinary(OP_DIV, ast_Copy(r), ast_Copy(k)), *l, *roots[SOLVE_MAX] = { NULL };
-    box_t *col = NULL;
+    ans_t *col = NULL;
     int n, i;
 
     l = abs_limit_inf(v, k);
@@ -701,10 +699,9 @@ static box_t *radius_zero(pcas_ast_t *r, pcas_ast_t *k, pcas_ast_t *x, const cha
     n = l != NULL && !has_operator(l, OP_LIMIT) && has_symbol(l, x->op.symbol) ? solve_ex(l, x->op.symbol, roots, false) : 0;
     ast_Cleanup(l);
     if(n == 1) {
-        col = layout_box(BOX_COL, 0);
-        layout_add(col, layout_text("radius = 0, it adds up only at the centre", 0));
-        layout_add(col, labelled("centre", value_box(roots[0])));
-        layout_finish(col, &draw_font);
+        col = ans_col(0);
+        ans_add(col, ans_text("radius = 0, it adds up only at the centre", 0));
+        ans_add(col, labelled_ans("centre", value_ans(roots[0])));
     } else {
         *message = "can't find the limit of the ratio";
     }
@@ -749,9 +746,9 @@ static void radius_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *f
 }
 
 /* radius(f, k, x, from): the ratio test for sum of f, k from `from` (1 if left out), the radius and centre of the x it adds up for and what happens at the two ends. st gets the lines when it isn't NULL */
-static box_t *radius_box(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t *first, const char **message, steps_t *st) {
+static ans_t *radius_ans(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t *first, const char **message, steps_t *st) {
     pcas_ast_t *r = step_ratio(f, k), *l, *eq, *roots[SOLVE_MAX] = { NULL }, *g, *half, *centre = NULL, *width = NULL, *lim;
-    box_t *col = NULL, *row;
+    ans_t *col = NULL, *row;
     double lo, hi;
     int n, i, verdict[2] = { -1, -1 };
 
@@ -767,9 +764,8 @@ static box_t *radius_box(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
     ast_Cleanup(r);
     if(!has_symbol(l, x->op.symbol)) { /* 0 settles it for every x, anything else is no x at all */
         if(is_ast_int(l, 0)) {
-            col = layout_box(BOX_COL, 0);
-            layout_add(col, layout_text("radius = inf, it adds up for every x", 0));
-            layout_finish(col, &draw_font);
+            col = ans_col(0);
+            ans_add(col, ans_text("radius = inf, it adds up for every x", 0));
         } else {
             *message = "the ratio doesn't depend on x";
         }
@@ -800,29 +796,26 @@ static box_t *radius_box(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
     }
     if(st != NULL)
         radius_note(st, f, k, first, lim, x, roots, centre, width, verdict);
-    col = layout_box(BOX_COL, 0);
-    layout_add(col, labelled("radius", value_box(width)));
-    layout_add(col, labelled("centre", value_box(centre)));
+    col = ans_col(0);
+    ans_add(col, labelled_ans("radius", value_ans(width)));
+    ans_add(col, labelled_ans("centre", value_ans(centre)));
     for(i = 0; i < 2; i++) {
-        row = layout_box(BOX_ROW, 0);
-        layout_add(row, layout_text(i == 0 ? "left end " : "right end ", 0));
-        layout_add(row, value_box(roots[i]));
-        layout_add(row, layout_text(verdict[i] < 0 ? " can't tell" : verdict[i] ? " converges" : " diverges", 0));
-        layout_finish(row, &draw_font);
-        layout_add(col, row);
+        row = ans_row(0);
+        ans_add(row, ans_text(i == 0 ? "left end " : "right end ", 0));
+        ans_add(row, value_ans(roots[i]));
+        ans_add(row, ans_text(verdict[i] < 0 ? " can't tell" : verdict[i] ? " converges" : " diverges", 0));
+        ans_add(col, row);
     }
     if(verdict[0] >= 0 && verdict[1] >= 0) {
-        row = layout_box(BOX_ROW, 0);
-        layout_add(row, layout_text("interval ", 0));
-        layout_add(row, layout_text(verdict[0] ? "[" : "(", 0));
-        layout_add(row, value_box(roots[0]));
-        layout_add(row, layout_text(", ", 0));
-        layout_add(row, value_box(roots[1]));
-        layout_add(row, layout_text(verdict[1] ? "]" : ")", 0));
-        layout_finish(row, &draw_font);
-        layout_add(col, row);
+        row = ans_row(0);
+        ans_add(row, ans_text("interval ", 0));
+        ans_add(row, ans_text(verdict[0] ? "[" : "(", 0));
+        ans_add(row, value_ans(roots[0]));
+        ans_add(row, ans_text(", ", 0));
+        ans_add(row, value_ans(roots[1]));
+        ans_add(row, ans_text(verdict[1] ? "]" : ")", 0));
+        ans_add(col, row);
     }
-    layout_finish(col, &draw_font);
     ast_Cleanup(centre);
     ast_Cleanup(width);
     ast_Cleanup(lim);
@@ -853,7 +846,7 @@ static const char *radius_work(char *src) {
         why = "no steps for this one yet";
         st = work_prepare();
         first = n == 4 ? a[3] : ast_MakeInt(1);
-        layout_free(radius_box(a[0], a[1], a[2], first, &message, st)); /* only for the lines it writes */
+        ans_free(radius_ans(a[0], a[1], a[2], first, &message, st)); /* only for the lines it writes */
         if(n != 4)
             ast_Cleanup(first);
         if(st->n > 0 && !pcas_cancelled) {
@@ -873,7 +866,7 @@ static const char *radius_work(char *src) {
 static void radius_run(char *src, box_t *in) {
     pcas_ast_t *a[4] = { NULL }, *first;
     const char *message;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     clock_t start;
     int n, i;
 
@@ -881,16 +874,16 @@ static void radius_run(char *src, box_t *in) {
     start = clock();
     if(message == NULL) {
         first = n == 4 ? a[3] : ast_MakeInt(1);
-        out = radius_box(a[0], a[1], a[2], first, &message, NULL);
+        out = radius_ans(a[0], a[1], a[2], first, &message, NULL);
         if(n != 4)
             ast_Cleanup(first);
         if(pcas_cancelled) { /* an end that ran out of memory would say can't tell */
-            layout_free(out);
+            ans_free(out);
             out = NULL;
             message = pcas_oom ? "out of memory" : "cancelled";
         }
     }
-    push(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     for(i = 0; i < n; i++)
         ast_Cleanup(a[i]);
 }
@@ -1023,7 +1016,7 @@ bool series_run(const char *cmd, char *src, box_t *in) {
     pcas_ast_t *a[4] = { NULL }, *e = NULL;
     const char *message;
     bool product;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     clock_t start;
     int n, i;
 
@@ -1038,7 +1031,7 @@ bool series_run(const char *cmd, char *src, box_t *in) {
     product = cmd[0] == 'p';
     message = sum_args(src, product, a, &n);
     if(message != NULL) {
-        push(in, NULL, message, 0);
+        push_ans(in, NULL, message, 0);
         for(i = 0; i < n; i++)
             ast_Cleanup(a[i]);
         return true;
@@ -1048,11 +1041,11 @@ bool series_run(const char *cmd, char *src, box_t *in) {
     e = sum_value(a, product, &message, NULL);
     if(e != NULL && !pcas_cancelled) {
         simplify_canonical_form(e, CANONICAL_ALL);
-        out = layout_build(e, &draw_font);
+        out = ans_expr(ast_Copy(e), false);
     }
     if(pcas_cancelled && out == NULL)
         message = pcas_oom ? "out of memory" : "cancelled";
-    push(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     ast_Cleanup(e);
     for(i = 0; i < n; i++)
         ast_Cleanup(a[i]);

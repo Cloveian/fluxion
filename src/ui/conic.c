@@ -8,8 +8,6 @@
 
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
-#include "render/ast_boxes.h"
-#include "render/draw.h"
 
 /*
     ellipses and hyperbolas, only the ones lined up with the axes. an equation
@@ -98,9 +96,9 @@ static int sign_of(pcas_ast_t *e) {
     return s;
 }
 
-/* point_box, except it takes them */
-static box_t *point_take(pcas_ast_t *x, pcas_ast_t *y) {
-    box_t *row = point_box(x, y);
+/* point_ans, except it takes them */
+static ans_t *point_take(pcas_ast_t *x, pcas_ast_t *y) {
+    ans_t *row = point_ans(x, y);
 
     ast_Cleanup(x);
     ast_Cleanup(y);
@@ -108,23 +106,22 @@ static box_t *point_take(pcas_ast_t *x, pcas_ast_t *y) {
 }
 
 /* the two points d either side of the center, left-right when across, else up-down */
-static box_t *pair_box(pcas_ast_t *h, pcas_ast_t *k, pcas_ast_t *d, bool across) {
-    box_t *row = layout_box(BOX_ROW, 0);
+static ans_t *pair_ans(pcas_ast_t *h, pcas_ast_t *k, pcas_ast_t *d, bool across) {
+    ans_t *row = ans_row(0);
     int i;
 
     for(i = 0; i < 2; i++) {
         pcas_ast_t *off = i == 0 ? mul(ast_MakeInt(-1), ast_Copy(d)) : ast_Copy(d);
 
         if(i > 0) {
-            layout_add(row, layout_text(",", 0));
-            layout_add(row, layout_space(2 * SPACE_BINARY));
+            ans_add(row, ans_text(",", 0));
+            ans_add(row, ans_space(2));
         }
         if(across)
-            layout_add(row, point_take(simp(add(ast_Copy(h), off)), ast_Copy(k)));
+            ans_add(row, point_take(simp(add(ast_Copy(h), off)), ast_Copy(k)));
         else
-            layout_add(row, point_take(ast_Copy(h), simp(add(ast_Copy(k), off))));
+            ans_add(row, point_take(ast_Copy(h), simp(add(ast_Copy(k), off))));
     }
-    layout_finish(row, &draw_font);
     return row;
 }
 
@@ -327,12 +324,12 @@ static const char *standard(pcas_ast_t *p, pcas_ast_t **h, pcas_ast_t **k, pcas_
 }
 
 /* equation in, the column of center / vertices / ... out */
-static const char *from_equation(bool hyper, pcas_ast_t *lhs, pcas_ast_t *rhs, box_t **out) {
+static const char *from_equation(bool hyper, pcas_ast_t *lhs, pcas_ast_t *rhs, ans_t **out) {
     pcas_ast_t *p, *h, *k, *xx, *yy, *a2, *b2, *a, *b, *c, *m, *lines[2];
     const char *message;
     bool across;
     int signs[3], sx, sy;
-    box_t *col;
+    ans_t *col;
 
     p = sub(ast_Copy(lhs), ast_Copy(rhs));
     message = pcas_cancelled ? "out of memory" : standard(p, &h, &k, &xx, &yy, signs);
@@ -367,26 +364,25 @@ static const char *from_equation(bool hyper, pcas_ast_t *lhs, pcas_ast_t *rhs, b
     /* c^2 = a^2 - b^2 for the ellipse, a^2 + b^2 for the hyperbola */
     c = simp(root(hyper ? add(ast_Copy(a2), ast_Copy(b2)) : sub(ast_Copy(a2), ast_Copy(b2))));
 
-    col = layout_box(BOX_COL, 0);
-    layout_add(col, labelled("center", point_take(ast_Copy(h), ast_Copy(k))));
-    layout_add(col, labelled("vertices", pair_box(h, k, a, across)));
+    col = ans_col(0);
+    ans_add(col, labelled_ans("center", point_take(ast_Copy(h), ast_Copy(k))));
+    ans_add(col, labelled_ans("vertices", pair_ans(h, k, a, across)));
     if(!hyper)
-        layout_add(col, labelled("co-vertices", pair_box(h, k, b, !across)));
+        ans_add(col, labelled_ans("co-vertices", pair_ans(h, k, b, !across)));
     /* a circle, both foci sit on the center */
     if(zero(c))
-        layout_add(col, labelled("focus", point_take(ast_Copy(h), ast_Copy(k))));
+        ans_add(col, labelled_ans("focus", point_take(ast_Copy(h), ast_Copy(k))));
     else
-        layout_add(col, labelled("foci", pair_box(h, k, c, across)));
+        ans_add(col, labelled_ans("foci", pair_ans(h, k, c, across)));
     if(hyper) {
         /* y = k +- m(x - h), rise over run is b/a opening sideways and a/b up-down */
         m = simp(across ? over(ast_Copy(b), ast_Copy(a)) : over(ast_Copy(a), ast_Copy(b)));
         lines[0] = simp(add(ast_Copy(k), mul(ast_Copy(m), sub(ast_MakeSymbol(SYM_X), ast_Copy(h)))));
         lines[1] = simp(sub(ast_Copy(k), mul(m, sub(ast_MakeSymbol(SYM_X), ast_Copy(h)))));
-        layout_add(col, labelled("asymptotes", solutions_box('y', lines, 2)));
+        ans_add(col, labelled_ans("asymptotes", solutions_ans('y', lines, 2)));
         ast_Cleanup(lines[0]);
         ast_Cleanup(lines[1]);
     }
-    layout_finish(col, &draw_font);
     *out = col;
 
     ast_Cleanup(h);
@@ -401,9 +397,9 @@ static const char *from_equation(bool hyper, pcas_ast_t *lhs, pcas_ast_t *rhs, b
 
 /* (x - h)^2/under, built by hand so simplify can't multiply it out. no h when
    it's 0 and no bottom when it's 1 */
-static box_t *term_box(Symbol s, pcas_ast_t *h, pcas_ast_t *under) {
+static ans_t *term_ans(Symbol s, pcas_ast_t *h, pcas_ast_t *under) {
     pcas_ast_t *e = ast_MakeSymbol(s);
-    box_t *b;
+    ans_t *b;
 
     if(!zero(h)) {
         e = sub(e, ast_Copy(h));
@@ -417,18 +413,18 @@ static box_t *term_box(Symbol s, pcas_ast_t *h, pcas_ast_t *under) {
         e = over(mul(ast_Copy(ast_ChildGet(under, 1)), e), ast_Copy(ast_ChildGet(under, 0)));
     else if(!is_ast_int(under, 1))
         e = over(e, ast_Copy(under));
-    b = pcas_cancelled ? NULL : layout_build(e, &draw_font);
+    b = pcas_cancelled ? NULL : ans_expr(ast_Copy(e), false);
     ast_Cleanup(e);
     return b;
 }
 
 /* center, a vertex and a focus in, the equation out */
-static const char *from_points(bool hyper, pcas_ast_t **p, box_t **out) {
+static const char *from_points(bool hyper, pcas_ast_t **p, ans_t **out) {
     pcas_ast_t *dvx, *dvy, *dfx, *dfy, *a2, *c2, *b2;
     const char *message = NULL;
     bool across = false;
     char minus[2] = { CH_MINUS, '\0' };
-    box_t *row, *first, *second;
+    ans_t *row, *first, *second;
     int sb;
 
     /* p is h, k, vx, vy, fx, fy */
@@ -480,24 +476,23 @@ static const char *from_points(bool hyper, pcas_ast_t **p, box_t **out) {
 
     /* the ellipse is always x then y, the hyperbola starts with the way it opens */
     if(!hyper || across) {
-        first = term_box(SYM_X, p[0], across ? a2 : b2);
-        second = term_box(SYM_Y, p[1], across ? b2 : a2);
+        first = term_ans(SYM_X, p[0], across ? a2 : b2);
+        second = term_ans(SYM_Y, p[1], across ? b2 : a2);
     } else {
-        first = term_box(SYM_Y, p[1], a2);
-        second = term_box(SYM_X, p[0], b2);
+        first = term_ans(SYM_Y, p[1], a2);
+        second = term_ans(SYM_X, p[0], b2);
     }
 
-    row = layout_box(BOX_ROW, 0);
-    layout_add(row, first);
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, layout_text(hyper ? minus : "+", 0));
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, second);
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, layout_text("=", 0));
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, layout_text("1", 0));
-    layout_finish(row, &draw_font);
+    row = ans_row(0);
+    ans_add(row, first);
+    ans_add(row, ans_space(1));
+    ans_add(row, ans_text(hyper ? minus : "+", 0));
+    ans_add(row, ans_space(1));
+    ans_add(row, second);
+    ans_add(row, ans_space(1));
+    ans_add(row, ans_text("=", 0));
+    ans_add(row, ans_space(1));
+    ans_add(row, ans_text("1", 0));
     *out = row;
 
     ast_Cleanup(a2);
@@ -511,7 +506,7 @@ bool conic_run(const char *cmd, char *src, box_t *in) {
     pcas_error_t err = E_SUCCESS;
     const char *message = NULL;
     char *piece[ARGS_MAX], *eq = NULL, *s;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     clock_t start;
     bool hyper;
     int n, i, depth = 0;
@@ -551,9 +546,9 @@ bool conic_run(const char *cmd, char *src, box_t *in) {
     if(err != E_SUCCESS || (eq == NULL && n != ARGS_MAX)) {
         for(i = 0; i < ARGS_MAX; i++)
             ast_Cleanup(a[i]);
-        push(in, NULL, err != E_SUCCESS ? error_text[err]
-                       : hyper ? "hyperbola(eq | (h,k),(vx,vy),(fx,fy))"
-                       : "ellipse(eq | (h,k),(vx,vy),(fx,fy))", 0);
+        push_ans(in, NULL, err != E_SUCCESS ? error_text[err]
+                           : hyper ? "hyperbola(eq | (h,k),(vx,vy),(fx,fy))"
+                           : "ellipse(eq | (h,k),(vx,vy),(fx,fy))", 0);
         return true;
     }
 
@@ -563,11 +558,11 @@ bool conic_run(const char *cmd, char *src, box_t *in) {
     else
         message = from_points(hyper, a, &out);
     if(pcas_cancelled) {
-        layout_free(out);
+        ans_free(out);
         out = NULL;
         message = pcas_oom ? "out of memory" : "cancelled";
     }
-    push(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     for(i = 0; i < ARGS_MAX; i++)
         ast_Cleanup(a[i]);

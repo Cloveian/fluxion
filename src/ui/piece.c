@@ -13,7 +13,6 @@
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
 #include "editor/editor.h"
-#include "render/draw.h"
 
 /*
     piecewise(f1, c1, f2, c2, ... [,x=v]). the engine has no conditions and its
@@ -214,12 +213,12 @@ static int piece_at(const cond_t *c, int pieces, pcas_ast_t *var, pcas_ast_t *v)
 }
 
 /* where a piece ends: the limit from each side (pieces lp and rp, -1 for none there) and f(a) from piece mid, then what kind of break it is */
-static box_t *edge_box(pcas_ast_t **f, int lp, int rp, int mid, Symbol sym, pcas_ast_t *v, const char **message) {
+static ans_t *edge_ans(pcas_ast_t **f, int lp, int rp, int mid, Symbol sym, pcas_ast_t *v, const char **message) {
     pcas_ast_t *left = lp >= 0 ? limit_at(f[lp], sym, v, -1) : NULL, *right = rp >= 0 ? limit_at(f[rp], sym, v, 1) : NULL, *at = NULL;
     pcas_ast_t *var = ast_MakeSymbol((char)sym);
     const char *verdict;
     double l, r, a;
-    box_t *col = NULL;
+    ans_t *col = NULL;
 
     if(mid >= 0 && (at = ast_Copy(f[mid])) != NULL) {
         substitute(at, var, v);
@@ -241,7 +240,7 @@ static box_t *edge_box(pcas_ast_t **f, int lp, int rp, int mid, Symbol sym, pcas
             verdict = "infinite discontinuity";
         else
             verdict = "defined on one side only";
-        col = limits_box(left, right, at, verdict);
+        col = limits_ans(left, right, at, verdict);
     }
     ast_Cleanup(left);
     ast_Cleanup(right);
@@ -257,7 +256,6 @@ bool piece_run(const char *cmd, char *src, box_t *in) {
     pcas_error_t err = E_SUCCESS;
     const char *message = NULL;
     ans_t *out = NULL;
-    box_t *edge = NULL; /* limits_box is still a box */
     clock_t start;
     unsigned long both = ~0UL, bit = 0;
     Symbol sym = SYM_X;
@@ -348,23 +346,18 @@ bool piece_run(const char *cmd, char *src, box_t *in) {
                     exact(e);
                 }
             } else { /* the piece changes here, so the limits from each side are the question */
-                edge = edge_box(f, lp, rp, r != 0 ? i : -1, sym, v, &message);
+                out = edge_ans(f, lp, rp, r != 0 ? i : -1, sym, v, &message);
             }
         }
     }
 
     if(pcas_cancelled) {
         message = pcas_oom ? "out of memory" : "cancelled";
-        layout_free(edge);
         ans_free(out);
-        edge = NULL;
         out = NULL;
-    } else if(message == NULL && out == NULL && edge == NULL)
+    } else if(message == NULL && out == NULL)
         out = value_ans(e);
-    if(edge != NULL)
-        push(in, edge, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
-    else
-        push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     ast_Cleanup(e);
     ast_Cleanup(v);

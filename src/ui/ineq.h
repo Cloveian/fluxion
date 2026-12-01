@@ -10,10 +10,7 @@
    with in. f stays the caller's */
 void ineq_run(pcas_ast_t *f, Symbol var, char shown, char rel, box_t *in);
 
-/* the same answer as a box (NULL with failure set to why), for the commands that put it in a bigger one. one_row puts the pieces side by side, "or" between. f stays the caller's */
-box_t *ineq_box(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, const char **failure);
-
-/* ineq_box before it gets laid out */
+/* the answer (NULL with failure set to why), for the commands that put it in a bigger one. one_row puts the pieces side by side, "or" between. f stays the caller's */
 ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, const char **failure);
 
 /* one piece of an interval answer: lo < x < hi, x <= hi, x > lo, or x = c when

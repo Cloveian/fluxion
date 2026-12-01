@@ -12,7 +12,6 @@
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
 #include "editor/editor.h"
-#include "render/draw.h"
 
 /*
     triangle(, amplitude(, pand( and por(. the line gets cut at the top level
