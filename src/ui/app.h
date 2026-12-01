@@ -29,8 +29,4 @@ ans_t *point_ans(pcas_ast_t *x, pcas_ast_t *y);
 ans_t *labelled_ans(const char *label, ans_t *values);
 /* f and the variable out of "f, x" (asym, domain, range). NULL when it already pushed the error */
 pcas_ast_t *read_f(char *src, const char *usage, Symbol *var, char *shown);
-/* the solve( line as its two sides and the variable (ui/work.c too). NULL when it read, or what to say */
-const char *read_equation(char *src, pcas_ast_t **lhs, pcas_ast_t **rhs, Symbol *var, char *shown, char *rel);
-/* system(...) cut into its equations (each lhs - rhs) and letters. what's wrong with it, or NULL */
-const char *read_system(char *src, pcas_ast_t **eqs, Symbol *vars, char *shown, int *count);
 #endif
