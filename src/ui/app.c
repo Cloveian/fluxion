@@ -5,6 +5,7 @@
 #include "names.h"
 #include "vars.h"
 #include "mode.h"
+#include "keypad.h"
 #include "mathtext.h"
 #include "menu.h"
 #include "topbar.h"
@@ -2234,6 +2235,7 @@ static bool edit_act(action_t a) {
     case A_CATALOG: catalog_open(); break;
     case A_VARS:   vars_open(); break;  /* the stored names, like the TI's vars */
     case A_SETTINGS: mode_open(); break;
+    case A_KEYPAD: keypad_toggle(); break;
 
     default:
         break;
@@ -2373,6 +2375,8 @@ static action_t pointer_action(const input_t *p) {
     if(popup_is_open() && down)
         return popup_click(p->x, p->y);
 
+    if(down && keypad_click(p->x, p->y, &a))
+        return a;
     if(down && menu_bar_click(p->x, p->y, &a))
         return a;
     if(down && work_is_open()) { /*a line of the steps*/
@@ -2603,6 +2607,7 @@ static void draw_screen(void) {
             work_draw();
         if(menu_is_open())
             menu_draw();
+        keypad_draw();
         topbar_draw(form_names[form]);
         screen_show();
         return;
@@ -2731,6 +2736,7 @@ static void draw_screen(void) {
         screen_hline(left + 20, y + 1, right - left - 40);
         y -= GAP;
     }
+    keypad_draw();
     topbar_draw(form_names[form]);
 
     if(menu_is_open())

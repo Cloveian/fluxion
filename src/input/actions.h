@@ -32,6 +32,7 @@ typedef enum {
     A_MENU,         /* the nspire's dropdown */
     A_POPUP,        /* n, POPUP_ */
     A_CATALOG, A_VARS, A_SETTINGS,
+    A_KEYPAD,       /* the desktop's button panel on or off */
     A_ESC,          /* out of what's open, a level at a time */
     A_QUIT,
     A_BRIGHTNESS,   /* n +1 / -1 */
