@@ -192,9 +192,9 @@ static int solve_tri(float *s, float *t, float *s2, float *t2, const char **msg)
 }
 
 /* "ab = 36.8699" with the degree sign in degrees, one line of the answer */
-static box_t *value_line(const char *name, float x, bool angle) {
+static ans_t *value_line(const char *name, float x, bool angle) {
     char num[28];
-    box_t *row = layout_box(BOX_ROW, 0);
+    ans_t *row = ans_row(0);
 
     if(angle && setting_angle == ANGLE_DEGREES)
         x = x * 180 / PI;
@@ -206,31 +206,29 @@ static box_t *value_line(const char *name, float x, bool angle) {
         num[len + 1] = '\0';
     }
 
-    layout_add(row, layout_text(name, 0));
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, layout_text("=", 0));
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, layout_text(num, 0));
-    layout_finish(row, &draw_font);
+    ans_add(row, ans_text(name, 0));
+    ans_add(row, ans_space(1));
+    ans_add(row, ans_text("=", 0));
+    ans_add(row, ans_space(1));
+    ans_add(row, ans_text(num, 0));
     return row;
 }
 
 /* all six in the order they're typed, then the area */
-static box_t *tri_box(const float *s, const float *t) {
-    box_t *col = layout_box(BOX_COL, 0);
+static ans_t *tri_ans(const float *s, const float *t) {
+    ans_t *col = ans_col(0);
 
-    layout_add(col, value_line("a", s[0], false));
-    layout_add(col, value_line("b", s[1], false));
-    layout_add(col, value_line("c", s[2], false));
-    layout_add(col, value_line("ab", t[2], true));
-    layout_add(col, value_line("bc", t[0], true));
-    layout_add(col, value_line("ca", t[1], true));
-    layout_add(col, value_line("area", s[0] * s[1] * sinf(t[2]) / 2, false));
-    layout_finish(col, &draw_font);
+    ans_add(col, value_line("a", s[0], false));
+    ans_add(col, value_line("b", s[1], false));
+    ans_add(col, value_line("c", s[2], false));
+    ans_add(col, value_line("ab", t[2], true));
+    ans_add(col, value_line("bc", t[0], true));
+    ans_add(col, value_line("ca", t[1], true));
+    ans_add(col, value_line("area", s[0] * s[1] * sinf(t[2]) / 2, false));
     return col;
 }
 
-static const char *run_triangle(char **piece, box_t **out) {
+static const char *run_triangle(char **piece, ans_t **out) {
     float s[3], t[3], s2[3], t2[3], v[ARGS_MAX], sum = 0;
     float limit = setting_angle == ANGLE_DEGREES ? 180 : PI;
     const char *msg = NULL;
@@ -274,25 +272,24 @@ static const char *run_triangle(char **piece, box_t **out) {
     if(n == 0)
         return msg;
     if(n == 1) {
-        *out = tri_box(s, t);
+        *out = tri_ans(s, t);
         return NULL;
     }
 
     /* both side by side with an or in the middle, so it's 7 lines and not 15.
        the outside is a column so push doesn't try to make an editor row of it */
     {
-        box_t *row = layout_box(BOX_ROW, 0), *mid = layout_box(BOX_COL, 0);
+        ans_t *row = ans_row(0), *mid = ans_col(0);
 
         for(i = 0; i < 7; i++)
-            layout_add(mid, i == 3 ? layout_text("or", 0) : layout_box(BOX_ROW, 0));
-        layout_add(row, tri_box(s, t));
-        layout_add(row, layout_space(6 * SPACE_BINARY));
-        layout_add(row, mid);
-        layout_add(row, layout_space(6 * SPACE_BINARY));
-        layout_add(row, tri_box(s2, t2));
-        *out = layout_box(BOX_COL, 0);
-        layout_add(*out, row);
-        layout_finish(*out, &draw_font);
+            ans_add(mid, i == 3 ? ans_text("or", 0) : ans_row(0));
+        ans_add(row, tri_ans(s, t));
+        ans_add(row, ans_space(6));
+        ans_add(row, mid);
+        ans_add(row, ans_space(6));
+        ans_add(row, tri_ans(s2, t2));
+        *out = ans_col(0);
+        ans_add(*out, row);
     }
     return NULL;
 }
@@ -407,7 +404,7 @@ bool tri_run(const char *cmd, char *src, box_t *in) {
     char *piece[ARGS_MAX];
     pcas_error_t err = E_SUCCESS;
     const char *message = NULL;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     clock_t start;
     Symbol var = SYM_X;
     int c, n, i;
@@ -471,11 +468,11 @@ bool tri_run(const char *cmd, char *src, box_t *in) {
 
     if(pcas_cancelled) {
         message = pcas_oom ? "out of memory" : "cancelled";
-        layout_free(out);
+        ans_free(out);
         out = NULL;
     } else if(message == NULL && out == NULL)
-        out = value_box(e);
-    push(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+        out = value_ans(e);
+    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     ast_Cleanup(e);
     for(i = 0; i < 2; i++)

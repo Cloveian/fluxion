@@ -235,8 +235,8 @@ static void span_free(span_t *s) {
 /* the pieces' spans as one answer. two spans that overlap, or touch with the
    point in one of them, become one. 1/x touches at 0 with 0 in neither, so that
    stays y < 0 or y > 0 */
-static box_t *union_box(span_t *s, int n, bool partial) {
-    box_t *col = layout_box(BOX_COL, 0);
+static ans_t *union_ans(span_t *s, int n, bool partial) {
+    ans_t *col = ans_col(0);
     int i, k = 0;
 
     qsort(s, (size_t)n, sizeof *s, by_lo);
@@ -267,19 +267,18 @@ static box_t *union_box(span_t *s, int n, bool partial) {
 
     for(i = 0; i < n; i++) {
         if(i > 0)
-            layout_add(col, layout_text("or", 0));
+            ans_add(col, ans_text("or", 0));
         if(s[i].lo == NULL && s[i].hi == NULL)
-            layout_add(col, layout_text("all reals", 0));
+            ans_add(col, ans_text("all reals", 0));
         else if(s[i].lo != NULL && s[i].hi != NULL && same_y(s[i].ylo, s[i].yhi))
-            layout_add(col, ineq_row('y', s[i].lo, true, s[i].lo, true)); /* a constant, y = c */
+            ans_add(col, ineq_row('y', s[i].lo, true, s[i].lo, true)); /* a constant, y = c */
         else
-            layout_add(col, ineq_row('y', s[i].lo, s[i].lo_in, s[i].hi, s[i].hi_in));
+            ans_add(col, ineq_row('y', s[i].lo, s[i].lo_in, s[i].hi, s[i].hi_in));
     }
     if(partial)
-        layout_add(col, layout_text("(and maybe more)", 0));
+        ans_add(col, ans_text("(and maybe more)", 0));
     for(i = 0; i < n; i++)
         span_free(&s[i]);
-    layout_finish(col, &draw_font);
     return col;
 }
 
@@ -290,7 +289,7 @@ static int by_cut(const void *a, const void *b) {
 }
 
 /* everything range_run needs worked out, NULL when it went fine, a message when not */
-static const char *work_out(pcas_ast_t *f, Symbol var, box_t **out) {
+static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
     pcas_ast_t *xs[SOLVE_MAX] = { NULL }, *flat = NULL;
     cut_t cuts[CUTS_MAX], *ends[CUTS_MAX + 2];
     span_t spans[CUTS_MAX + 1];
@@ -310,7 +309,7 @@ static const char *work_out(pcas_ast_t *f, Symbol var, box_t **out) {
         }
         spans[0].yhi = spans[0].ylo;
         spans[0].lo_in = spans[0].hi_in = true;
-        *out = union_box(spans, 1, false);
+        *out = union_ans(spans, 1, false);
         return NULL;
     }
     if(!domain(f, var, &d))
@@ -387,7 +386,7 @@ static const char *work_out(pcas_ast_t *f, Symbol var, box_t **out) {
             fail = "can't work out what it heads towards";
 
     if(fail == NULL)
-        *out = union_box(spans, ns, d.partial);
+        *out = union_ans(spans, ns, d.partial);
     else
         for(i = 0; i < ns; i++)
             span_free(&spans[i]);
@@ -407,7 +406,7 @@ bool range_run(const char *cmd, char *src, box_t *in) {
     Symbol var;
     char shown;
     const char *fail = NULL;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     clock_t start;
 
     if(cmd == NULL || strcmp(cmd, "range") != 0)
@@ -423,11 +422,11 @@ bool range_run(const char *cmd, char *src, box_t *in) {
     else
         fail = work_out(f, var, &out);
     if(fail == NULL && pcas_cancelled) {
-        layout_free(out);
+        ans_free(out);
         out = NULL;
         fail = pcas_oom ? "out of memory" : "cancelled";
     }
-    push(in, out, fail, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(in, out, fail, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     ast_Cleanup(f);
     return true;
 }

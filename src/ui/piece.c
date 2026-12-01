@@ -167,40 +167,39 @@ static int holds(const cond_t *c, pcas_ast_t *var, pcas_ast_t *v) {
 }
 
 /* 1 < x <= 3 with each side simplified, the signs spaced like domain's x >= 2 */
-static box_t *cond_box(cond_t *c) {
+static ans_t *cond_ans(cond_t *c) {
     char op[2] = { 0, '\0' };
-    box_t *row = layout_box(BOX_ROW, 0);
+    ans_t *row = ans_row(0);
     int k;
 
     for(k = 0; k < c->n; k++) {
         if(k > 0) {
             op[0] = c->rel[k - 1];
-            layout_add(row, layout_space(LAYOUT_SPACE(0)));
-            layout_add(row, layout_text(op, 0));
-            layout_add(row, layout_space(LAYOUT_SPACE(0)));
+            ans_add(row, ans_space(1));
+            ans_add(row, ans_text(op, 0));
+            ans_add(row, ans_space(1));
         }
         exact(c->side[k]);
-        layout_add(row, value_box(c->side[k]));
+        ans_add(row, value_ans(c->side[k]));
     }
     return row;
 }
 
 /* "x^2,  if  x < 0", a row each, no brace (yet) */
-static box_t *pieces_box(pcas_ast_t **f, cond_t *c, int pieces) {
-    box_t *col = layout_box(BOX_COL, 0);
+static ans_t *pieces_ans(pcas_ast_t **f, cond_t *c, int pieces) {
+    ans_t *col = ans_col(0);
     int i;
 
     for(i = 0; i < pieces; i++) {
-        box_t *row = layout_box(BOX_ROW, 0);
+        ans_t *row = ans_row(0);
 
         exact(f[i]);
-        layout_add(row, value_box(f[i]));
-        layout_add(row, layout_text(",", 0));
-        layout_add(row, layout_space(2 * SPACE_BINARY));
-        layout_add(row, labelled("if", cond_box(&c[i])));
-        layout_add(col, row);
+        ans_add(row, value_ans(f[i]));
+        ans_add(row, ans_text(",", 0));
+        ans_add(row, ans_space(2));
+        ans_add(row, labelled_ans("if", cond_ans(&c[i])));
+        ans_add(col, row);
     }
-    layout_finish(col, &draw_font);
     return col;
 }
 
@@ -257,7 +256,8 @@ bool piece_run(const char *cmd, char *src, box_t *in) {
     char *arg[ARGS_MAX], *at = NULL;
     pcas_error_t err = E_SUCCESS;
     const char *message = NULL;
-    box_t *out = NULL;
+    ans_t *out = NULL;
+    box_t *edge = NULL; /* limits_box is still a box */
     clock_t start;
     unsigned long both = ~0UL, bit = 0;
     Symbol sym = SYM_X;
@@ -314,7 +314,7 @@ bool piece_run(const char *cmd, char *src, box_t *in) {
 
     start = clock();
     if(message == NULL && at == NULL)
-        out = pieces_box(f, c, pieces);
+        out = pieces_ans(f, c, pieces);
     else if(message == NULL) {
         int r = 0;
 
@@ -348,18 +348,23 @@ bool piece_run(const char *cmd, char *src, box_t *in) {
                     exact(e);
                 }
             } else { /* the piece changes here, so the limits from each side are the question */
-                out = edge_box(f, lp, rp, r != 0 ? i : -1, sym, v, &message);
+                edge = edge_box(f, lp, rp, r != 0 ? i : -1, sym, v, &message);
             }
         }
     }
 
     if(pcas_cancelled) {
         message = pcas_oom ? "out of memory" : "cancelled";
-        layout_free(out);
+        layout_free(edge);
+        ans_free(out);
+        edge = NULL;
         out = NULL;
-    } else if(message == NULL && out == NULL)
-        out = value_box(e);
-    push(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    } else if(message == NULL && out == NULL && edge == NULL)
+        out = value_ans(e);
+    if(edge != NULL)
+        push(in, edge, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    else
+        push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     ast_Cleanup(e);
     ast_Cleanup(v);

@@ -37,10 +37,10 @@ static pcas_ast_t *factor_of(Symbol var, pcas_ast_t *r) {
 }
 
 /* (x - r1)(x - r2)... multiplied out the way expand( does it */
-static box_t *from_roots(pcas_ast_t **a, int n) {
+static ans_t *from_roots(pcas_ast_t **a, int n) {
     pcas_ast_t *e;
     Symbol var = SYM_X;
-    box_t *out;
+    ans_t *out;
     int i;
 
     /* a letter at the end is the variable, unless it's the only thing there */
@@ -54,20 +54,20 @@ static box_t *from_roots(pcas_ast_t **a, int n) {
     simplify(e, SIMP_BASIC);
     expand(e, EXP_ALL);
     simplify(e, SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);
-    /* not value_box, that puts it over one denominator and (2x^2-7x+3)/2 isn't
+    /* not value_ans, that puts it over one denominator and (2x^2-7x+3)/2 isn't
        what expand( would say. rationalize is the only canon bit the app flips */
     simplify_canonical_form(e, app_rationalize() ? CANONICAL_ALL : CANONICAL_ALL & ~CANONICAL_RATIONALIZE);
-    out = pcas_cancelled ? NULL : layout_build(e, &draw_font);
+    out = pcas_cancelled ? NULL : ans_expr(ast_Copy(e), false);
     ast_Cleanup(e);
     return out;
 }
 
 /* solve y = f(x) for x, then call y x again. y is just the usual letter, if f
    already has one some other letter stands in. not n, that's the trig n */
-static box_t *inverse_of(pcas_ast_t *f, Symbol var, const char **message) {
+static ans_t *inverse_of(pcas_ast_t *f, Symbol var, const char **message) {
     pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *e, *t, *x;
     Symbol tmp = SYM_Y;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     int n, i;
 
     if(var == SYM_Y || has_symbol(f, SYM_Y))
@@ -110,16 +110,16 @@ static box_t *inverse_of(pcas_ast_t *f, Symbol var, const char **message) {
     ast_Cleanup(x);
 
     if(!pcas_cancelled)
-        out = values_box(roots, n); /* no x = in front, they're functions of x and x = sqrt(x) would be nonsense */
+        out = values_ans(roots, n); /* no x = in front, they're functions of x and x = sqrt(x) would be nonsense */
     for(i = 0; i < n; i++)
         ast_Cleanup(roots[i]);
     return out;
 }
 
 /* a / b as a sum of simpler fractions: the whole part from the long *dih*vision, the rest over the roots of b. NULL (and message) when it can't */
-static box_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
+static ans_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
     pcas_ast_t *e = ast_Copy(f), *top, *bottom, *q = NULL, *r = NULL, *sum = NULL, *whole = NULL, *t;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     bool exact;
 
     if(setting_angle == ANGLE_DEGREES)
@@ -165,7 +165,7 @@ static box_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
     simplify_canonical_form(sum, CANONICAL_ALL);
     if(setting_angle == ANGLE_DEGREES)
         degrees_out(sum);
-    out = pcas_cancelled ? NULL : layout_build(sum, &draw_font);
+    out = pcas_cancelled ? NULL : ans_expr(ast_Copy(sum), false);
 done:
     ast_Cleanup(e);
     ast_Cleanup(q);
@@ -175,9 +175,9 @@ done:
 }
 
 /* divide(p, q [,x]): the quotient and what's left, p = quotient q + remainder */
-static box_t *divide_of(pcas_ast_t *p, pcas_ast_t *q, Symbol var, const char **message) {
+static ans_t *divide_of(pcas_ast_t *p, pcas_ast_t *q, Symbol var, const char **message) {
     pcas_ast_t *top = ast_Copy(p), *bottom = ast_Copy(q), *quo, *rem;
-    box_t *col = NULL;
+    ans_t *col = NULL;
     bool exact;
 
     simplify(top, SIMP_ALL);
@@ -191,10 +191,9 @@ static box_t *divide_of(pcas_ast_t *p, pcas_ast_t *q, Symbol var, const char **m
         simplify(rem, SIMP_ALL);
         simplify_canonical_form(quo, CANONICAL_ALL);
         simplify_canonical_form(rem, CANONICAL_ALL);
-        col = layout_box(BOX_COL, 0);
-        layout_add(col, labelled("quotient", layout_build(quo, &draw_font)));
-        layout_add(col, labelled("remainder", layout_build(rem, &draw_font)));
-        layout_finish(col, &draw_font);
+        col = ans_col(0);
+        ans_add(col, labelled_ans("quotient", ans_expr(ast_Copy(quo), false)));
+        ans_add(col, labelled_ans("remainder", ans_expr(ast_Copy(rem), false)));
     }
     ast_Cleanup(top);
     ast_Cleanup(bottom);
@@ -428,7 +427,7 @@ bool polyfn_run(const char *cmd, char *src, box_t *in) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
     pcas_error_t err = E_SUCCESS;
     const char *message = NULL, *usage;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     clock_t start;
     int kind, n, i;
 
@@ -462,7 +461,7 @@ bool polyfn_run(const char *cmd, char *src, box_t *in) {
 
     if(pcas_cancelled && out == NULL)
         message = pcas_oom ? "out of memory" : "cancelled";
-    push(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     for(i = 0; i < n; i++)
         ast_Cleanup(a[i]);

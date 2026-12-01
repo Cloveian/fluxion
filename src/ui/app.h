@@ -32,6 +32,7 @@ box_t *values_box(pcas_ast_t **v, int n);
 box_t *solutions_box(char var, pcas_ast_t **roots, int n);
 box_t *point_box(pcas_ast_t *x, pcas_ast_t *y);
 box_t *labelled(const char *label, box_t *values);
+ans_t *labelled_ans(const char *label, ans_t *values);
 /* f and the variable out of "f, x" (asym, domain, range). NULL when it already pushed the error */
 pcas_ast_t *read_f(char *src, box_t *in, const char *usage, Symbol *var, char *shown);
 /* the solve( line as its two sides and the variable (ui/work.c too). NULL when it read, or what to say */

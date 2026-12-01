@@ -124,12 +124,12 @@ static char *fill(const char *f, char **piece) {
 }
 
 /* "area = 9pi", one line of the answer, added to col */
-static const char *add_line(box_t *col, const char *label, const char *formula, char **piece) {
+static const char *add_line(ans_t *col, const char *label, const char *formula, char **piece) {
     static const char deg[] = { CH_DEG, '\0' };
     char *text = fill(formula, piece);
     pcas_error_t err;
     pcas_ast_t *e;
-    box_t *row;
+    ans_t *row;
 
     if(text == NULL)
         return "out of memory";
@@ -143,16 +143,15 @@ static const char *add_line(box_t *col, const char *label, const char *formula, 
         return NULL;
     }
 
-    row = layout_box(BOX_ROW, 0);
-    layout_add(row, layout_text(label, 0));
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, layout_text("=", 0));
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, value_box(e));
+    row = ans_row(0);
+    ans_add(row, ans_text(label, 0));
+    ans_add(row, ans_space(1));
+    ans_add(row, ans_text("=", 0));
+    ans_add(row, ans_space(1));
+    ans_add(row, value_ans(e));
     if(strchr(formula, '@') != NULL && setting_angle == ANGLE_DEGREES)
-        layout_add(row, layout_text(deg, 0));
-    layout_finish(row, &draw_font);
-    layout_add(col, row);
+        ans_add(row, ans_text(deg, 0));
+    ans_add(col, row);
     ast_Cleanup(e);
     return NULL;
 }
@@ -160,7 +159,7 @@ static const char *add_line(box_t *col, const char *label, const char *formula, 
 bool shapes_run(const char *cmd, char *src, box_t *in) {
     char *piece[ARGS_MAX];
     const char *message = NULL;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     clock_t start;
     int c, n, i;
 
@@ -183,21 +182,20 @@ bool shapes_run(const char *cmd, char *src, box_t *in) {
         message = check(piece[i], c == S_POLYGON);
 
     if(message == NULL && !pcas_cancelled) {
-        out = layout_box(BOX_COL, 0);
+        out = ans_col(0);
         for(i = 0; i < LINES_MAX && shapes[c].lines[i].label != NULL; i++) {
             message = add_line(out, shapes[c].lines[i].label, shapes[c].lines[i].formula, piece);
             if(message != NULL || pcas_cancelled)
                 break;
         }
-        layout_finish(out, &draw_font);
     }
 
     if(pcas_cancelled)
         message = pcas_oom ? "out of memory" : "cancelled";
     if(message != NULL) {
-        layout_free(out);
+        ans_free(out);
         out = NULL;
     }
-    push(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     return true;
 }

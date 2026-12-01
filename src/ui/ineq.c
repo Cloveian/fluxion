@@ -1,6 +1,7 @@
 #include "ineq.h"
 
 #include "app.h"
+#include "answer_boxes.h"
 #include "core/numval.h"
 
 #include <math.h>
@@ -103,33 +104,33 @@ static bool wanted(int sign, char rel) {
     return rel == '<' || rel == CH_LE ? sign < 0 : sign > 0;
 }
 
-static void put_text(box_t *row, const char *t) {
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, layout_text(t, 0));
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
+static void put_text(ans_t *row, const char *t) {
+    ans_add(row, ans_space(1));
+    ans_add(row, ans_text(t, 0));
+    ans_add(row, ans_space(1));
 }
 
-/* value_box tidies the tree it gets, an edge can show up in two pieces */
-static void put_value(box_t *row, pcas_ast_t *v) {
+/* value_ans tidies the tree it gets, an edge can show up in two pieces */
+static void put_value(ans_t *row, pcas_ast_t *v) {
     pcas_ast_t *c = ast_Copy(v);
 
-    layout_add(row, value_box(c));
+    ans_add(row, value_ans(c));
     ast_Cleanup(c);
 }
 
 /* one piece: lo < x < hi, x <= hi, x > lo or x = c. NULL for no end on a side */
-box_t *ineq_row(char shown, pcas_ast_t *lo, bool lo_in, pcas_ast_t *hi, bool hi_in) {
+ans_t *ineq_row(char shown, pcas_ast_t *lo, bool lo_in, pcas_ast_t *hi, bool hi_in) {
     char name[2] = { shown, '\0' }, lt[2] = { '<', '\0' }, le[2] = { CH_LE, '\0' };
-    box_t *row = layout_box(BOX_ROW, 0);
+    ans_t *row = ans_row(0);
 
     if(lo != NULL && lo == hi) {
-        layout_add(row, layout_text(name, 0));
+        ans_add(row, ans_text(name, 0));
         put_text(row, "=");
         put_value(row, lo);
     } else if(hi == NULL) {
         char gt[2] = { '>', '\0' }, ge[2] = { CH_GE, '\0' };
 
-        layout_add(row, layout_text(name, 0));
+        ans_add(row, ans_text(name, 0));
         put_text(row, lo_in ? ge : gt);
         put_value(row, lo);
     } else {
@@ -137,11 +138,10 @@ box_t *ineq_row(char shown, pcas_ast_t *lo, bool lo_in, pcas_ast_t *hi, bool hi_
             put_value(row, lo);
             put_text(row, lo_in ? le : lt);
         }
-        layout_add(row, layout_text(name, 0));
+        ans_add(row, ans_text(name, 0));
         put_text(row, hi_in ? le : lt);
         put_value(row, hi);
     }
-    layout_finish(row, &draw_font);
     return row;
 }
 
@@ -150,14 +150,18 @@ static bool truth(const bool *gap, const bool *edge, int p) {
     return p % 2 == 0 ? gap[p / 2] : edge[p / 2];
 }
 
-box_t *ineq_box(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, const char **failure) {
+ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, const char **failure) {
     edge_t edges[EDGES_MAX];
     bool gap[EDGES_MAX + 1], edge[EDGES_MAX];
     pcas_ast_t *g = ast_Copy(f), *top, *bottom = NULL;
     const char *fail = NULL;
-    box_t *col = NULL;
+    ans_t *col = NULL;
     int n = 0, i, p, runs = 0;
 
+    if(g == NULL) {
+        *failure = "out of memory";
+        return NULL;
+    }
     simplify(g, SIMP_ALL);
     comdenom(g, true);
     top = g;
@@ -173,7 +177,7 @@ box_t *ineq_box(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
         if(s == 2)
             fail = "can't tell the sign of that";
         else
-            col = layout_text(wanted(s, rel) || (s == 0 && (rel == CH_LE || rel == CH_GE)) ? "true" : "false", 0);
+            col = ans_text(wanted(s, rel) || (s == 0 && (rel == CH_LE || rel == CH_GE)) ? "true" : "false", 0);
     } else if(!add_roots(top, var, false, edges, &n)
               || (bottom != NULL && has_symbol(bottom, var) && !add_roots(bottom, var, true, edges, &n))) {
         fail = "can't solve this one yet";
@@ -193,7 +197,7 @@ box_t *ineq_box(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
     /* each run of true bits in a row is one piece of the answer. a run starting
        or ending on a gap has that side open, on an edge closed */
     if(fail == NULL && col == NULL) {
-        col = layout_box(one_row ? BOX_ROW : BOX_COL, 0);
+        col = one_row ? ans_row(0) : ans_col(0);
         for(p = 0; p <= 2 * n; p++) {
             pcas_ast_t *lo = NULL, *hi = NULL;
             int q = p;
@@ -208,8 +212,8 @@ box_t *ineq_box(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
                 hi = edges[q / 2].at; /* the edge after gap q/2, or edge q/2 itself */
 
             if(lo == NULL && hi == NULL) {
-                layout_free(col);
-                col = layout_text("true", 0);
+                ans_free(col);
+                col = ans_text("true", 0);
                 runs = 1;
                 break;
             }
@@ -217,19 +221,17 @@ box_t *ineq_box(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
                 if(one_row)
                     put_text(col, "or");
                 else
-                    layout_add(col, layout_text("or", 0));
+                    ans_add(col, ans_text("or", 0));
             }
-            layout_add(col, ineq_row(shown, lo, p % 2 == 1, hi, q % 2 == 1));
+            ans_add(col, ineq_row(shown, lo, p % 2 == 1, hi, q % 2 == 1));
             p = q;
         }
         if(runs == 0) {
-            layout_free(col);
-            col = layout_text("false", 0);
+            ans_free(col);
+            col = ans_text("false", 0);
         }
     }
 
-    if(col != NULL)
-        layout_finish(col, &draw_font);
     *failure = fail;
 
     for(i = 0; i < n; i++)
@@ -238,10 +240,18 @@ box_t *ineq_box(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
     return col;
 }
 
+box_t *ineq_box(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, const char **failure) {
+    ans_t *a = ineq_ans(f, var, shown, rel, one_row, failure);
+    box_t *b = ans_boxes(a);
+
+    ans_free(a);
+    return b;
+}
+
 void ineq_run(pcas_ast_t *f, Symbol var, char shown, char rel, box_t *in) {
     clock_t start = clock();
     const char *fail = NULL;
-    box_t *col = ineq_box(f, var, shown, rel, false, &fail);
+    ans_t *col = ineq_ans(f, var, shown, rel, false, &fail);
 
-    push(in, col, fail, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(in, col, fail, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 }

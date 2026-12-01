@@ -476,6 +476,8 @@ static int radicals(pcas_ast_t *e) {
 /* one answer value, over one denominator, number first. the trig families stay
    as a sum, pi/6 + 2pi n reads better than (12pi n + pi)/6 */
 ans_t *value_ans(pcas_ast_t *v) {
+    if(v == NULL)
+        return ans_expr(NULL, false); /* out of memory upstream, flags it */
     if(radicals(v) > RADICALS_MAX && !has_symbol(v, SYM_N)) {
         ans_t *row = ans_row(0);
 
@@ -583,6 +585,16 @@ box_t *labelled(const char *label, box_t *values) {
     layout_add(row, layout_text(label, 0));
     layout_add(row, layout_space(3 * SPACE_BINARY));
     layout_add(row, values);
+    return row;
+}
+
+/* labelled before it gets laid out. takes the vallues */
+ans_t *labelled_ans(const char *label, ans_t *values) {
+    ans_t *row = ans_row(0);
+
+    ans_add(row, ans_text(label, 0));
+    ans_add(row, ans_space(3));
+    ans_add(row, values);
     return row;
 }
 
