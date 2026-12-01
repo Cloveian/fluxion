@@ -5,7 +5,7 @@
 #include "areas.h"
 #include "mathtext.h"
 #include "menu.h"
-#include "settings.h"
+#include "core/settings.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

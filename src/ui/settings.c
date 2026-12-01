@@ -5,8 +5,6 @@
 #include "platform/screen.h"
 #include "platform/store.h"
 
-angle_t setting_angle = ANGLE_RADIANS;  /* the engine's native one */
-trig_t setting_trig = TRIG_GENERAL;
 int setting_brightness = 2;
 int setting_theme = 0;
 

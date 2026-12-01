@@ -1,7 +1,7 @@
 #include "geom.h"
 
 #include "app.h"
-#include "args.h"
+#include "core/args.h"
 
 #include <stdlib.h>
 #include <string.h>

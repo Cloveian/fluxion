@@ -1,10 +1,10 @@
 #include "piece.h"
 
 #include "app.h"
-#include "args.h"
+#include "core/args.h"
 #include "calc1.h"
 #include "core/numval.h"
-#include "settings.h"
+#include "core/settings.h"
 
 #include <math.h>
 #include <string.h>

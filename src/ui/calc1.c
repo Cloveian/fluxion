@@ -1,7 +1,7 @@
 #include "calc1.h"
 
 #include "app.h"
-#include "args.h"
+#include "core/args.h"
 #include "ineq.h"
 #include "work.h"
 #include "engine/cas/steps.h"

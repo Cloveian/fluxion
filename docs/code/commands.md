@@ -1,6 +1,6 @@
 # Commands: the ways to write them
 
-every command is positional underneath (`riemann(f, a, b, n, side, x)`), and the command code only ever sees that. the other ways to write it are rewritten into it before the command looks at anything, in `src/ui/args.c`.
+every command is positional underneath (`riemann(f, a, b, n, side, x)`), and the command code only ever sees that. the other ways to write it are rewritten into it before the command looks at anything, in `src/core/args.c`.
 
 ## the forms
 

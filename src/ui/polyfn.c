@@ -2,8 +2,8 @@
 #include "work.h"
 
 #include "app.h"
-#include "args.h"
-#include "settings.h"
+#include "core/args.h"
+#include "core/settings.h"
 
 #include <stdlib.h>
 #include <string.h>

@@ -1,5 +1,5 @@
 #include "args.h"
-#include "settings.h"
+#include "core/settings.h"
 
 #include <ctype.h>
 #include <stdlib.h>
@@ -8,7 +8,6 @@
 #include "engine/parser.h"
 #include "engine/cas/cas.h"
 #include "editor/editor.h"
-#include "render/layout.h"
 
 int args_split(char *src, char **piece, int max) {
     char *s;

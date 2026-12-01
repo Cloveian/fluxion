@@ -1,9 +1,9 @@
 #include "shapes.h"
 
 #include "app.h"
-#include "args.h"
+#include "core/args.h"
 #include "core/numval.h"
-#include "settings.h"
+#include "core/settings.h"
 
 #include <math.h>
 #include <stdlib.h>
