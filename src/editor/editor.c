@@ -33,9 +33,9 @@ enum { NCR_N, NCR_R };
 
 static const struct { const char *name; int slots, main, enter; char var_slot, var; signed char call[4]; } tmpls[] = {
     { "integral", 4, INT_BODY, INT_BODY, INT_VAR, 'x', { INT_BODY, INT_VAR, INT_LO, INT_HI } }, /* with both limits empty it's an antiderivative */
-    { "limit", 3, LIM_BODY, LIM_TO, LIM_VAR, 'x', { LIM_BODY, LIM_VAR, LIM_TO, -1 } },
-    { "sum", 4, SUM_BODY, SUM_LO, SUM_VAR, 'k', { SUM_BODY, SUM_VAR, SUM_LO, SUM_HI } },
-    { "product", 4, SUM_BODY, SUM_LO, SUM_VAR, 'k', { SUM_BODY, SUM_VAR, SUM_LO, SUM_HI } },
+    { "limit", 3, LIM_BODY, LIM_BODY, LIM_VAR, 'x', { LIM_BODY, LIM_VAR, LIM_TO, -1 } },
+    { "sum", 4, SUM_BODY, SUM_BODY, SUM_VAR, 'k', { SUM_BODY, SUM_VAR, SUM_LO, SUM_HI } },
+    { "product", 4, SUM_BODY, SUM_BODY, SUM_VAR, 'k', { SUM_BODY, SUM_VAR, SUM_LO, SUM_HI } },
     { "ncr", 2, NCR_N, NCR_N, -1, 0, { NCR_N, NCR_R, -1, -1 } }, /* n over r in brackets */
     { "derivat", 2, DER_BODY, DER_BODY, -1, 0, { -1, -1, -1, -1 } } /* d/dx at a point */
 };
@@ -327,6 +327,25 @@ bool ed_insert_char(editor_t *ed, char c) {
             }
         }
         return false;
+    }
+
+    /* a comma in a template's slot goes on to the next argument of the call, body, the letter, then the limits, so integral( x^2 , x , 0 , 3 works as it does on paper */
+    if(c == ',' && !ed_has_selection(ed) && ed->row->parent != NULL && ed->row->parent->kind == ED_TMPL && !open_before(ed->row, ed->pos)) {
+        const ed_node_t *p = ed->row->parent;
+        int t = tmpl_index(p->name), k;
+
+        for(k = 0; k < 3 && tmpls[t].call[k] >= 0 && tmpls[t].call[k] != ed->row->parent_slot; k++)
+            ;
+        if(k < 3 && tmpls[t].call[k] == ed->row->parent_slot && tmpls[t].call[k + 1] >= 0) {
+            ed_row_t *to = p->slot[(int)tmpls[t].call[k + 1]];
+
+            if(tmpls[t].var_slot == tmpls[t].call[k + 1])
+                while(to->len > 0)
+                    node_free(row_remove(to, to->len - 1)); /* the x that was there to start with */
+            ed->row = to;
+            ed->pos = to->len;
+            return true;
+        }
     }
 
     /* < then = is the one sign, like the key */

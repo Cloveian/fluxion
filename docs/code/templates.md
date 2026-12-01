@@ -10,11 +10,11 @@ the input line is a tree: a row is a list of items, an item is a character or a 
 | ------ | ------------- |
 | name, slots | which one it is and how many rows it has (up to 4, `slot[4]` in the node) |
 | main | the slot a selection goes into when you pick the template with something selected, and what's kept when you backspace the template away |
-| enter | where the cursor lands. an integral starts in its body (so an antiderivative is two keys), a limit in its `to`, a sum in its lower limit |
+| enter | where the cursor lands, the body for every one but the binomial (so an antiderivative is two keys) |
 | var_slot, var | the slot that starts out as a letter (the `x` of dx, the `k` of a sum) |
 | call | the order the arguments of `integral(f,x,a,b)` go in, for pasting a call as the template |
 
-the slot order is also the order the right arrow walks them: integral is lower limit, upper limit, body, dx. up and down jump between the stacked ones (`tmpl_vertical`), so from the body of an integral `down` is the lower limit and `up` the upper one.
+a comma typed in a slot goes on to the next argument of the call (`call` order: body, the letter, then the limits, the x that was there to start with is replaced), so `integral( x^2 , x , 0 , 3` works the way it does on paper and on the old demos. the slot order is also the order the right arrow walks them: integral is lower limit, upper limit, body, dx. up and down jump between the stacked ones (`tmpl_vertical`), so from the body of an integral `down` is the lower limit and `up` the upper one.
 
 ## the three places a template has to be known
 
