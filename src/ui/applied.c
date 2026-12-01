@@ -156,11 +156,27 @@ static bool integrals_under(steps_t *st, pcas_ast_t **found, int n) {
 static void integral_setup(steps_t *st, pcas_ast_t *e) {
     pcas_ast_t *found[STEPS_FOUND_MAX];
     step_t *l;
-    int n;
+    int n, i;
 
     if(st->n > rec_base || (l = steps_expr(st, ast_Copy(e))) == NULL)
         return;
     n = steps_find(e, OP_INTEGRAL, found, 0);
+    if(n > INTEGRALS_MAX && n <= STEPS_FOUND_MAX) {
+        /* too many to work out here, just what each piece comes to */
+        steps_rule(l, "int");
+        steps_in(st);
+        for(i = 0; i < n; i++) {
+            pcas_ast_t *v = ast_Copy(found[i]);
+
+            simplify(v, SIMP_ALL);
+            if(steps_eq(st, ast_Copy(found[i]), v) == NULL)
+                break;
+        }
+        steps_out(st);
+        if(i < n)
+            steps_cut(st, 0); /* no half page */
+        return;
+    }
     if(n < 1 || n > INTEGRALS_MAX)
         return;
     if(found[0] == e) {
