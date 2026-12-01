@@ -1209,9 +1209,25 @@ static box_t *tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, con
     simplify(step, SIMP_ALL);
     x = ast_MakeSymbol((char)var);
     body = ast_Copy(f);
+    if(width == NULL || at == NULL || x == NULL || body == NULL || step == NULL || pcas_cancelled) {
+        *message = pcas_oom ? "out of memory" : "cancelled";
+        ast_Cleanup(width);
+        ast_Cleanup(at);
+        ast_Cleanup(body);
+        ast_Cleanup(x);
+        ast_Cleanup(i);
+        ast_Cleanup(n);
+        ast_Cleanup(one);
+        ast_Cleanup(step);
+        layout_free(sub);
+        layout_free(bracket);
+        return NULL;
+    }
     substitute(body, x, at);
     body = ast_MakeBinary(OP_MULT, body, ast_Copy(step));
     sigma = layout_sum(body, SYM_K, one, n, &draw_font);
+    if(sigma == NULL || pcas_cancelled)
+        *message = pcas_oom ? "out of memory" : "cancelled";
     row = layout_box(BOX_ROW, 0);
     to = layout_box(BOX_ROW, 1);
     layout_add(to, layout_text("n", 1));
@@ -1231,6 +1247,10 @@ static box_t *tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, con
     ast_Cleanup(n);
     ast_Cleanup(one);
     ast_Cleanup(step);
+    if(*message != NULL) { /* no memory for it */
+        layout_free(row);
+        return NULL;
+    }
     return row;
 }
 

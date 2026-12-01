@@ -606,7 +606,7 @@ box_t *layout_sum(pcas_ast_t *body, Symbol k, pcas_ast_t *lo, pcas_ast_t *hi, co
     layout_oom(true);
     frac_depth = 0;
     inside = build(body, 0);
-    layout_add(sum, isoptype(body, OP_ADD) ? wrap(BOX_PARENS, inside, 0) : inside);
+    layout_add(sum, body != NULL && isoptype(body, OP_ADD) ? wrap(BOX_PARENS, inside, 0) : inside);
     layout_add(sum, build(hi, 1));
     layout_add(low, build(letter, 1));
     layout_add(low, layout_space(LAYOUT_SPACE(1)));

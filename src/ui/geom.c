@@ -75,6 +75,8 @@ bool geom_run(const char *cmd, char *src, box_t *in) {
         /* the bottom on its own first, so a vertical line is a message and not a
            division by zero somewhere in simplify */
         f = minus(ast_Copy(a[2]), ast_Copy(a[0]));
+        if(f == NULL)
+            break; /* out of memory, said below */
         simplify(f, SIMP_ALL);
         if(is_ast_int(f, 0)) {
             message = "undefined, it's vertical";

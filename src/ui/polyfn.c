@@ -126,6 +126,11 @@ static box_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
         e = degrees_in(e);
     simplify(e, SIMP_ALL);
     comdenom(e, true);
+    if(pcas_cancelled || e == NULL) {
+        ast_Cleanup(e);
+        *message = pcas_oom ? "out of memory" : "cancelled";
+        return NULL;
+    }
     if(!isoptype(e, OP_DIV) || !has_symbol(ast_ChildGet(e, 1), var)) {
         ast_Cleanup(e);
         *message = "not a rational function";
