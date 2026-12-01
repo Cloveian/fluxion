@@ -245,6 +245,12 @@ ITEM(it_arclength, "arclength", "arclength", ITEM_COMMAND, "arclength($)", HAVE_
 ITEM(it_surface, "surface", "surface", ITEM_COMMAND, "surface($)", HAVE_PARTLY,
      "2 pi f sqrt(1+f'^2) integrated, f >= 0",
      "surface(f, a<=x<=b). area turned about x axis, f >= 0")
+ITEM(it_toint, "toint", "toint", ITEM_COMMAND, "toint($)", HAVE_YES,
+     "limit of a Riemann sum as an integral, worked",
+     "toint(f, a<=x<=b). lim of the sum as an integral")
+ITEM(it_tosum, "tosum", "tosum", ITEM_COMMAND, "tosum($)", HAVE_YES,
+     "the integral as the limit of right-end sums",
+     "tosum(f, a<=x<=b). the integral as lim of a sum")
 ITEM(it_continuous, "continuous", "continuous", ITEM_COMMAND, "continuous($)", HAVE_PARTLY,
      "side limits vs f(a): removable, jump, infinite",
      "continuous(f, x=a). what kind of break at a, if any")
@@ -396,7 +402,7 @@ const item_t *const catalog[] = {
     &it_cube, &it_box, &it_polygon, &it_pand, &it_por,
     &it_ellipse, &it_hyperbola,
     &it_deriv, &it_deriv_at, &it_integral, &it_limit, &it_tangent, &it_normal, &it_critical, &it_extrema, &it_inflect, &it_implicit, &it_increasing, &it_taylor,
-    &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition, &it_differential, &it_arclength, &it_surface,
+    &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition, &it_differential, &it_arclength, &it_surface, &it_toint, &it_tosum,
     &it_id_basic, &it_id_trig, &it_id_hyp, &it_id_cplx, &it_id_tconst, &it_id_iconst, &it_clear, &it_steps
 };
 const unsigned catalog_count = sizeof catalog / sizeof catalog[0];
@@ -412,7 +418,7 @@ static const item_t *const shapes[] = { &it_triangle, &it_circle, &it_rect, &it_
 static const item_t *const solids[] = { &it_sphere, &it_cyl, &it_cone, &it_cube, &it_box };
 static const item_t *const conics[] = { &it_ellipse, &it_hyperbola };
 static const item_t *const prob[] = { &it_pand, &it_por };
-static const item_t *const applied[] = { &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition, &it_differential, &it_arclength, &it_surface };
+static const item_t *const applied[] = { &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition, &it_differential, &it_arclength, &it_surface, &it_toint, &it_tosum };
 
 SUBFOLDER(it_fn_info, fn_info_folder, "Function info", fn_info)
 SUBFOLDER(it_lines, lines_folder, "Lines", lines)

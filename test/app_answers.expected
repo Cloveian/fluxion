@@ -1,23 +1,23 @@
 == volume(x,0,0,1,y=0)
-answer: SeT UPpi?10(X^(2)_0^(2))DX
+answer: SeT UPpiintegral((X^(2)_0^(2)),X,0,1)
 answer: V =((pi)/(3))
 == volume(ln(x),0,1,2,y=0)
-answer: SeT UPpi?21(ln(X)^(2)_0^(2))DX
+answer: SeT UPpiintegral((ln(X)^(2)_0^(2)),X,1,2)
 answer: V =2piln(2)^(2)+2pi_4piln(2)
 == volume(x^2,4x,0,4,x=0)
-answer: SeT UP2pi?40(X_0)(-X^(2)+4X)DX
+answer: SeT UP2piintegral((X_0)(-X^(2)+4X),X,0,4)
 answer: V =((128pi)/(3))
 == volume(x^2,sqrt(x),0,1,y=1)
-answer: SeT UPpi?10((X^(2)_1)^(2)_(sqrt(X)_1)^(2))DX
+answer: SeT UPpiintegral(((X^(2)_1)^(2)_(sqrt(X)_1)^(2)),X,0,1)
 answer: V =((11pi)/(30))
 == volume(x^3,1,1,2,y=-4)
-answer: SeT UPpi?21((X^(3)+4)^(2)_5^(2))DX
+answer: SeT UPpiintegral(((X^(3)+4)^(2)_5^(2)),X,1,2)
 answer: V =((274pi)/(7))
 == volume(2sqrt(3y),0,0,5,x=0,y)
-answer: SeT UPpi?50((2sqrt(3Y))^(2)_0^(2))DY
+answer: SeT UPpiintegral(((2sqrt(3Y))^(2)_0^(2)),Y,0,5)
 answer: V =150pi
 == volume(x^3,8,0,2,x=3)
-answer: SeT UP2pi?20(-X+3)(-X^(3)+8)DX
+answer: SeT UP2piintegral((-X+3)(-X^(3)+8),X,0,2)
 answer: V =((264pi)/(5))
 == volume(x^2,0,-1,2,x=0)
 message: the axis goes through the region
@@ -186,7 +186,7 @@ answer: iNFiNiTe DiSCONTiNUiTY
 == critical(x(x+68),x)
 answer: X=-34
 == volume(-2x^2-4x,2x,-2,4,y=-3,x)
-answer: SeT UPpi(?4((sqrt(13)_1)/(2))(-2X^(2)_4X+3)^(2)DX+?((sqrt(13)_1)/(2))(((sqrt(5)_sqrt(2))sqrt(2))/(2))(2X+3)^(2)DX+?(((sqrt(5)_sqrt(2))sqrt(2))/(2))0(-(-2X^(2)_4X+3)^(2)+(2X+3)^(2))DX+?((-3)/(2))-2(-2X^(2)_4X+3)^(2)DX+?0((-3)/(2))((-2X^(2)_4X+3)^(2)_(2X+3)^(2))DX)
+answer: SeT UPpi(integral((-2X^(2)_4X+3)^(2),X,((sqrt(13)_1)/(2)),4)+integral((2X+3)^(2),X,(((sqrt(5)_sqrt(2))sqrt(2))/(2)),((sqrt(13)_1)/(2)))+integral((-(-2X^(2)_4X+3)^(2)+(2X+3)^(2)),X,0,(((sqrt(5)_sqrt(2))sqrt(2))/(2)))+integral((-2X^(2)_4X+3)^(2),X,-2,((-3)/(2)))+integral(((-2X^(2)_4X+3)^(2)_(2X+3)^(2)),X,((-3)/(2)),0))
 answer: V =((55525pi_200pisqrt(10)_78pisqrt(13))/(30))
 == 2*3*4
 answer: 24
@@ -244,26 +244,26 @@ answer: DNe
 == sum((-1)^k/sqrt(k),k,1,inf)
 message: converges, about -0.604899
 == arclength(x^3/6+1/(2x),1,2)
-answer: SeT UP?21sqrt((((X^(4)_1)/(2X^(2))))^(2)+1)DX
+answer: SeT UPintegral(sqrt((((X^(4)_1)/(2X^(2))))^(2)+1),X,1,2)
 answer: L =((17)/(12))
 == arclength((x^2+2)^(3/2)/3,0,3)
-answer: SeT UP?30sqrt((Xsqrt(X^(2)+2))^(2)+1)DX
+answer: SeT UPintegral(sqrt((Xsqrt(X^(2)+2))^(2)+1),X,0,3)
 answer: L =12
 == arclength(1/4 x^2-1/2 ln(x),1,2)
-answer: SeT UP?21sqrt((((X^(2)_1)/(2X)))^(2)+1)DX
+answer: SeT UPintegral(sqrt((((X^(2)_1)/(2X)))^(2)+1),X,1,2)
 answer: L =((3+ln(4))/(4))
 == arclength(2/3 x^(3/2),0,3)
-answer: SeT UP?30sqrt((sqrt(X))^(2)+1)DX
+answer: SeT UPintegral(sqrt((sqrt(X))^(2)+1),X,0,3)
 answer: L =((14)/(3))
 == arclength(1/x,0,1)
 message: f has a break in [a,b]
 == surface(x^3/6+1/(2x),1,2)
-answer: SeT UP?21((2pi(X^(4)+3)sqrt((((X^(4)_1)/(2X^(2))))^(2)+1))/(6X))DX
+answer: SeT UPintegral(((2pi(X^(4)+3)sqrt((((X^(4)_1)/(2X^(2))))^(2)+1))/(6X)),X,1,2)
 answer: S =((47pi)/(16))
 == surface(x-1,0,2)
 message: f must stay >= 0
 == arclength(cosh(x),0,1)
-answer: SeT UP?10sqrt(sinh(X)^(2)+1)DX
+answer: SeT UPintegral(sqrt(sinh(X)^(2)+1),X,0,1)
 answer: L =sinh(1)
 == radius(x^k/(k 2^k),k,x)
 answer: radius2
@@ -320,6 +320,13 @@ answer: DNe
 answer: -1
 == limit(sin(x)/x+2,x,inf)
 answer: 2
+== toint(x*ln(2+x^2),2<=x<=3)
+answer: integral(Xln(X^(2)+2),X,2,3)
+answer: VALUe =((-5+11ln(11)_6ln(6))/(2))
+== tosum(x^2,0<=x<=1)
+answer: ?
+== tosum(x*ln(2+x^2),2<=x<=3)
+answer: ?
 == riemann(x^2,0<=x<=1,4)
 answer: sum =((21)/(64))
 == riemann(x^2,0<=x<=1,4,0)
@@ -343,13 +350,13 @@ answer: absolute min(1,-2)
 == mvt(x^2,0<=x<=4)
 answer: C=2
 == arclength(x^2,0<=x<=1)
-answer: SeT UP?10sqrt((2X)^(2)+1)DX
+answer: SeT UPintegral(sqrt((2X)^(2)+1),X,0,1)
 answer: L =((2sqrt(5)+ln(abs(sqrt(5)+2)))/(4))
 == volume(x,0,0<=x<=1,y=0)
-answer: SeT UPpi?10(X^(2)_0^(2))DX
+answer: SeT UPpiintegral((X^(2)_0^(2)),X,0,1)
 answer: V =((pi)/(3))
 == volume(2sqrt(3y),0,0<=y<=5,x=0)
-answer: SeT UPpi?50((2sqrt(3Y))^(2)_0^(2))DY
+answer: SeT UPpiintegral(((2sqrt(3Y))^(2)_0^(2)),Y,0,5)
 answer: V =150pi
 == tangent(x^2,x=3)
 answer: Y =6X_9

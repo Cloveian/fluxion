@@ -14,13 +14,14 @@
 
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
+#include "render/ast_boxes.h"
 #include "render/draw.h"
 
 /* a first course's uses of the integral, *dih*rivative and limit, cut at the commas like calc1's */
 
 #define ARGS_MAX 7
 
-enum { P_AVERAGE, P_AREA, P_MVT, P_CONTINUOUS, P_VOLUME, P_ABSOLUTE, P_INITIAL, P_RIEMANN, P_LINEAR, P_NEWTON, P_DEFINITION, P_DIFFERENTIAL, P_ARCLENGTH, P_SURFACE, P_COUNT };
+enum { P_AVERAGE, P_AREA, P_MVT, P_CONTINUOUS, P_VOLUME, P_ABSOLUTE, P_INITIAL, P_RIEMANN, P_LINEAR, P_NEWTON, P_DEFINITION, P_DIFFERENTIAL, P_ARCLENGTH, P_SURFACE, P_TOINT, P_TOSUM, P_COUNT };
 
 static const struct {
     const char *name, *usage;
@@ -40,6 +41,8 @@ static const struct {
     { "delta", "delta(f, x=a, dx)", 3, 4 }, /* "differential" is a letter too long for the editor's function node */
     { "arclength", "arclength(f, a<=x<=b)", 3, 4 },
     { "surface", "surface(f, a<=x<=b)", 3, 4 },
+    { "toint", "toint(f, a<=x<=b)", 3, 4 },
+    { "tosum", "tosum(f, a<=x<=b)", 3, 4 },
 };
 
 /* is there an op node anywere in e, an integral the engine couldn't do or a limit it couldn't finish */
@@ -1112,6 +1115,74 @@ static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
     return col;
 }
 
+/* lim of the sum as the integral it turns into, f(x) dx from a to b, written out and then worked */
+static box_t *toint(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+    pcas_ast_t *setup = integral_of(ast_Copy(f), var, a, b), *e = ast_Copy(setup);
+    box_t *col = NULL, *shown, *value;
+
+    shown = layout_build(setup, &draw_font);
+    value = integral_answer("value =", e, message);
+    if(shown != NULL && value != NULL) {
+        col = layout_box(BOX_COL, 0);
+        layout_add(col, shown);
+        layout_add(col, value);
+        layout_finish(col, &draw_font);
+    } else {
+        layout_free(shown);
+        layout_free(value);
+    }
+    ast_Cleanup(setup);
+    ast_Cleanup(e);
+    return col;
+}
+
+/* the integral as the limit of right-endpoint sums: lim n->inf sum k = 1..n of f(a + k(b - a)/n) (b - a)/n */
+static box_t *tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+    pcas_ast_t *width, *at, *body, *x, *i = ast_MakeSymbol(SYM_K), *n = ast_MakeSymbol(SYM_N), *one = ast_MakeInt(1), *step;
+    box_t *row, *sigma, *to, *sub = layout_box(BOX_SUB, 0), *bracket = layout_box(BOX_PARENS, 0);
+    char arrow[2] = { CH_ARROW, '\0' }, inf[2] = { CH_INF, '\0' };
+    double lo, hi;
+
+    if(!approx_double(a, &lo) || !approx_double(b, &hi)) {
+        *message = "ends: numbers";
+        ast_Cleanup(i);
+        ast_Cleanup(n);
+        ast_Cleanup(one);
+        return NULL;
+    }
+    width = minus(ast_Copy(b), ast_Copy(a));
+    simplify(width, SIMP_ALL);
+    step = ast_MakeBinary(OP_DIV, ast_Copy(width), ast_Copy(n));
+    at = ast_MakeBinary(OP_ADD, ast_Copy(a), ast_MakeBinary(OP_MULT, ast_Copy(i), ast_Copy(step)));
+    simplify(at, SIMP_ALL);
+    simplify(step, SIMP_ALL);
+    x = ast_MakeSymbol((char)var);
+    body = ast_Copy(f);
+    substitute(body, x, at);
+    body = ast_MakeBinary(OP_MULT, body, ast_Copy(step));
+    sigma = layout_sum(body, SYM_K, one, n, &draw_font);
+    row = layout_box(BOX_ROW, 0);
+    to = layout_box(BOX_ROW, 1);
+    layout_add(to, layout_text("n", 1));
+    layout_add(to, layout_text(arrow, 1));
+    layout_add(to, layout_text(inf, 1));
+    layout_add(sub, layout_text("lim", 0));
+    layout_add(sub, to);
+    layout_add(row, sub);
+    layout_add(bracket, sigma);
+    layout_add(row, bracket);
+    layout_finish(row, &draw_font);
+    ast_Cleanup(width);
+    ast_Cleanup(at);
+    ast_Cleanup(body);
+    ast_Cleanup(x);
+    ast_Cleanup(i);
+    ast_Cleanup(n);
+    ast_Cleanup(one);
+    ast_Cleanup(step);
+    return row;
+}
+
 /* f at a + (b - a) i / n as a number, false when it isn't one */
 static bool sample_between(pcas_ast_t *f, Symbol var, pcas_ast_t *a, pcas_ast_t *b, int i, int n, double *v) {
     pcas_ast_t *at = ast_MakeBinary(OP_ADD, ast_Copy(a), ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, minus(ast_Copy(b), ast_Copy(a)), ast_MakeInt(i)), ast_MakeInt(n))), *e = value_at(f, var, at);
@@ -1538,6 +1609,10 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         out = definition(a[0], parsed > 1 ? a[1] : NULL, var, &message);
     else if(c == P_DIFFERENTIAL)
         out = differential(a[0], a[1], a[2], var, &message);
+    else if(c == P_TOINT)
+        out = toint(a[0], a[1], a[2], var, &message);
+    else if(c == P_TOSUM)
+        out = tosum(a[0], a[1], a[2], var, &message);
     else if(c == P_ARCLENGTH || c == P_SURFACE)
         out = curve_length(a[0], a[1], a[2], var, c == P_SURFACE, &message);
     else if(c == P_INITIAL) {

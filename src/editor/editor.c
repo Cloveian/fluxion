@@ -857,6 +857,40 @@ static bool from_text(ed_row_t *r, const char *s, bool after_space) {
     return true;
 }
 
+static bool row_reserve(ed_row_t *r, int extra);
+
+static bool is_text(const box_t *b, const char *s) {
+    return b != NULL && b->kind == BOX_TEXT && b->text != NULL && strcmp(b->text, s) == 0;
+}
+
+/*items of tmp cut at the first char at, before it to before and after it to after. false when it isn't there or no memory*/
+static bool split_row(ed_row_t *tmp, char at, ed_row_t *before, ed_row_t *after) {
+    int i, cut = -1;
+
+    for(i = 0; i < tmp->len && cut < 0; i++)
+        if(tmp->items[i]->kind == ED_CHAR && tmp->items[i]->ch == at)
+            cut = i;
+    if(cut < 0 || !row_reserve(before, cut) || !row_reserve(after, tmp->len - cut - 1))
+        return false;
+    for(i = 0; i < cut; i++)
+        row_insert(before, before->len, row_remove(tmp, 0));
+    node_free(row_remove(tmp, 0));
+    while(tmp->len > 0)
+        row_insert(after, after->len, row_remove(tmp, 0));
+    return true;
+}
+
+/*lim with x->a under it and the bracket after it, as the limit template*/
+static bool limit_from(ed_row_t *r, const box_t *lim, const box_t *arg) {
+    ed_node_t *n = node_new(ED_TMPL, 0, "limit");
+    ed_row_t *tmp = row_new(NULL, 0);
+    bool ok = n != NULL && tmp != NULL && append(r, n) && from_box(tmp, lim->child->next);
+
+    ok = ok && split_row(tmp, CH_ARROW, n->slot[LIM_VAR], n->slot[LIM_TO]) && from_children(n->slot[LIM_BODY], arg->child);
+    row_free(tmp);
+    return ok;
+}
+
 static bool from_box(ed_row_t *r, const box_t *b) {
     const box_t *k;
     ed_node_t *n;
@@ -871,6 +905,13 @@ static bool from_box(ed_row_t *r, const box_t *b) {
 
         for(k = b->child; k != NULL; prev = k, k = k->next) {
             const box_t *arg = k->next;
+
+            if(k->kind == BOX_SUB && is_text(k->child, "lim") && arg != NULL && arg->kind == BOX_PARENS) {
+                if(!limit_from(r, k, arg))
+                    return false;
+                k = arg;
+                continue;
+            }
 
             /* a function and its brackets (or ln|x|, the bars are its brackets) */
             if(arg != NULL && (arg->kind == BOX_PARENS || arg->kind == BOX_ABS) &&
@@ -925,10 +966,37 @@ static bool from_box(ed_row_t *r, const box_t *b) {
     case BOX_SUB:
         return from_children(r, b->child);
 
-    case BOX_INTEGRAL: { /* the sign, the limits, then the body, the order they were typed in */
+    case BOX_INTEGRAL: {
+        const box_t *body = b->child, *last = NULL;
         char sign[2] = { CH_INTEGRAL, '\0' };
 
+        for(k = body != NULL && body->kind == BOX_ROW ? body->child : NULL; k != NULL; k = k->next)
+            last = k->next == NULL ? k : last;
+        if(last != NULL && last->kind == BOX_ROW && is_text(last->child, "d") && last->child->next != NULL) {
+            /* f, a space and d with the letter: the integral template, limits when it has them */
+            n = node_new(ED_TMPL, 0, "integral");
+            if(!append(r, n) || !from_box(n->slot[INT_VAR], last->child->next))
+                return false;
+            for(k = body->child; k != NULL && k != last; k = k->next)
+                if(k->kind != BOX_SPACE && !from_box(n->slot[INT_BODY], k))
+                    return false;
+            if(b->child->next != NULL && b->child->next->next != NULL)
+                return from_box(n->slot[INT_HI], b->child->next) && from_box(n->slot[INT_LO], b->child->next->next);
+            return true;
+        }
+        /* the sign, the limits, then the body, the order they were typed in */
         return from_text(r, sign, false) && from_children(r, b->child->next) && from_box(r, b->child);
+    }
+
+    case BOX_SUM: { /* the body, the top, then k = from underneath */
+        ed_row_t *tmp = row_new(NULL, 0);
+        bool ok;
+
+        n = node_new(ED_TMPL, 0, b->style ? "product" : "sum");
+        ok = tmp != NULL && append(r, n) && from_box(n->slot[SUM_BODY], b->child) && from_box(n->slot[SUM_HI], b->child->next)
+             && from_box(tmp, b->child->next->next) && split_row(tmp, '=', n->slot[SUM_VAR], n->slot[SUM_LO]);
+        row_free(tmp);
+        return ok;
     }
 
     default:
@@ -1398,7 +1466,7 @@ static const char *const commands[] = { "expand", "factor", "eval", "solve", "as
                                         "circle", "rect", "square", "trap", "sphere", "cyl", "cone", "cube",
                                         "box", "polygon",
                                         "tangent", "normal", "critical", "extrema", "inflect", "implicit", "increasing", "taylor", "apart", "divide", "sum", "product", "radius",
-                                        "average", "area", "mvt", "continuous", "volume", "absolute", "initial", "riemann", "linear", "newton", "definition", "delta", "arclength", "surface" };
+                                        "average", "area", "mvt", "continuous", "volume", "absolute", "initial", "riemann", "linear", "newton", "definition", "delta", "arclength", "surface", "toint", "tosum" };
 
 const char *ed_command(const editor_t *ed) {
     const ed_node_t *n;
