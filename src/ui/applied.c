@@ -816,6 +816,74 @@ static bool bad_value(pcas_ast_t *e, Symbol var, pcas_ast_t *a) {
     return bad;
 }
 
+/* steps page for f'' = g with f(a) = A and f(b) = B: F twice, f = G + C x + K, both points put in, C and K solved for. the page is cut when something doesn't fit */
+static void initial3_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g2, pcas_ast_t *a, pcas_ast_t *y0, pcas_ast_t *b, pcas_ast_t *y1, pcas_ast_t *slope, pcas_ast_t *level, Symbol var) {
+    pcas_ast_t *x = ast_MakeSymbol((char)var), *f = ast_MakeSymbol(SYM_F), *form, *d, *left, *worked[2];
+    step_t *l;
+    int i;
+
+    if(st->n > 0) {
+        ast_Cleanup(x);
+        ast_Cleanup(f);
+        return;
+    }
+    d = ast_MakeOperator(OP_DERIV); /* the second derivative, the derivative of F' */
+    ast_ChildAppend(d, ast_MakeOperator(OP_DERIV));
+    ast_ChildAppend(ast_ChildGet(d, 0), ast_Copy(f));
+    ast_ChildAppend(ast_ChildGet(d, 0), ast_Copy(x));
+    ast_ChildAppend(ast_ChildGet(d, 0), ast_Copy(x));
+    ast_ChildAppend(d, ast_Copy(x));
+    ast_ChildAppend(d, ast_Copy(x));
+    form = ast_Copy(g2);
+    simplify_canonical_form(form, CANONICAL_ALL);
+    form = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, form, ast_MakeBinary(OP_MULT, ast_MakeSymbol(SYM_C), ast_Copy(x))), ast_MakeSymbol(SYM_K));
+    l = steps_eq(st, d, ast_Copy(g));
+    if(l == NULL) {
+        steps_cut(st, 0);
+        ast_Cleanup(form);
+        ast_Cleanup(x);
+        ast_Cleanup(f);
+        return;
+    }
+    steps_rule(l, "int, twice");
+    l = steps_eq_typed(st, ast_Copy(f), ast_Copy(form));
+    for(i = 0; l != NULL && i < 2; i++) {
+        if(i == 0)
+            steps_rule(l, "f(a) = A, f(b) = B");
+        left = steps_plug_in(form, x, i == 0 ? a : b);
+        if(i == 0) {
+            l = steps_eq_typed(st, left, ast_Copy(y0));
+            if(l != NULL)
+                l->list = true;
+        } else {
+            l->eq[1].left = left;
+            l->eq[1].right = ast_Copy(y1);
+            l->eqs = 2;
+        }
+    }
+    if(l != NULL) {
+        steps_rule(l, "solve for C and K");
+        worked[0] = ast_Copy(slope);
+        worked[1] = ast_Copy(level);
+        simplify(worked[0], SIMP_ALL);
+        simplify(worked[1], SIMP_ALL);
+        l = steps_eq(st, ast_MakeSymbol(SYM_C), worked[0]);
+        if(l != NULL) {
+            l->list = true;
+            l->eq[1].left = ast_MakeSymbol(SYM_K);
+            l->eq[1].right = worked[1];
+            l->eqs = 2;
+        } else {
+            ast_Cleanup(worked[1]);
+        }
+    }
+    if(l == NULL)
+        steps_cut(st, 0);
+    ast_Cleanup(form);
+    ast_Cleanup(x);
+    ast_Cleanup(f);
+}
+
 /* f from f' or f'' (order 1 or 2). c has a, A for f(a) = A, then for order 2 B for f'(a) = B or b, B for f(b) = B */
 static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol var, const char **message) {
     pcas_ast_t *g1 = antiderivative_of(g, var), *g2 = NULL, *slope = NULL, *f = NULL, *level;
@@ -858,6 +926,8 @@ static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
             level = minus(minus(ast_Copy(c[1]), value_at(g2, var, c[0])), ast_MakeBinary(OP_MULT, ast_Copy(slope), ast_Copy(c[0])));
             if(rec != NULL && nc == 3)
                 initial2_note(rec, g, g1, g2, c[0], c[1], c[2], slope, level, var);
+            else if(rec != NULL && nc == 4)
+                initial3_note(rec, g, g2, c[0], c[1], c[2], c[3], slope, level, var);
             f = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, g2, ast_MakeBinary(OP_MULT, slope, ast_MakeSymbol((char)var))), level);
             g2 = NULL;
         }
