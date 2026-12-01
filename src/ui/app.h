@@ -5,6 +5,7 @@
 #include "render/layout.h"
 #include "engine/ast.h"
 #include "core/answer.h"
+#include "core/values.h"
 
 /* the whole app - history, the input line, the soft-key folders. runs until
    [2nd][mode] (Esc / window closed on the PC). same code on both. */
@@ -18,11 +19,4 @@ void app_next_form(void); /* cycles it and redoes the last answer, like [2nd][en
 /* for the commands that live in their own file (ui/geom.c), so their answers
    come out the same as solve's */
 void push_ans(ans_t *a, const char *message, unsigned long ms); /* takes a */
-ans_t *value_ans(pcas_ast_t *v);
-ans_t *values_ans(pcas_ast_t **v, int n);
-ans_t *solutions_ans(char var, pcas_ast_t **roots, int n);
-ans_t *point_ans(pcas_ast_t *x, pcas_ast_t *y);
-ans_t *labelled_ans(const char *label, ans_t *values);
-/* f and the variable out of "f, x" (asym, domain, range). NULL when it already pushed the error */
-pcas_ast_t *read_f(char *src, const char *usage, Symbol *var, char *shown);
 #endif

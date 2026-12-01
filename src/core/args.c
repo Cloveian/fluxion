@@ -500,3 +500,44 @@ const char *read_system(char *src, pcas_ast_t **eqs, Symbol *vars, char *shown, 
     *count = n;
     return NULL;
 }
+
+/*
+    the f and the variable of asym(f [,x]) and domain(f [,x]): split at the last comma
+    outside brackets (writes into src), parsed, in radians. NULL with *why
+    set to what went wrong, usage is the line for a bad variable
+*/
+pcas_ast_t *read_f(char *src, const char *usage, Symbol *var, char *shown, const char **why) {
+    pcas_ast_t *e;
+    pcas_error_t err;
+    char *comma = NULL, *s;
+    int depth = 0;
+
+    *var = SYM_X;
+    *shown = 'x';
+    for(s = src; *s != '\0'; s++) {
+        if(*s == '(')
+            depth++;
+        else if(*s == ')')
+            depth--;
+        else if(depth == 0 && *s == ',')
+            comma = s;
+    }
+    if(comma != NULL) {
+        *comma = '\0';
+        if(!args_var(comma + 1, var, shown)) {
+            *why = usage;
+            return NULL;
+        }
+    }
+
+    e = parse((const uint8_t *)src, strlen(src), str_table, &err);
+    if(err != E_SUCCESS || e == NULL) {
+        if(e != NULL)
+            ast_Cleanup(e);
+        *why = error_text[err];
+        return NULL;
+    }
+    if(setting_angle == ANGLE_DEGREES)
+        e = degrees_in(e);
+    return e;
+}

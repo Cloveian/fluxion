@@ -45,4 +45,7 @@ const char *read_equation(char *src, pcas_ast_t **lhs, pcas_ast_t **rhs, Symbol 
 /* system(...) cut into its equations (each lhs - rhs) and letters. what's wrong with it, or NULL */
 const char *read_system(char *src, pcas_ast_t **eqs, Symbol *vars, char *shown, int *count);
 
+/* f and the variable out of "f, x" (asym, domain, range). NULL with *why set when it can't */
+pcas_ast_t *read_f(char *src, const char *usage, Symbol *var, char *shown, const char **why);
+
 #endif

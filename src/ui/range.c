@@ -2,6 +2,7 @@
 
 #include "app.h"
 #include "ineq.h"
+#include "core/args.h"
 #include "core/numval.h"
 
 #include <math.h>
@@ -404,15 +405,17 @@ bool range_run(const char *cmd, char *src) {
     pcas_ast_t *f;
     Symbol var;
     char shown;
-    const char *fail = NULL;
+    const char *fail = NULL, *why;
     ans_t *out = NULL;
     clock_t start;
 
     if(cmd == NULL || strcmp(cmd, "range") != 0)
         return false;
-    f = read_f(src, "range(f [,x])", &var, &shown);
-    if(f == NULL)
+    f = read_f(src, "range(f [,x])", &var, &shown, &why);
+    if(f == NULL) {
+        push_ans(NULL, why, 0);
         return true;
+    }
 
     start = clock();
     simplify(f, SIMP_ALL);
