@@ -327,6 +327,15 @@ bool ed_insert_char(editor_t *ed, char c) {
         return false;
     }
 
+    /* < then = is the one sign, like the key */
+    if(c == '=' && !ed_has_selection(ed) && ed->pos > 0 && ed->row->items[ed->pos - 1]->kind == ED_CHAR
+       && (ed->row->items[ed->pos - 1]->ch == '<' || ed->row->items[ed->pos - 1]->ch == '>')) {
+        ed_node_t *prev = ed->row->items[ed->pos - 1];
+
+        prev->ch = prev->ch == '<' ? CH_LE : CH_GE;
+        return true;
+    }
+
     /* capitals stay capitals on screen but they're the same variable (nspire is
        case insensitive too), see put_char */
     ed_erase_selection(ed);

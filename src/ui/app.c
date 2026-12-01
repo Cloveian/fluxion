@@ -5,6 +5,7 @@
 #include "names.h"
 #include "vars.h"
 #include "mode.h"
+#include "mathtext.h"
 #include "menu.h"
 #include "topbar.h"
 #include "popup.h"
@@ -2509,12 +2510,15 @@ static box_t *fit(const box_t *out) {
 #define MSG_LINES 4
 
 /* a message cut at spaces into lines that fit the body, from[i] and len[i] of each. how many */
-static int message_lines(const char *msg, const font_t *f, const char **from, int *len) {
+static int message_lines(const char *text, const font_t *f, const char **from, int *len) {
+    static char signs[200]; /* the lines point into this till the next call */
     char buf[120];
-    const char *p = msg, *q, *last;
+    const char *msg = signs, *p, *q, *last;
     int n = 0, w = areas.body.w - 2 * MARGIN;
     size_t k;
 
+    mathtext_glyphs(signs, sizeof signs, text);
+    p = msg;
     while(*p != '\0' && n < MSG_LINES) {
         last = NULL;
         for(q = p; ; q++) {
@@ -2618,9 +2622,12 @@ static void draw_screen(void) {
 
     /* messages at the right of the line */
     if(status != NULL) {
+        char shown[100];
+
+        mathtext_glyphs(shown, sizeof shown, status);
         screen_color(COL_DIM);
-        draw_text(right - draw_text_width(status, small),
-                  line_y - small->ascent - small->descent - 1, status, small);
+        draw_text(right - draw_text_width(shown, small),
+                  line_y - small->ascent - small->descent - 1, shown, small);
     }
 
     hit_n = 0;

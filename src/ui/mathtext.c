@@ -194,3 +194,35 @@ static box_t *math(const char *s, int len, unsigned char level) {
 box_t *mathtext(const char *s) {
     return math(s, (int)strlen(s), 0);
 }
+
+void mathtext_glyphs(char *out, size_t size, const char *s) {
+    size_t n = 0;
+    char prev = ' ';
+
+    for(; *s != '\0' && n + 1 < size; prev = *s++) {
+        bool word = !isalnum((unsigned char)prev);
+
+        if(s[0] == '<' && s[1] == '=') {
+            out[n++] = CH_LE;
+            s++;
+        } else if(s[0] == '>' && s[1] == '=') {
+            out[n++] = CH_GE;
+            s++;
+        } else if(s[0] == '!' && s[1] == '=') {
+            out[n++] = CH_NE;
+            s++;
+        } else if(s[0] == '-' && s[1] == '>') {
+            out[n++] = CH_ARROW;
+            s++;
+        } else if(word && strncmp(s, "pi", 2) == 0 && !isalnum((unsigned char)s[2])) {
+            out[n++] = CH_PI;
+            s++;
+        } else if(word && strncmp(s, "inf", 3) == 0 && !isalnum((unsigned char)s[3])) {
+            out[n++] = CH_INF;
+            s += 2;
+        } else {
+            out[n++] = *s;
+        }
+    }
+    out[n] = '\0';
+}

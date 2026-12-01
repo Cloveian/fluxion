@@ -1,4 +1,5 @@
 #include "page.h"
+#include "mathtext.h"
 #include "areas.h"
 #include "menu.h"
 
@@ -138,9 +139,12 @@ bool page_act(action_t a) {
 }
 
 /* word wraps text into w pixels, at most lines lines. returns how many it used */
-static int wrapped(int x, int y, int w, const char *text, const font_t *font, int lines) {
+static int wrapped(int x, int y, int w, const char *raw, const font_t *font, int lines) {
     int line_h = font->ascent + font->descent + 1, used = 0;
-    char buf[64];
+    char buf[64], signs[200];
+    const char *text = signs;
+
+    mathtext_glyphs(signs, sizeof signs, raw);
 
     while(*text != '\0' && used < lines) {
         int len = 0, fit = 0;
