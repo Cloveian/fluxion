@@ -1965,9 +1965,18 @@ typedef struct {
 
 /* text [from, to) as math into items, false if it isn't */
 static bool paste_part(paste_item_t *items, int *n, const char *from, const char *to) {
-    char *copy = malloc((size_t)(to - from) + 1);
+    char *copy;
     ed_row_t *row;
 
+    /* f(1) is a condition, as parsed the 1 would drop out, so it goes in as typed */
+    if(to - from > 3 && (from[0] == 'f' || from[0] == 'F') && from[1] == '(' && to[-1] == ')' && *n + (to - from) < PASTE_ITEMS_MAX) {
+        for(; from < to; from++) {
+            items[*n].row = NULL;
+            items[(*n)++].ch = *from;
+        }
+        return true;
+    }
+    copy = malloc((size_t)(to - from) + 1);
     if(copy == NULL)
         return false;
     memcpy(copy, from, (size_t)(to - from));
