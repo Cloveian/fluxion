@@ -2169,12 +2169,13 @@ static void eq_pair(steps_t *s, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c, pca
 }
 
 /*steps: u = x, dv = e^x dx and du = dx, v = e^x folded under the by parts line. part goes to the page*/
-static void parts_lines(steps_t *s, subs_t *subs) {
+static void parts_lines(steps_t *s, subs_t *subs, Symbol var) {
+    Symbol u = var == SYM_U || var == SYM_V ? SYM_P : SYM_U, v = var == SYM_U || var == SYM_V ? SYM_Q : SYM_V; /*u is the letter being integrated after a substitution, p and q then*/
     int i;
 
     steps_in(s);
-    eq_pair(s, ast_MakeSymbol(SYM_U), subs->part[0], ast_MakeBinary(OP_MULT, ast_MakeSymbol(SYM_D), ast_MakeSymbol(SYM_V)), subs->part[1]);
-    eq_pair(s, ast_MakeBinary(OP_MULT, ast_MakeSymbol(SYM_D), ast_MakeSymbol(SYM_U)), subs->part[2], ast_MakeSymbol(SYM_V), subs->part[3]);
+    eq_pair(s, ast_MakeSymbol(u), subs->part[0], ast_MakeBinary(OP_MULT, ast_MakeSymbol(SYM_D), ast_MakeSymbol(v)), subs->part[1]);
+    eq_pair(s, ast_MakeBinary(OP_MULT, ast_MakeSymbol(SYM_D), ast_MakeSymbol(u)), subs->part[2], ast_MakeSymbol(v), subs->part[3]);
     steps_out(s);
     for(i = 0; i < 4; i++)
         subs->part[i] = NULL;
@@ -2187,6 +2188,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
     step_t *l = NULL;
     subs_t subs;
     int n = 0, i, had, parts0, top, rounds = 0, head = -1;
+    Symbol round_var = SYM_X;
 
     subs.n = 0;
     subs.parts = 0;
@@ -2207,6 +2209,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
             break;
         had = subs.n;
         parts0 = subs.parts;
+        round_var = ast_ChildGet(found[0], 1)->op.symbol; /*what this round integrates in, u after a substitution*/
         for(i = 0; i < n && (name = one_rule(found[i], &subs)) != NULL; i++)
             steps_rule(l, name);
         if(i < n)
@@ -2215,7 +2218,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
         top = s != NULL ? s->n - 1 : -1; /*the line the rules wnet on*/
         if(subs.part[0] != NULL) {
             if(top >= 0 && subs.parts - parts0 == 1) /*two in a round would be one group for two lines*/
-                parts_lines(s, &subs);
+                parts_lines(s, &subs, round_var);
             else
                 parts_free(&subs);
         }
