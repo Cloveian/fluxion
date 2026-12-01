@@ -50,7 +50,7 @@ static const shortcut_t shortcuts[] = {
 
 /* a typed character, the editor's own codes for the math ones */
 static action_t char_action(int c) {
-    action_t a = { A_CHAR, c, NULL, 0 };
+    action_t a = { A_CHAR, c, NULL, 1 }; /* m 1: typed, not a calculator key */
 
     switch(c) {
     case '+': a.n = ED_PLUS; break;

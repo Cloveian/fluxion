@@ -1,4 +1,4 @@
-# lines typed in on the text keyboard, the ways to write a command. nothing with ^ or - in it
+# lines typed in on the text keyboard, the ways to write a command. ^ ends at the next operator or comma and a - after an operator is a negate
 riemann(x*x,0<=x<=1,4)
 riemann(x*x,1>=x>=0,4,0)
 riemann(3-x/2,2<=x<=14,6,left)
@@ -27,3 +27,11 @@ slope()
 sum()
 solve()
 riemann()
+riemann(x^2,0<=x<=1,4)
+absolute(x^3-3x,-2<=x<=3)
+solve(x^2-4=0)
+-2+5
+3*-2
+2^-1+1
+subst(x^2+1,x=3)
+initial(-2+12x-12x^2,f(0)=2,f(1)=18)

@@ -2145,6 +2145,8 @@ static bool edit_act(action_t a) {
     switch(a.op) {
     case A_QUIT:   return false;
     case A_CHAR:
+        if(a.m != 0)
+            a.n = ed_typed_char(&ed, (char)a.n); /* a text keyboard's - and what ends an exponent */
         will_edit(runs(a.n));
         if(a.n == ED_PLUS || a.n == ED_SUB || a.n == ED_TIMES || a.n == ED_DIVIDE)
             ans_first();

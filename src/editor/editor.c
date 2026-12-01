@@ -518,6 +518,30 @@ bool ed_insert_call(editor_t *ed, const char *name, const ed_row_t *const *args,
     return true;
 }
 
+char ed_typed_char(editor_t *ed, char c) {
+    const ed_node_t *prev = ed->pos > 0 ? ed->row->items[ed->pos - 1] : NULL;
+    bool exponent = ed->row->parent != NULL && ed->row->parent->kind == ED_POW;
+
+    /* x^2+1: the exponent is done with. - right after ^ is the negative sign */
+    if(exponent && ed->row->len > 0 && !open_before(ed->row, ed->pos) && !ed_has_selection(ed)
+       && (c == ED_PLUS || c == ED_SUB || c == ED_TIMES || c == ED_DIVIDE || c == '=' || c == '<' || c == '>' || c == ',' || c == ')')) {
+        after(ed, ed->row->parent);
+        prev = ed->row->items[ed->pos - 1];
+    }
+    if(c != ED_SUB)
+        return c;
+    if(prev == NULL)
+        return ED_NEG;
+    if(prev->kind != ED_CHAR)
+        return c;
+    switch(prev->ch) {
+    case '(': case ',': case '=': case '<': case '>': case ED_PLUS: case ED_SUB: case ED_TIMES: case ED_DIVIDE: case ED_NEG: case CH_LE: case CH_GE: case CH_NE: case CH_STO:
+        return ED_NEG;
+    default:
+        return c;
+    }
+}
+
 /* -- moving -- */
 
 void ed_right(editor_t *ed) {

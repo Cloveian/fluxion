@@ -54,3 +54,21 @@ message: sum(f, a<=k<=b)
 message: solve(eq [,x])
 == riemann()
 message: riemann(f, a<=x<=b, n [,side])
+== riemann(x^2,0<=x<=1,4)
+answer: sum =((21)/(64))
+== absolute(x^3-3x,-2<=x<=3)
+answer: absolute max(3,18)
+answer: absolute min(-2,-2)
+answer: absolute min(1,-2)
+== solve(x^2-4=0)
+answer: X=-2,2
+== -2+5
+answer: 3
+== 3*-2
+answer: -6
+== 2^-1+1
+answer: ((3)/(2))
+== subst(x^2+1,x=3)
+answer: 10
+== initial(-2+12x-12x^2,f(0)=2,f(1)=18)
+answer: F =-X^(4)+2X^(3)_X^(2)+16X+2

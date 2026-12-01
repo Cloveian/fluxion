@@ -47,7 +47,7 @@ typedef struct {
     act_t op;
     int n;
     const char *s;
-    int m; /* y of a point */
+    int m; /* y of a point, 1 on an A_CHAR typed on a text keyboard */
 } action_t;
 
 #endif

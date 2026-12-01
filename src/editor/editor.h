@@ -80,6 +80,10 @@ bool ed_insert(editor_t *ed, ed_kind_t kind, const char *name);  /* name: ED_FUN
    false (and nothing inserted) when name isn't one of those or there are too many or few args */
 bool ed_insert_call(editor_t *ed, const char *name, const ed_row_t *const *args, int n);
 
+/* what a character typed on a text keyboard should mean here: a - at the start, after ( , = < > or another operator is a negate, and an operator or comma or ) typed in a finished exponent steps out of it first.
+   returns the code to insert (c itself when nothing changes) */
+char ed_typed_char(editor_t *ed, char c);
+
 /* moving. these drop the selection. up/down return false if there was nowhere to go
    (the app goes into the history then) */
 void ed_left(editor_t *ed);
