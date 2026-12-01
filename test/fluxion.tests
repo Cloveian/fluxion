@@ -1712,7 +1712,7 @@ steps; factor:2X^3_6X^2; X; 2X^3_6X^2|factor|2X^2(X_3)
 #tangent(, critical(, extrema( and inflect(: the derivative steps, then where it is 0 with the equation steps. extrema ends on f'' at each, the sign says max or min
 steps; tangent:X^2,3; X;deriv(X^2,X,3)|(x^n)'=nx^(n-1)|~2X|plugin|~2*3|6|f(a)|3^2|9|point-slopeform|Y_9=6(X_3)|solvefory|Y=6X_9
 steps; critical:X^3_3X; X;deriv(X^3_3X,X,X)|(u+v)'=u'+v'|~deriv(X^3,X,X)_3|(x^n)'=nx^(n-1)|3X^2_3|setitto0|3X^2_3=0|+3|3X^2=3|/3|X^2=1|r|X=+-1|X=1orX=-1
-steps; extrema:X^2_4X; X;deriv(X^2_4X,X,X)|(u+v)'=u'+v'|~deriv(X^2,X,X)_4|(x^n)'=nx^(n-1)|2X_4|setitto0|2X_4=0|+4|2X=4|/2|X=2|d/dx|deriv(2X_4,X,X)|(u+v)'=u'+v'|2|f''<0max,f''>0min|2>0
+steps; extrema:X^2_4X; X;deriv(X^2_4X,X,X)|(u+v)'=u'+v'|~deriv(X^2,X,X)_4|(x^n)'=nx^(n-1)|2X_4|setitto0|2X_4=0|+4|2X=4|/2|X=2|d/dx|deriv(2X_4,X,X)|(u+v)'=u'+v'|2|f''<0max,f''>0min|2>0|f(x)|-4*2+2^2=-4|min
 steps; implicit:X^2+Y^2_25,Y; X;deriv(X^2+Y^2_25,X,X)|(u+v)'=u'+v'|~deriv(X^2,X,X)|(x^n)'=nx^(n-1)|2X|d/dy|deriv(X^2+Y^2_25,Y,Y)|(u+v)'=u'+v'|~deriv(Y^2,Y,Y)|(x^n)'=nx^(n-1)|2Y|dy/dx=-(dF/dx)/(dF/dy)|(-X)/Y
 steps; implicit:X*Y_1,Y; X;deriv(XY_1,X,X)|(u+v)'=u'+v'|Y|d/dy|deriv(XY_1,Y,Y)|(u+v)'=u'+v'|X|dy/dx=-(dF/dx)/(dF/dy)|(-Y)/X
 #a bare statement: true when it holds for every value of its letters. numbers decided exactly, the algebra first, a counterexample for false, sampling is only a numeric yes
@@ -1796,7 +1796,7 @@ simplify; (X^2+1)/((X_1)(X+2)); 1/(X^2+X_2)+X^2/(X^2+X_2)
 #a negative power of 0 is a 1/0
 simplify; 0^(0_1); 1/0
 simplify; 0^(0_2)+1; 1/0+1
-steps; inflect:X^3; X;deriv(X^3,X,X)|(x^n)'=nx^(n-1)|3X^2|d/dx|deriv(3X^2,X,X)|(cu)'=cu'|~3deriv(X^2,X,X)|(x^n)'=nx^(n-1)|6X|setitto0|6X=0|/6|X=0
+steps; inflect:X^3; X;deriv(X^3,X,X)|(x^n)'=nx^(n-1)|3X^2|d/dx|deriv(3X^2,X,X)|(cu)'=cu'|~3deriv(X^2,X,X)|(x^n)'=nx^(n-1)|6X|setitto0|6X=0|/6|X=0|0^3=0|inflection
 steps; critical:X*e^(2X); X;deriv(Xe^(2X),X,X)|(uv)'=u'v+uv'|~Xderiv(e^(2X),X,X)+e^(2X)|(e^x)'=e^x,(f(g))'=f'(g)g'|2Xe^(2X)+e^(2X)|setitto0|2Xe^(2X)+e^(2X)=0|solve|X=-1/2
 steps; tangent:sin(X),0; X;deriv(sin(X),X,0)|(sinx)'=cosx|~cos(X)|plugin|~cos(0)|1|f(a)|sin(0)|0|point-slopeform|Y_0=(X_0)|solvefory|Y=X
 steps; normal:X^2,3; X;deriv(X^2,X,3)|(x^n)'=nx^(n-1)|~2X|plugin|~2*3|6|-1/m|-1/6|f(a)|3^2|9|point-slopeform|Y_9=-1/6(X_3)|solvefory|Y=(-X)/6+19/2

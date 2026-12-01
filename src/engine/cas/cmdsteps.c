@@ -202,12 +202,57 @@ static bool tangent_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, Symbol var
     return !pcas_cancelled;
 }
 
+/*f(root) = y for the roots that are a max (which -1), a min (1) or all of them (0, dv unused), plugged in as typed then worked out*/
+static bool value_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **roots, const double *dv, int n, int which, const char *name) {
+    pcas_ast_t *left, *right;
+    step_t *l = NULL;
+    int i, k = 0;
+
+    for(i = 0; i < n; i++) {
+        if(which != 0 && (dv[i] < 0) != (which < 0))
+            continue;
+        left = steps_plug_in(f, x, roots[i]);
+        right = ast_Copy(left);
+        simplify(right, SIMP_ALL);
+        if(k == 0) {
+            if((l = steps_eq(out, left, right)) == NULL)
+                return false;
+            l->list = l->as_is = true;
+        } else {
+            l->eq[k].left = left;
+            l->eq[k].right = right;
+            l->eqs = k + 1;
+        }
+        k++;
+    }
+    if(k > 0)
+        steps_rule(l, name);
+    return true;
+}
+
+/*the sign of e a hundredth to the left (dir -1) or right (1) of var = root, 0 when it isn't a number*/
+static int sign_near(pcas_ast_t *e, Symbol var, pcas_ast_t *root, int dir) {
+    pcas_ast_t *x = ast_MakeSymbol(var), *v = ast_Copy(e),
+               *at = ast_MakeBinary(OP_ADD, ast_Copy(root), ast_MakeBinary(OP_DIV, ast_MakeInt(dir), ast_MakeInt(100)));
+    double d;
+    int sign = 0;
+
+    substitute(v, x, at);
+    simplify(v, SIMP_ALL);
+    if(approx_double(v, &d))
+        sign = d < 0 ? -1 : d > 0 ? 1 : 0;
+    ast_Cleanup(v);
+    ast_Cleanup(at);
+    ast_Cleanup(x);
+    return sign;
+}
+
 /*f'' at each of the zeros of f', the number against 0: under is a max, over a min. false when there are none to show or one isn't a number*/
-static bool sign_lines(steps_t *out, pcas_ast_t *d1, pcas_ast_t *d2, Symbol var) {
+static bool sign_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *d1, pcas_ast_t *d2, Symbol var) {
     pcas_ast_t *roots[SOLVE_MAX] = {NULL}, *x = ast_MakeSymbol(var), *v;
     step_t *l = NULL;
     int n = solve_ex(d1, var, roots, false), i;
-    double dv;
+    double dv, dvs[STEP_EQS_MAX] = { 0 };
     bool ok = n >= 1 && n <= STEP_EQS_MAX;
 
     steps_rule(&out->line[out->n - 1], "f'' < 0 max, f'' > 0 min");
@@ -228,8 +273,14 @@ static bool sign_lines(steps_t *out, pcas_ast_t *d1, pcas_ast_t *d2, Symbol var)
             l->eq[i].right = ast_MakeInt(0);
             l->eqs = i + 1;
         }
-        if(ok)
+        if(ok) {
             l->eq[i].rel = dv < 0 ? '<' : '>';
+            dvs[i] = dv;
+        }
+    }
+    if(ok) {
+        steps_rule(l, "f(x)");
+        ok = value_lines(out, f, x, roots, dvs, n, -1, "max") && value_lines(out, f, x, roots, dvs, n, 1, "min");
     }
     for(i = 0; i < SOLVE_MAX; i++)
         ast_Cleanup(roots[i]);
@@ -259,6 +310,23 @@ static bool slopes_lines(steps_t *out, pcas_ast_t *f, Symbol var) {
     ast_Cleanup(d1);
     ast_Cleanup(zero);
     return ok;
+}
+
+/*f at the zeros of f'' where f'' changes sign: the inflection points. nothing goes on the page when there are none (x^4 at 0)*/
+static void inflect_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *d2, Symbol var) {
+    pcas_ast_t *roots[SOLVE_MAX] = {NULL}, *turn[SOLVE_MAX] = {NULL}, *x = ast_MakeSymbol(var);
+    int n = solve_ex(d2, var, roots, false), i, k = 0;
+
+    for(i = 0; i < n && i < STEP_EQS_MAX; i++) {
+        int before = sign_near(d2, var, roots[i], -1), after = sign_near(d2, var, roots[i], 1);
+
+        if(before != 0 && after != 0 && before != after)
+            turn[k++] = roots[i];
+    }
+    value_lines(out, f, x, turn, NULL, k, 0, "inflection");
+    for(i = 0; i < SOLVE_MAX; i++)
+        ast_Cleanup(roots[i]);
+    ast_Cleanup(x);
 }
 
 /*dy/dx = -(dF/dx)/(dF/dy): both partials with their steps (the other letter stays put), then the quotient*/
@@ -300,10 +368,12 @@ bool steps_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var, st
             steps_rule(&out->line[out->n - 1], "d/dx");
             d2 = derive_lines(out, d1, NULL, var);
             ok = d2 != NULL && zeros_lines(out, d2, var);
+            if(ok)
+                inflect_lines(out, f, d2, var);
         } else if(zeros_lines(out, d1, var)) {
             steps_rule(&out->line[out->n - 1], "d/dx");
             d2 = derive_lines(out, d1, NULL, var);
-            ok = d2 != NULL && sign_lines(out, d1, d2, var);
+            ok = d2 != NULL && sign_lines(out, f, d1, d2, var);
         }
         ast_Cleanup(d1);
         ast_Cleanup(d2);
