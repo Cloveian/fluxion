@@ -1294,6 +1294,12 @@ static void show_steps(void) {
         free(src);
         return;
     }
+    if(cmd != NULL && strcmp(cmd, "divide") == 0) {
+        src = ed_command_arg(&view);
+        status = src != NULL ? polyfn_work(cmd, src) : "nothing to show the work for";
+        free(src);
+        return;
+    }
     if(applied_has(cmd)) {
         src = ed_command_arg(&view);
         status = src != NULL ? applied_work(cmd, src) : "nothing to show the work for";

@@ -1,4 +1,5 @@
 #include "polyfn.h"
+#include "work.h"
 
 #include "app.h"
 #include "args.h"
@@ -195,6 +196,107 @@ static box_t *divide_of(pcas_ast_t *p, pcas_ast_t *q, Symbol var, const char **m
     ast_Cleanup(quo);
     ast_Cleanup(rem);
     return col;
+}
+
+/* x^k, just x for 1 */
+static pcas_ast_t *x_to(pcas_ast_t *x, int k) {
+    return k == 1 ? ast_Copy(x) : ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(k));
+}
+
+/* simplified and in canonical order, with the products multiplied out first when asked */
+static void tidy(pcas_ast_t *e, bool multiply) {
+    if(multiply)
+        expand(e, EXP_ALL);
+    simplify(e, SIMP_ALL);
+    simplify_canonical_form(e, CANONICAL_ALL);
+}
+
+/* steps page for divide, one term of the quotient a round. false when it doesn't fit the page */
+static bool divide_lines(steps_t *st, pcas_ast_t *p, pcas_ast_t *q, Symbol var) {
+    pcas_ast_t *r = ast_Copy(p), *quo = ast_MakeOperator(OP_ADD), *x = ast_MakeSymbol((char)var), *lq = NULL, *lr = NULL, *term, *prod, *rest, *qc = ast_Copy(q);
+    int dq = poly_degree(q, var, &lq), dr;
+    step_t *l;
+    bool ok = r != NULL && quo != NULL && x != NULL && qc != NULL && dq >= 0;
+
+    if(qc != NULL)
+        simplify_canonical_form(qc, CANONICAL_ALL); /* x + 1, not 1 + x */
+
+    if(ok) {
+        tidy(r, false);
+        ok = steps_expr(st, ast_Copy(r)) != NULL;
+    }
+    while(ok && !pcas_cancelled && (dr = poly_degree(r, var, &lr)) >= dq && !is_ast_int(r, 0) && st->n + 3 < STEPS_MAX - 2) {
+        term = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_Copy(lr), ast_Copy(lq)), dr == dq ? ast_MakeInt(1) : x_to(x, dr - dq));
+        tidy(term, false);
+        l = steps_eq_typed(st, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(lr), x_to(x, dr)),
+                                              ast_MakeBinary(OP_MULT, ast_Copy(lq), x_to(x, dq))), ast_Copy(term));
+        ok = l != NULL;
+        prod = ast_MakeBinary(OP_MULT, ast_Copy(term), ast_Copy(qc));
+        tidy(prod, true);
+        if(ok) {
+            l = steps_eq_typed(st, ast_MakeBinary(OP_MULT, ast_Copy(term), ast_Copy(qc)), ast_Copy(prod));
+            ok = l != NULL;
+        }
+        rest = ast_MakeBinary(OP_ADD, ast_Copy(r), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(prod)));
+        tidy(rest, true);
+        if(ok) {
+            l = steps_eq_typed(st, ast_MakeBinary(OP_ADD, ast_Copy(r), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(prod))), ast_Copy(rest));
+            ok = l != NULL;
+        }
+        ast_ChildAppend(quo, term);
+        ast_Cleanup(prod);
+        ast_Cleanup(r);
+        ast_Cleanup(lr);
+        lr = NULL;
+        r = rest;
+    }
+    ast_Cleanup(lr);
+    if(ok) {
+        simplify(quo, SIMP_ALL);
+        steps_rule(&st->line[st->n - 1], "add the terms");
+        ok = steps_expr(st, ast_Copy(quo)) != NULL;
+        if(ok) {
+            steps_rule(&st->line[st->n - 1], "quotient");
+            ok = steps_expr(st, ast_Copy(r)) != NULL;
+        }
+        if(ok)
+            steps_rule(&st->line[st->n - 1], "remainder");
+    }
+    ast_Cleanup(r);
+    ast_Cleanup(quo);
+    ast_Cleanup(x);
+    ast_Cleanup(lq);
+    ast_Cleanup(qc);
+    return ok && !pcas_cancelled;
+}
+
+const char *polyfn_work(const char *cmd, char *src) {
+    pcas_ast_t *a[ARGS_MAX] = { NULL };
+    pcas_error_t err = E_SUCCESS;
+    const char *why = "no steps for this one yet";
+    steps_t *st;
+    int n, i;
+
+    if(strcmp(cmd, "divide") != 0)
+        return why;
+    n = args_read(src, a, ARGS_MAX, &err);
+    if(n < 2 || n > 3 || (n == 3 && !is_var(a[2]))) {
+        for(i = 0; i < n; i++)
+            ast_Cleanup(a[i]);
+        return n < 0 ? error_text[err] : "divide(p, q [,x])";
+    }
+    simplify(a[0], SIMP_ALL);
+    simplify(a[1], SIMP_ALL);
+    st = work_prepare();
+    if(divide_lines(st, a[0], a[1], n == 3 ? a[2]->op.symbol : SYM_X) && st->n > 1) {
+        steps_shown(st);
+        why = work_open_prepared();
+    } else {
+        steps_free(st);
+    }
+    for(i = 0; i < n; i++)
+        ast_Cleanup(a[i]);
+    return why;
 }
 
 enum { K_FROMROOTS, K_INVERSE, K_APART, K_DIVIDE, K_COUNT };

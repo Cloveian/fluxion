@@ -100,6 +100,12 @@ steps: deriv(X^4,X,X)|(x^n)'=nx^(n-1)|4X^3|d/dx|deriv(4X^3,X,X)|(cu)'=cu'|~4deri
 steps: deriv(X^2,X,3)|(x^n)'=nx^(n-1)|~2X|plugin|~2*3|6|f(a)|3^2|9|point-slopeform|Y_9=6(X_3)|solvefory|Y=6X_9
 == taylor(sin(x),x=0,3)
 steps: sin(0)|f(a)|0|d/dx|deriv(sin(X),X,X)|(sinx)'=cosx|cos(X)|x=a|1|d/dx|deriv(cos(X),X,X)|(cosx)'=-sinx|-sin(X)|x=a,/2|0|d/dx|deriv(-sin(X),X,X)|(cu)'=cu'|~-deriv(sin(X),X,X)|(sinx)'=cosx|-cos(X)|x=a,/6|-1/6|add|(-X^3)/6+X
+== divide(x^2+3x+1,x+1)
+steps: X^2+3X+1|(X^2)/(X)=X|X(X+1)=X^2+X|X^2+3X+1_(X^2+X)=2X+1|(2X)/(X)=2|2(X+1)=2X+2|2X+1_(2X+2)=-1|addtheterms|X+2|quotient|-1|remainder
+== divide(x^3+1,x+2)
+steps: X^3+1|(X^3)/(X)=X^2|X^2(X+2)=X^3+2X^2|X^3+1_(X^3+2X^2)=-2X^2+1|(-2X^2)/(X)=-2X|-2X*(X+2)=-2X^2_4X|-2X^2+1_(-2X^2_4X)=4X+1|(4X)/(X)=4|4(X+2)=4X+8|4X+1_(4X+8)=-7|addtheterms|X^2_2X+4|quotient|-7|remainder
+== divide(2x^3-3x+1,x^2+1)
+steps: 2X^3_3X+1|(2X^3)/(X^2)=2X|2X*(X^2+1)=2X^3+2X|2X^3_3X+1_(2X^3+2X)=-5X+1|addtheterms|2X|quotient|-5X+1|remainder
 == definition(x^2,x)
 steps: (H+X)^2|-f(x)|-X^2+(H+X)^2|/h,h->0|limit((-X^2+(H+X)^2)/H,H,0)|0/0,l'Hopital|limit((2H+2X)/1,H,0)|plugin|(2X+0*2)/1|2X
 == linear(sqrt(x),4,4.1)
