@@ -1974,6 +1974,8 @@ static bool paste_part(paste_item_t *items, int *n, const char *from, const char
     char *copy;
     ed_row_t *row;
 
+    if(from == to)
+        return true; /* triangle(3,4,5,,,) leaves them out */
     /* f(1) is a condition, as parsed the 1 would drop out, so it goes in as typed */
     if(to - from > 3 && (from[0] == 'f' || from[0] == 'F') && from[1] == '(' && to[-1] == ')' && *n + (to - from) < PASTE_ITEMS_MAX) {
         for(; from < to; from++) {

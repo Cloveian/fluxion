@@ -405,6 +405,14 @@ answer: ((pi^(2))/(6))
 answer: 120
 == product(k,1<=k<=5)
 answer: 120
+== triangle(3,4,5,,,)
+answer: A=3
+answer: B=4
+answer: C=5
+answer: AB=1.5708
+answer: BC=0.643501
+answer: CA=0.927295
+answer: area=6
 == slope(1,2,4,8)
 answer: 2
 == slope((1,2),(4,8))
