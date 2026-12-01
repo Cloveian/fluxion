@@ -103,9 +103,9 @@ steps: sin(0)|f(a)|0|d/dx|deriv(sin(X),X,X)|(sinx)'=cosx|cos(X)|x=a|1|d/dx|deriv
 == definition(x^2,x)
 steps: (H+X)^2|-f(x)|-X^2+(H+X)^2|/h,h->0|limit((-X^2+(H+X)^2)/H,H,0)|0/0,l'Hopital|limit((2H+2X)/1,H,0)|plugin|(2X+0*2)/1|2X
 == linear(sqrt(x),4,4.1)
-steps: deriv(sqrt(X),X,4)|(x^n)'=nx^(n-1)|~sqrt(X)/(2X)|plugin|~1/4|1/4|f(a)|sqrt(4)|2|point-slopeform|Y_2=1/4(X_4)|solvefory|Y=X/4+1|x=x0|81/40|f(x0)|sqrt(410)/10
+steps: deriv(sqrt(X),X,4)|(x^n)'=nx^(n-1)|~sqrt(X)/(2X)|plugin|~1/4|1/4|f(a)|sqrt(4)|2|point-slopeform|Y_2=1/4(X_4)|solvefory|Y=X/4+1|x=x0|1+(41/10)/4=81/40|f(x0)|sqrt((41/10))=sqrt(410)/10
 == delta(x^2,3,0.1)
-steps: deriv(X^2,X,3)|(x^n)'=nx^(n-1)|2X|plugin|2*3|6|timesdx|3/5|f(a+dx)-f(a)|61/100
+steps: deriv(X^2,X,3)|(x^n)'=nx^(n-1)|2X|plugin|2*3|6|timesdx|6*1/10|3/5|f(a+dx)-f(a)|(31/10)^2_3^2|61/100
 == newton(x^2-2,1,4)
 steps: deriv(X^2_2,X,X)|(u+v)'=u'+v'|deriv(X^2,X,X)|(x^n)'=nx^(n-1)|2X|X=1_(1^2_2)/(2*)|x-f/f'|X=1.500000|X=1.500000_(1.500000^2_2)/(2*1.500000)|X=1.416667|X=1.416667_(1.416667^2_2)/(2*1.416667)|X=1.414216
 == newton(cos(x)-x,1,3)

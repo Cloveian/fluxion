@@ -452,9 +452,18 @@ static box_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
     simplify(line, SIMP_ALL);
     /* tangent steps, then the number put in */
     if(rec != NULL && real != NULL && steps_command(STEPS_TANGENT, f, a, 0, var, rec)) {
+        pcas_ast_t *x = ast_MakeSymbol((char)var), *shown;
+        step_t *l;
+
         steps_rule(&rec->line[rec->n - 1], "x = x0");
-        steps_rule(steps_expr(rec, ast_Copy(est)), "f(x0)");
-        steps_expr(rec, ast_Copy(real));
+        if((l = steps_eq(rec, steps_plug_in(line, x, x0), ast_Copy(est))) != NULL)
+            l->as_is = true;
+        steps_rule(&rec->line[rec->n - 1], "f(x0)");
+        shown = ast_Copy(real);
+        simplify_canonical_form(shown, CANONICAL_ALL);
+        if((l = steps_eq(rec, steps_plug_in(f, x, x0), shown)) != NULL)
+            l->as_is = true;
+        ast_Cleanup(x);
     }
     if(real == NULL) {
         *message = "f undefined at x0";
@@ -485,22 +494,32 @@ static bool derivative_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *at, Symbol 
 }
 
 /* steps page: f'(a) with its rule lines, times dx for dy, then the real change */
-static void differential_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol var, pcas_ast_t *dy, pcas_ast_t *change) {
-    if(!derivative_lines(st, f, a, var))
+static void differential_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *to, Symbol var, pcas_ast_t *typed, pcas_ast_t *dy, pcas_ast_t *change) {
+    pcas_ast_t *x = ast_MakeSymbol((char)var);
+    step_t *l;
+
+    if(!derivative_lines(st, f, a, var)) {
+        ast_Cleanup(x);
         return;
+    }
     steps_rule(&st->line[st->n - 1], "times dx");
+    if((l = steps_expr(st, ast_Copy(typed))) != NULL)
+        l->as_is = true;
     steps_rule(steps_expr(st, ast_Copy(dy)), "f(a+dx) - f(a)");
+    if((l = steps_expr(st, typed_minus(steps_plug_in(f, x, to), steps_plug_in(f, x, a)))) != NULL)
+        l->as_is = true;
     steps_expr(st, ast_Copy(change));
+    ast_Cleanup(x);
 }
 
-/* dy = f'(a) dx and the real change f(a+dx) - f(a) beside it */
 static box_t *differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol var, const char **message) {
-    pcas_ast_t *m = slope_at(f, var, a, message), *dy, *to, *change;
+    pcas_ast_t *m = slope_at(f, var, a, message), *dy, *to, *change, *typed;
     box_t *col = NULL;
 
     if(m == NULL)
         return NULL;
     dy = ast_MakeBinary(OP_MULT, m, ast_Copy(dx));
+    typed = ast_Copy(dy);
     to = ast_MakeBinary(OP_ADD, ast_Copy(a), ast_Copy(dx));
     simplify(to, SIMP_ALL);
     if(bottom_zero(f, var, to)) {
@@ -510,13 +529,14 @@ static box_t *differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol 
         simplify(dy, SIMP_ALL);
         simplify(change, SIMP_ALL);
         if(rec != NULL)
-            differential_note(rec, f, a, var, dy, change);
+            differential_note(rec, f, a, to, var, typed, dy, change);
         col = layout_box(BOX_COL, 0);
         layout_add(col, labelled("dy =", value_box(dy)));
         layout_add(col, labelled("change in y =", value_box(change)));
         layout_finish(col, &draw_font);
         ast_Cleanup(change);
     }
+    ast_Cleanup(typed);
     ast_Cleanup(dy);
     ast_Cleanup(to);
     return col;
