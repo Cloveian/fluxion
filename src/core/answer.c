@@ -96,7 +96,11 @@ ans_t *ans_expr(pcas_ast_t *tree, bool decimal) {
 void ans_add(ans_t *parent, ans_t *child) {
     ans_t *k;
 
-    if(child == NULL || parent == NULL)
+    if(parent == NULL) {
+        ans_free(child); /* it was handed over, so it goes with the parent that failed */
+        return;
+    }
+    if(child == NULL)
         return;
     if(parent->child == NULL) {
         parent->child = child;
