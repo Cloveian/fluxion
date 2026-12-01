@@ -85,6 +85,8 @@ nav:
   - Code:
       - code/index.md
       - Structure: code/structure.md
+      - Templates: code/templates.md
+      - Commands: code/commands.md
       - Log: code/log.md
   - Releases: releases.md
   - Feature roadmap: roadmap.md

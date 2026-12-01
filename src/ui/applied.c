@@ -1114,8 +1114,8 @@ static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
         d[2] = minus(ast_Copy(g), ast_Copy(c));
         d[3] = ast_MakeBinary(OP_ADD, ast_Copy(d[1]), ast_Copy(d[2])); /* radii equal across the axis, outer one swaps there */
     }
-    /* the radii only swap places where they have opposite signs, so f - c and g - c both keeping theirs means that root hunt (a cubic's, say) isn't needed */
-    if(!shells && ok) {
+    /* the radii only swap where they have opposite signs, so f - c and g - c keeping theirs skips d[3]'s root hunt (a cubic's, say) */
+    if(!shells) {
         bool opposite = false;
 
         for(i = 0; i <= 40 && !opposite; i++)
