@@ -320,7 +320,8 @@ void draw_box(const box_t *b, int x, int y) {
     }
 
     case BOX_FRAC:
-        screen_hline(x, y + b->aux, b->width);
+        if(!b->style) /* a binomial has none */
+            screen_hline(x, y + b->aux, b->width);
         break;
 
     case BOX_INTEGRAL:

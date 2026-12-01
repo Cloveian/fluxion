@@ -10,5 +10,7 @@ run tm:integral t:x D t:0 U t:3 roundtrip
 run tm:integral t:x L L bs
 run tm:limit t:0 R t:x
 run tm:derivat t:x R t:2
+run tm:ncr t:5 D t:2
+run tm:ncr t:5 D t:2 roundtrip
 run tm:sum t:1 R t:4 R t:k fold arg
 run tm:product t:1 R t:5 R t:k fold arg

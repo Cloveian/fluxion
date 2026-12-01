@@ -11,6 +11,11 @@ integral(X,X)
 limit(X,X,0)
 == tm:derivat t:x R t:2
 deriv(X,X,2)
+== tm:ncr t:5 D t:2
+ncr(5,2)
+== tm:ncr t:5 D t:2 roundtrip
+roundtrip: 12 bytes, same
+ncr(5,2)
 == tm:sum t:1 R t:4 R t:k fold arg
 fold: 0, command: sum
 arg: K,K,1,4

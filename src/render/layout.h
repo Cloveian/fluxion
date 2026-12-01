@@ -85,7 +85,7 @@ typedef struct box {
 
     unsigned char level; /* nesting. 0 normal, 1 exponent, 2 an exponent's exponent... */
     unsigned char size; /* the font size it ended up at (see layout_font_t), 0 = smallest */
-    unsigned char style; /* font_style_t bits from draw.h, only BOX_TEXT reads it. 0 = normal */
+    unsigned char style; /* font_style_t bits from draw.h, BOX_TEXT reads it, BOX_FRAC 1 = no bar. 0 = normal */
     char *text;
 
     struct box *child; /* first child */

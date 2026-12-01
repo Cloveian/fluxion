@@ -29,12 +29,14 @@ enum { INT_LO, INT_HI, INT_BODY, INT_VAR };
 enum { LIM_VAR, LIM_TO, LIM_BODY };
 enum { SUM_VAR, SUM_LO, SUM_HI, SUM_BODY };
 enum { DER_BODY, DER_AT };
+enum { NCR_N, NCR_R };
 
 static const struct { const char *name; int slots, main, enter; char var_slot, var; signed char call[4]; } tmpls[] = {
     { "integral", 4, INT_BODY, INT_BODY, INT_VAR, 'x', { INT_BODY, INT_VAR, INT_LO, INT_HI } }, /* with both limits empty it's an antiderivative */
     { "limit", 3, LIM_BODY, LIM_TO, LIM_VAR, 'x', { LIM_BODY, LIM_VAR, LIM_TO, -1 } },
     { "sum", 4, SUM_BODY, SUM_LO, SUM_VAR, 'k', { SUM_BODY, SUM_VAR, SUM_LO, SUM_HI } },
     { "product", 4, SUM_BODY, SUM_LO, SUM_VAR, 'k', { SUM_BODY, SUM_VAR, SUM_LO, SUM_HI } },
+    { "ncr", 2, NCR_N, NCR_N, -1, 0, { NCR_N, NCR_R, -1, -1 } }, /* n over r in brackets */
     { "derivat", 2, DER_BODY, DER_BODY, -1, 0, { -1, -1, -1, -1 } } /* d/dx at a point */
 };
 
@@ -504,8 +506,10 @@ bool ed_insert_call(editor_t *ed, const char *name, const ed_row_t *const *args,
         int s = tmpls[t].call[i];
         ed_row_t *copy = row_copy(args[i], 0, args[i]->len, node, s, NULL, NULL);
 
-        if(copy == NULL)
+        if(copy == NULL) {
+            node_free(row_remove(ed->row, index_of(node))); /* nothing half filled stays */
             return false;
+        }
         row_free(node->slot[s]);
         node->slot[s] = copy;
     }
@@ -580,6 +584,8 @@ static int clamp(int pos, const ed_row_t *r) {
 static int tmpl_vertical(const ed_node_t *p, int s, bool up) {
     if(strcmp(p->name, "integral") == 0) /* hi over lo, both at the body's side */
         return up ? (s == INT_LO || s == INT_BODY ? INT_HI : -1) : (s == INT_HI || s == INT_BODY ? INT_LO : -1);
+    if(strcmp(p->name, "ncr") == 0)
+        return up ? (s == NCR_R ? NCR_N : -1) : (s == NCR_N ? NCR_R : -1);
     if(strcmp(p->name, "sum") == 0 || strcmp(p->name, "product") == 0) /* hi over k = lo */
         return up ? (s == SUM_VAR || s == SUM_LO || s == SUM_BODY ? SUM_HI : -1) : (s == SUM_HI || s == SUM_BODY ? SUM_LO : -1);
     return -1;
@@ -1348,6 +1354,8 @@ static void put_tmpl(out_t *o, const ed_node_t *n) {
         put(o, ")");
     } else if(strcmp(n->name, "limit") == 0) {
         put(o, "limit("); put_row(o, n->slot[LIM_BODY]); put(o, ","); put_row(o, n->slot[LIM_VAR]); put(o, ","); put_row(o, n->slot[LIM_TO]); put(o, ")");
+    } else if(strcmp(n->name, "ncr") == 0) {
+        put(o, "ncr("); put_row(o, n->slot[NCR_N]); put(o, ","); put_row(o, n->slot[NCR_R]); put(o, ")");
     } else if(strcmp(n->name, "derivat") == 0) {
         put(o, "deriv("); put_row(o, n->slot[DER_BODY]); put(o, ",X,"); put_row(o, n->slot[DER_AT]); put(o, ")");
     } else {
@@ -2008,6 +2016,13 @@ static box_t *lay_tmpl(lay_t *l, const ed_node_t *n, unsigned char level) {
         layout_add(low, lay_row(l, n->slot[LIM_TO], level + 1));
         layout_add(out, pair(BOX_SUB, layout_text("lim", level), low, level));
         layout_add(out, pair(BOX_PARENS, lay_row(l, n->slot[LIM_BODY], level), NULL, level));
+    } else if(strcmp(n->name, "ncr") == 0) {
+        /* n over r with no bar, in brackets */
+        box_t *stack = pair(BOX_FRAC, lay_row(l, n->slot[NCR_N], level), lay_row(l, n->slot[NCR_R], level), level);
+
+        if(stack != NULL)
+            stack->style = 1;
+        layout_add(out, pair(BOX_PARENS, stack, NULL, level));
     } else if(strcmp(n->name, "derivat") == 0) {
         layout_add(out, pair(BOX_FRAC, layout_text("d", level), layout_text("dx", level), level));
         layout_add(out, pair(BOX_PARENS, lay_row(l, n->slot[DER_BODY], level), NULL, level));

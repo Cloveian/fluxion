@@ -1553,9 +1553,10 @@ static bool pick_into(editor_t *into, const item_t *it, bool dry) {
         if(it->kind == ITEM_COMMAND && (strcmp(paren, "($)") != 0 || !ed_is_command(name)))
             return false;
         if(!dry) {
-            bool sigma = strcmp(name, "sum") == 0 || strcmp(name, "product") == 0;
+            bool ncr = strcmp(name, "nCr") == 0;
+            bool tmpl = ncr || strcmp(name, "sum") == 0 || strcmp(name, "product") == 0;
 
-            ed_insert(into, sigma ? ED_TMPL : ED_FUNC, name);
+            ed_insert(into, tmpl ? ED_TMPL : ED_FUNC, ncr ? "ncr" : name);
         }
         return true;
     }
