@@ -54,8 +54,8 @@ static const char *vars_value(int i) {
 static const char *vars_help(int i) {
     (void)i;
     if(empty())
-        return "type a value, then [sto->] and a name, like 2x+1 -> ab";
-    return "[enter] deletes it. values are live, change what one uses and it follows";
+        return "type a value, then sto and a name: 2x+1 -> ab";
+    return "enter deletes it. values are live, they follow what they use";
 }
 
 static bool vars_pick(int i);

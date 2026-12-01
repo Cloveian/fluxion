@@ -45,17 +45,17 @@ static const char *mode_value(int i) {
 static const char *mode_help(int i) {
     switch(i) {
     case ROW_ANGLE:
-        return "degrees puts a pi/180 on every trig argument before it runs, so it's exact: sin(30) is still 1/2";
+        return "degrees puts pi/180 on trig arguments, still exact. sin(30) -> 1/2";
     case ROW_TRIG:
-        return "solve(sin(x)=1/2,x). general is pi/6 + 2pi n and 5pi/6 + 2pi n, the other keeps the ones in one turn";
+        return "solve(sin(x)=1/2,x): general pi/6 + 2pi n, or just the ones in one turn";
     case ROW_FORM:
-        return "what enter gives. [2nd][enter] cycles it from the line too, [alpha][enter] is a decimal just once";
+        return "what enter gives. 2nd enter cycles it, alpha enter is a decimal once";
     case ROW_RATIONALIZE:
-        return "roots off the bottom, 1/sqrt(2) -> sqrt(2)/2. off keeps them where you wrote them";
+        return "roots off the bottom: 1/sqrt(2) -> sqrt(2)/2. off leaves them";
     case ROW_THEME:
-        return "left / right or enter goes through them. light or paper is easier outside or in a bright room. [2nd] up/down is the brightness, from anywhere but here";
+        return "left / right or enter picks one. 2nd up/down is the brightness";
     }
-    return "yours: the colours under this row. the text colour is worked out from the background and the accent is moved until it reads on it, so nothing here makes it unreadable. left / right changes it";
+    return "yours: the colours under this row, text colour worked out. left / right changes it";
 }
 
 /* the custom theme in use and shown, the caller saves */
