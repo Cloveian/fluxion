@@ -4,7 +4,7 @@
 #include "core/args.h"
 #include "calc1.h"
 #include "geom.h"
-#include "work.h"
+#include "core/work.h"
 #include "engine/cas/steps.h"
 
 #include <math.h>

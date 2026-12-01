@@ -3,7 +3,7 @@
 #include "app.h"
 #include "core/args.h"
 #include "ineq.h"
-#include "work.h"
+#include "core/work.h"
 #include "engine/cas/steps.h"
 
 #include <math.h>

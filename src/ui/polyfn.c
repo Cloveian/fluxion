@@ -1,5 +1,5 @@
 #include "polyfn.h"
-#include "work.h"
+#include "core/work.h"
 
 #include "app.h"
 #include "core/args.h"

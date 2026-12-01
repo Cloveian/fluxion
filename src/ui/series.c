@@ -3,7 +3,7 @@
 #include "app.h"
 #include "core/args.h"
 #include "calc1.h"
-#include "work.h"
+#include "core/work.h"
 
 #include <math.h>
 #include <stdio.h>
