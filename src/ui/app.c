@@ -2273,7 +2273,11 @@ static bool edit_act(action_t a) {
     case A_CATALOG: catalog_open(); break;
     case A_VARS:   vars_open(); break;  /* the stored names, like the TI's vars */
     case A_SETTINGS: mode_open(); break;
-    case A_KEYPAD: keypad_toggle(); break;
+    case A_KEYPAD:
+        keypad_toggle();
+        if(keypad_wanted() && areas.pad.w == 0)
+            status = "too narrow for the panel, Ctrl - zooms out";
+        break;
 
     default:
         break;
