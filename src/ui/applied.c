@@ -110,6 +110,7 @@ static int roots_between(pcas_ast_t *d, Symbol var, bool bounded, double lo, dou
 static steps_t *rec; /* set while applied_work runs a command for its steps, integral_answer fills it */
 static bool rec_flat; /* the setup was the integral itself, its steps end on the answer */
 static const char *rec_message;
+static int rec_base; /* lines already on the page before the setup line goes on, area's crossings */
 static steps_t scratch; /* working of one limit / integral / equation on its way onto the page, ~2.3 KB on the CE so only the one */
 
 /* the answer into the history, or while recording just what it said */
@@ -152,7 +153,7 @@ static void integral_setup(steps_t *st, pcas_ast_t *e) {
     step_t *l;
     int n;
 
-    if(st->n > 0 || (l = steps_expr(st, ast_Copy(e))) == NULL)
+    if(st->n > rec_base || (l = steps_expr(st, ast_Copy(e))) == NULL)
         return;
     n = steps_find(e, OP_INTEGRAL, found, 0);
     if(n < 1 || n > INTEGRALS_MAX)
@@ -230,6 +231,44 @@ static pcas_ast_t *area_sum(pcas_ast_t *d, Symbol var, pcas_ast_t **edge, int ed
     return total;
 }
 
+static bool point_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **cand, pcas_ast_t **y, int from, int n);
+static pcas_ast_t *typed_minus(pcas_ast_t *a, pcas_ast_t *b);
+
+/* steps page lead-in, f = g where they cross then top - bottom for one piece, sets rec_base */
+static void area_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *d, Symbol var, pcas_ast_t **cross, int n, pcas_ast_t **edge, int edges) {
+    pcas_ast_t *x = ast_MakeSymbol((char)var), *mid, *v, *top, *bottom;
+    step_t *l;
+    double dv;
+
+    if(st->n > 0)
+        return;
+    if(n > 0) {
+        l = steps_eq_typed(st, ast_Copy(f), ast_Copy(g));
+        if(l == NULL || !point_lines(st, NULL, x, cross, NULL, 0, n)) {
+            steps_cut(st, 0);
+            ast_Cleanup(x);
+            return;
+        }
+        steps_rule(l, "solve");
+    }
+    if(n > 0 && edges == 2) {
+        mid = midpoint(edge[0], edge[1]);
+        v = value_at(d, var, mid);
+        ast_Cleanup(mid);
+        if(approx_double(v, &dv)) {
+            top = dv < 0 ? g : f;
+            bottom = dv < 0 ? f : g;
+            steps_rule(&st->line[st->n - 1], "top - bottom");
+            l = steps_expr(st, typed_minus(ast_Copy(top), ast_Copy(bottom)));
+            if(l != NULL)
+                l->as_is = true;
+        }
+        ast_Cleanup(v);
+    }
+    rec_base = st->n;
+    ast_Cleanup(x);
+}
+
 /* between f and g from a to b, or from where they cross when there's no a and b */
 static box_t *area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *d, *roots[SOLVE_MAX] = { NULL }, *edge[SOLVE_MAX + 2], *total = NULL;
@@ -264,8 +303,11 @@ static box_t *area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, S
         else
             total = area_sum(d, var, edge, edges, message);
     }
-    if(total != NULL)
+    if(total != NULL) {
+        if(rec != NULL)
+            area_note(rec, f, g, d, var, roots, n, edge, edges);
         out = integral_answer("area =", total, message);
+    }
     ast_Cleanup(total);
     for(i = 0; i < n; i++)
         ast_Cleanup(roots[i]);
@@ -1161,6 +1203,10 @@ static box_t *curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol v
     drop_abs(root, var, a, b);
     e = surface ? ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeSymbol(SYM_PI)), ast_MakeBinary(OP_MULT, ast_Copy(f), root)) : root;
     e = integral_of(e, var, a, b);
+    if(rec != NULL && rec->n == 0 && steps_command(STEPS_DERIV, f, NULL, 0, var, rec)) {
+        steps_rule(&rec->line[rec->n - 1], surface ? "S = int 2 pi f sqrt(1 + f'^2) dx" : "L = int sqrt(1 + f'^2) dx");
+        rec_base = rec->n;
+    }
     out = integral_answer(surface ? "S =" : "L =", e, message);
     if(out != NULL) {
         col = layout_box(BOX_COL, 0);
@@ -1495,6 +1541,7 @@ const char *applied_work(const char *cmd, char *src) {
     const char *why = "no steps for this one yet";
 
     rec = work_prepare();
+    rec_base = 0;
     rec_flat = false;
     rec_message = NULL;
     if(applied_run(cmd, src, NULL) && rec->n > 1) {

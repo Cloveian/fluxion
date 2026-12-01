@@ -34,9 +34,9 @@ steps: integral(X^2,X,-1,2)/3|int|~integral(X^2,X,-1,2)|intx^ndx=x^(n+1)/(n+1)|~
 == area(x,x^2,0,1)
 steps: integral(-X^2+X,X,0,1)|int(u+v)dx=intudx+intvdx|integral(X,X)+integral(-X^2,X)|intx^ndx=x^(n+1)/(n+1),intcudx=cintudx|X^2/2_integral(X^2,X)|intx^ndx=x^(n+1)/(n+1)|(-X^3)/3+X^2/2|F(b)-F(a)|1^2/2_(1^3)/3_(0^2/2_(0^3)/3)|1/6
 == area(sin(x),cos(x),0,pi)
-steps: integral(0_(sin(X)_cos(X)),X,0,pi/4)+integral(sin(X)_cos(X),X,pi/4,pi)|int|~integral(0_(sin(X)_cos(X)),X,0,pi/4)|int(u+v)dx=intudx+intvdx|~integral(cos(X)_sin(X),X)|int(u+v)dx=intudx+intvdx|~integral(-sin(X),X)+integral(cos(X),X)|intcudx=cintudx,intcosxdx=sinx|~sin(X)_integral(sin(X),X)|intsinxdx=-cosx|~sin(X)+cos(X)|F(b)-F(a)|~cos(pi/4)+sin(pi/4)_(cos(0)+sin(0))|~sqrt(2)_1|~integral(sin(X)_cos(X),X,pi/4,pi)|int(u+v)dx=intudx+intvdx|~integral(sin(X),X)+integral(-cos(X),X)|intsinxdx=-cosx,intcudx=cintudx|~-cos(X)_integral(cos(X),X)|intcosxdx=sinx|~-cos(X)_sin(X)|F(b)-F(a)|~-cos(pi)_sin(pi)_(-cos(pi/4)_sin(pi/4))|~sqrt(2)+1|2sqrt(2)
+steps: sin(X)=cos(X)|solve|X=pi/4|integral(0_(sin(X)_cos(X)),X,0,pi/4)+integral(sin(X)_cos(X),X,pi/4,pi)|int|~integral(0_(sin(X)_cos(X)),X,0,pi/4)|int(u+v)dx=intudx+intvdx|~integral(cos(X)_sin(X),X)|int(u+v)dx=intudx+intvdx|~integral(-sin(X),X)+integral(cos(X),X)|intcudx=cintudx,intcosxdx=sinx|~sin(X)_integral(sin(X),X)|intsinxdx=-cosx|~sin(X)+cos(X)|F(b)-F(a)|~cos(pi/4)+sin(pi/4)_(cos(0)+sin(0))|~sqrt(2)_1|~integral(sin(X)_cos(X),X,pi/4,pi)|int(u+v)dx=intudx+intvdx|~integral(sin(X),X)+integral(-cos(X),X)|intsinxdx=-cosx,intcudx=cintudx|~-cos(X)_integral(cos(X),X)|intcosxdx=sinx|~-cos(X)_sin(X)|F(b)-F(a)|~-cos(pi)_sin(pi)_(-cos(pi/4)_sin(pi/4))|~sqrt(2)+1|2sqrt(2)
 == area(x,x^3,-1,1)
-steps: integral(0_(-X^3+X),X,-1,0)+integral(-X^3+X,X,0,1)|int|~integral(0_(-X^3+X),X,-1,0)|int(u+v)dx=intudx+intvdx|~integral(X^3_X,X)|int(u+v)dx=intudx+intvdx|~integral(-X,X)+integral(X^3,X)|intcudx=cintudx,intx^ndx=x^(n+1)/(n+1)|~X^4/4_integral(X,X)|intx^ndx=x^(n+1)/(n+1)|~X^4/4_(X^2)/2|F(b)-F(a)|~(-0^2)/2+0^4/4_((-(-1)^2)/2+(-1)^4/4)|~1/4|~integral(-X^3+X,X,0,1)|int(u+v)dx=intudx+intvdx|~integral(X,X)+integral(-X^3,X)|intx^ndx=x^(n+1)/(n+1),intcudx=cintudx|~X^2/2_integral(X^3,X)|intx^ndx=x^(n+1)/(n+1)|~(-X^4)/4+X^2/2|F(b)-F(a)|~1^2/2_(1^4)/4_(0^2/2_(0^4)/4)|~1/4|1/2
+steps: X=X^3|solve|X=0|integral(0_(-X^3+X),X,-1,0)+integral(-X^3+X,X,0,1)|int|~integral(0_(-X^3+X),X,-1,0)|int(u+v)dx=intudx+intvdx|~integral(X^3_X,X)|int(u+v)dx=intudx+intvdx|~integral(-X,X)+integral(X^3,X)|intcudx=cintudx,intx^ndx=x^(n+1)/(n+1)|~X^4/4_integral(X,X)|intx^ndx=x^(n+1)/(n+1)|~X^4/4_(X^2)/2|F(b)-F(a)|~(-0^2)/2+0^4/4_((-(-1)^2)/2+(-1)^4/4)|~1/4|~integral(-X^3+X,X,0,1)|int(u+v)dx=intudx+intvdx|~integral(X,X)+integral(-X^3,X)|intx^ndx=x^(n+1)/(n+1),intcudx=cintudx|~X^2/2_integral(X^3,X)|intx^ndx=x^(n+1)/(n+1)|~(-X^4)/4+X^2/2|F(b)-F(a)|~1^2/2_(1^4)/4_(0^2/2_(0^4)/4)|~1/4|1/2
 == volume(x,x^2,0,2,y=0)
 steps: pi(integral(-(X^2)^2+X^2,X,0,1)+integral((X^2)^2_X^2,X,1,2))|int|~integral(-(X^2)^2+X^2,X,0,1)|int(u+v)dx=intudx+intvdx|~integral(X^2,X)+integral(-X^4,X)|intx^ndx=x^(n+1)/(n+1),intcudx=cintudx|~X^3/3_integral(X^4,X)|intx^ndx=x^(n+1)/(n+1)|~(-X^5)/5+X^3/3|F(b)-F(a)|~1^3/3_(1^5)/5_(0^3/3_(0^5)/5)|~2/15|~integral((X^2)^2_X^2,X,1,2)|int(u+v)dx=intudx+intvdx|~integral(X^4,X)+integral(-X^2,X)|intx^ndx=x^(n+1)/(n+1),intcudx=cintudx|~X^5/5_integral(X^2,X)|intx^ndx=x^(n+1)/(n+1)|~X^5/5_(X^3)/3|F(b)-F(a)|~2^5/5_(2^3)/3_(1^5/5_(1^3)/3)|~58/15|4pi
 == volume(x^2,x,0,2,y=-1)
@@ -44,9 +44,9 @@ steps: pi(integral((X+1)^2_(X^2+1)^2,X,0,1)+integral((X^2+1)^2_(X+1)^2,X,1,2))|i
 == volume(x,0,0,1,y=0)
 steps: piintegral(X^2_0^2,X,0,1)|int|~integral(X^2_0^2,X,0,1)|intx^ndx=x^(n+1)/(n+1)|~X^3/3|F(b)-F(a)|~1^3/3_0^3/3|~1/3|pi/3
 == arclength(x^2,0,1)
-steps: integral(sqrt((4X^2+1)),X,0,1)|squarerootrule|(Xsqrt((4X^2+1)))/2+ln(abs(2X+sqrt((4X^2+1))))/4|F(b)-F(a)|((1+4*1^2)^(1/2))/2+ln(abs(2*+(1+4*1^2)^(1/2)))/4_((0(1+4*0^2)^(1/2))/2+ln(abs(2*0+(1+4*0^2)^(1/2)))/4)|sqrt(5)/2+ln(abs(sqrt(5)+2))/4
+steps: deriv(X^2,X,X)|(x^n)'=nx^(n-1)|2X|L=intsqrt(1+f'^2)dx|integral(sqrt((4X^2+1)),X,0,1)|squarerootrule|(Xsqrt((4X^2+1)))/2+ln(abs(2X+sqrt((4X^2+1))))/4|F(b)-F(a)|((1+4*1^2)^(1/2))/2+ln(abs(2*+(1+4*1^2)^(1/2)))/4_((0(1+4*0^2)^(1/2))/2+ln(abs(2*0+(1+4*0^2)^(1/2)))/4)|sqrt(5)/2+ln(abs(sqrt(5)+2))/4
 == surface(x,0,2)
-steps: integral(2Xpisqrt(2),X,0,2)|intcudx=cintudx|2pisqrt(2)integral(X,X)|intx^ndx=x^(n+1)/(n+1)|pisqrt(2)X^2|F(b)-F(a)|pi2^2*2^(1/2)_pi0^2*2^(1/2)|4pisqrt(2)
+steps: deriv(X,X,X)|(x^n)'=nx^(n-1)|1|S=int2pifsqrt(1+f'^2)dx|integral(2Xpisqrt(2),X,0,2)|intcudx=cintudx|2pisqrt(2)integral(X,X)|intx^ndx=x^(n+1)/(n+1)|pisqrt(2)X^2|F(b)-F(a)|pi2^2*2^(1/2)_pi0^2*2^(1/2)|4pisqrt(2)
 == mvt(x^2,0,4)
 steps: deriv(X^2,X,X)|(x^n)'=nx^(n-1)|2X|f'(c)=(f(b)-f(a))/(b-a)|2X=(16_0)/(4_0)|2X=4|/2|X=2
 == mvt(x^2,-1,2)
@@ -88,6 +88,8 @@ steps: H=(14_2)/6|(b-a)/n|H=2|x=a,a+h,a+2h,...|X=2,X=4,X=6,X=8|X=10,X=12|f(x)|-1
 steps: H=(14_2)/6|(b-a)/n|H=2|x=a+h,a+2h,...,b|X=4,X=6,X=8,X=10|X=12,X=14|f(x)|-1/2*4+3=1,-1/2*6+3=0,-1/2*8+3=-1,-1/2*10+3=-2|-1/2*12+3=-3,-1/2*14+3=-4|timesh|2(1+0_1_2_3_4)|add|-18
 == area(x,x^2,0<=x<=1)
 steps: integral(-X^2+X,X,0,1)|int(u+v)dx=intudx+intvdx|integral(X,X)+integral(-X^2,X)|intx^ndx=x^(n+1)/(n+1),intcudx=cintudx|X^2/2_integral(X^2,X)|intx^ndx=x^(n+1)/(n+1)|(-X^3)/3+X^2/2|F(b)-F(a)|1^2/2_(1^3)/3_(0^2/2_(0^3)/3)|1/6
+== area(x,x^2)
+steps: X=X^2|solve|X=0,X=1|top-bottom|X_X^2|integral(-X^2+X,X,0,1)|int(u+v)dx=intudx+intvdx|integral(X,X)+integral(-X^2,X)|intx^ndx=x^(n+1)/(n+1),intcudx=cintudx|X^2/2_integral(X^2,X)|intx^ndx=x^(n+1)/(n+1)|(-X^3)/3+X^2/2|F(b)-F(a)|1^2/2_(1^3)/3_(0^2/2_(0^3)/3)|1/6
 == extrema(x^3-3x)
 steps: deriv(X^3_3X,X,X)|(u+v)'=u'+v'|~deriv(X^3,X,X)_3|(x^n)'=nx^(n-1)|3X^2_3|setitto0|3X^2_3=0|+3|3X^2=3|/3|X^2=1|r|X=+-1|X=1orX=-1|d/dx|deriv(3X^2_3,X,X)|(u+v)'=u'+v'|~deriv(3X^2,X,X)|(cu)'=cu'|~3deriv(X^2,X,X)|(x^n)'=nx^(n-1)|6X|f''<0max,f''>0min|-6<0or6>0|f(x)|-3-+(-)^3=2|max|-3*+1^3=-2|min
 == inflect(x^3-3x)

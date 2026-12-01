@@ -63,7 +63,7 @@ bool steps_expand(pcas_ast_t *e, steps_t *out);
 /*factor( on a polynomial in one letter: its own factoring lines up to the product, no = 0*/
 bool steps_factor(pcas_ast_t *e, steps_t *out);
 /*tangent(f, a), critical(f), extrema(f), inflect(f), normal(f, a), taylor(f, a, n) or increasing(f) worked out in var: the *dih*rivative steps, then the equation steps for where it's 0 (increasing: where it's over and under 0). a is the point for tangent, normal and taylor, NULL for the rest. implicit: f is left - right, a the y symbol, var the x*/
-enum { STEPS_TANGENT, STEPS_CRITICAL, STEPS_EXTREMA, STEPS_INFLECT, STEPS_IMPLICIT, STEPS_NORMAL, STEPS_TAYLOR, STEPS_INCREASING };
+enum { STEPS_TANGENT, STEPS_CRITICAL, STEPS_EXTREMA, STEPS_INFLECT, STEPS_IMPLICIT, STEPS_NORMAL, STEPS_TAYLOR, STEPS_INCREASING, STEPS_DERIV };
 /*n is the order for a taylor (a its point), unused for the rest*/
 bool steps_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var, steps_t *out);
 /*e with x = a put in, as it comes (sin(0), not worked out), bare x too*/

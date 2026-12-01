@@ -362,7 +362,9 @@ bool steps_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var, st
     } else if(kind == STEPS_TANGENT || kind == STEPS_NORMAL) {
         ok = tangent_lines(out, f, a, var, kind == STEPS_NORMAL);
     } else if((d1 = derive_lines(out, f, NULL, var)) != NULL) {
-        if(kind == STEPS_CRITICAL) {
+        if(kind == STEPS_DERIV) {
+            ok = true;
+        } else if(kind == STEPS_CRITICAL) {
             ok = zeros_lines(out, d1, var);
         } else if(kind == STEPS_INFLECT) {
             steps_rule(&out->line[out->n - 1], "d/dx");

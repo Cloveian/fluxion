@@ -82,11 +82,21 @@ static box_t *item(const char *s, int a, int e, unsigned char level) {
         base = layout_box(BOX_ROW, level);
         while(b < e && run_char(s[b]))
             b++;
-        layout_add(base, math(s + a, b - a, level));
-        if(b < e && s[b] == '(') {
+        if(b - a == 4 && strncmp(s + a, "sqrt", 4) == 0 && b < e && s[b] == '(') {
+            /* sqrt( gets a root sign */
+            box_t *root = layout_box(BOX_ROOT, level);
+
             a = b;
             b = group_end(s, a, e);
-            layout_add(base, group(s, a, b, level));
+            layout_add(root, math(s + a + 1, b - a - 2, level));
+            layout_add(base, root);
+        } else {
+            layout_add(base, math(s + a, b - a, level));
+            if(b < e && s[b] == '(') {
+                a = b;
+                b = group_end(s, a, e);
+                layout_add(base, group(s, a, b, level));
+            }
         }
     }
     if(b >= e || s[b] != '^')
