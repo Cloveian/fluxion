@@ -1,4 +1,5 @@
 #include "polyfn.h"
+#include "core/form.h"
 #include "core/work.h"
 
 #include "app.h"
@@ -54,7 +55,7 @@ static ans_t *from_roots(pcas_ast_t **a, int n) {
     simplify(e, SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);
     /* not value_ans, that puts it over one denominator and (2x^2-7x+3)/2 isn't
        what expand( would say. rationalize is the only canon bit the app flips */
-    simplify_canonical_form(e, app_rationalize() ? CANONICAL_ALL : CANONICAL_ALL & ~CANONICAL_RATIONALIZE);
+    simplify_canonical_form(e, form_rationalize() ? CANONICAL_ALL : CANONICAL_ALL & ~CANONICAL_RATIONALIZE);
     out = pcas_cancelled ? NULL : ans_expr(ast_Copy(e), false);
     ast_Cleanup(e);
     return out;

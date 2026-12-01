@@ -2,6 +2,7 @@
 #include "areas.h"
 #include "hover.h"
 #include "core/args.h"
+#include "core/form.h"
 #include "names.h"
 #include "vars.h"
 #include "mode.h"
@@ -92,15 +93,6 @@ static int hit_n;
 static int in_left, in_base, in_top; /* where draw_screen put the input line (left edge, baseline) and the band it's in, for mouse clicks */
 static int menu_from = -1;      /* the answer highlighted when it opened, for show steps */
 
-static unsigned short simp_flags = SIMP_ALL;
-static unsigned char canon_flags = CANONICAL_ALL;
-
-/* what enter gives. [2nd][enter] cycles through them, [alpha][enter] jumps to
-   decimal and back. it's a mode (ui.md): changing it redoes the last answer and
-   everything after comes out that way too */
-typedef enum { FORM_HAND, FORM_EXPANDED, FORM_FACTORED, FORM_DECIMAL, FORM_COUNT } form_t;
-static form_t form = FORM_HAND;
-static const char *const form_names[FORM_COUNT] = { NULL, "expanded", "factored", "decimal" };
 
 /* history */
 
@@ -322,108 +314,6 @@ static void line_done(void) {
 
 /* running the engine */
 
-#define SIMP_BASIC (SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL)
-
-/* would anyone multiply this out by hand. a cube at most, and not a page of it.
-   (x+1)^7 was minutes on the calculator before expand collected as it went,
-   and it'd be silly to pay that just to find out it didn't get smaller */
-static bool worth_expanding(const pcas_ast_t *e) {
-    const pcas_ast_t *k;
-
-    if(e->type != NODE_OPERATOR)
-        return true;
-    if(optype(e) == OP_POW) {
-        const pcas_ast_t *base = e->op.operator.base, *exp = base != NULL ? base->next : NULL;
-
-        if(base != NULL && base->type == NODE_OPERATOR && exp != NULL && exp->type == NODE_NUMBER
-           && mp_rat_compare_value(exp->op.num, 3, 1) > 0)
-            return false;
-    }
-    for(k = e->op.operator.base; k != NULL; k = k->next)
-        if(!worth_expanding(k))
-            return false;
-    return true;
-}
-
-/* a root anywhere, a ^ with a fraction up top or a root node. comdenom rationalizes
-   those into a mess, so the by hand fraction only keeps them if they got smaller */
-static bool has_root(const pcas_ast_t *e) {
-    const pcas_ast_t *k;
-
-    if(e->type != NODE_OPERATOR)
-        return false;
-    if(optype(e) == OP_ROOT)
-        return true;
-    if(optype(e) == OP_POW && e->op.operator.base != NULL) {
-        const pcas_ast_t *exp = e->op.operator.base->next;
-
-        if(exp != NULL && (exp->type != NODE_NUMBER || !mp_rat_is_integer(exp->op.num)))
-            return true;
-    }
-    for(k = e->op.operator.base; k != NULL; k = k->next)
-        if(has_root(k))
-            return true;
-    return false;
-}
-
-/* the form on top of a plain simplify, the same steps the commands take */
-static void apply_form(pcas_ast_t *e) {
-    switch(form) {
-    case FORM_EXPANDED:
-        expand(e, EXP_ALL);
-        simplify(e, SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);
-        break;
-    case FORM_FACTORED:
-        comdenom(e, true);
-        factor(e, FAC_ALL);
-        simplify(e, SIMP_BASIC | SIMP_EVAL);
-        break;
-    case FORM_DECIMAL:
-        approx(e);
-        simplify(e, SIMP_BASIC | SIMP_EVAL);
-        break;
-    default: {
-        /* by hand. (x+1)^2 - (x-1)^2 is 4x and (x+2)(x-2) is x^2 - 4, but (x+1)^2
-           stays as it is: multiply out, keep it only if it got smaller. the
-           nspire does about the same thing */
-        pcas_ast_t *x;
-
-        if(steps_size(e) > 60 || !worth_expanding(e))
-            break;
-        x = ast_Copy(e);
-        if(x == NULL)
-            break;
-        expand(x, EXP_ALL);
-        simplify(x, SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);
-        if(!pcas_cancelled && steps_size(x) < steps_size(e))
-            replace_node(e, x);
-        else
-            ast_Cleanup(x);
-        break;
-    }
-    }
-
-    /* and one fraction, x/2 + 1/3 is (3x+2)/6 and 1/x + 1/(x+1) is (2x+1)/(x(x+1)),
-       bottom factored and top multiplied out like the nspire. kept only if it's not
-       bigger, sqrt(2)/2 + 1/2 came out as ((sqrt(2)+2)sqrt(2))/4 otherwise. not a trig
-       family either, pi/6 + 2pi n reads better as a sum */
-    if(form == FORM_HAND && !pcas_cancelled && !has_symbol(e, SYM_N)) {
-        pcas_ast_t *x = ast_Copy(e);
-
-        if(x == NULL)
-            return;
-        comdenom(x, true);
-        if(isoptype(x, OP_DIV)) {
-            expand(ast_ChildGet(x, 0), EXP_ALL);
-            simplify(ast_ChildGet(x, 0), SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);
-        }
-        if(!pcas_cancelled && (steps_size(x) <= steps_size(e) || !has_root(x)))
-            replace_node(e, x);
-        else
-            ast_Cleanup(x);
-    }
-}
-
 /* put the plain number first in a root's sum (or the top of its fraction) so
    (-3 - 2sqrt(6))/5, (-3 + 2sqrt(6))/5 read as a pair. the layout keeps the
    order of same-degree terms, so just moving it in the tree is enough (i think) */
@@ -481,8 +371,8 @@ ans_t *value_ans(pcas_ast_t *v) {
     }
     if(!has_symbol(v, SYM_N))
         comdenom(v, false);
-    simplify_canonical_form(v, canon_flags);
-    if(form == FORM_DECIMAL) {
+    simplify_canonical_form(v, form_canon());
+    if(form_get() == FORM_DECIMAL) {
         approx(v);
         simplify(v, SIMP_BASIC | SIMP_EVAL);
     }
@@ -963,7 +853,7 @@ static bool run(editor_t *line) {
     if(ed_is_empty(line))
         return false;
     running = line;
-    layout_decimal(form == FORM_DECIMAL);
+    layout_decimal(form_get() == FORM_DECIMAL);
     ed_fold_command(line);  /* solve( typed out counts the same as picked */
     cmd = ed_command(line);
 
@@ -1086,17 +976,17 @@ static bool run(editor_t *line) {
         /* primes come back in order, no canonical form. its sort puts the 5 of 2^3*3^2*5 first and 2^2*3^2 becomes (2*3)^2 */
         primes = factor_command(e);
     } else if(cmd != NULL && strcmp(cmd, "eval") == 0) {
-        simplify(e, simp_flags);
+        simplify(e, form_simp());
         eval(e, EVAL_ALL);
         simplify(e, SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);
     } else {
         /* before simplify splits the fractions apart */
         cancel_fractions(e);
-        simplify(e, simp_flags);
-        apply_form(e);
+        simplify(e, form_simp());
+        form_apply(e);
     }
     if(!primes)
-        simplify_canonical_form(e, canon_flags);
+        simplify_canonical_form(e, form_canon());
     if(setting_angle == ANGLE_DEGREES)
         degrees_out(e);
 #ifdef COMPILE_PC
@@ -1227,7 +1117,7 @@ static void show_steps(void) {
    history and runs again from the scratch editor, so whatever's being typed is
    left alone */
 static void form_set(form_t f) {
-    form = f;
+    form_put(f);
     if(history_len == 0 || hist >= 0)
         return;
     if(ed_load(&view, history[history_len - 1].row, true)) {
@@ -1240,41 +1130,24 @@ static void form_set(form_t f) {
 /* [alpha][enter]. the last answer as a decimal just this once, the next one comes
    out in whatever form was on before (or exact once, if decimal is the form) */
 static void decimal_once(void) {
-    form_t keep = form;
+    form_t keep = form_get();
 
     form_set(keep == FORM_DECIMAL ? FORM_HAND : FORM_DECIMAL);
-    form = keep;
+    form_put(keep);
 }
 
 /* the mode page's side of things (app.h) */
 const char *app_form_name(void) {
-    return form == FORM_HAND ? "by hand" : form_names[form];
+    return form_get() == FORM_HAND ? "by hand" : form_name(form_get());
 }
 
 void app_next_form(void) {
-    form_set((form_t)((form + 1) % FORM_COUNT));
-}
-
-bool app_rationalize(void) {
-    return (canon_flags & CANONICAL_RATIONALIZE) != 0;
-}
-
-void app_toggle_rationalize(void) {
-    canon_flags ^= CANONICAL_RATIONALIZE;
-}
-
-int app_form_index(void) {
-    return (int)form;
-}
-
-void app_set_form_index(int i) {
-    if(i >= 0 && i < FORM_COUNT)
-        form = (form_t)i;
+    form_set((form_t)((form_get() + 1) % FORM_COUNT));
 }
 
 /* -- menus -- */
 
-/* Tools - which simp_flags bit each setting maps to, 0 if it isnt one */
+/* Tools - which simplifier bit each setting maps to, 0 if it isnt one */
 static unsigned short setting(const item_t *it) {
     static const struct { const char *label; unsigned short bit; } ids[] = {
         { "basic identities",       SIMP_ID_GENERAL },
@@ -1293,7 +1166,7 @@ static unsigned short setting(const item_t *it) {
 }
 
 static bool setting_on(const item_t *it) {
-    return (simp_flags & setting(it)) != 0;
+    return (form_simp() & setting(it)) != 0;
 }
 
 static void type_text(editor_t *e, const char *s) {
@@ -1352,7 +1225,7 @@ static bool pick_into(editor_t *into, const item_t *it, bool dry) {
         if(bit == 0)
             return false;
         if(!dry)
-            simp_flags ^= bit;
+            form_simp_toggle(bit);
         return true;
     }
 
@@ -2154,7 +2027,7 @@ static bool edit_act(action_t a) {
         break;
 
     case A_ENTER:  evaluate(); break;
-    case A_NEXT_FORM: form_set((form_t)((form + 1) % FORM_COUNT)); break;
+    case A_NEXT_FORM: form_set((form_t)((form_get() + 1) % FORM_COUNT)); break;
     case A_DECIMAL: decimal_once(); break;
 
     case A_SOFT:   menu_open(a.n); break;
@@ -2540,7 +2413,7 @@ static void draw_screen(void) {
         if(menu_is_open())
             menu_draw();
         keypad_draw();
-        topbar_draw(form_names[form]);
+        topbar_draw(form_name(form_get()));
         screen_show();
         return;
     }
@@ -2669,7 +2542,7 @@ static void draw_screen(void) {
         y -= GAP;
     }
     keypad_draw();
-    topbar_draw(form_names[form]);
+    topbar_draw(form_name(form_get()));
 
     if(menu_is_open())
         menu_draw();

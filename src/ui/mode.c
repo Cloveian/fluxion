@@ -1,4 +1,5 @@
 #include "mode.h"
+#include "core/form.h"
 
 #include <stdio.h>
 
@@ -33,7 +34,7 @@ static const char *mode_value(int i) {
             return "general";
         return setting_angle == ANGLE_DEGREES ? "0 to 360" : "0 to 2pi";
     case ROW_FORM:        return app_form_name();
-    case ROW_RATIONALIZE: return app_rationalize() ? "on" : "off";
+    case ROW_RATIONALIZE: return form_rationalize() ? "on" : "off";
     case ROW_THEME:       return theme_name(setting_theme);
     }
     if(i < ROW_CUSTOM)
@@ -85,7 +86,7 @@ static bool mode_pick(int i) {
     case ROW_ANGLE:       setting_angle = setting_angle == ANGLE_DEGREES ? ANGLE_RADIANS : ANGLE_DEGREES; break;
     case ROW_TRIG:        setting_trig = setting_trig == TRIG_GENERAL ? TRIG_ONE_TURN : TRIG_GENERAL; break;
     case ROW_FORM:        app_next_form(); break;
-    case ROW_RATIONALIZE: app_toggle_rationalize(); break;
+    case ROW_RATIONALIZE: form_toggle_rationalize(); break;
     case ROW_THEME:       setting_theme = (setting_theme + 1) % theme_total(); theme_apply(setting_theme); break;
     default:
         custom_step(i - ROW_CUSTOM, 1);

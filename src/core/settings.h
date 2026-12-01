@@ -1,9 +1,9 @@
 #ifndef FLUXION_CORE_SETTINGS_H
 #define FLUXION_CORE_SETTINGS_H
 
-/* the mode page's settings that change what an answer is. the form and the
-   identity toggles still live in app.c behind the app_* calls in app.h, the
-   screen ones (brightness, theme) are ui/settings.h */
+/* the mode page's settings that change what an answer is, with the form and
+   rationalize from core/form.h. the screen ones (brightness, theme) are
+   ui/settings.h */
 
 typedef enum { ANGLE_RADIANS, ANGLE_DEGREES } angle_t;
 
@@ -14,5 +14,10 @@ extern angle_t setting_angle;
 typedef enum { TRIG_GENERAL, TRIG_ONE_TURN } trig_t;
 
 extern trig_t setting_trig;
+
+/* angle, form, rationalize, trig as 4 bytes, for the slot ui/settings.c keeps them in with the screen ones. anything off in unpack is ignored */
+#define SETTINGS_BYTES 4
+void settings_pack(unsigned char *b);
+void settings_unpack(const unsigned char *b);
 
 #endif
