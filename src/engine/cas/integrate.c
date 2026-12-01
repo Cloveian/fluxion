@@ -1132,25 +1132,53 @@ static const char *long_division(pcas_ast_t *e) {
     return divide_split(e, ast_ChildGet(f, 1), ast_ChildGet(f, 1), false);
 }
 
-/*P/Q with Q of degree 2 to 4 over *dih*stinct rational roots and P of a lower degree: A1/(x-r1) + A2/(x-r2) + ..., Ai = P(ri)/Q'(ri). new, NULL when it isn't one of those*/
-pcas_ast_t *partial_sum(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var) {
-    pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *lead = NULL, *sum, *t, *num, *den, *x = ast_MakeSymbol(var);
-    int dp, dq, i, j, n;
+/*the rational roots of bottom when it is degree 2 to 4 over *dih*stinct ones and top is a lower degree: how many, in roots (new trees) and the leading coefficient in *lead. 0 when it isn't, nothing left over*/
+int partial_roots(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var, pcas_ast_t *roots[SOLVE_MAX], pcas_ast_t **lead) {
+    int dp, dq, i, n;
     bool ok = true;
 
-    dq = poly_degree(bottom, var, &lead);
+    *lead = NULL;
+    dq = poly_degree(bottom, var, lead);
     dp = poly_degree(top, var, NULL); /*-1 for sin(x) or e^x up there*/
-    if(x == NULL || dq < 2 || dq > 4 || dp < 0 || dp >= dq) {
-        ast_Cleanup(lead);
-        ast_Cleanup(x);
-        return NULL;
+    if(dq < 2 || dq > 4 || dp < 0 || dp >= dq) {
+        ast_Cleanup(*lead);
+        *lead = NULL;
+        return 0;
     }
     n = solve_ex(bottom, var, roots, false);
     for(i = 0; i < n && ok; i++) {
         fold_fraction(roots[i]);
         ok = roots[i]->type == NODE_NUMBER;
     }
-    if(n != dq || !ok || (sum = ast_MakeOperator(OP_ADD)) == NULL) {
+    if(n != dq || !ok) {
+        for(i = 0; i < n; i++)
+            ast_Cleanup(roots[i]);
+        ast_Cleanup(*lead);
+        *lead = NULL;
+        return 0;
+    }
+    return n;
+}
+
+void cover_up(pcas_ast_t *top, pcas_ast_t *lead, pcas_ast_t *roots[], int n, int i, pcas_ast_t *x, pcas_ast_t **num, pcas_ast_t **den) {
+    int j;
+
+    *num = ast_MakeBinary(OP_MULT, ast_MakeInt(1), ast_Copy(top)); /*substitute works on what's under the node*/
+    substitute(*num, x, roots[i]);
+    *den = ast_Copy(lead);
+    for(j = 0; j < n; j++)
+        if(j != i)
+            *den = ast_MakeBinary(OP_MULT, *den,
+                    ast_MakeBinary(OP_ADD, ast_Copy(roots[i]), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(roots[j]))));
+}
+
+/*P/Q with Q of degree 2 to 4 over *dih*stinct rational roots and P of a lower degree: A1/(x-r1) + A2/(x-r2) + ..., Ai = P(ri)/Q'(ri). new, NULL when it isn't one of those*/
+pcas_ast_t *partial_sum(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var) {
+    pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *lead, *sum, *t, *num, *den, *x = ast_MakeSymbol(var);
+    int i, n;
+
+    n = partial_roots(top, bottom, var, roots, &lead);
+    if(x == NULL || n == 0 || (sum = ast_MakeOperator(OP_ADD)) == NULL) {
         for(i = 0; i < n; i++)
             ast_Cleanup(roots[i]);
         ast_Cleanup(lead);
@@ -1158,13 +1186,7 @@ pcas_ast_t *partial_sum(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var) {
         return NULL;
     }
     for(i = 0; i < n; i++) {
-        num = ast_MakeBinary(OP_MULT, ast_MakeInt(1), ast_Copy(top)); /*substitute works on what's under the node*/
-        substitute(num, x, roots[i]);
-        den = ast_Copy(lead);
-        for(j = 0; j < n; j++)
-            if(j != i)
-                den = ast_MakeBinary(OP_MULT, den,
-                        ast_MakeBinary(OP_ADD, ast_Copy(roots[i]), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(roots[j]))));
+        cover_up(top, lead, roots, n, i, x, &num, &den);
         t = ast_MakeBinary(OP_DIV, num, den);
         simplify(t, SIMP_ALL);
         ast_ChildAppend(sum, ast_MakeBinary(OP_MULT, t,

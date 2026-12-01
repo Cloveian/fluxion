@@ -8,7 +8,7 @@
    answer (or a message) is already pushed. src gets cut up at the commas */
 bool polyfn_run(const char *cmd, char *src, box_t *in);
 
-/* the steps page for divide(, same src. NULL when it opened, or what to say */
+/* the steps page for divide( and apart(, same src. NULL when it opened, or what to say */
 const char *polyfn_work(const char *cmd, char *src);
 
 #endif

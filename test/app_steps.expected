@@ -100,6 +100,12 @@ steps: deriv(X^4,X,X)|(x^n)'=nx^(n-1)|4X^3|d/dx|deriv(4X^3,X,X)|(cu)'=cu'|~4deri
 steps: deriv(X^2,X,3)|(x^n)'=nx^(n-1)|~2X|plugin|~2*3|6|f(a)|3^2|9|point-slopeform|Y_9=6(X_3)|solvefory|Y=6X_9
 == taylor(sin(x),x=0,3)
 steps: sin(0)|f(a)|0|d/dx|deriv(sin(X),X,X)|(sinx)'=cosx|cos(X)|x=a|1|d/dx|deriv(cos(X),X,X)|(cosx)'=-sinx|-sin(X)|x=a,/2|0|d/dx|deriv(-sin(X),X,X)|(cu)'=cu'|~-deriv(sin(X),X,X)|(sinx)'=cosx|-cos(X)|x=a,/6|-1/6|add|(-X^3)/6+X
+== apart(1/(x^2-1))
+steps: 1/(X^2_)|factorthebottom|1/((X+1)*(X_))|afractionforeachfactor|A/(X+1)+B/(X_)|timesthebottom|1=A*(X_)+B*(X+1)|xateachroot|1=A-2,1=B2|solveforeachletter|A=-1/2,B=1/2|putthemin|1/(2X_2)_1/(2X+2)
+== apart((3x+5)/(x^2+3x+2))
+steps: (3X+5)/(X^2+3X+2)|factorthebottom|(5+3X)/((X+2)*(X+1))|afractionforeachfactor|A/(X+2)+B/(X+1)|timesthebottom|5+3X=A*(X+1)+B*(X+2)|xateachroot|-1=A-1,2=B|solveforeachletter|A=1,B=2|putthemin|1/(X+2)+2/(X+1)
+== apart((x^2+1)/(x^3-x))
+steps: (X^2+1)/(X^3_X)|factorthebottom|(1+X^2)/((X+1)*X*(X_))|afractionforeachfactor|A/(X+1)+B/X+C/(X_)|timesthebottom|1+X^2=A*X*(X_)+B*(X+1)*(X_)+C*(X+1)*X|xateachroot|2=A2,1=B-1,2=C2|solveforeachletter|A=1,B=-1,C=1|putthemin|1/(X+1)+1/(X_1)_1/X
 == divide(x^2+3x+1,x+1)
 steps: X^2+3X+1|(X^2)/(X)=X|X(X+1)=X^2+X|X^2+3X+1_(X^2+X)=2X+1|(2X)/(X)=2|2(X+1)=2X+2|2X+1_(2X+2)=-1|addtheterms|X+2|quotient|-1|remainder
 == divide(x^3+1,x+2)
