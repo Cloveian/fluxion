@@ -1038,6 +1038,55 @@ static pcas_ast_t *washer_piece(pcas_ast_t *u, pcas_ast_t *w, double uv, double 
     return fabs(uv) > fabs(wv) ? minus(uu, ww) : minus(ww, uu);
 }
 
+/* the distance from e to the axis line c, written c - e when e is below it. just e (or -e) for c = 0 */
+static pcas_ast_t *from_axis(pcas_ast_t *e, pcas_ast_t *c, bool below) {
+    if(is_ast_int(c, 0))
+        return below ? ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(e)) : ast_Copy(e);
+    return below ? typed_minus(ast_Copy(c), ast_Copy(e)) : typed_minus(ast_Copy(e), ast_Copy(c));
+}
+
+/* steps page lead-in for a solid of revolution: radii (washer, disc) or radius and height (shells) with the formula. moves rec_base past them */
+static void volume_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *c, Symbol var, bool shells, bool right, double uv, double wv) {
+    pcas_ast_t *x, *fn[2] = { f, g };
+    double val[2] = { uv, wv };
+    step_t *l;
+    int hi, lo;
+
+    if(st->n > 0)
+        return;
+    if(shells) {
+        x = ast_MakeSymbol((char)var);
+        l = steps_expr(st, from_axis(x, c, !right));
+        ast_Cleanup(x);
+        if(l != NULL) {
+            l->as_is = true;
+            steps_rule(l, "p, the radius");
+            l = steps_expr(st, uv < 0 ? typed_minus(ast_Copy(g), ast_Copy(f)) : typed_minus(ast_Copy(f), ast_Copy(g)));
+        }
+        if(l != NULL) {
+            l->as_is = true;
+            steps_rule(l, "h, the height. V = 2 pi int p h dx");
+        }
+    } else {
+        hi = fabs(uv) >= fabs(wv) ? 0 : 1;
+        lo = 1 - hi;
+        l = steps_expr(st, from_axis(fn[hi], c, val[hi] < 0));
+        if(l != NULL)
+            l->as_is = true;
+        if(l != NULL && uv * wv > 0 && fabs(val[lo]) > 1e-12) {
+            steps_rule(l, "R, the outer radius");
+            l = steps_expr(st, from_axis(fn[lo], c, val[lo] < 0));
+            if(l != NULL) {
+                l->as_is = true;
+                steps_rule(l, "r, the inner radius. V = pi int (R^2 - r^2) dx");
+            }
+        } else if(l != NULL) {
+            steps_rule(l, "R, the radius. V = pi int R^2 dx");
+        }
+    }
+    rec_base = st->n;
+}
+
 /* f and g from a to b turned about axis = c (X or Y). the same letter as var is shells, the other washers. NULL and a message when it can't */
 static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c, Symbol var, char axis, const char **message) {
     pcas_ast_t *d[4], *edge[4 * SOLVE_MAX + 2], *mid, *u, *w, *piece, *total = NULL, *setup;
@@ -1085,6 +1134,8 @@ static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
             *message = "can't tell which one is on top";
             ok = false;
         } else {
+            if(rec != NULL && n == 2)
+                volume_note(rec, f, g, c, var, shells, mv > cv, uv, wv);
             piece = shells ? shell_piece(f, g, c, var, mv > cv, uv < 0) : washer_piece(d[1], d[2], uv, wv);
             piece = integral_of(piece, var, edge[i], edge[i + 1]);
             total = total == NULL ? piece : ast_MakeBinary(OP_ADD, total, piece);
