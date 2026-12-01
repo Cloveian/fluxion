@@ -114,6 +114,7 @@ static steps_t *rec; /* set while applied_work runs a command for its steps, int
 static bool rec_flat; /* the setup was the integral itself, its steps end on the answer */
 static const char *rec_message;
 static pcas_ast_t *typed_minus(pcas_ast_t *a, pcas_ast_t *b);
+static bool sample_between(pcas_ast_t *f, Symbol var, pcas_ast_t *a, pcas_ast_t *b, int i, int n, double *v);
 static int rec_base; /* lines already on the page before the setup line goes on, area's crossings */
 static steps_t scratch; /* working of one limit / integral / equation on its way onto the page, ~2.3 KB on the CE so only the one */
 
@@ -1113,6 +1114,14 @@ static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
         d[2] = minus(ast_Copy(g), ast_Copy(c));
         d[3] = ast_MakeBinary(OP_ADD, ast_Copy(d[1]), ast_Copy(d[2])); /* radii equal across the axis, outer one swaps there */
     }
+    /* the radii only swap places where they have opposite signs, so f - c and g - c both keeping theirs means that root hunt (a cubic's, say) isn't needed */
+    if(!shells && ok) {
+        bool opposite = false;
+
+        for(i = 0; i <= 40 && !opposite; i++)
+            opposite = !sample_between(d[1], var, a, b, i, 40, &uv) || !sample_between(d[2], var, a, b, i, 40, &wv) || uv * wv < -1e-12;
+        kinds = opposite ? 4 : 3;
+    }
     edge[0] = a;
     for(i = 0; i < kinds && ok; i++) {
         simplify(d[i], SIMP_ALL);
@@ -1146,7 +1155,7 @@ static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
     }
     for(i = 1; i < roots; i++)
         ast_Cleanup(edge[i]);
-    for(i = 0; i < kinds; i++)
+    for(i = 0; i < (shells ? 1 : 4); i++)
         ast_Cleanup(d[i]);
     if(!ok || total == NULL) {
         ast_Cleanup(total);
