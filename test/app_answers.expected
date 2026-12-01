@@ -439,6 +439,10 @@ answer: 1
 answer: F(A+H) =(H+3)^(2)
 answer: F(A+H)-F(A) =(H+3)^(2)_9
 answer: F'(A) =6
+== definition(x^2)
+answer: F(X+H) =(H+X)^(2)
+answer: F(X+H)-F(X) =(H+X)^(2)_X^(2)
+answer: F'(X) =2X
 == delta(x^2,x=3,.1)
 answer: DY =((3)/(5))
 answer: CHANGe iN Y =((61)/(100))

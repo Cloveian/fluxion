@@ -1,0 +1,73 @@
+#include "usage.h"
+
+#include <string.h>
+
+/* a command's page: its usage first, blue lines (!) for the other ways to write it, then what it does and an example */
+static const struct { const char *word, *text; } pages[] = {
+    { "expand", "expand(f)\nmultiplies it out\nexpand((x+2)^3) -> x^3+6x^2+12x+8" },
+    { "factor", "factor(f)\npolynomials over the rationals, whole numbers to primes\nfactor(x^2-5x+6) -> (x-3)(x-2)\nfactor(360) -> 2^3 3^2 5" },
+    { "solve", "solve(eq [,x])\nequations and inequalities\nsolve(x^2-4=0) -> x = -2, 2\nsolve(x^2-4<0) -> -2 < x < 2\n!the steps: Tools, show steps" },
+    { "system", "system(eq1, eq2 [,x, y])\nlinear up to 6 equations, nonlinear two\nsystem(x+y=3, x-y=1) -> x = 2, y = 1" },
+    { "slope", "slope((x1,y1),(x2,y2))\n!also slope(x1, y1, x2, y2)\nslope((1,2),(4,8)) -> 2" },
+    { "dist", "dist((x1,y1),(x2,y2))\n!also dist(x1, y1, x2, y2)\ndist((0,0),(3,4)) -> 5" },
+    { "mid", "mid((x1,y1),(x2,y2))\n!also mid(x1, y1, x2, y2)\nmid((1,2),(4,8)) -> (5/2, 5)" },
+    { "par", "par(m, (x1,y1))\n!also par(m, x1, y1)\nthe line with slope m through the point\npar(2,(1,3)) -> y = 2x+1" },
+    { "perp", "perp(m, (x1,y1))\n!also perp(m, x1, y1)\nthe line across slope m through the point\nperp(2,(1,3)) -> y = (-x+7)/2" },
+    { "fromroots", "fromroots(r1, r2, ... [,x])\nthe polynomial with those roots\nfromroots(1,2,3) -> x^3-6x^2+11x-6" },
+    { "tangent", "tangent(f, x=a)\n!also tangent(f, a [,x])\nthe tangent line at x = a\ntangent(x^2, x=3) -> y = 6x-9" },
+    { "normal", "normal(f, x=a)\n!also normal(f, a [,x])\nthe line across the tangent at x = a\nnormal(x^2, x=3) -> y = (-x+57)/6" },
+    { "critical", "critical(f [,x])\nwhere f' = 0, as far as solve gets\ncritical(x^3-3x) -> x = -1, 1" },
+    { "extrema", "extrema(f [,x])\nmax and min, f'' tells which\nextrema(x^3-3x) -> max (-1, 2), min (1, -2)" },
+    { "inflect", "inflect(f [,x])\nwhere f'' = 0 and changes sign\ninflect(x^3-3x) -> inflection (0, 0)" },
+    { "increasing", "increasing(f [,x])\nwhere f' > 0 and where f' < 0\nincreasing(x^3-3x) -> up x < -1 or x > 1" },
+    { "taylor", "taylor(f, x=a, n)\n!also taylor(f, a, n [,x])\npolynomial up to x^n, n up to 8\ntaylor(sin(x), x=0, 3) -> x - x^3/6" },
+    { "implicit", "implicit(eq [,y [,x]])\ndy/dx of a curve in x and y\nimplicit(x^2+y^2=25) -> dy/dx = -x/y" },
+    { "average", "average(f, a<=x<=b)\n!also average(f, a, b [,x])\nthe integral over b - a\naverage(x^2, 0<=x<=3) -> 3" },
+    { "area", "area(f, g [,a<=x<=b])\n!also area(f, g, a, b [,x])\nbetween two curves, from crossing to crossing\nwithout the limits\narea(x, x^2) -> 1/6" },
+    { "mvt", "mvt(f, a<=x<=b)\n!also mvt(f, a, b [,x])\nthe c where f'(c) is the slope from a to b\nmvt(x^2, 0<=x<=4) -> c = 2" },
+    { "volume", "volume(f, g, a<=x<=b, y=c|x=c)\n!also volume(f, g, a, b, y=c [,x])\nturned about the line y=c or x=c\ndiscs, washers or shells, set up shown\nvolume(x, 0, 0<=x<=1, y=0) -> pi/3" },
+    { "absolute", "absolute(f, a<=x<=b)\n!also absolute(f, a, b [,x])\nbiggest and smallest on [a,b]\nabsolute(x^3-3x, -2<=x<=3) -> max (3, 18)" },
+    { "initial", "initial(g, f(a)=A [,f(b)=B])\n!also initial(g, (a,A) [,(b,B)])\n!or initial(f', 1, a, A [,x])\ng is f' with one point, f'' with two\ninitial(2x, f(1)=3) -> f = x^2+2" },
+    { "riemann", "riemann(f, a<=x<=b, n [,side])\n!also riemann(f, a, b, n, side [,x])\nthe sum of n rectangles, n up to 50\nside: left, middle (the default) or right\nthe numbers -1, 0 and 1 work too\nriemann(x^2, 0<=x<=1, 4, right) -> 15/32" },
+    { "linear", "linear(f, x=a, x0)\n!also linear(f, a, x0 [,x])\nthe tangent line, its value at x0, f(x0)\nlinear(sqrt(x), x=4, 4.1) -> 81/40" },
+    { "newton", "newton(f, x=x1, n)\n!also newton(f, x1, n [,x])\nx2 up to xn as decimals, n up to 10\nnewton(x^2-2, x=1, 4) -> 1.5, 1.4166667, 1.4142157" },
+    { "definition", "definition(f [,x=a])\n!also definition(f, a, x)\nf' as the limit of (f(x+h)-f(x))/h\ndefinition(x^2) -> 2x" },
+    { "delta", "delta(f, x=a, dx)\n!also delta(f, a, dx [,x])\ndy = f'(a) dx and the real change\ndelta(x^2, x=3, 0.1) -> dy = 3/5, 61/100" },
+    { "arclength", "arclength(f, a<=x<=b)\n!also arclength(f, a, b [,x])\nthe length of the curve, set up shown\narclength(x^2, 0<=x<=1) -> sqrt(5)/2 + ln(sqrt(5)+2)/4" },
+    { "surface", "surface(f, a<=x<=b)\n!also surface(f, a, b [,x])\nthe area turned about the x axis, f >= 0" },
+    { "toint", "toint(f, a<=x<=b)\nthe limit of a Riemann sum as the integral\ntoint(x ln(2+x^2), 2<=x<=3)" },
+    { "tosum", "tosum(f, a<=x<=b)\nthe integral as the limit of right-end sums\ntosum(x^2, 0<=x<=1)" },
+    { "continuous", "continuous(f, x=a)\n!also continuous(f, a [,x])\nthe limits from each side against f(a)\ncontinuous(abs(x)/x, x=0) -> a jump" },
+    { "sum", "sum(f, a<=k<=b)\n!also sum(f, k, a, b) and sum(f, k=a, b)\nb can be inf for a series\nsum(k^2, 1<=k<=4) -> 30\nsum(1/k^2, 1<=k<=inf) -> pi^2/6" },
+    { "product", "product(f, a<=k<=b)\n!also product(f, k, a, b)\nproduct(k, 1<=k<=5) -> 120" },
+    { "radius", "radius(f, k, x [,from])\nthe radius and interval of convergence\nradius(x^k/k, k, x) -> radius 1, [-1, 1)" },
+    { "integral", "integral(f, a<=x<=b) or the template\nthe limits are optional, down and up reach them\nintegral(x^2, 0<=x<=3) -> 9" },
+    { "limit", "limit(f, x=a) or the template\nlimit(sin(x)/x, x=0) -> 1" },
+    { "piecewise", "piecewise(f1, c1, f2, c2, ... [,x=v])\nconditions like x<0 or 1<x<=3\nx=v gives the value there" },
+    { "ellipse", "ellipse(eq | (h,k),(vx,vy),(fx,fy))\ncenter, vertex and focus, or the equation\nellipse(x^2+4y^2=4) -> center, vertices, foci" },
+    { "hyperbola", "hyperbola(eq | (h,k),(vx,vy),(fx,fy))\ncenter, vertex and focus, or the equation" },
+    { "triangle", "triangle(a,b,c,ab,bc,ca)\ngive 3 of the 6 (one a side), blank the rest\nab is the angle between sides a and b" },
+};
+
+int usage_lines(const char *word, const char **out, int max) {
+    static char buf[420];
+    unsigned i;
+    char *p;
+    int n = 0;
+
+    for(i = 0; word != NULL && i < sizeof pages / sizeof pages[0]; i++)
+        if(strcmp(word, pages[i].word) == 0)
+            break;
+    if(i == sizeof pages / sizeof pages[0])
+        return 0;
+    strncpy(buf, pages[i].text, sizeof buf - 1);
+    buf[sizeof buf - 1] = '\0';
+    for(p = buf; n < max; ) {
+        out[n++] = p;
+        p = strchr(p, '\n');
+        if(p == NULL)
+            break;
+        *p++ = '\0';
+    }
+    return n;
+}

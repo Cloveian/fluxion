@@ -7,6 +7,7 @@
 #include "mode.h"
 #include "keypad.h"
 #include "mathtext.h"
+#include "usage.h"
 #include "menu.h"
 #include "topbar.h"
 #include "popup.h"
@@ -1761,8 +1762,26 @@ static int cat_jump(int k) {
     return -1;
 }
 
+/* right on a row opens its usage page */
+static bool cat_usage(int i, int dir) {
+    const char *lines[12], *two[2];
+    const item_t *it;
+    int n;
+
+    if(dir < 0 || cat_header(i))
+        return false;
+    it = cat_item(i);
+    n = usage_lines(it->word, lines, 12);
+    if(n == 0 && it->help != NULL) { /* no page of its own, what the row says */
+        two[0] = it->label;
+        two[1] = it->help;
+        return work_open_doc(two, 2) == NULL;
+    }
+    return n > 0 && work_open_doc(lines, n) == NULL;
+}
+
 static page_t catalog_page = {
-    "Catalog", 0, cat_label, cat_keys, cat_help, cat_pick, cat_header, cat_softkeys, cat_jump
+    "Catalog", 0, cat_label, cat_keys, cat_help, cat_pick, cat_header, cat_softkeys, cat_jump, cat_usage
 };
 
 /* where an item sits in catalog[], folders only have the pointers */
@@ -2427,6 +2446,15 @@ static bool handle(const input_t *in) {
             menu_act(plain);
         return true;
     }
+    if(work_is_open()) { /* over a page when it's the catalog's usage page */
+        if(a.op == A_QUIT)
+            work_close();
+        else if(a.op == A_MENU && work_softkeys() != NULL)
+            menu_open_soft(work_softkeys());
+        else if(!work_act(a))
+            work_act(plain);
+        return true;
+    }
     if(page_is_open()) {
         if(a.op == A_QUIT)  /* [2nd][mode] is quit, out of the page here */
             page_close();
@@ -2434,15 +2462,6 @@ static bool handle(const input_t *in) {
             menu_open_soft(page_softkeys());
         else if(!page_act(a))
             page_act(plain);
-        return true;
-    }
-    if(work_is_open()) {
-        if(a.op == A_QUIT)
-            work_close();
-        else if(a.op == A_MENU && work_softkeys() != NULL)
-            menu_open_soft(work_softkeys());
-        else if(!work_act(a))
-            work_act(plain);
         return true;
     }
 
@@ -2601,10 +2620,10 @@ static void draw_screen(void) {
 
     if(page_is_open() || work_is_open()) {
         layout_free(in);
-        if(page_is_open())
-            page_draw();
-        else
+        if(work_is_open())
             work_draw();
+        else
+            page_draw();
         if(menu_is_open())
             menu_draw();
         keypad_draw();

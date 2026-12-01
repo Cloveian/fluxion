@@ -24,6 +24,8 @@ const char *work_open_calc(pcas_ast_t *e);
 /* for a caller that works its own steps out (sum( and product(): fill what work_prepare gives, then open them. NULL when it opened, or what to say */
 steps_t *work_prepare(void);
 const char *work_open_prepared(void);
+/* a page of text lines instead of steps: each one typesset as math, a ! at the start of a line makes it blue. NULL when it opened */
+const char *work_open_doc(const char *const *lines, int n);
 bool work_is_open(void);
 void work_close(void);
 bool work_act(action_t a); /* false if it means nothing here */

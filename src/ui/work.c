@@ -623,6 +623,24 @@ const char *work_open_prepared(void) {
     return NULL;
 }
 
+const char *work_open_doc(const char *const *lines, int n) {
+    int i;
+
+    free_rows();
+    cmd_kind = 0; /* no method soft keys */
+    for(i = 0; i < n && nrows < ROWS_MAX; i++) {
+        const char *t = lines[i];
+        bool blue = t[0] == '!';
+
+        is_move[nrows] = blue;
+        row_level[nrows] = 0;
+        kids[nrows] = folded[nrows] = false;
+        rows[nrows++] = rule_box(blue ? t + 1 : t[0] == '\0' ? " " : t);
+    }
+    open = true;
+    return NULL;
+}
+
 bool work_is_open(void) {
     return open;
 }

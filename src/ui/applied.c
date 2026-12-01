@@ -37,7 +37,7 @@ static const struct {
     { "riemann", "riemann(f, a<=x<=b, n [,side])", 5, 6 },
     { "linear", "linear(f, x=a, x0)", 3, 4 },
     { "newton", "newton(f, x=x1, n)", 3, 4 },
-    { "definition", "definition(f [,x=a])", 2, 3 },
+    { "definition", "definition(f [,x=a])", 1, 3 },
     { "delta", "delta(f, x=a, dx)", 3, 4 }, /* "differential" is a letter too long for the editor's function node */
     { "arclength", "arclength(f, a<=x<=b)", 3, 4 },
     { "surface", "surface(f, a<=x<=b)", 3, 4 },
@@ -1543,6 +1543,10 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         return false;
 
     n = args_split(src, piece, ARGS_MAX);
+    if(c == P_DEFINITION && n == 1) {
+        piece[1] = (char *)"X"; /* f' of x */
+        n = 2;
+    }
     if(n > 0 && c == P_INITIAL)
         n = initial_forms(piece, n);
     if(n > 0)
