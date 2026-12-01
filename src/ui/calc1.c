@@ -17,7 +17,7 @@
 
 #define ARGS_MAX 4
 
-enum { C_TANGENT, C_CRITICAL, C_EXTREMA, C_INFLECT, C_IMPLICIT, C_INCREASING, C_TAYLOR, C_NORMAL, C_COUNT };
+enum { C_TANGENT, C_CRITICAL, C_EXTREMA, C_INFLECT, C_IMPLICIT, C_INCREASING, C_TAYLOR, C_NORMAL, C_SUBST, C_COUNT };
 
 static const struct {
     const char *name, *usage;
@@ -31,6 +31,7 @@ static const struct {
     { "increasing", "increasing(f [,x])", 1, 2 },
     { "taylor", "taylor(f, x=a, n)", 3, 4 },
     { "normal", "normal(f, x=a)", 2, 3 },
+    { "subst", "subst(f, x=a)", 2, 3 },
 };
 
 pcas_ast_t *derive(pcas_ast_t *f, Symbol var, int times) {
@@ -365,7 +366,7 @@ static void implicit(char **piece, int n, box_t *in) {
    what's wrong with them, or NULL. a[] is the caller's to free either way */
 static const char *read_command(int c, char **piece, int n, pcas_ast_t **a, Symbol *var, char *shown) {
     pcas_error_t err = E_SUCCESS;
-    int i, parsed = c == C_TAYLOR ? 3 : c == C_TANGENT || c == C_NORMAL ? 2 : 1;
+    int i, parsed = c == C_TAYLOR ? 3 : c == C_TANGENT || c == C_NORMAL || c == C_SUBST ? 2 : 1;
 
     *var = SYM_X;
     *shown = 'x';
@@ -420,7 +421,12 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
 
     start = clock();
     simplify(a[0], SIMP_ALL);
-    if(c == C_TANGENT || c == C_NORMAL) {
+    if(c == C_SUBST) {
+        simplify(a[1], SIMP_ALL);
+        d = value_at(a[0], var, a[1]);
+        out = d != NULL ? value_box(d) : NULL;
+        ast_Cleanup(d);
+    } else if(c == C_TANGENT || c == C_NORMAL) {
         simplify(a[1], SIMP_ALL);
         out = tangent(a[0], a[1], var, c == C_NORMAL, &message);
     } else if(c == C_CRITICAL) {
@@ -452,7 +458,7 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
 }
 
 /*STEPS_ kind of each C_ command*/
-static const int steps_kind[C_COUNT] = { STEPS_TANGENT, STEPS_CRITICAL, STEPS_EXTREMA, STEPS_INFLECT, STEPS_IMPLICIT, STEPS_INCREASING, STEPS_TAYLOR, STEPS_NORMAL };
+static const int steps_kind[C_COUNT] = { STEPS_TANGENT, STEPS_CRITICAL, STEPS_EXTREMA, STEPS_INFLECT, STEPS_IMPLICIT, STEPS_INCREASING, STEPS_TAYLOR, STEPS_NORMAL, STEPS_TANGENT /*subst has none, calc1_work skips it*/ };
 
 const char *calc1_work(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
@@ -464,7 +470,7 @@ const char *calc1_work(const char *cmd, char *src) {
 
     for(c = 0; c < C_COUNT && strcmp(cmd, cmds[c].name) != 0; c++)
         ;
-    if(c == C_COUNT)
+    if(c == C_COUNT || c == C_SUBST)
         return "no steps for that one yet";
     n = args_split(src, piece, ARGS_MAX);
     if(n > 0 && c != C_IMPLICIT)

@@ -1048,7 +1048,7 @@ static bool has_equals(const char *s) {
 
 /* commands that let an = through: conics (the equation), piecewise (x=v and conditions), implicit, volume (y=c), and the ones that take x = a for a point */
 static bool takes_equals(const char *cmd) {
-    static const char *const names[] = { "ellipse", "hyperbola", "piecewise", "implicit", "volume", "tangent", "normal", "taylor", "linear", "newton", "continuous", "delta", "definition", "sum", "product", "initial" };
+    static const char *const names[] = { "ellipse", "hyperbola", "piecewise", "implicit", "volume", "tangent", "normal", "subst", "taylor", "linear", "newton", "continuous", "delta", "definition", "sum", "product", "initial" };
     int i;
 
     for(i = 0; i < (int)(sizeof names / sizeof names[0]); i++)

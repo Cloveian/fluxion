@@ -270,9 +270,9 @@ ITEM(it_simplify, "simplify", NULL, ITEM_COMMAND, NULL, HAVE_YES,
      "runs on enter, simplifies the line")
 ITEM(it_expand,   "expand", "expand", ITEM_COMMAND, "expand($)", HAVE_YES, "expand() with EXP_ALL",
      "expand(f). multiplies out. expand((x+1)^2) -> x^2+2x+1")
-ITEM(it_subst,    "substitute", "subst", ITEM_COMMAND, "subst($,$,$)", HAVE_PARTLY,
-     "no parser syntax for it, Fluxion handles it",
-     "subst(f, x, v). not in Fluxion yet")
+ITEM(it_subst,    "substitute", "subst", ITEM_COMMAND, "subst($)", HAVE_YES,
+     "f with a number put in for x, worked out",
+     "subst(f, x=a). f at x = a. subst(x^2+1, x=3) -> 10")
 ITEM(it_evaluate, "evaluate", "eval", ITEM_COMMAND, "eval($)", HAVE_PARTLY,
      "exact only (big powers, factorials), no decimals",
      "eval(f). exact value, no decimals yet. eval(2^10) -> 1024")
