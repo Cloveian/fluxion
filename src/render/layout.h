@@ -69,7 +69,8 @@ typedef enum {
     BOX_SLOT, /* an empty slot in a template, drawn as a box */
     BOX_SELECT, /* a row, highlighted (the editor's selection) */
     BOX_INTEGRAL, /* the body, then ->next the upper limit and ->next the lower one (both or neither), the sign as tall as the body */
-    BOX_SUM /* the body, ->next the upper limit, ->next the lower one. the sigma is as tall as the body, the limits centred over and under it, aux is its rows above the baseline */
+    BOX_SUM, /* the body, ->next the upper limit, ->next the lower one. the sigma is as tall as the body, the limits centred over and under it, aux is its rows above the baseline */
+    BOX_EVAL /* [body] with ->next the upper limit and ->next the lower one at the top and bottom of the right bracket, the antiderivative before the ends go in */
 } box_kind_t;
 
 typedef struct box {

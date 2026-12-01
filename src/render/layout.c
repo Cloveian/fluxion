@@ -86,7 +86,7 @@ static bool has_frac(const box_t *b) {
 
     if(b->kind == BOX_SUP || b->kind == BOX_SUB)
         return has_frac(b->child);  /* the base only */
-    if(b->kind == BOX_ROOT || b->kind == BOX_INTEGRAL || b->kind == BOX_SUM)
+    if(b->kind == BOX_ROOT || b->kind == BOX_INTEGRAL || b->kind == BOX_SUM || b->kind == BOX_EVAL)
         return has_frac(b->child); /* radicand only, or the body without the limits */
 
     for(k = b->child; k != NULL; k = k->next)
@@ -309,6 +309,31 @@ static void measure(const layout_font_t *f, box_t *b) {
         b->width = x + body->width;
         b->ascent = a + 1;
         b->descent = d + 1;
+        break;
+    }
+
+    case BOX_EVAL: {
+        box_t *body = b->child, *upper = body->next, *lower = upper != NULL ? upper->next : NULL;
+        int a = MAX(body->ascent, f->ascent[fi]) + 1, d = MAX(body->descent, f->descent[fi]) + 1;
+        int x = 2 * PAREN_W + body->width;
+
+        body->x = PAREN_W;
+        body->y = 0;
+        if(upper != NULL && lower != NULL) {
+            int need = upper->ascent + upper->descent + lower->ascent + lower->descent + 1;
+
+            if(need > a + d) { /* both limits have to fit down the bracket */
+                a += (need - a - d + 1) / 2;
+                d = need - a;
+            }
+            upper->x = lower->x = x;
+            upper->y = upper->ascent - a;
+            lower->y = d - lower->descent;
+            x += MAX(upper->width, lower->width) + 1;
+        }
+        b->width = x;
+        b->ascent = a;
+        b->descent = d;
         break;
     }
 

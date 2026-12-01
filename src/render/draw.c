@@ -209,6 +209,24 @@ static void bracket(int x, int top, int bottom, bool left) {
     screen_line(mid, bottom - curve, out, bottom);
 }
 
+/* [ or ], square corners, in the room a round bracket takes */
+static void square_bracket(int x, int top, int bottom, bool left) {
+    int edge = left ? x + 1 : x + 3;
+
+#ifdef SCREEN_RESIZABLE
+    if(aa) {
+        float xe = left ? (float)x + 1.6f : (float)x + 3.4f, xt = left ? (float)x + 3.6f : (float)x + 1.4f;
+        float pts[8] = { xt, (float)top + 0.5f, xe, (float)top + 0.5f, xe, (float)bottom + 0.5f, xt, (float)bottom + 0.5f };
+
+        screen_stroke(pts, 4, STROKE);
+        return;
+    }
+#endif
+    screen_vline(edge, top, bottom - top + 1);
+    screen_hline(x + 1, top, 3);
+    screen_hline(x + 1, bottom, 3);
+}
+
 /*
     √ before the radicand, rising to the bar, pixel version:
 
@@ -326,6 +344,11 @@ void draw_box(const box_t *b, int x, int y) {
 
     case BOX_INTEGRAL:
         integral_sign(x, top, bottom, b->size);
+        break;
+
+    case BOX_EVAL:
+        square_bracket(x, top, bottom, true);
+        square_bracket(x + PAREN_W + b->child->width, top, bottom, false);
         break;
 
     case BOX_SUM: { /* the sign as tall as the body, aux rows above the baseline, centred in the colum the limits make */

@@ -202,10 +202,12 @@ static box_t *line_box(const step_t *l, bool first) {
         sigma = first && cur->sum_var != 0;
         if(sigma)
             layout_add(row, layout_sum(l->eq[0].left, (Symbol)cur->sum_var, cur->sum_lo, cur->sum_hi, &draw_font));
+        else if(l->from != NULL)
+            layout_add(row, layout_evaluated(l->eq[0].left, l->from, l->to, &draw_font));
         else
             layout_add(row, layout_build(l->eq[0].left, &draw_font));
         layout_finish(row, &draw_font);
-        if(!sigma && row->width > areas.body.w - 4 * GAP && isoptype(l->eq[0].left, OP_ADD) && ast_ChildLength(l->eq[0].left) > 1) {
+        if(!sigma && l->from == NULL && row->width > areas.body.w - 4 * GAP && isoptype(l->eq[0].left, OP_ADD) && ast_ChildLength(l->eq[0].left) > 1) {
             layout_free(row);
             return sum_rows(l->eq[0].left, !first);
         }

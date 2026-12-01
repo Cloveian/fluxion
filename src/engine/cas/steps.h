@@ -34,6 +34,7 @@ typedef struct {
     bool as_is; /*kept away from the canonical form, the formula with the numbers just put in*/
     char move;      /*done to both sides on the way to the next line: + _ * / r, n for rules, or 0*/
     pcas_ast_t *by; /*the 5 of _5*/
+    pcas_ast_t *from, *to; /*the line is [left] from..to, the antiderivative of a definite integral before the ends go in*/
     bool flip; /*the move turned the sign round: dividing a < by a negative*/
     const char *rules[STEP_RULES_MAX]; /*move n: the rules used, "(uv)' = u'v + uv'"*/
     unsigned char level; /*0 is a main line, 1 working that folds away under the main line before it*/

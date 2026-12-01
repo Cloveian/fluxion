@@ -2499,23 +2499,69 @@ static bool jumps_between(pcas_ast_t *F, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast
     return jump;
 }
 
-/*F(b) - F(a), F taken. the pluged in line, then what it comes to*/
+/*F(b) - F(a), F taken. F in brackets with the ends, the pluged in line, each end worked out alone, then what it comes to*/
 static pcas_ast_t *between(pcas_ast_t *I, pcas_ast_t *F, steps_t *s) {
-    pcas_ast_t *x = ast_ChildGet(I, 1), *top = ast_Copy(F), *d;
+    pcas_ast_t *x = ast_ChildGet(I, 1), *top = ast_Copy(F), *d, *tv = NULL, *fv = NULL;
     step_t *l;
 
     if(top != NULL)
         substitute(top, x, ast_ChildGet(I, 3));
     substitute(F, x, ast_ChildGet(I, 2));
+    if(s != NULL && s->n > 0 && top != NULL) { /*the ends alone, kept only if working them out changed something*/
+        tv = ast_Copy(top);
+        fv = ast_Copy(F);
+        if(tv != NULL && fv != NULL) {
+            simplify(tv, SIMP_ALL);
+            simplify(fv, SIMP_ALL);
+        }
+        if(tv == NULL || fv == NULL || pcas_cancelled || (steps_same(tv, top) && steps_same(fv, F))) {
+            ast_Cleanup(tv);
+            ast_Cleanup(fv);
+            tv = fv = NULL;
+        }
+    }
     d = ast_MakeBinary(OP_ADD, top, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), F));
-    if(d == NULL)
+    if(d == NULL) {
+        ast_Cleanup(tv);
+        ast_Cleanup(fv);
         return NULL;
+    }
     if(s != NULL && s->n > 0) {
-        steps_rule(&s->line[s->n - 1], "F(b) - F(a)");
+        l = &s->line[s->n - 1];
+        if(l->level == 0 && l->from == NULL) { /*the antiderivative as [F] from a to b, both or neither*/
+            l->from = ast_Copy(ast_ChildGet(I, 2));
+            l->to = ast_Copy(ast_ChildGet(I, 3));
+            if(l->from == NULL || l->to == NULL) {
+                ast_Cleanup(l->from);
+                ast_Cleanup(l->to);
+                l->from = l->to = NULL;
+            }
+        }
+        steps_rule(l, "F(b) - F(a)");
         if((l = steps_expr(s, ast_Copy(d))) != NULL)
             l->as_is = true; /*F(b) first like on paper, sorted it puts the minus first*/
     }
     simplify(d, SIMP_ALL);
+    if(tv != NULL) { /*512/3 - 0, unless that already reads as the answer (sqrt(2) - 1)*/
+        bool plain = fv->type == NODE_NUMBER && mp_rat_compare_zero(fv->op.num) != 0; /*a number goes in as its negative, 0 stays - 0*/
+        pcas_ast_t *neg, *mid;
+
+        if(plain) {
+            mp_rat_neg(fv->op.num, fv->op.num);
+            neg = fv;
+        } else {
+            neg = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), fv);
+        }
+        mid = ast_MakeBinary(OP_ADD, tv, neg);
+
+        tv = fv = NULL;
+        if(mid != NULL && steps_same(mid, d))
+            ast_Cleanup(mid);
+        else if((l = steps_expr(s, mid)) != NULL) /*frees mid itself when the page is full*/
+            l->as_is = true;
+    }
+    ast_Cleanup(tv);
+    ast_Cleanup(fv);
     if(s != NULL && steps_expr(s, ast_Copy(d)) == NULL) { /*page full, it would end without the answer*/
         ast_Cleanup(d);
         return NULL;

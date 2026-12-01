@@ -1601,7 +1601,7 @@ steps; limit(ln(X)/sqrt(X),X,inf); X; limit((sqrt(X)ln(X))/X,X,inf)|inf/inf,l'Ho
 #integrals: a rule on every integral a line, u = on its own line, + C at the end. a definite one ends on F(b) - F(a)
 steps; integral(3X^2+2X,X); X;integral(3X^2+2X,X)|int(u+v)dx=intudx+intvdx|integral(3X^2,X)+integral(2X,X)|intcudx=cintudx|3integral(X^2,X)+2integral(X,X)|intx^ndx=x^(n+1)/(n+1)|X^3+X^2|+C|X^3+X^2+C
 steps; integral(2Xcos(X^2),X); X;integral(2Xcos(X^2),X)|intcudx=cintudx|2integral(Xcos(X^2),X)|u-substitution,backtox|~U=X^2|~2integral(cos(U)/2,U)|intcudx=cintudx|~integral(cos(U),U)|intcosxdx=sinx|~sin(U)|sin(X^2)|+C|sin(X^2)+C
-steps; integral(X^2,X,0,3); X;integral(X^2,X,0,3)|intx^ndx=x^(n+1)/(n+1)|X^3/3|F(b)-F(a)|3^3/3_0^3/3|9
+steps; integral(X^2,X,0,3); X;integral(X^2,X,0,3)|intx^ndx=x^(n+1)/(n+1)|[X^3/3]0..3|F(b)-F(a)|3^3/3_0^3/3|9_0|9
 steps; integral(ln(X),X); X;integral(ln(X),X)|intlnxdx=xlnx-x|Xln(X)_X|+C|Xln(X)_X+C
 steps; integral(log(X),X); X;integral(log(X),X)|intlog_ax dx=(xlnx-x)/ln(a)|(Xln(X)_X)/ln(10)|(Xln(X))/ln(10)_(X)/ln(10)|+C|(Xln(X))/ln(10)_(X)/ln(10)+C
 steps; integral(1/(2+cos(X)),X,-2pi,2pi); X; none

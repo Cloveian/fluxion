@@ -599,6 +599,22 @@ box_t *layout_build(pcas_ast_t *e, const layout_font_t *font) {
     return b;
 }
 
+box_t *layout_evaluated(pcas_ast_t *body, pcas_ast_t *lo, pcas_ast_t *hi, const layout_font_t *font) {
+    box_t *b = layout_box(BOX_EVAL, 0);
+
+    layout_oom(true);
+    frac_depth = 0;
+    layout_add(b, build(body, 0));
+    layout_add(b, build(hi, 1));
+    layout_add(b, build(lo, 1));
+    if(layout_oom(false)) {
+        layout_free(b);
+        return NULL;
+    }
+    layout_finish(b, font);
+    return b;
+}
+
 box_t *layout_sum(pcas_ast_t *body, Symbol k, pcas_ast_t *lo, pcas_ast_t *hi, const layout_font_t *font) {
     box_t *sum = layout_box(BOX_SUM, 0), *low = layout_box(BOX_ROW, 1), *inside;
     pcas_ast_t *letter = ast_MakeSymbol(k);

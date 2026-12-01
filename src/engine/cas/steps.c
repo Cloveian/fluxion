@@ -1209,6 +1209,8 @@ void steps_cut(steps_t *s, int n) {
             ast_Cleanup(s->line[i].eq[j].low);
         }
         ast_Cleanup(s->line[i].by);
+        ast_Cleanup(s->line[i].from);
+        ast_Cleanup(s->line[i].to);
     }
     if(n == 0) {
         ast_Cleanup(s->sum_lo);
@@ -1268,7 +1270,15 @@ void steps_text(const steps_t *s, char *got, unsigned size) {
                 steps_append_tree(got, size, q->low);
                 strncat(got, rel_str(q->low_rel), size - strlen(got) - 1);
             }
+            if(j == 0 && s->line[i].from != NULL)
+                strncat(got, "[", size - strlen(got) - 1);
             steps_append_tree(got, size, q->left);
+            if(j == 0 && s->line[i].from != NULL) {
+                strncat(got, "]", size - strlen(got) - 1);
+                steps_append_tree(got, size, s->line[i].from);
+                strncat(got, "..", size - strlen(got) - 1);
+                steps_append_tree(got, size, s->line[i].to);
+            }
             if(q->right == NULL && q->pm == NULL) /*just an expression, *dih*rivative steps*/
                 continue;
             strncat(got, rel_str(q->rel), size - strlen(got) - 1);
