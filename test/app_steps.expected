@@ -28,9 +28,9 @@ steps: sin(0)|f(a)|0|d/dx|deriv(sin(X),X,X)|(sinx)'=cosx|cos(X)|x=a|1|d/dx|deriv
 == increasing(x^3-3x)
 steps: deriv(X^3_3X,X,X)|(u+v)'=u'+v'|~deriv(X^3,X,X)_3|(x^n)'=nx^(n-1)|3X^2_3|f'>0|3X^2_3>0|factor|3(X_1)(X+1)>0|top=0|X=-1,X=1|testpoints,keepthetruegaps|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|X<-1orX>1|f'<0|3X^2_3<0|factor|3(X_1)(X+1)<0|top=0|X=-1,X=1|testpoints,keepthetruegaps|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|-1<X<1
 == average(x^2,0,3)
-steps: integral(X^2,X,0,3)/3|int|~integral(X^2,X,0,3)|intx^ndx=x^(n+1)/(n+1)|~X^3/3|F(b)-F(a)|~3^3/3_0^3/3|~9|3
+steps: 3_0=3|average=intfdx/(b-a)|integral(X^2,X,0,3)/3|int|~integral(X^2,X,0,3)|intx^ndx=x^(n+1)/(n+1)|~X^3/3|F(b)-F(a)|~3^3/3_0^3/3|~9|3
 == average(x^2,-1,2)
-steps: integral(X^2,X,-1,2)/3|int|~integral(X^2,X,-1,2)|intx^ndx=x^(n+1)/(n+1)|~X^3/3|F(b)-F(a)|~2^3/3_(-1)^3/3|~3|1
+steps: 2_-=3|average=intfdx/(b-a)|integral(X^2,X,-1,2)/3|int|~integral(X^2,X,-1,2)|intx^ndx=x^(n+1)/(n+1)|~X^3/3|F(b)-F(a)|~2^3/3_(-1)^3/3|~3|1
 == area(x,x^2,0,1)
 steps: integral(-X^2+X,X,0,1)|int(u+v)dx=intudx+intvdx|integral(X,X)+integral(-X^2,X)|intx^ndx=x^(n+1)/(n+1),intcudx=cintudx|X^2/2_integral(X^2,X)|intx^ndx=x^(n+1)/(n+1)|(-X^3)/3+X^2/2|F(b)-F(a)|1^2/2_(1^3)/3_(0^2/2_(0^3)/3)|1/6
 == area(sin(x),cos(x),0,pi)

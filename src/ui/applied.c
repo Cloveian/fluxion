@@ -110,6 +110,7 @@ static int roots_between(pcas_ast_t *d, Symbol var, bool bounded, double lo, dou
 static steps_t *rec; /* set while applied_work runs a command for its steps, integral_answer fills it */
 static bool rec_flat; /* the setup was the integral itself, its steps end on the answer */
 static const char *rec_message;
+static pcas_ast_t *typed_minus(pcas_ast_t *a, pcas_ast_t *b);
 static int rec_base; /* lines already on the page before the setup line goes on, area's crossings */
 static steps_t scratch; /* working of one limit / integral / equation on its way onto the page, ~2.3 KB on the CE so only the one */
 
@@ -198,6 +199,14 @@ static box_t *average(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, c
     }
     width = minus(ast_Copy(b), ast_Copy(a));
     simplify(width, SIMP_ALL);
+    if(rec != NULL && rec->n == 0) {
+        step_t *l = steps_eq_typed(rec, typed_minus(ast_Copy(b), ast_Copy(a)), ast_Copy(width));
+
+        if(l != NULL) {
+            steps_rule(l, "average = int f dx / (b - a)");
+            rec_base = rec->n;
+        }
+    }
     e = ast_MakeBinary(OP_DIV, integral_of(ast_Copy(f), var, a, b), width);
     out = integral_answer("average =", e, message);
     ast_Cleanup(e);
@@ -232,7 +241,6 @@ static pcas_ast_t *area_sum(pcas_ast_t *d, Symbol var, pcas_ast_t **edge, int ed
 }
 
 static bool point_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **cand, pcas_ast_t **y, int from, int n);
-static pcas_ast_t *typed_minus(pcas_ast_t *a, pcas_ast_t *b);
 
 /* steps page lead-in, f = g where they cross then top - bottom for one piece, sets rec_base */
 static void area_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *d, Symbol var, pcas_ast_t **cross, int n, pcas_ast_t **edge, int edges) {
