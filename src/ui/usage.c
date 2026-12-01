@@ -43,7 +43,7 @@ static const struct { const char *word, *text; } pages[] = {
     { "product", "product(f, a<=k<=b)\n!also product(f, k, a, b)\nproduct(k, 1<=k<=5) -> 120" },
     { "radius", "radius(f, k, x [,from])\nthe radius and interval of convergence\nradius(x^k/k, k, x) -> radius 1, [-1, 1)" },
     { "integral", "integral(f, a<=x<=b) or the template\nthe limits are optional, down and up reach them\nintegral(x^2, 0<=x<=3) -> 9" },
-    { "limit", "limit(f, x=a) or the template\nlimit(sin(x)/x, x=0) -> 1" },
+    { "limit", "limit(f, x=a) or the template\n!x=a+ from the right, x=a- from the left, a can be inf\nlimit(sin(x)/x, x=0) -> 1\nlimit(1/x, x=0+) -> inf" },
     { "piecewise", "piecewise(f1, c1, f2, c2, ... [,x=v])\nconditions like x<0 or 1<x<=3\nx=v gives the value there" },
     { "ellipse", "ellipse(eq | (h,k),(vx,vy),(fx,fy))\ncenter, vertex and focus, or the equation\nellipse(x^2+4y^2=4) -> center, vertices, foci" },
     { "hyperbola", "hyperbola(eq | (h,k),(vx,vy),(fx,fy))\ncenter, vertex and focus, or the equation" },

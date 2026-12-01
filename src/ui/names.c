@@ -6,7 +6,7 @@
 #include <string.h>
 
 /* the special characters a word is drawn as */
-static const char SHOW_PI[] = {CH_PI, '\0'};
+static const char SHOW_PI[] = {CH_PI, '\0'}, SHOW_INF[] = {CH_INF, '\0'};
 static const char SHOW_THETA[] = {CH_THETA, '\0'};
 static const char SHOW_E[] = {CH_EULER, '\0'};
 static const char SHOW_I[] = {CH_IMAG, '\0'};
@@ -112,6 +112,8 @@ static bool lookup(const char *s, int n, ed_name_t *out) {
   out->engine = it->word;
   if (strcmp(it->word, "pi") == 0)
     out->shown = SHOW_PI;
+  else if (strcmp(it->word, "inf") == 0)
+    out->shown = SHOW_INF;
   else if (strcmp(it->word, "theta") == 0)
     out->shown = SHOW_THETA;
   else if (strcmp(it->word, "e") == 0)

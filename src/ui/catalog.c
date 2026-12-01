@@ -56,6 +56,8 @@ ITEM(it_i,        "i",     "i", ITEM_CHAR, "i",    HAVE_YES, "the constant, draw
      "imaginary unit, i^2 = -1. drawn bold")
 ITEM(it_theta,    "theta", "theta", ITEM_CHAR, "theta", HAVE_YES, NULL,
      "the variable theta, for angles")
+ITEM(it_inf,      "inf",   "inf", ITEM_CHAR, "inf", HAVE_YES, "typed inf, drawn as the sign",
+     "infinity, for limits and series: limit(1/x, x=inf)")
 
 /* powers and roots */
 ITEM(it_power,    "x^n",   NULL, ITEM_TEMPLATE, "($)^($)",   HAVE_YES, "cursor jumps into the exponent",
@@ -389,7 +391,7 @@ ITEM(it_steps,    "show steps", NULL, ITEM_SETTING, NULL, HAVE_YES, NULL, NULL)
 const item_t *const catalog[] = {
     &it_digits, &it_point, &it_negate, &it_sci,
     &it_plus, &it_minus, &it_times, &it_divide, &it_open, &it_close, &it_comma, &it_equals,
-    &it_x, &it_letters, &it_pi, &it_e, &it_i, &it_theta,
+    &it_x, &it_letters, &it_pi, &it_e, &it_i, &it_theta, &it_inf,
     &it_power, &it_square, &it_recip, &it_sqrt, &it_cbrt, &it_nroot,
     &it_sin, &it_cos, &it_tan, &it_asin, &it_acos, &it_atan, &it_cot, &it_sec, &it_csc, &it_acot, &it_asec, &it_acsc, &it_ln, &it_exp, &it_log, &it_pow10,
     &it_sinh, &it_cosh, &it_tanh, &it_asinh, &it_acosh, &it_atanh, &it_logb, &it_abs, &it_percent, &it_fact, &it_int,
@@ -445,7 +447,7 @@ static const item_t *const functions[] = {
 };
 static const item_t *const templates[] = {
     &it_frac, &it_power, &it_sqrt, &it_cbrt, &it_nroot, &it_abs, &it_logb, &it_parens,
-    &it_pi, &it_e, &it_i, &it_theta, &it_piecewise,
+    &it_pi, &it_e, &it_i, &it_theta, &it_piecewise, &it_inf,
     &it_integral, &it_limit, &it_sum, &it_product, &it_deriv, &it_deriv_at
 };
 static const item_t *const tools[] = {

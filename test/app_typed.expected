@@ -86,3 +86,11 @@ answer: 120
 message: Generic failure
 == integral(x,x,0<=1,2)
 message: Invalid token
+== limit(1/x,x=0+)
+answer: inf
+== limit(1/x,x=0-)
+answer: -inf
+== limit(1/x,x=inf)
+answer: 0
+== limit(abs(x)/x,x=0-)
+answer: -1

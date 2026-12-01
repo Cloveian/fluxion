@@ -1471,7 +1471,7 @@ static bool pick_into(editor_t *into, const item_t *it, bool dry) {
 
     if(it->kind == ITEM_CHAR) {
         static const struct { const char *engine; char c; } chars[] = {
-            { "pi", CH_PI }, { "e", CH_EULER }, { "i", CH_IMAG }, { "theta", CH_THETA }, { "!", '!' }, { "%", '%' },
+            { "pi", CH_PI }, { "e", CH_EULER }, { "i", CH_IMAG }, { "theta", CH_THETA }, { "inf", CH_INF }, { "!", '!' }, { "%", '%' },
             { ".", '.' }, { "-", ED_NEG }, { "[E]", ED_SCI }, { "+", ED_PLUS }, { "_", ED_SUB },
             { "*", ED_TIMES }, { "/", ED_DIVIDE }, { "(", '(' }, { ")", ')' }, { ",", ',' },
             { "=", '=' }, { "X", 'x' },
