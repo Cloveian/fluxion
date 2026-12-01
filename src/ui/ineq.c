@@ -238,10 +238,10 @@ ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
     return col;
 }
 
-void ineq_run(pcas_ast_t *f, Symbol var, char shown, char rel, box_t *in) {
+void ineq_run(pcas_ast_t *f, Symbol var, char shown, char rel) {
     clock_t start = clock();
     const char *fail = NULL;
     ans_t *col = ineq_ans(f, var, shown, rel, false, &fail);
 
-    push_ans(in, col, fail, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(col, fail, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 }

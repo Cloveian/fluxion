@@ -501,7 +501,7 @@ static const char *from_points(bool hyper, pcas_ast_t **p, ans_t **out) {
     return NULL;
 }
 
-bool conic_run(const char *cmd, char *src, box_t *in) {
+bool conic_run(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
     pcas_error_t err = E_SUCCESS;
     const char *message = NULL;
@@ -546,7 +546,7 @@ bool conic_run(const char *cmd, char *src, box_t *in) {
     if(err != E_SUCCESS || (eq == NULL && n != ARGS_MAX)) {
         for(i = 0; i < ARGS_MAX; i++)
             ast_Cleanup(a[i]);
-        push_ans(in, NULL, err != E_SUCCESS ? error_text[err]
+        push_ans(NULL, err != E_SUCCESS ? error_text[err]
                            : hyper ? "hyperbola(eq | (h,k),(vx,vy),(fx,fy))"
                            : "ellipse(eq | (h,k),(vx,vy),(fx,fy))", 0);
         return true;
@@ -562,7 +562,7 @@ bool conic_run(const char *cmd, char *src, box_t *in) {
         out = NULL;
         message = pcas_oom ? "out of memory" : "cancelled";
     }
-    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     for(i = 0; i < ARGS_MAX; i++)
         ast_Cleanup(a[i]);

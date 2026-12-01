@@ -863,7 +863,7 @@ static const char *radius_work(char *src) {
     return why;
 }
 
-static void radius_run(char *src, box_t *in) {
+static void radius_run(char *src) {
     pcas_ast_t *a[4] = { NULL }, *first;
     const char *message;
     ans_t *out = NULL;
@@ -883,7 +883,7 @@ static void radius_run(char *src, box_t *in) {
             message = pcas_oom ? "out of memory" : "cancelled";
         }
     }
-    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     for(i = 0; i < n; i++)
         ast_Cleanup(a[i]);
 }
@@ -1012,7 +1012,7 @@ const char *series_work(const char *cmd, char *src) {
     return why;
 }
 
-bool series_run(const char *cmd, char *src, box_t *in) {
+bool series_run(const char *cmd, char *src) {
     pcas_ast_t *a[4] = { NULL }, *e = NULL;
     const char *message;
     bool product;
@@ -1023,7 +1023,7 @@ bool series_run(const char *cmd, char *src, box_t *in) {
     if(cmd == NULL)
         return false;
     if(strcmp(cmd, "radius") == 0) {
-        radius_run(src, in);
+        radius_run(src);
         return true;
     }
     if(strcmp(cmd, "sum") != 0 && strcmp(cmd, "product") != 0)
@@ -1031,7 +1031,7 @@ bool series_run(const char *cmd, char *src, box_t *in) {
     product = cmd[0] == 'p';
     message = sum_args(src, product, a, &n);
     if(message != NULL) {
-        push_ans(in, NULL, message, 0);
+        push_ans(NULL, message, 0);
         for(i = 0; i < n; i++)
             ast_Cleanup(a[i]);
         return true;
@@ -1045,7 +1045,7 @@ bool series_run(const char *cmd, char *src, box_t *in) {
     }
     if(pcas_cancelled && out == NULL)
         message = pcas_oom ? "out of memory" : "cancelled";
-    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     ast_Cleanup(e);
     for(i = 0; i < n; i++)
         ast_Cleanup(a[i]);

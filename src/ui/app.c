@@ -143,14 +143,14 @@ static void print_answer(const box_t *out, const char *message) {
 #endif
 
 /* always called while the editor in running still has the line that was run */
-void push(box_t *in, box_t *out, const char *message, unsigned long ms) {
+static void push(box_t *out, const char *message, unsigned long ms) {
     entry_t *h = push_slot();
 
 #ifdef COMPILE_PC
     if(getenv("FLX_WORK") != NULL) /* for fitting the cost estimate */
         fprintf(stderr, "work %lu ms %lu\n", pcas_work, ms);
 #endif
-    h->in = in;
+    h->in = ed_layout(running, &draw_font, false);
     h->out = out;
     h->message = message;
     h->ms = ms;
@@ -165,13 +165,13 @@ void push(box_t *in, box_t *out, const char *message, unsigned long ms) {
 }
 
 /* the same with an answer model, laid out here. takes a */
-void push_ans(box_t *in, ans_t *a, const char *message, unsigned long ms) {
+void push_ans(ans_t *a, const char *message, unsigned long ms) {
     box_t *out = ans_boxes(a);
 
     ans_free(a);
     if(out == NULL && message == NULL)
         message = "out of memory"; /* laying it out failed, an entry needs one or the other */
-    push(in, out, message, ms);
+    push(out, message, ms);
 }
 
 /* an entry back from the store, just the two rows. the boxes get drawn from them
@@ -614,7 +614,7 @@ static ans_t *numeric_ans(char var, const double *r, int n) {
     return ans_text(text, 0);
 }
 
-static void run_solve(char *src, box_t *in) {
+static void run_solve(char *src) {
     pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *e, *rhs;
     char shown, rel;
     Symbol var;
@@ -625,7 +625,7 @@ static void run_solve(char *src, box_t *in) {
     int n, i, found = 0;
 
     if(why != NULL) {
-        push(in, NULL, why, 0);
+        push(NULL, why, 0);
         return;
     }
 
@@ -636,7 +636,7 @@ static void run_solve(char *src, box_t *in) {
     if(setting_angle == ANGLE_DEGREES)
         e = degrees_in(e);
     if(rel != 0) {
-        ineq_run(e, var, shown, rel, in);
+        ineq_run(e, var, shown, rel);
         ast_Cleanup(e);
         return;
     }
@@ -656,20 +656,20 @@ static void run_solve(char *src, box_t *in) {
     ast_Cleanup(e);
 
     if(pcas_cancelled)
-        push(in, NULL, pcas_oom ? "out of memory" : "cancelled", ms);
+        push(NULL, pcas_oom ? "out of memory" : "cancelled", ms);
     else if(n == SOLVE_UNKNOWN && found > 0)
-        push_ans(in, numeric_ans(shown, num, found), NULL, ms);
+        push_ans(numeric_ans(shown, num, found), NULL, ms);
     else if(n == SOLVE_UNKNOWN)
-        push(in, NULL, "can't solve this one yet", ms);
+        push(NULL, "can't solve this one yet", ms);
     else if(n == SOLVE_ALL)
-        push_ans(in, ans_text("true", 0), NULL, ms);
+        push_ans(ans_text("true", 0), NULL, ms);
     else if(n == 0)
-        push_ans(in, ans_text("false", 0), NULL, ms);
+        push_ans(ans_text("false", 0), NULL, ms);
     else {
         if(setting_angle == ANGLE_DEGREES)
             for(i = 0; i < n; i++)
                 degrees_out(roots[i]);
-        push_ans(in, solutions_ans(shown, roots, n), NULL, ms);
+        push_ans(solutions_ans(shown, roots, n), NULL, ms);
     }
 
     for(i = 0; i < n; i++)
@@ -681,7 +681,7 @@ static void run_solve(char *src, box_t *in) {
     outside brackets (writes into src), parsed, in radians. NULL once it's pushed
     what went wrong, usage is the line for a bad variable
 */
-pcas_ast_t *read_f(char *src, box_t *in, const char *usage, Symbol *var, char *shown) {
+pcas_ast_t *read_f(char *src, const char *usage, Symbol *var, char *shown) {
     pcas_ast_t *e;
     pcas_error_t err;
     char *comma = NULL, *s;
@@ -700,7 +700,7 @@ pcas_ast_t *read_f(char *src, box_t *in, const char *usage, Symbol *var, char *s
     if(comma != NULL) {
         *comma = '\0';
         if(!args_var(comma + 1, var, shown)) {
-            push(in, NULL, usage, 0);
+            push(NULL, usage, 0);
             return NULL;
         }
     }
@@ -709,7 +709,7 @@ pcas_ast_t *read_f(char *src, box_t *in, const char *usage, Symbol *var, char *s
     if(err != E_SUCCESS || e == NULL) {
         if(e != NULL)
             ast_Cleanup(e);
-        push(in, NULL, error_text[err], 0);
+        push(NULL, error_text[err], 0);
         return NULL;
     }
     if(setting_angle == ANGLE_DEGREES)
@@ -721,7 +721,7 @@ pcas_ast_t *read_f(char *src, box_t *in, const char *usage, Symbol *var, char *s
     asym(f [,x]). holes and asymptotes, a line for each kind it
     actually has. writes into src, see read_f
 */
-static void run_asym(char *src, box_t *in) {
+static void run_asym(char *src) {
     pcas_ast_t *e;
     asym_t a;
     pcas_ast_t *ends[2];
@@ -733,7 +733,7 @@ static void run_asym(char *src, box_t *in) {
     bool ok;
     ans_t *col;
 
-    e = read_f(src, in, "asym(f [,x])", &var, &shown);
+    e = read_f(src, "asym(f [,x])", &var, &shown);
     if(e == NULL)
         return;
     start = clock();
@@ -742,17 +742,17 @@ static void run_asym(char *src, box_t *in) {
     ast_Cleanup(e);
 
     if(pcas_cancelled) {
-        push(in, NULL, pcas_oom ? "out of memory" : "cancelled", ms);
+        push(NULL, pcas_oom ? "out of memory" : "cancelled", ms);
         asym_free(&a);
         return;
     }
     if(!ok) {
-        push(in, NULL, "can't solve where the bottom is 0", ms);
+        push(NULL, "can't solve where the bottom is 0", ms);
         return;
     }
     ne = asym_ends(&a, ends);
     if(a.nholes == 0 && a.nvert == 0 && ne == 0 && a.slant == NULL) {
-        push_ans(in, ans_text("none", 0), NULL, ms);
+        push_ans(ans_text("none", 0), NULL, ms);
         return;
     }
 
@@ -765,7 +765,7 @@ static void run_asym(char *src, box_t *in) {
         ans_add(col, labelled_ans("horizontal", solutions_ans('y', ends, ne)));
     if(a.slant != NULL)
         ans_add(col, labelled_ans("slant", solutions_ans('y', &a.slant, 1)));
-    push_ans(in, col, NULL, ms);
+    push_ans(col, NULL, ms);
     asym_free(&a);
 }
 
@@ -786,7 +786,7 @@ static ans_t *bound_ans(char var, char rel, pcas_ast_t *v) {
     domain(f [,x]). a line per bound, then the single values that
     are out. read_f like asym
 */
-static void run_domain(char *src, box_t *in) {
+static void run_domain(char *src) {
     pcas_ast_t *e;
     domain_t d;
     char shown;
@@ -796,7 +796,7 @@ static void run_domain(char *src, box_t *in) {
     bool ok;
     ans_t *col;
 
-    if((e = read_f(src, in, "domain(f [,x])", &var, &shown)) == NULL)
+    if((e = read_f(src, "domain(f [,x])", &var, &shown)) == NULL)
         return;
 
     start = clock();
@@ -805,28 +805,28 @@ static void run_domain(char *src, box_t *in) {
     ast_Cleanup(e);
 
     if(pcas_cancelled) {
-        push(in, NULL, pcas_oom ? "out of memory" : "cancelled", ms);
+        push(NULL, pcas_oom ? "out of memory" : "cancelled", ms);
         domain_free(&d);
         return;
     }
     if(!ok) {
-        push(in, NULL, "the bottom is 0 everywhere", ms);
+        push(NULL, "the bottom is 0 everywhere", ms);
         return;
     }
     if(d.empty) {
         char none[] = "no real x";
 
         none[8] = shown;
-        push_ans(in, ans_text(none, 0), NULL, ms);
+        push_ans(ans_text(none, 0), NULL, ms);
         domain_free(&d);
         return;
     }
     if(d.lower == NULL && d.upper == NULL && d.nholes == 0) {
         /* "all reals (and maybe more)" would be a lie the other way round */
         if(d.partial)
-            push(in, NULL, "can't work all of this one out yet", ms);
+            push(NULL, "can't work all of this one out yet", ms);
         else
-            push_ans(in, ans_text("all reals", 0), NULL, ms);
+            push_ans(ans_text("all reals", 0), NULL, ms);
         return;
     }
 
@@ -844,12 +844,12 @@ static void run_domain(char *src, box_t *in) {
         ans_add(col, labelled_ans("except", solutions_ans(shown, d.holes, d.nholes)));
     if(d.partial)
         ans_add(col, ans_text("(and maybe more)", 0));
-    push_ans(in, col, NULL, ms);
+    push_ans(col, NULL, ms);
     domain_free(&d);
 }
 
 /* 12 = 6*2, 23x = 22x, x + 1 > x: true when it holds for every x, with a point it fails at when it doesn't */
-static void run_truth(char *src, box_t *in) {
+static void run_truth(char *src) {
     pcas_ast_t *l, *r;
     Symbol var;
     char shown, sign, rel, detail[64] = "";
@@ -861,7 +861,7 @@ static void run_truth(char *src, box_t *in) {
 
     if(why != NULL || r == NULL) {
         ast_Cleanup(l);
-        push(in, NULL, why != NULL ? why : "= goes in solve(, system(, piecewise(, implicit( or a conic", 0);
+        push(NULL, why != NULL ? why : "= goes in solve(, system(, piecewise(, implicit( or a conic", 0);
         return;
     }
     if(setting_angle == ANGLE_DEGREES) {
@@ -874,7 +874,7 @@ static void run_truth(char *src, box_t *in) {
     ast_Cleanup(l);
     ast_Cleanup(r);
     if(pcas_cancelled) {
-        push(in, NULL, pcas_oom ? "out of memory" : "cancelled", 0);
+        push(NULL, pcas_oom ? "out of memory" : "cancelled", 0);
         return;
     }
     if(res == TRUTH_FALSE && t.nvars > 0) { /* x = 1, y = 1/2 */
@@ -888,7 +888,7 @@ static void run_truth(char *src, box_t *in) {
     ans_add(col, ans_text(res == TRUTH_TRUE ? "true" : res == TRUTH_FALSE ? "false" : "can't tell", 0));
     if(detail[0] != '\0')
         ans_add(col, ans_text(detail, 0));
-    push_ans(in, col, NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(col, NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 }
 
 /*
@@ -971,7 +971,7 @@ const char *read_system(char *src, pcas_ast_t **eqs, Symbol *vars, char *shown, 
     return NULL;
 }
 
-static void run_system(char *src, box_t *in) {
+static void run_system(char *src) {
     pcas_ast_t *eqs[SYSTEM_MAX] = { NULL }, *out[SYSTEM_SETS][SYSTEM_MAX] = { { NULL } };
     char shown[SYSTEM_MAX];
     Symbol vars[SYSTEM_MAX];
@@ -982,7 +982,7 @@ static void run_system(char *src, box_t *in) {
     const char *why = read_system(src, eqs, vars, shown, &n);
 
     if(why != NULL) {
-        push(in, NULL, why, 0);
+        push(NULL, why, 0);
         return;
     }
 
@@ -993,13 +993,13 @@ static void run_system(char *src, box_t *in) {
         ast_Cleanup(eqs[i]);
 
     if(pcas_cancelled)
-        push(in, NULL, pcas_oom ? "out of memory" : "cancelled", ms);
+        push(NULL, pcas_oom ? "out of memory" : "cancelled", ms);
     else if(got == SOLVE_UNKNOWN)
-        push(in, NULL, "can't solve this one yet", ms);
+        push(NULL, "can't solve this one yet", ms);
     else if(got == SOLVE_ALL)
-        push(in, NULL, "infinitely many, they say the same thing", ms);
+        push(NULL, "infinitely many, they say the same thing", ms);
     else if(got == 0)
-        push_ans(in, ans_text("false", 0), NULL, ms);
+        push_ans(ans_text("false", 0), NULL, ms);
     else {
         /* one line per solution set, an "or" line between them like the nspire */
         col = ans_col(0);
@@ -1022,7 +1022,7 @@ static void run_system(char *src, box_t *in) {
             }
             ans_add(col, row);
         }
-        push_ans(in, col, NULL, ms);
+        push_ans(col, NULL, ms);
     }
     for(k = 0; k < SYSTEM_SETS; k++)
         for(i = 0; i < n; i++)
@@ -1091,7 +1091,6 @@ static bool run(editor_t *line) {
     char *src;
     pcas_error_t err;
     pcas_ast_t *e;
-    box_t *in;
     clock_t start;
     bool primes = false;
     double number;
@@ -1115,7 +1114,7 @@ static bool run(editor_t *line) {
                 status = err;
                 return false;
             }
-            push(ed_layout(line, &draw_font, false), NULL, deleted ? "deleted" : "stored", 0);
+            push(NULL, deleted ? "deleted" : "stored", 0);
             if(!names_save())
                 status = "stored, not saved";
             return true;
@@ -1144,7 +1143,7 @@ static bool run(editor_t *line) {
         const char *usage = bare_usage(cmd);
 
         if(usage != NULL) {
-            push(ed_layout(line, &draw_font, false), NULL, usage, 0);
+            push(NULL, usage, 0);
             return true;
         }
         src = calloc(1, 1);
@@ -1165,27 +1164,27 @@ static bool run(editor_t *line) {
 
     /* roots(p, x) is solve(p = 0, x), which is what solve does without an = anyway */
     if(cmd != NULL && (strcmp(cmd, "solve") == 0 || strcmp(cmd, "roots") == 0)) {
-        run_solve(src, ed_layout(line, &draw_font, false));
+        run_solve(src);
         free(src);
         return true;
     }
     if(cmd != NULL && strcmp(cmd, "asym") == 0) {
-        run_asym(src, ed_layout(line, &draw_font, false));
+        run_asym(src);
         free(src);
         return true;
     }
     if(cmd != NULL && strcmp(cmd, "domain") == 0) {
-        run_domain(src, ed_layout(line, &draw_font, false));
+        run_domain(src);
         free(src);
         return true;
     }
     if(cmd != NULL && strcmp(cmd, "system") == 0) {
-        run_system(src, ed_layout(line, &draw_font, false));
+        run_system(src);
         free(src);
         return true;
     }
     if(cmd == NULL && (strpbrk(src, "=<>") != NULL || strchr(src, CH_LE) != NULL || strchr(src, CH_GE) != NULL)) {
-        run_truth(src, ed_layout(line, &draw_font, false));
+        run_truth(src);
         free(src);
         return true;
     }
@@ -1194,10 +1193,9 @@ static bool run(editor_t *line) {
         status = "no = here";
         return false;
     }
-    in = ed_layout(line, &draw_font, false);
-    if(geom_run(cmd, src, in) || polyfn_run(cmd, src, in) || tri_run(cmd, src, in)
-       || conic_run(cmd, src, in) || piece_run(cmd, src, in) || shapes_run(cmd, src, in)
-       || range_run(cmd, src, in) || calc1_run(cmd, src, in) || applied_run(cmd, src, in) || series_run(cmd, src, in)) {
+    if(geom_run(cmd, src) || polyfn_run(cmd, src) || tri_run(cmd, src)
+       || conic_run(cmd, src) || piece_run(cmd, src) || shapes_run(cmd, src)
+       || range_run(cmd, src) || calc1_run(cmd, src) || applied_run(cmd, src) || series_run(cmd, src)) {
         free(src);
         return true;
     }
@@ -1206,7 +1204,7 @@ static bool run(editor_t *line) {
     free(src);
 
     if(err != E_SUCCESS || e == NULL) {
-        push(in, NULL, error_text[err], 0);
+        push(NULL, error_text[err], 0);
         return true;
     }
     if(setting_angle == ANGLE_DEGREES)
@@ -1247,13 +1245,13 @@ static bool run(editor_t *line) {
         char text[40];
 
         snprintf(text, sizeof text, "%.7g (numeric)", number);
-        push_ans(in, ans_text(text, 0), NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+        push_ans(ans_text(text, 0), NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
         ast_Cleanup(e);
         return true;
     }
 
     /* cancelled (or out of memory): the tree is half simplified, nobody wants to see that lol */
-    push_ans(in, pcas_cancelled ? NULL : ans_expr(ast_Copy(e), false),
+    push_ans(pcas_cancelled ? NULL : ans_expr(ast_Copy(e), false),
          !pcas_cancelled ? NULL : pcas_oom ? "out of memory" : "cancelled",
          (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     ast_Cleanup(e);

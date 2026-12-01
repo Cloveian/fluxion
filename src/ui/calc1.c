@@ -314,7 +314,7 @@ static const char *read_implicit(char **piece, int n, pcas_ast_t **f, Symbol *de
 }
 
 /* implicit(x^2+y^2=25, y, x): dy/dx = -(dF/dx)/(dF/dy) of F = left - right */
-static void implicit(char **piece, int n, box_t *in) {
+static void implicit(char **piece, int n) {
     pcas_ast_t *f = NULL, *x, *y, *fx, *fy, *answer;
     Symbol dep, ind;
     char label[12] = "dy/dx =";
@@ -322,7 +322,7 @@ static void implicit(char **piece, int n, box_t *in) {
     ans_t *out = NULL;
 
     if(message != NULL) {
-        push_ans(in, NULL, message, 0);
+        push_ans(NULL, message, 0);
         return;
     }
     x = ast_MakeSymbol((char)ind);
@@ -343,7 +343,7 @@ static void implicit(char **piece, int n, box_t *in) {
         }
         ast_Cleanup(answer);
     }
-    push_ans(in, out, message, 0);
+    push_ans(out, message, 0);
     ast_Cleanup(f);
     ast_Cleanup(x);
     ast_Cleanup(y);
@@ -367,7 +367,7 @@ static const char *read_command(int c, char **piece, int n, pcas_ast_t **a, Symb
     return NULL;
 }
 
-bool calc1_run(const char *cmd, char *src, box_t *in) {
+bool calc1_run(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL }, *d, *roots[SOLVE_MAX] = { NULL };
     char *piece[ARGS_MAX + 1];
     const char *message = NULL;
@@ -389,20 +389,20 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
     if(n > 0 && c != C_IMPLICIT)
         n = args_forms(piece, n, ARGS_MAX + 1, -1, true, &message);
     if(n < 0) {
-        push_ans(in, NULL, message, 0);
+        push_ans(NULL, message, 0);
         return true;
     }
     if(n < cmds[c].least || n > cmds[c].most) {
-        push_ans(in, NULL, cmds[c].usage, 0);
+        push_ans(NULL, cmds[c].usage, 0);
         return true;
     }
     if(c == C_IMPLICIT) {
-        implicit(piece, n, in);
+        implicit(piece, n);
         return true;
     }
     message = read_command(c, piece, n, a, &var, &shown);
     if(message != NULL) {
-        push_ans(in, NULL, message, 0);
+        push_ans(NULL, message, 0);
         for(i = 0; i < ARGS_MAX; i++)
             ast_Cleanup(a[i]);
         return true;
@@ -440,7 +440,7 @@ bool calc1_run(const char *cmd, char *src, box_t *in) {
 
     if(pcas_cancelled && out == NULL)
         message = pcas_oom ? "out of memory" : "cancelled";
-    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     for(i = 0; i < ARGS_MAX; i++)
         ast_Cleanup(a[i]);
     return true;

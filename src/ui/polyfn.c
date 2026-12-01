@@ -421,7 +421,7 @@ enum { K_FROMROOTS, K_INVERSE, K_APART, K_DIVIDE, K_COUNT };
 static const char *const names[] = { "fromroots", "inverse", "apart", "divide" };
 static const char *const usages[] = { "fromroots(r1, r2, ... [,x])", "inverse(f [,x])", "apart(f [,x])", "divide(p, q [,x])" };
 
-bool polyfn_run(const char *cmd, char *src, box_t *in) {
+bool polyfn_run(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
     pcas_error_t err = E_SUCCESS;
     const char *message = NULL, *usage;
@@ -443,7 +443,7 @@ bool polyfn_run(const char *cmd, char *src, box_t *in) {
        || (kind == K_DIVIDE && (n < 2 || n > 3 || (n == 3 && !is_var(a[2]))))) {
         for(i = 0; i < n; i++)
             ast_Cleanup(a[i]);
-        push(in, NULL, n < 0 ? error_text[err] : usage, 0);
+        push_ans(NULL, n < 0 ? error_text[err] : usage, 0);
         return true;
     }
 
@@ -459,7 +459,7 @@ bool polyfn_run(const char *cmd, char *src, box_t *in) {
 
     if(pcas_cancelled && out == NULL)
         message = pcas_oom ? "out of memory" : "cancelled";
-    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     for(i = 0; i < n; i++)
         ast_Cleanup(a[i]);

@@ -44,7 +44,7 @@ static pcas_ast_t *squared(pcas_ast_t *e) {
     return ast_MakeBinary(OP_POW, e, ast_MakeInt(2));
 }
 
-bool geom_run(const char *cmd, char *src, box_t *in) {
+bool geom_run(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL }, *e = NULL, *f = NULL, *m;
     pcas_error_t err = E_SUCCESS;
     const char *message = NULL;
@@ -64,7 +64,7 @@ bool geom_run(const char *cmd, char *src, box_t *in) {
     if(n != cmds[c].args) {
         for(i = 0; i < n; i++)
             ast_Cleanup(a[i]);
-        push(in, NULL, n < 0 ? (message != NULL ? message : error_text[err]) : cmds[c].usage, 0);
+        push_ans(NULL, n < 0 ? (message != NULL ? message : error_text[err]) : cmds[c].usage, 0);
         return true;
     }
 
@@ -133,7 +133,7 @@ bool geom_run(const char *cmd, char *src, box_t *in) {
         else
             out = value_ans(e);
     }
-    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     ast_Cleanup(e);
     ast_Cleanup(f);

@@ -249,7 +249,7 @@ static ans_t *edge_ans(pcas_ast_t **f, int lp, int rp, int mid, Symbol sym, pcas
     return col;
 }
 
-bool piece_run(const char *cmd, char *src, box_t *in) {
+bool piece_run(const char *cmd, char *src) {
     pcas_ast_t *f[PIECES_MAX], *v = NULL, *vn = NULL, *var = NULL, *e = NULL;
     cond_t c[PIECES_MAX];
     char *arg[ARGS_MAX], *at = NULL;
@@ -266,7 +266,7 @@ bool piece_run(const char *cmd, char *src, box_t *in) {
 
     n = args_split(src, arg, ARGS_MAX);
     if(n == 0) {
-        push(in, NULL, "8 pieces at most", 0);
+        push_ans(NULL, "8 pieces at most", 0);
         return true;
     }
 
@@ -283,13 +283,13 @@ bool piece_run(const char *cmd, char *src, box_t *in) {
             bit = 1UL << (p[0] - 'A');
             at = p + 2;
         } else {
-            push(in, NULL, "every piece needs a condition after it", 0);
+            push_ans(NULL, "every piece needs a condition after it", 0);
             return true;
         }
     }
     pieces = n / 2;
     if(pieces == 0) {
-        push(in, NULL, usage, 0);
+        push_ans(NULL, usage, 0);
         return true;
     }
 
@@ -357,7 +357,7 @@ bool piece_run(const char *cmd, char *src, box_t *in) {
         out = NULL;
     } else if(message == NULL && out == NULL)
         out = value_ans(e);
-    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     ast_Cleanup(e);
     ast_Cleanup(v);

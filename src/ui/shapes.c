@@ -155,7 +155,7 @@ static const char *add_line(ans_t *col, const char *label, const char *formula, 
     return NULL;
 }
 
-bool shapes_run(const char *cmd, char *src, box_t *in) {
+bool shapes_run(const char *cmd, char *src) {
     char *piece[ARGS_MAX];
     const char *message = NULL;
     ans_t *out = NULL;
@@ -172,7 +172,7 @@ bool shapes_run(const char *cmd, char *src, box_t *in) {
 
     n = args_split(src, piece, ARGS_MAX);
     if(n != shapes[c].args) {
-        push(in, NULL, shapes[c].usage, 0);
+        push_ans(NULL, shapes[c].usage, 0);
         return true;
     }
 
@@ -195,6 +195,6 @@ bool shapes_run(const char *cmd, char *src, box_t *in) {
         ans_free(out);
         out = NULL;
     }
-    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     return true;
 }

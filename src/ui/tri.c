@@ -398,7 +398,7 @@ done:
     return e;
 }
 
-bool tri_run(const char *cmd, char *src, box_t *in) {
+bool tri_run(const char *cmd, char *src) {
     pcas_ast_t *a[2] = { NULL, NULL }, *e = NULL;
     char *piece[ARGS_MAX];
     pcas_error_t err = E_SUCCESS;
@@ -418,7 +418,7 @@ bool tri_run(const char *cmd, char *src, box_t *in) {
 
     n = args_split(src, piece, ARGS_MAX);
     if(n < cmds[c].least || n > cmds[c].most) {
-        push(in, NULL, cmds[c].usage, 0);
+        push_ans(NULL, cmds[c].usage, 0);
         return true;
     }
 
@@ -471,7 +471,7 @@ bool tri_run(const char *cmd, char *src, box_t *in) {
         out = NULL;
     } else if(message == NULL && out == NULL)
         out = value_ans(e);
-    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     ast_Cleanup(e);
     for(i = 0; i < 2; i++)

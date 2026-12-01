@@ -1,14 +1,13 @@
 #ifndef FLUXION_INEQ_H
 #define FLUXION_INEQ_H
 
-#include "render/layout.h"
 #include "engine/ast.h"
 #include "core/answer.h"
 
 /* solve(f < g, x) and friends, run_solve hands over f - g and the sign. rel is
-   < > or CH_LE / CH_GE from the editor. the answer (or a message) gets pushed
-   with in. f stays the caller's */
-void ineq_run(pcas_ast_t *f, Symbol var, char shown, char rel, box_t *in);
+   < > or CH_LE / CH_GE from the editor. the answer (or a message) gets pushed.
+   f stays the caller's */
+void ineq_run(pcas_ast_t *f, Symbol var, char shown, char rel);
 
 /* the answer (NULL with failure set to why), for the commands that put it in a bigger one. one_row puts the pieces side by side, "or" between. f stays the caller's */
 ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, const char **failure);

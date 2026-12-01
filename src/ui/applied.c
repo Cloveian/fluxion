@@ -117,9 +117,9 @@ static int rec_base; /* lines already on the page before the setup line goes on,
 static steps_t scratch; /* working of one limit / integral / equation on its way onto the page, ~2.3 KB on the CE so only the one */
 
 /* the answer into the history, or while recording just what it said */
-static void put(box_t *in, ans_t *out, const char *message, unsigned long ms) {
+static void put(ans_t *out, const char *message, unsigned long ms) {
     if(rec == NULL) {
-        push_ans(in, out, message, ms);
+        push_ans(out, message, ms);
         return;
     }
     rec_message = message;
@@ -1689,7 +1689,7 @@ static const char *side_word(const char *s) {
     return NULL;
 }
 
-bool applied_run(const char *cmd, char *src, box_t *in) {
+bool applied_run(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
     pcas_error_t err = E_SUCCESS;
     char *piece[ARGS_MAX + 1];
@@ -1715,7 +1715,7 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
     if(n > 0)
         n = args_forms(piece, n, ARGS_MAX + 1, -1, c != P_VOLUME && c != P_INITIAL, &message);
     if(n < 0) {
-        put(in, NULL, message, 0);
+        put(NULL, message, 0);
         return true;
     }
     if(c == P_RIEMANN && n >= 5 && (side = side_word(piece[4])) != NULL)
@@ -1727,7 +1727,7 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         n++;
     }
     if(n < cmds[c].least || n > cmds[c].most) {
-        put(in, NULL, cmds[c].usage, 0);
+        put(NULL, cmds[c].usage, 0);
         return true;
     }
     /* a letter on the end is the variable, when there's room for one. area has two forms, f g x and f g a b x */
@@ -1747,7 +1747,7 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
         if((a[i] = args_parse(piece[i], &err)) == NULL)
             message = error_text[err];
     if(message != NULL) {
-        put(in, NULL, message, 0);
+        put(NULL, message, 0);
         for(i = 0; i < ARGS_MAX; i++)
             ast_Cleanup(a[i]);
         return true;
@@ -1797,7 +1797,7 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
 
     if(pcas_cancelled && out == NULL)
         message = pcas_oom ? "out of memory" : "cancelled";
-    put(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    put(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     for(i = 0; i < ARGS_MAX; i++)
         ast_Cleanup(a[i]);
     return true;
@@ -1814,7 +1814,7 @@ const char *applied_work(const char *cmd, char *src) {
     rec_base = 0;
     rec_flat = false;
     rec_message = NULL;
-    if(applied_run(cmd, src, NULL) && rec->n > 1) {
+    if(applied_run(cmd, src) && rec->n > 1) {
         steps_shown(rec);
         why = work_open_prepared();
     } else if(rec_message != NULL) {

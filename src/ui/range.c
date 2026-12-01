@@ -400,7 +400,7 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
     return fail;
 }
 
-bool range_run(const char *cmd, char *src, box_t *in) {
+bool range_run(const char *cmd, char *src) {
     pcas_ast_t *f;
     Symbol var;
     char shown;
@@ -410,7 +410,7 @@ bool range_run(const char *cmd, char *src, box_t *in) {
 
     if(cmd == NULL || strcmp(cmd, "range") != 0)
         return false;
-    f = read_f(src, in, "range(f [,x])", &var, &shown);
+    f = read_f(src, "range(f [,x])", &var, &shown);
     if(f == NULL)
         return true;
 
@@ -425,7 +425,7 @@ bool range_run(const char *cmd, char *src, box_t *in) {
         out = NULL;
         fail = pcas_oom ? "out of memory" : "cancelled";
     }
-    push_ans(in, out, fail, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(out, fail, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     ast_Cleanup(f);
     return true;
 }
