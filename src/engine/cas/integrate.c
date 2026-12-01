@@ -2170,7 +2170,8 @@ static void eq_pair(steps_t *s, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c, pca
 
 /*steps: u = x, dv = e^x dx and du = dx, v = e^x folded under the by parts line. part goes to the page*/
 static void parts_lines(steps_t *s, subs_t *subs, Symbol var) {
-    Symbol u = var == SYM_U || var == SYM_V ? SYM_P : SYM_U, v = var == SYM_U || var == SYM_V ? SYM_Q : SYM_V; /*u is the letter being integrated after a substitution, p and q then*/
+    int sub = var == SYM_U || var == SYM_V; /*after a substitution u is taken, so p and q*/
+    Symbol u = sub ? SYM_P : SYM_U, v = sub ? SYM_Q : SYM_V;
     int i;
 
     steps_in(s);

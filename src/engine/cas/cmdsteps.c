@@ -110,7 +110,16 @@ static bool taylor_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, int n, Symb
     for(k = 0; ok && k <= n && !pcas_cancelled; k++) {
         if(k > 0) {
             steps_rule(&out->line[out->n - 1], "d/dx");
-            next = derive_lines(out, d, NULL, var);
+            if(k > 3) { /*the page would run out, from here on just the *dih*rivative*/
+                next = slope_of(d, x);
+                simplify(next, SIMP_ALL);
+                if(steps_expr(out, ast_Copy(next)) == NULL) {
+                    ast_Cleanup(next);
+                    next = NULL;
+                }
+            } else {
+                next = derive_lines(out, d, NULL, var);
+            }
             ast_Cleanup(d);
             d = next;
             if(d == NULL)

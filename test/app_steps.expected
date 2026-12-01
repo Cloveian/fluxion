@@ -25,6 +25,7 @@ steps: deriv(X^2,X,3)|(x^n)'=nx^(n-1)|~2X|plugin|~2*3|6|-1/m|-1/6|f(a)|3^2|9|poi
 == taylor(sin(x),0,3)
 steps: sin(0)|f(a)|0|d/dx|deriv(sin(X),X,X)|(sinx)'=cosx|cos(X)|x=a|1|d/dx|deriv(cos(X),X,X)|(cosx)'=-sinx|-sin(X)|x=a,/2|0|d/dx|deriv(-sin(X),X,X)|(cu)'=cu'|~-deriv(sin(X),X,X)|(sinx)'=cosx|-cos(X)|x=a,/6|-1/6|add|(-X^3)/6+X
 == taylor(cos(x),0,8)
+steps: cos(0)|f(a)|1|d/dx|deriv(cos(X),X,X)|(cosx)'=-sinx|-sin(X)|x=a|0|d/dx|deriv(-sin(X),X,X)|(cu)'=cu'|~-deriv(sin(X),X,X)|(sinx)'=cosx|-cos(X)|x=a,/2|-1/2|d/dx|deriv(-cos(X),X,X)|(cu)'=cu'|~-deriv(cos(X),X,X)|(cosx)'=-sinx|sin(X)|x=a,/6|0|d/dx|cos(X)|x=a,/24|1/24|d/dx|-sin(X)|x=a,/120|0|d/dx|-cos(X)|x=a,/720|-1/720|d/dx|sin(X)|x=a,/5040|0|d/dx|cos(X)|x=a,/40320|1/40320|add|X^8/40320_(X^6)/720+X^4/24_(X^2)/2+1
 == increasing(x^3-3x)
 steps: deriv(X^3_3X,X,X)|(u+v)'=u'+v'|~deriv(X^3,X,X)_3|(x^n)'=nx^(n-1)|3X^2_3|f'>0|3X^2_3>0|factor|3(X_1)(X+1)>0|top=0|X=-1,X=1|testpoints,keepthetruegaps|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|X<-1orX>1|f'<0|3X^2_3<0|factor|3(X_1)(X+1)<0|top=0|X=-1,X=1|testpoints,keepthetruegaps|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|-1<X<1
 == average(x^2,0,3)
