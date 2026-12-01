@@ -1527,16 +1527,15 @@ static bool pick_into(editor_t *into, const item_t *it, bool dry) {
             ed_insert(into, ED_FUNC, "deriv");
         return true;
     }
-    /* no template for the at one, a limit or an integral, they'd need a second slot in the editor. so
-       they go in typed out, deriv(f,x,3), limit(f,x,a) and integral(f,x,a,b) already work */
-    if(strcmp(s, "deriv($,X,$)") == 0 || strcmp(s, "limit($,X,$)") == 0 || strcmp(s, "integral($,X)") == 0) {
-        if(!dry) {
-            const char *c;
+    /* the templates with more than 2 slots */
+    {
+        const char *t = strcmp(s, "deriv($,X,$)") == 0 ? "derivat" : strcmp(s, "limit($,X,$)") == 0 ? "limit" : strcmp(s, "integral($,X)") == 0 ? "integral" : NULL;
 
-            for(c = s; *c != '$'; c++) /* deriv(, limit( or integral( */
-                ed_insert_char(into, *c);
+        if(t != NULL) {
+            if(!dry)
+                ed_insert(into, ED_TMPL, t);
+            return true;
         }
-        return true;
     }
 
     /* name($), the functions plus the commands the app runs itself */
@@ -1552,8 +1551,11 @@ static bool pick_into(editor_t *into, const item_t *it, bool dry) {
         name[n] = '\0';
         if(it->kind == ITEM_COMMAND && (strcmp(paren, "($)") != 0 || !ed_is_command(name)))
             return false;
-        if(!dry)
-            ed_insert(into, ED_FUNC, name);
+        if(!dry) {
+            bool sigma = strcmp(name, "sum") == 0 || strcmp(name, "product") == 0;
+
+            ed_insert(into, sigma ? ED_TMPL : ED_FUNC, name);
+        }
         return true;
     }
 }

@@ -6,9 +6,11 @@
    steps:
      t:2x+1     type these characters (- is subtract, ~ is negate, * is times)
      frac pow sqrt nroot abs logb       insert that template
+     tm:integral tm:limit tm:sum tm:product tm:derivat   the templates with 2 to 4 slots
      f:sin      insert a function (any engine name: sin, asin, ln, log, int, ...)
      pi E I     the constants pi, e, i
      L R U D    arrows        bs  backspace     del  delete     clear
+     arg        prints ed_command_arg, what a command (the sum template too) gets
      fold       solve( typed out -> the command item, prints what ed_command says */
 
 #include <stdio.h>
@@ -44,6 +46,7 @@ static bool step(editor_t *ed, const char *s) {
     if(strcmp(s, "nroot") == 0)        return ed_insert(ed, ED_NROOT, NULL);
     if(strcmp(s, "abs") == 0)          return ed_insert(ed, ED_ABS, NULL);
     if(strcmp(s, "logb") == 0)         return ed_insert(ed, ED_LOGB, NULL);
+    if(strncmp(s, "tm:", 3) == 0)      return ed_insert(ed, ED_TMPL, s + 3);
     if(strcmp(s, "pi") == 0)           return ed_insert_char(ed, CH_PI);
     if(strcmp(s, "E") == 0)            return ed_insert_char(ed, CH_EULER);
     if(strcmp(s, "I") == 0)            return ed_insert_char(ed, CH_IMAG);
@@ -55,6 +58,7 @@ static bool step(editor_t *ed, const char *s) {
     if(strcmp(s, "del") == 0)          { ed_delete(ed); return true; }
     if(strcmp(s, "clear") == 0)        { ed_clear(ed); return true; }
 
+    if(strcmp(s, "arg") == 0)          { char *a = ed_command_arg(ed); printf("arg: %s\n", a != NULL ? a : "-"); free(a); return true; }
     if(strcmp(s, "fold") == 0)         { bool f = ed_fold_command(ed); printf("fold: %d, command: %s\n", f, ed_command(ed) ? ed_command(ed) : "-"); return true; }
 
     if(strcmp(s, "roundtrip") == 0) {    /* save the line as bytes, load it back, compare what the engine would get */

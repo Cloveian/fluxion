@@ -236,6 +236,27 @@ static void radical(int x, int top, int bottom, int bar_end) {
     screen_hline(rise, top, bar_end - rise);
 }
 
+/* the pi of a product, a bar with two legs */
+static void pi_sign(int x, int top, int bottom) {
+    int w = SUM_W - 1;
+
+#ifdef SCREEN_RESIZABLE
+    if(aa) {
+        float bar[4] = { (float)x + 0.5f, (float)top + 0.5f, (float)x + (float)w + 0.5f, (float)top + 0.5f };
+        float l1[4] = { (float)x + 1.5f, (float)top + 0.5f, (float)x + 1.5f, (float)bottom + 0.5f };
+        float l2[4] = { (float)x + (float)w - 0.5f, (float)top + 0.5f, (float)x + (float)w - 0.5f, (float)bottom + 0.5f };
+
+        screen_stroke(bar, 2, STROKE);
+        screen_stroke(l1, 2, STROKE);
+        screen_stroke(l2, 2, STROKE);
+        return;
+    }
+#endif
+    screen_hline(x, top, w + 1);
+    screen_vline(x + 1, top, bottom - top + 1);
+    screen_vline(x + w - 1, top, bottom - top + 1);
+}
+
 /* a sigma over rows top to bottom, SUM_W wide: the top bar, in to the middle point, out to the bottom bar */
 static void sigma_sign(int x, int top, int bottom) {
     int w = SUM_W - 1, mid = (top + bottom) / 2;
@@ -311,7 +332,10 @@ void draw_box(const box_t *b, int x, int y) {
         const font_t *font = draw_font_for(b->size);
         int col = body->x - 2, d = (body->descent > font->descent ? body->descent : font->descent) + 1;
 
-        sigma_sign(x + (col - SUM_W) / 2, y - b->aux, y + d - 1);
+        if(b->style)
+            pi_sign(x + (col - SUM_W) / 2, y - b->aux, y + d - 1); /* a product */
+        else
+            sigma_sign(x + (col - SUM_W) / 2, y - b->aux, y + d - 1);
         break;
     }
 

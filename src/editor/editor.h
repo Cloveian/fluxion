@@ -24,7 +24,8 @@ typedef enum {
     ED_PARENS, /* slot 0. ( around a selection and answers pasted back. typed ( and ) are plain characters */
     ED_ABS,
     ED_FUNC, /* name then slot 0, so sin, asin, ln, log, int ... */
-    ED_LOGB /* log_b(x), slot 0 the base and slot 1 the argument */
+    ED_LOGB, /* log_b(x), slot 0 the base and slot 1 the argument */
+    ED_TMPL /* a template with up to 4 slots, name picks which (editor.c tmpls[]): integral, limit, sum, product, derivat */
 } ed_kind_t;
 
 /* characters, besides *dih*gits, a-z, . , ! = and layout.h's CH_PI / CH_THETA / CH_EULER / CH_IMAG / CH_INF */
@@ -73,7 +74,7 @@ bool ed_is_empty(const editor_t *ed);
 
 /* typing. return false if out of memory or not allowed here. */
 bool ed_insert_char(editor_t *ed, char c);              /* ')' with no ( open before it leaves the brackets it's in */
-bool ed_insert(editor_t *ed, ed_kind_t kind, const char *name);  /* name: ED_FUNC only. ED_FRAC pulls the term before the cursor on top */
+bool ed_insert(editor_t *ed, ed_kind_t kind, const char *name);  /* name: ED_FUNC and ED_TMPL only. ED_FRAC pulls the term before the cursor on top */
 
 /* moving. these drop the selection. up/down return false if there was nowhere to go
    (the app goes into the history then) */

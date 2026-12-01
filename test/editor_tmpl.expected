@@ -1,0 +1,21 @@
+== tm:integral t:x
+integral(X,X)
+== tm:integral t:x D t:0 U t:3
+integral(X,X,0,3)
+== tm:integral t:x D t:0 U t:3 roundtrip
+roundtrip: 23 bytes, same
+integral(X,X,0,3)
+== tm:integral t:x L L bs
+integral(X,X)
+== tm:limit t:0 R t:x
+limit(X,X,0)
+== tm:derivat t:x R t:2
+deriv(X,X,2)
+== tm:sum t:1 R t:4 R t:k fold arg
+fold: 0, command: sum
+arg: K,K,1,4
+(unfinished)
+== tm:product t:1 R t:5 R t:k fold arg
+fold: 0, command: product
+arg: K,K,1,5
+(unfinished)

@@ -9,7 +9,7 @@ struct ed_node {
     char ch; /* ED_CHAR */
     char name[12]; /* amplitude, the longest command */
     int slots;
-    ed_row_t *slot[2];
+    ed_row_t *slot[4];
     ed_row_t *in;   /* the row this node lives in */
 };
 
@@ -22,12 +22,42 @@ struct ed_row {
 
 /* rows and nodes */
 
-static int slot_count(ed_kind_t kind) {
+/* the templates with more than 2 slots, in typing order */
+/* main is the slot a selection goes in, enter where the cursor lands. the var slots start out as the usual letter (see ed_insert) */
+/* a limit is lim x->to (body), a sum is the sigma with k = lo under it, hi over it, then the body */
+enum { INT_LO, INT_HI, INT_BODY, INT_VAR };
+enum { LIM_VAR, LIM_TO, LIM_BODY };
+enum { SUM_VAR, SUM_LO, SUM_HI, SUM_BODY };
+enum { DER_BODY, DER_AT };
+
+static const struct { const char *name; int slots, main, enter; char var_slot, var; } tmpls[] = {
+    { "integral", 4, INT_BODY, INT_BODY, INT_VAR, 'x' }, /* with both limits empty it's an antiderivative */
+    { "limit", 3, LIM_BODY, LIM_TO, LIM_VAR, 'x' },
+    { "sum", 4, SUM_BODY, SUM_LO, SUM_VAR, 'k' },
+    { "product", 4, SUM_BODY, SUM_LO, SUM_VAR, 'k' },
+    { "derivat", 2, DER_BODY, DER_BODY, -1, 0 } /* d/dx at a point */
+};
+
+static int tmpl_index(const char *name) {
+    unsigned i;
+
+    for(i = 0; name != NULL && i < sizeof tmpls / sizeof tmpls[0]; i++)
+        if(strcmp(name, tmpls[i].name) == 0)
+            return (int)i;
+    return -1;
+}
+
+static int slot_count(ed_kind_t kind, const char *name) {
     switch(kind) {
     case ED_CHAR:
         return 0;
     case ED_FRAC: case ED_NROOT: case ED_LOGB:
         return 2;
+    case ED_TMPL: {
+        int t = tmpl_index(name);
+
+        return t < 0 ? 0 : tmpls[t].slots;
+    }
     default:
         return 1;
     }
@@ -76,7 +106,11 @@ static ed_node_t *node_new(ed_kind_t kind, char ch, const char *name) {
     if(name != NULL)
         strncpy(n->name, name, sizeof n->name - 1);
 
-    n->slots = slot_count(kind);
+    n->slots = slot_count(kind, n->name);
+    if(kind == ED_TMPL && n->slots == 0) {
+        free(n);
+        return NULL;
+    }
     for(i = 0; i < n->slots; i++) {
         n->slot[i] = row_new(n, i);
         if(n->slot[i] == NULL) {
@@ -120,6 +154,15 @@ static int index_of(const ed_node_t *n) {
         if(n->in->items[i] == n)
             return i;
     return -1;
+}
+
+/* the slot a selection goes in, and what unwrapping keeps */
+static int main_index(const ed_node_t *n) {
+    if(n->kind == ED_NROOT || n->kind == ED_LOGB)
+        return 1;
+    if(n->kind == ED_TMPL)
+        return tmpls[tmpl_index(n->name)].main;
+    return 0;
 }
 
 static bool all_empty(const ed_node_t *n) {
@@ -299,7 +342,7 @@ bool ed_insert_char(editor_t *ed, char c) {
 /* the selection moves into n's main slot (the bottom of a root, the argument of
    log_b), then the cursor goes to the first slot still empty or after n */
 static void wrap(editor_t *ed, ed_node_t *n) {
-    ed_row_t *into = n->slot[n->kind == ED_NROOT || n->kind == ED_LOGB ? 1 : 0];
+    ed_row_t *into = n->slot[main_index(n)];
     int from = sel_start(ed), to = sel_end(ed), i;
 
     for(i = from; i < to; i++)
@@ -350,6 +393,23 @@ static int term_start(const ed_row_t *r, int pos) {
     return safe;
 }
 
+/* a new template's letter slots start out as x (dx, the limit's x) or k */
+static bool tmpl_defaults(ed_node_t *n) {
+    int t = n->kind == ED_TMPL ? tmpl_index(n->name) : -1;
+    ed_node_t *c;
+
+    if(t < 0 || tmpls[t].var_slot < 0)
+        return true;
+    c = node_new(ED_CHAR, tmpls[t].var, NULL);
+    if(c == NULL)
+        return false;
+    if(!row_insert(n->slot[(int)tmpls[t].var_slot], 0, c)) {
+        node_free(c);
+        return false;
+    }
+    return true;
+}
+
 bool ed_insert(editor_t *ed, ed_kind_t kind, const char *name) {
     ed_node_t *n;
 
@@ -376,11 +436,15 @@ bool ed_insert(editor_t *ed, ed_kind_t kind, const char *name) {
     n = node_new(kind, 0, name);
     if(n == NULL)
         return false;
+    if(!tmpl_defaults(n)) {
+        node_free(n);
+        return false;
+    }
 
     if(ed_has_selection(ed)) {
         /* the wrapped slot needs room for every selected item first, so wrap()
            can't run out of memory halfway */
-        ed_row_t *into = n->slot[kind == ED_NROOT || kind == ED_LOGB ? 1 : 0];
+        ed_row_t *into = n->slot[main_index(n)];
         int need = sel_end(ed) - sel_start(ed);
         ed_node_t **items = malloc(need * sizeof(ed_node_t *));
 
@@ -402,7 +466,12 @@ bool ed_insert(editor_t *ed, ed_kind_t kind, const char *name) {
         return false;
     }
 
-    enter_first(ed, n);
+    if(kind == ED_TMPL) {
+        ed->row = n->slot[tmpls[tmpl_index(n->name)].enter];
+        ed->pos = 0;
+    } else {
+        enter_first(ed, n);
+    }
     return true;
 }
 
@@ -468,8 +537,18 @@ static int clamp(int pos, const ed_row_t *r) {
     return pos < r->len ? pos : r->len;
 }
 
+/* the slot over or under slot s of a template drawn stacked (the limits of an integral and a sum), -1 if there isn't one */
+static int tmpl_vertical(const ed_node_t *p, int s, bool up) {
+    if(strcmp(p->name, "integral") == 0) /* hi over lo, both at the body's side */
+        return up ? (s == INT_LO || s == INT_BODY ? INT_HI : -1) : (s == INT_HI || s == INT_BODY ? INT_LO : -1);
+    if(strcmp(p->name, "sum") == 0 || strcmp(p->name, "product") == 0) /* hi over k = lo */
+        return up ? (s == SUM_VAR || s == SUM_LO || s == SUM_BODY ? SUM_HI : -1) : (s == SUM_HI || s == SUM_BODY ? SUM_LO : -1);
+    return -1;
+}
+
 bool ed_down(editor_t *ed) {
     ed_row_t *r;
+    int t;
 
     ed->anchor = -1;
     for(r = ed->row; r->parent != NULL; r = r->parent->in) {
@@ -479,6 +558,12 @@ bool ed_down(editor_t *ed) {
         if((p->kind == ED_FRAC || p->kind == ED_NROOT) && r->parent_slot == 0) {
             ed->pos = clamp(r == ed->row ? ed->pos : p->slot[1]->len, p->slot[1]);
             ed->row = p->slot[1];
+            return true;
+        }
+
+        if(p->kind == ED_TMPL && (t = tmpl_vertical(p, r->parent_slot, false)) >= 0) {
+            ed->pos = clamp(r == ed->row ? ed->pos : p->slot[t]->len, p->slot[t]);
+            ed->row = p->slot[t];
             return true;
         }
 
@@ -493,6 +578,7 @@ bool ed_down(editor_t *ed) {
 
 bool ed_up(editor_t *ed) {
     ed_row_t *r;
+    int t;
 
     ed->anchor = -1;
 
@@ -509,6 +595,11 @@ bool ed_up(editor_t *ed) {
         if((p->kind == ED_FRAC || p->kind == ED_NROOT) && r->parent_slot == 1) {
             ed->pos = clamp(r == ed->row ? ed->pos : p->slot[0]->len, p->slot[0]);
             ed->row = p->slot[0];
+            return true;
+        }
+        if(p->kind == ED_TMPL && (t = tmpl_vertical(p, r->parent_slot, true)) >= 0) {
+            ed->pos = clamp(r == ed->row ? ed->pos : p->slot[t]->len, p->slot[t]);
+            ed->row = p->slot[t];
             return true;
         }
     }
@@ -948,13 +1039,16 @@ static int move_part(ed_row_t *from, ed_row_t *to, int pos) {
     part, the index / base goes (theres nowhere sensible to put it ugh)
 */
 static void unwrap(editor_t *ed, ed_node_t *n) {
-    ed_row_t *in = n->in, *main = n->slot[n->kind == ED_NROOT || n->kind == ED_LOGB ? 1 : 0];
+    ed_row_t *in = n->in, *main = n->slot[main_index(n)];
+    int total = 1, k;
     int at = index_of(n), pos = at;
     ed_node_t *bar = NULL;
 
     if(n->kind == ED_FRAC && n->slot[1]->len > 0)
         bar = node_new(ED_CHAR, ED_DIVIDE, NULL);
-    if(!row_reserve(in, n->slot[0]->len + (n->slots > 1 ? n->slot[1]->len : 0) + 1)) {
+    for(k = 0; k < n->slots; k++)
+        total += n->slot[k]->len;
+    if(!row_reserve(in, total)) {
         if(bar != NULL)
             node_free(bar);
         return;     /* out of memory, leave it be */
@@ -1135,6 +1229,26 @@ static void put_char(out_t *o, char c) {
     put(o, s);
 }
 
+/* integral(f,x,a,b), integral(f,x) with no limits, limit(f,x,a), deriv(f,x,a). the sum and the product are commands, they only go out as one (see ed_command_arg) */
+static void put_tmpl(out_t *o, const ed_node_t *n) {
+    if(strcmp(n->name, "integral") == 0) {
+        bool none = n->slot[INT_LO]->len == 0 && n->slot[INT_HI]->len == 0;
+
+        put(o, "integral("); put_row(o, n->slot[INT_BODY]); put(o, ","); put_row(o, n->slot[INT_VAR]);
+        if(!none) {
+            put(o, ","); put_row(o, n->slot[INT_LO]); put(o, ","); put_row(o, n->slot[INT_HI]);
+        }
+        put(o, ")");
+    } else if(strcmp(n->name, "limit") == 0) {
+        put(o, "limit("); put_row(o, n->slot[LIM_BODY]); put(o, ","); put_row(o, n->slot[LIM_VAR]); put(o, ","); put_row(o, n->slot[LIM_TO]); put(o, ")");
+    } else if(strcmp(n->name, "derivat") == 0) {
+        put(o, "deriv("); put_row(o, n->slot[DER_BODY]); put(o, ",X,"); put_row(o, n->slot[DER_AT]); put(o, ")");
+    } else {
+        ed_error = "sum( and product( go on a line of their own";
+        o->bad = true;
+    }
+}
+
 static void put_node(out_t *o, const ed_node_t *n, bool first) {
     switch(n->kind) {
     case ED_CHAR:
@@ -1170,6 +1284,9 @@ static void put_node(out_t *o, const ed_node_t *n, bool first) {
         break;
     case ED_LOGB:
         put(o, "logb("); put_row(o, n->slot[1]); put(o, ","); put_row(o, n->slot[0]); put(o, ")");
+        break;
+    case ED_TMPL:
+        put_tmpl(o, n);
         break;
     }
 }
@@ -1287,7 +1404,7 @@ const char *ed_command(const editor_t *ed) {
     const ed_node_t *n;
     unsigned i;
 
-    if(ed->root->len != 1 || ed->root->items[0]->kind != ED_FUNC)
+    if(ed->root->len != 1 || (ed->root->items[0]->kind != ED_FUNC && ed->root->items[0]->kind != ED_TMPL))
         return NULL;
 
     n = ed->root->items[0];
@@ -1330,7 +1447,14 @@ char *ed_command_arg(const editor_t *ed) {
 
     ed_error = NULL;
     allow_equations = strcmp(cmd, "solve") == 0 || strcmp(cmd, "system") == 0;
-    put_row(&o, ed->root->items[0]->slot[0]);
+    if(ed->root->items[0]->kind == ED_TMPL) {
+        /* the sum or product template, f,k,from,to */
+        const ed_node_t *t = ed->root->items[0];
+
+        put_row(&o, t->slot[SUM_BODY]); put(&o, ","); put_row(&o, t->slot[SUM_VAR]); put(&o, ","); put_row(&o, t->slot[SUM_LO]); put(&o, ","); put_row(&o, t->slot[SUM_HI]);
+    } else {
+        put_row(&o, ed->root->items[0]->slot[0]);
+    }
     allow_equations = false;
     if(o.bad) {
         free(o.s);
@@ -1529,7 +1653,7 @@ static void save_row(bytes_t *b, const ed_row_t *r) {
         put_byte(b, (unsigned char)n->kind);
         if(n->kind == ED_CHAR) {
             put_byte(b, (unsigned char)n->ch);
-        } else if(n->kind == ED_FUNC) {
+        } else if(n->kind == ED_FUNC || n->kind == ED_TMPL) {
             size_t len = strlen(n->name);
 
             put_byte(b, (unsigned char)len);
@@ -1573,13 +1697,13 @@ static bool load_row(reader_t *rd, ed_row_t *r) {
         char name[sizeof ((ed_node_t *)0)->name] = { 0 };
         ed_node_t *n;
 
-        if(kind < 0 || kind > ED_LOGB)
+        if(kind < 0 || kind > ED_TMPL)
             return false;
         if(kind == ED_CHAR) {
             ch = get_byte(rd);
             if(ch <= 0)
                 return false;
-        } else if(kind == ED_FUNC) {
+        } else if(kind == ED_FUNC || kind == ED_TMPL) {
             int nl = get_byte(rd);
 
             if(nl <= 0 || nl >= (int)sizeof name)
@@ -1592,7 +1716,7 @@ static bool load_row(reader_t *rd, ed_row_t *r) {
                 name[s] = (char)c;
             }
         }
-        n = node_new((ed_kind_t)kind, (char)ch, kind == ED_FUNC ? name : NULL);
+        n = node_new((ed_kind_t)kind, (char)ch, kind == ED_FUNC || kind == ED_TMPL ? name : NULL);
         if(n == NULL || !row_insert(r, r->len, n)) {
             node_free(n);
             return false;
@@ -1751,6 +1875,54 @@ static box_t *lay_func(lay_t *l, const ed_node_t *n, unsigned char level) {
     return row;
 }
 
+/* integral, limit, sum, product and d/dx at a point the way the engine's answers draw them (render/ast_boxes.c) */
+static box_t *lay_tmpl(lay_t *l, const ed_node_t *n, unsigned char level) {
+    box_t *out = layout_box(BOX_ROW, level), *sign, *body, *low;
+    char arrow[2] = { CH_ARROW, '\0' };
+
+    if(strcmp(n->name, "integral") == 0) {
+        sign = layout_box(BOX_INTEGRAL, level);
+        body = layout_box(BOX_ROW, level);
+        layout_add(body, lay_row(l, n->slot[INT_BODY], level));
+        layout_add(body, layout_space(2));
+        layout_add(body, layout_text("d", level));
+        layout_add(body, lay_row(l, n->slot[INT_VAR], level));
+        layout_add(sign, body);
+        /* both limts or neither. an antiderivative that's been run has no empty boxes */
+        if(l->cursor || n->slot[INT_LO]->len > 0 || n->slot[INT_HI]->len > 0) {
+            layout_add(sign, lay_row(l, n->slot[INT_HI], level + 1));
+            layout_add(sign, lay_row(l, n->slot[INT_LO], level + 1));
+        }
+        layout_add(out, sign);
+    } else if(strcmp(n->name, "limit") == 0) {
+        low = layout_box(BOX_ROW, level + 1);
+        layout_add(low, lay_row(l, n->slot[LIM_VAR], level + 1));
+        layout_add(low, layout_text(arrow, level + 1));
+        layout_add(low, lay_row(l, n->slot[LIM_TO], level + 1));
+        layout_add(out, pair(BOX_SUB, layout_text("lim", level), low, level));
+        layout_add(out, pair(BOX_PARENS, lay_row(l, n->slot[LIM_BODY], level), NULL, level));
+    } else if(strcmp(n->name, "derivat") == 0) {
+        layout_add(out, pair(BOX_FRAC, layout_text("d", level), layout_text("dx", level), level));
+        layout_add(out, pair(BOX_PARENS, lay_row(l, n->slot[DER_BODY], level), NULL, level));
+        layout_add(out, pair(BOX_SUB, layout_text("|", level), lay_row(l, n->slot[DER_AT], level + 1), level));
+    } else {
+        sign = layout_box(BOX_SUM, level);
+        if(strcmp(n->name, "product") == 0)
+            sign->style = 1; /* the pi sign instead of the sigma */
+        layout_add(sign, lay_row(l, n->slot[SUM_BODY], level));
+        layout_add(sign, lay_row(l, n->slot[SUM_HI], level + 1));
+        low = layout_box(BOX_ROW, level + 1);
+        layout_add(low, lay_row(l, n->slot[SUM_VAR], level + 1));
+        layout_add(low, layout_space(LAYOUT_SPACE(1)));
+        layout_add(low, layout_text("=", level + 1));
+        layout_add(low, layout_space(LAYOUT_SPACE(1)));
+        layout_add(low, lay_row(l, n->slot[SUM_LO], level + 1));
+        layout_add(sign, low);
+        layout_add(out, sign);
+    }
+    return out;
+}
+
 static box_t *lay_node(lay_t *l, const ed_node_t *n, box_t *row, unsigned char level) {
     switch(n->kind) {
     case ED_CHAR:
@@ -1806,6 +1978,9 @@ static box_t *lay_node(lay_t *l, const ed_node_t *n, box_t *row, unsigned char l
         layout_add(out, pair(BOX_PARENS, lay_row(l, n->slot[1], level), NULL, level));
         return out;
     }
+
+    case ED_TMPL:
+        return lay_tmpl(l, n, level);
     }
     return NULL;
 }
