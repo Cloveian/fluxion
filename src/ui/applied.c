@@ -34,7 +34,7 @@ static const struct {
     { "volume", "volume(f, g, a<=x<=b, y=c|x=c)", 5, 6 },
     { "absolute", "absolute(f, a<=x<=b)", 3, 4 },
     { "initial", "initial(g, f(a)=A [,f(b)=B])", 4, 7 },
-    { "riemann", "riemann(f, a<=x<=b, n [,l|M|r])", 5, 6 },
+    { "riemann", "riemann(f, a<=x<=b, n [,side])", 5, 6 },
     { "linear", "linear(f, x=a, x0)", 3, 4 },
     { "newton", "newton(f, x=x1, n)", 3, 4 },
     { "definition", "definition(f [,x=a])", 2, 3 },
@@ -403,7 +403,7 @@ static box_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c
     int i;
 
     if(!approx_double(count, &n) || n < 1 || n > RIEMANN_MAX || n != floor(n) || !approx_double(side, &s) || (s != -1 && s != 0 && s != 1)) {
-        *message = "n: 1-50, side: l/M/r";
+        *message = "n: 1-50, side: left, middle or right";
         return NULL;
     }
     if(!approx_double(a, &lo) || !approx_double(b, &hi)) {

@@ -80,7 +80,7 @@ answer: sum =((77)/(20))
 == riemann(x^2,0,2,4,0)
 answer: sum =((21)/(8))
 == riemann(x,0,1,100,1)
-message: n: 1-50, side: l/M/r
+message: n: 1-50, side: left, middle or right
 == linear(sqrt(1-x),0,0.1)
 answer: LiNe =((-X+2)/(2))
 answer: eSTimATe =((19)/(20))

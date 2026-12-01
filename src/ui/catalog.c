@@ -226,7 +226,7 @@ ITEM(it_initial, "initial", "initial", ITEM_COMMAND, "initial($)", HAVE_PARTLY,
      "initial(g, f(a)=A [,f(b)=B]). f from g = f' or f''")
 ITEM(it_riemann, "riemann", "riemann", ITEM_COMMAND, "riemann($)", HAVE_PARTLY,
      "left (-1), middle (0), right (1), n up to 50",
-     "riemann(f, a<=x<=b, n [,l|M|r]). area estimate, n up to 50")
+     "riemann(f, a<=x<=b, n [,side]). area estimate, n up to 50")
 ITEM(it_linear, "linear", "linear", ITEM_COMMAND, "linear($)", HAVE_PARTLY,
      "tangent at a, its value at x0 and f(x0)",
      "linear(f, x=a, x0). linear approximation at x0")
