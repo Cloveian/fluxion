@@ -2,7 +2,6 @@
 
 #include "app.h"
 #include "core/args.h"
-#include "answer_boxes.h"
 #include "ineq.h"
 #include "work.h"
 #include "engine/cas/steps.h"
@@ -94,14 +93,6 @@ ans_t *limits_ans(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const cha
     ans_add(col, at != NULL ? labelled_ans("f(a)", value_ans(at)) : ans_text("f(a) is undefined", 0));
     ans_add(col, ans_text(verdict, 0));
     return col;
-}
-
-box_t *limits_box(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict) {
-    ans_t *a = limits_ans(left, right, at, verdict);
-    box_t *b = ans_boxes(a);
-
-    ans_free(a);
-    return b;
 }
 
 /* the sign of f a thousanth to one side of r (side is -1 or 1), 0 if it's 0, 2 if it isn't a number (a root with an n in it) */

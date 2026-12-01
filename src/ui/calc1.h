@@ -31,9 +31,6 @@ bool numbers_same(double a, double b);
 /* the answer under a continuity answer. NULL left, right or at say undefined, verdict is the last line */
 ans_t *limits_ans(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict);
 
-/* limits_ans laid out, for applied.c */
-box_t *limits_box(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict);
-
 /* the steps page for tangent(, critical(, extremma( or inflect(, src is what's inside. NULL when it opened, or what to say */
 const char *calc1_work(const char *cmd, char *src);
 

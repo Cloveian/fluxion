@@ -14,8 +14,6 @@
 
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
-#include "render/ast_boxes.h"
-#include "render/draw.h"
 
 /* a first course's uses of the integral, *dih*rivative and limit, cut at the commas like calc1's */
 
@@ -119,13 +117,13 @@ static int rec_base; /* lines already on the page before the setup line goes on,
 static steps_t scratch; /* working of one limit / integral / equation on its way onto the page, ~2.3 KB on the CE so only the one */
 
 /* the answer into the history, or while recording just what it said */
-static void put(box_t *in, box_t *out, const char *message, unsigned long ms) {
+static void put(box_t *in, ans_t *out, const char *message, unsigned long ms) {
     if(rec == NULL) {
-        push(in, out, message, ms);
+        push_ans(in, out, message, ms);
         return;
     }
     rec_message = message;
-    layout_free(out);
+    ans_free(out);
 }
 
 #define INTEGRALS_MAX 3 /* pieces of a setup that still fit a page, a crossing makes 2 */
@@ -190,28 +188,27 @@ static void integral_setup(steps_t *st, pcas_ast_t *e) {
 }
 
 /* e with its integrals worked out, as label = e. e stays the caller's */
-static box_t *integral_answer(const char *label, pcas_ast_t *e, const char **message) {
-    box_t *out = NULL;
+static ans_t *integral_answer(const char *label, pcas_ast_t *e, const char **message) {
+    ans_t *out = NULL;
 
     if(rec != NULL)
         integral_setup(rec, e);
     simplify(e, SIMP_ALL);
     if(!has_op(e, OP_INTEGRAL))
-        simplify_canonical_form(e, CANONICAL_ALL); /* 10^(3/2) is 10sqrt(10) there, value_box would leave it */
+        simplify_canonical_form(e, CANONICAL_ALL); /* 10^(3/2) is 10sqrt(10) there, value_ans would leave it */
     if(rec != NULL && rec->n > 1 && !rec_flat && !has_op(e, OP_INTEGRAL))
         steps_expr(rec, ast_Copy(e));
     if(has_op(e, OP_INTEGRAL)) {
         *message = "can't integrate that";
     } else if(!pcas_cancelled) {
-        out = labelled(label, value_box(e));
-        layout_finish(out, &draw_font);
+        out = labelled_ans(label, value_ans(e));
     }
     return out;
 }
 
-static box_t *average(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *average(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *e, *width;
-    box_t *out;
+    ans_t *out;
 
     if(ast_Compare(a, b)) {
         *message = "a and b are the same point";
@@ -298,11 +295,11 @@ static void area_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *d, 
 }
 
 /* between f and g from a to b, or from where they cross when there's no a and b */
-static box_t *area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *d, *roots[SOLVE_MAX] = { NULL }, *edge[SOLVE_MAX + 2], *total = NULL;
     double lo = 0, hi = 0;
     int n, edges = 0, i;
-    box_t *out = NULL;
+    ans_t *out = NULL;
 
     if(a != NULL && (!approx_double(a, &lo) || !approx_double(b, &hi))) {
         *message = "the limits have to be numbers";
@@ -412,10 +409,10 @@ static bool riemann_note(steps_t *st, pcas_ast_t *f, Symbol var, pcas_ast_t *a, 
 }
 
 /* n rectanlges under f from a to b, heights from the left end (side -1), the middle (0) or the right end (1) of each. the sum worked out */
-static box_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *count, pcas_ast_t *side, Symbol var, const char **message) {
+static ans_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *count, pcas_ast_t *side, Symbol var, const char **message) {
     pcas_ast_t *width, *sum, *at, *k, *y, *pts[RIEMANN_LIST] = { NULL }, *ys[RIEMANN_LIST] = { NULL };
     double n, s, lo, hi;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     bool noted;
     int i;
 
@@ -457,8 +454,7 @@ static box_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c
             if(steps_expr(rec, ast_Copy(sum)) == NULL)
                 steps_cut(rec, 0);
         }
-        out = labelled("sum =", value_box(sum));
-        layout_finish(out, &draw_font);
+        out = labelled_ans("sum =", value_ans(sum));
     }
     for(i = 0; i < RIEMANN_LIST; i++)
         ast_Cleanup(pts[i]);
@@ -468,9 +464,9 @@ static box_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c
 }
 
 /* the tangent line at a, what it says at x0 and what f really is there */
-static box_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, const char **message) {
+static ans_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, const char **message) {
     pcas_ast_t *m = slope_at(f, var, a, message), *line, *est, *real;
-    box_t *col = NULL;
+    ans_t *col = NULL;
 
     if(m == NULL)
         return NULL;
@@ -496,11 +492,10 @@ static box_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
     if(real == NULL) {
         *message = "f undefined at x0";
     } else if(!pcas_cancelled) {
-        col = layout_box(BOX_COL, 0);
-        layout_add(col, labelled("line =", value_box(line)));
-        layout_add(col, labelled("estimate =", value_box(est)));
-        layout_add(col, labelled("actual =", value_box(real)));
-        layout_finish(col, &draw_font);
+        col = ans_col(0);
+        ans_add(col, labelled_ans("line =", value_ans(line)));
+        ans_add(col, labelled_ans("estimate =", value_ans(est)));
+        ans_add(col, labelled_ans("actual =", value_ans(real)));
     }
     ast_Cleanup(line);
     ast_Cleanup(est);
@@ -540,9 +535,9 @@ static void differential_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, pcas_as
     ast_Cleanup(x);
 }
 
-static box_t *differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol var, const char **message) {
+static ans_t *differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol var, const char **message) {
     pcas_ast_t *m = slope_at(f, var, a, message), *dy, *to, *change, *typed;
-    box_t *col = NULL;
+    ans_t *col = NULL;
 
     if(m == NULL)
         return NULL;
@@ -558,10 +553,9 @@ static box_t *differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol 
         simplify(change, SIMP_ALL);
         if(rec != NULL)
             differential_note(rec, f, a, to, var, typed, dy, change);
-        col = layout_box(BOX_COL, 0);
-        layout_add(col, labelled("dy =", value_box(dy)));
-        layout_add(col, labelled("change in y =", value_box(change)));
-        layout_finish(col, &draw_font);
+        col = ans_col(0);
+        ans_add(col, labelled_ans("dy =", value_ans(dy)));
+        ans_add(col, labelled_ans("change in y =", value_ans(change)));
         ast_Cleanup(change);
     }
     ast_Cleanup(typed);
@@ -585,12 +579,12 @@ static void definition_note(steps_t *st, pcas_ast_t *shifted, pcas_ast_t *setup,
 }
 
 /* f' from the limit of (f(x+h) - f(x))/h, set up above the answer. a is NULL for f'(x), a number for f'(a) */
-static box_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
+static ans_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
     static const Symbol spare[] = { SYM_H, SYM_K, SYM_J, SYM_M };
     static const char *const names[2][3] = { { "f(x+h) =", "f(x+h)-f(x) =", "f'(x) =" }, { "f(a+h) =", "f(a+h)-f(a) =", "f'(a) =" } };
     pcas_ast_t *at, *plus, *shifted, *level, *letter, *lim, *setup;
     const char *const *name = names[a != NULL];
-    box_t *col = NULL;
+    ans_t *col = NULL;
     Symbol h = 0;
     unsigned i;
 
@@ -622,11 +616,10 @@ static box_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
         if(!pcas_cancelled)
             *message = "can't work that limit out";
     } else if(!pcas_cancelled) {
-        col = layout_box(BOX_COL, 0);
-        layout_add(col, labelled(name[0], value_box(shifted)));
-        layout_add(col, labelled(name[1], value_box(setup)));
-        layout_add(col, labelled(name[2], value_box(lim)));
-        layout_finish(col, &draw_font);
+        col = ans_col(0);
+        ans_add(col, labelled_ans(name[0], value_ans(shifted)));
+        ans_add(col, labelled_ans(name[1], value_ans(setup)));
+        ans_add(col, labelled_ans(name[2], value_ans(lim)));
     }
     ast_Cleanup(shifted);
     ast_Cleanup(at);
@@ -686,11 +679,11 @@ static void newton_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, pcas_ast_t *x
 }
 
 /* x2 to xn of Newton's method from x1, x - f(x)/f'(x), as decimals cuz the exact ones swell every step */
-static box_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol var, const char **message) {
+static ans_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol var, const char **message) {
     pcas_ast_t *d = derive(f, var, 1), *letter;
     char text[48];
     double n, x, fx, dx;
-    box_t *col = NULL;
+    ans_t *col = NULL;
     int k;
 
     if(d == NULL)
@@ -700,7 +693,7 @@ static box_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol va
     } else if(!approx_double(x1, &x)) {
         *message = "the first guess has to be a number";
     } else if((letter = ast_MakeSymbol((char)var)) != NULL) {
-        col = layout_box(BOX_COL, 0);
+        col = ans_col(0);
         for(k = 2; k <= (int)n && col != NULL && *message == NULL && !pcas_cancelled; k++) {
             if(!number_at(f, letter, x, &fx) || !number_at(d, letter, x, &dx))
                 *message = "f isn't a number there";
@@ -711,17 +704,16 @@ static box_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol va
             else {
                 x -= fx / dx;
                 snprintf(text, sizeof text, "x%d = %.8g", k, x);
-                layout_add(col, layout_text(text, 0));
+                ans_add(col, ans_text(text, 0));
             }
         }
         ast_Cleanup(letter);
         if(*message != NULL || pcas_cancelled) {
-            layout_free(col);
+            ans_free(col);
             col = NULL;
         } else {
             if(rec != NULL)
                 newton_note(rec, f, d, x1, (int)n, var);
-            layout_finish(col, &draw_font);
         }
     }
     ast_Cleanup(d);
@@ -901,9 +893,9 @@ static void initial3_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g2, pcas_ast_t
 }
 
 /* f from f' or f'' (order 1 or 2). c has a, A for f(a) = A, then for order 2 B for f'(a) = B or b, B for f(b) = B */
-static box_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol var, const char **message) {
+static ans_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol var, const char **message) {
     pcas_ast_t *g1 = antiderivative_of(g, var), *g2 = NULL, *slope = NULL, *f = NULL, *level;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     bool bad;
 
     if(g1 != NULL && order == 2)
@@ -1028,14 +1020,14 @@ static void absolute_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, Symbol var,
 }
 
 /* the biggest and smallest f gets on [a, b]: at the ends, where f' is 0 and where f' isn't there (a corner). a line each, every point that gets there */
-static box_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *d, *x, *cand[2 * SOLVE_MAX + 2], *y[2 * SOLVE_MAX + 2], *roots[SOLVE_MAX] = { NULL };
     double lo, hi, t, v[2 * SOLVE_MAX + 2], top, bottom, at[2];
     const char *name[2] = { "absolute max", "absolute min" };
     int n = 0, made = 0, found, i, k;
     domain_t corners;
     bool ok;
-    box_t *col = NULL;
+    ans_t *col = NULL;
 
     if(!approx_double(a, &lo) || !approx_double(b, &hi)) {
         *message = "ends: numbers";
@@ -1088,15 +1080,14 @@ static box_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, 
         at[1] = bottom;
         if(rec != NULL)
             absolute_note(rec, f, d, var, cand, y, v, n, top, bottom);
-        col = layout_box(BOX_COL, 0);
+        col = ans_col(0);
         for(k = 0; k < 2; k++)
             for(i = 0; i < n; i++)
                 if(numbers_same(v[i], at[k])) {
-                    layout_add(col, labelled(name[k], point_box(cand[i], y[i])));
+                    ans_add(col, labelled_ans(name[k], point_ans(cand[i], y[i])));
                     if(numbers_same(top, bottom))
                         break; /* level everywhere, the max and the min are the same lines */
                 }
-        layout_finish(col, &draw_font);
     }
     for(i = 0; i < n; i++)
         ast_Cleanup(cand[i]);
@@ -1175,12 +1166,12 @@ static void volume_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *c
 }
 
 /* f and g from a to b turned about axis = c (X or Y). the same letter as var is shells, the other washers. NULL and a message when it can't */
-static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c, Symbol var, char axis, const char **message) {
+static ans_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c, Symbol var, char axis, const char **message) {
     pcas_ast_t *d[4], *edge[4 * SOLVE_MAX + 2], *mid, *u, *w, *piece, *total = NULL, *setup;
     double lo, hi, cv, from, to, uv, wv, mv;
     bool shells = axis == (char)var, ok = true;
     int kinds = shells ? 1 : 4, n = 1, roots, i;
-    box_t *col = NULL, *out;
+    ans_t *col = NULL, *out;
 
     if(!approx_double(a, &lo) || !approx_double(b, &hi) || !approx_double(c, &cv)) {
         *message = "limits, axis: numbers";
@@ -1251,10 +1242,9 @@ static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
     setup = ast_Copy(total);
     out = integral_answer("V =", total, message);
     if(out != NULL) {
-        col = layout_box(BOX_COL, 0);
-        layout_add(col, labelled("set up", value_box(setup)));
-        layout_add(col, out);
-        layout_finish(col, &draw_font);
+        col = ans_col(0);
+        ans_add(col, labelled_ans("set up", value_ans(setup)));
+        ans_add(col, out);
     }
     ast_Cleanup(setup);
     ast_Cleanup(total);
@@ -1262,20 +1252,19 @@ static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
 }
 
 /* lim of the sum as the integral it turns into, f(x) dx from a to b, written out and then worked */
-static box_t *toint(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *toint(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *setup = integral_of(ast_Copy(f), var, a, b), *e = ast_Copy(setup);
-    box_t *col = NULL, *shown, *value;
+    ans_t *col = NULL, *shown, *value;
 
-    shown = layout_build(setup, &draw_font);
+    shown = ans_expr(ast_Copy(setup), false);
     value = integral_answer("value =", e, message);
     if(shown != NULL && value != NULL) {
-        col = layout_box(BOX_COL, 0);
-        layout_add(col, shown);
-        layout_add(col, value);
-        layout_finish(col, &draw_font);
+        col = ans_col(0);
+        ans_add(col, shown);
+        ans_add(col, value);
     } else {
-        layout_free(shown);
-        layout_free(value);
+        ans_free(shown);
+        ans_free(value);
     }
     ast_Cleanup(setup);
     ast_Cleanup(e);
@@ -1283,9 +1272,9 @@ static box_t *toint(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, con
 }
 
 /* the integral as the limit of right-endpoint sums: lim n->inf sum k = 1..n of f(a + k(b - a)/n) (b - a)/n */
-static box_t *tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *width, *at, *body, *x, *i = ast_MakeSymbol(SYM_K), *n = ast_MakeSymbol(SYM_N), *one = ast_MakeInt(1), *step;
-    box_t *row, *sigma, *to, *sub = layout_box(BOX_SUB, 0), *bracket = layout_box(BOX_PARENS, 0);
+    ans_t *row, *sigma, *to, *sub = ans_sub(), *bracket = ans_parens();
     char arrow[2] = { CH_ARROW, '\0' }, inf[2] = { CH_INF, '\0' };
     double lo, hi;
 
@@ -1314,26 +1303,35 @@ static box_t *tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, con
         ast_Cleanup(n);
         ast_Cleanup(one);
         ast_Cleanup(step);
-        layout_free(sub);
-        layout_free(bracket);
+        ans_free(sub);
+        ans_free(bracket);
         return NULL;
     }
     substitute(body, x, at);
     body = ast_MakeBinary(OP_MULT, body, ast_Copy(step));
-    sigma = layout_sum(body, SYM_K, one, n, &draw_font);
+    sigma = ans_sum(ast_Copy(body), SYM_K, ast_Copy(one), ast_Copy(n));
     if(sigma == NULL || pcas_cancelled)
         *message = pcas_oom ? "out of memory" : "cancelled";
-    row = layout_box(BOX_ROW, 0);
-    to = layout_box(BOX_ROW, 1);
-    layout_add(to, layout_text("n", 1));
-    layout_add(to, layout_text(arrow, 1));
-    layout_add(to, layout_text(inf, 1));
-    layout_add(sub, layout_text("lim", 0));
-    layout_add(sub, to);
-    layout_add(row, sub);
-    layout_add(bracket, sigma);
-    layout_add(row, bracket);
-    layout_finish(row, &draw_font);
+    row = ans_row(0);
+    to = ans_row(1);
+    if(row == NULL || to == NULL) { /* ans_add drops a child when the parent is NULL */
+        ans_free(to);
+        ans_free(sub);
+        ans_free(bracket);
+        ans_free(sigma);
+        ans_free(row);
+        row = NULL;
+        *message = "out of memory";
+    } else {
+        ans_add(to, ans_text("n", 1));
+        ans_add(to, ans_text(arrow, 1));
+        ans_add(to, ans_text(inf, 1));
+        ans_add(sub, ans_text("lim", 0));
+        ans_add(sub, to);
+        ans_add(row, sub);
+        ans_add(bracket, sigma);
+        ans_add(row, bracket);
+    }
     ast_Cleanup(width);
     ast_Cleanup(at);
     ast_Cleanup(body);
@@ -1343,7 +1341,7 @@ static box_t *tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, con
     ast_Cleanup(one);
     ast_Cleanup(step);
     if(*message != NULL) { /* no memory for it */
-        layout_free(row);
+        ans_free(row);
         return NULL;
     }
     return row;
@@ -1424,10 +1422,10 @@ static bool square_form(pcas_ast_t *p, Symbol var) {
 }
 
 /* the length of f from a to b, or with surface the area of it turned about the x axis. the integral set up above the answer */
-static box_t *curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, bool surface, const char **message) {
+static ans_t *curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, bool surface, const char **message) {
     pcas_ast_t *d, *root, *e, *x, *setup;
     double lo, hi, v;
-    box_t *col = NULL, *out;
+    ans_t *col = NULL, *out;
     bool ok;
     int i;
 
@@ -1474,10 +1472,9 @@ static box_t *curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol v
     }
     out = integral_answer(surface ? "S =" : "L =", e, message);
     if(out != NULL) {
-        col = layout_box(BOX_COL, 0);
-        layout_add(col, labelled("set up", value_box(setup)));
-        layout_add(col, out);
-        layout_finish(col, &draw_font);
+        col = ans_col(0);
+        ans_add(col, labelled_ans("set up", value_ans(setup)));
+        ans_add(col, out);
     }
     ast_Cleanup(setup);
     ast_Cleanup(e);
@@ -1502,11 +1499,11 @@ static void mvt_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, pcas_ast_t *a, p
 }
 
 /* the c in (a, b) where f'(c) is the slope from a to b. Rolle's theorem when the two ends of f are level */
-static box_t *mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *d, *eq, *roots[SOLVE_MAX] = { NULL };
     double lo = 0, hi = 0;
     int n, i;
-    box_t *out = NULL;
+    ans_t *out = NULL;
 
     if(!approx_double(a, &lo) || !approx_double(b, &hi)) {
         *message = "ends: numbers";
@@ -1535,7 +1532,7 @@ static box_t *mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var
     } else if(n == 0)
         *message = "no c, f not continuous/smooth";
     else
-        out = solutions_box('c', roots, n);
+        out = solutions_ans('c', roots, n);
     for(i = 0; i < n; i++)
         ast_Cleanup(roots[i]);
     return out;
@@ -1576,13 +1573,13 @@ static void continuity_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol va
 }
 
 /* both sides of the limit against the value, and which of the four things it is */
-static box_t *continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
+static ans_t *continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
     /* no f(a) when a bottom is 0 there, simplify says 0/0 is 1 */
     pcas_ast_t *left = limit_at(f, var, a, -1), *right = limit_at(f, var, a, 1), *at = bottom_zero(f, var, a) ? NULL : value_at(f, var, a);
     double l = 0, r = 0, v = 0;
     bool left_ok, right_ok, at_ok;
     const char *verdict;
-    box_t *col = NULL;
+    ans_t *col = NULL;
 
     if(pcas_cancelled) {
         /* nothing to say, the caller reads pcas_cancelled */
@@ -1600,7 +1597,7 @@ static box_t *continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
             verdict = "infinite discontinuity";
         if(rec != NULL)
             continuity_note(rec, f, a, var, left, right, at_ok ? at : NULL, verdict);
-        col = limits_box(left, right, at_ok ? at : NULL, verdict);
+        col = limits_ans(left, right, at_ok ? at : NULL, verdict);
     }
     ast_Cleanup(left);
     ast_Cleanup(right);
@@ -1697,7 +1694,7 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
     pcas_error_t err = E_SUCCESS;
     char *piece[ARGS_MAX + 1];
     const char *message = NULL, *side;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     clock_t start;
     Symbol var = SYM_X;
     char shown = 'x', axis = 'X';
