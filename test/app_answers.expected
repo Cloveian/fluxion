@@ -284,7 +284,7 @@ answer: LeFT eND -1 CONVeRGeS
 answer: RiGHT eND 1 CONVeRGeS
 answer: inteRVAL [-1, 1]
 == radius(2^k x^k/k!,k,x,0)
-answer: radius = iNF, iT ADDS UP FOR eVeRY X
+answer: radius = inf, iT ADDS UP FOR eVeRY X
 == radius(k! (x-3)^k,k,x,0)
 answer: radius = 0, iT ADDS UP ONLY AT THe CeNTre
 answer: CeNTre3

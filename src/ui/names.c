@@ -105,6 +105,8 @@ static bool lookup(const char *s, int n, ed_name_t *out) {
     out->bold = true;
     return true;
   }
+  if (it != NULL && strcmp(it->word, "inf") == 0 && n > bl)
+    it = builtin(s, bl - 1, &bl); /* info, reinforce: the letters of a word, not the sign */
   if (it == NULL)
     return false;
 

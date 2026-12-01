@@ -287,13 +287,15 @@ static void call_out(sbuf_t *out, int c, const char *inner, size_t len) {
         memcpy(orig, in.s, in.len);
         n = args_split(in.s, piece, ARGS_LIMIT);
         m = n >= 2 ? args_forms(piece, n, ARGS_LIMIT, 1, c != CALL_INTEGRAL, &why) : n;
-        if(m == 3 && c == CALL_LIMIT && piece[2][0] != '\0' && (piece[2][strlen(piece[2]) - 1] == '+' || piece[2][strlen(piece[2]) - 1] == '_')) {
+        if(m == 3 && c == CALL_LIMIT && piece[2][0] != '\0') {
             /* x = 0+ and x = 0- are the one sided ones, the side goes on the end as 1 or -1 */
             size_t k = strlen(piece[2]) - 1;
 
-            piece[3] = piece[2][k] == '+' ? (char *)"1" : (char *)"-1";
-            piece[2][k] = '\0';
-            m = 4;
+            if(piece[2][k] == '+' || piece[2][k] == '_') {
+                piece[3] = piece[2][k] == '+' ? (char *)"1" : (char *)"-1";
+                piece[2][k] = '\0';
+                m = 4;
+            }
         }
         if(m <= 0) {
             sput(out, orig, strlen(orig));
