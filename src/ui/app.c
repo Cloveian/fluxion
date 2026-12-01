@@ -477,7 +477,7 @@ static int radicals(pcas_ast_t *e) {
    as a sum, pi/6 + 2pi n reads better than (12pi n + pi)/6 */
 ans_t *value_ans(pcas_ast_t *v) {
     if(radicals(v) > RADICALS_MAX && !has_symbol(v, SYM_N)) {
-        ans_t *row = ans_row();
+        ans_t *row = ans_row(0);
 
         approx(v);
         simplify(v, SIMP_BASIC | SIMP_EVAL);
@@ -519,7 +519,7 @@ static void add_values(ans_t *row, pcas_ast_t **v, int n) {
 
 /* -5, 6 */
 ans_t *values_ans(pcas_ast_t **v, int n) {
-    ans_t *row = ans_row();
+    ans_t *row = ans_row(0);
 
     add_values(row, v, n);
     return row;
@@ -528,7 +528,7 @@ ans_t *values_ans(pcas_ast_t **v, int n) {
 /* x = -5, 6 */
 ans_t *solutions_ans(char var, pcas_ast_t **roots, int n) {
     char name[2] = { var, '\0' };
-    ans_t *row = ans_row();
+    ans_t *row = ans_row(0);
 
     ans_add(row, ans_text(name, 0));
     ans_add(row, ans_space(1));
@@ -540,7 +540,7 @@ ans_t *solutions_ans(char var, pcas_ast_t **roots, int n) {
 
 /* ( a, b ) */
 ans_t *point_ans(pcas_ast_t *x, pcas_ast_t *y) {
-    ans_t *row = ans_row();
+    ans_t *row = ans_row(0);
 
     ans_add(row, ans_text("(", 0));
     ans_add(row, value_ans(x));

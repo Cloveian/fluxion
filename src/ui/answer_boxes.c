@@ -21,9 +21,13 @@ static box_t *build(const ans_t *a) {
         if(a->decimal)
             layout_decimal(was);
         return b;
+    case ANS_SUM:
+        return layout_sum(a->tree, a->var, a->lo, a->hi, &draw_font);
     case ANS_ROW:
     case ANS_COL:
-        b = layout_box(a->kind == ANS_ROW ? BOX_ROW : BOX_COL, 0);
+    case ANS_SUB:
+    case ANS_PARENS:
+        b = layout_box(a->kind == ANS_ROW ? BOX_ROW : a->kind == ANS_COL ? BOX_COL : a->kind == ANS_SUB ? BOX_SUB : BOX_PARENS, a->level);
         for(k = a->child; k != NULL; k = k->next) {
             box_t *c = build(k);
 
@@ -48,7 +52,7 @@ box_t *ans_boxes(const ans_t *a) {
     b = build(a);
     if(b == NULL)
         failed = true;
-    if(b != NULL && (a->kind == ANS_ROW || a->kind == ANS_COL))
+    if(b != NULL && a->kind != ANS_TEXT && a->kind != ANS_SPACE && a->kind != ANS_EXPR && a->kind != ANS_SUM)
         layout_finish(b, &draw_font);
     if(ans_oom(true) | layout_oom(true) | failed) {
         layout_free(b);
