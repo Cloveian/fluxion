@@ -45,12 +45,12 @@ answer: X=2,Y=1
 answer: OR
 answer: X=3,Y=0
 == expand()
-message: expand(expression)
+message: expand(f)
 == slope()
-message: slope(x1, y1, x2, y2) or ((x1, y1), (x2, y2))
+message: slope((x1,y1),(x2,y2))
 == sum()
-message: sum(f, k, from, to) or (f, from <= k <= to)
+message: sum(f, a<=k<=b)
 == solve()
-message: solve(equation, variable)
+message: solve(eq [,x])
 == riemann()
-message: riemann(f, a <= x <= b, n, side) or (f, a, b, n, side, x), side left, middle (the default) or right, or -1, 0, 1
+message: riemann(f, a<=x<=b, n [,l|M|r])

@@ -23,14 +23,14 @@ static const struct {
     const char *name, *usage;
     int least, most;
 } cmds[C_COUNT] = {
-    { "tangent", "tangent(f, x = a) or tangent(f, a, x)", 2, 3 },
-    { "critical", "critical(f, x)", 1, 2 },
-    { "extrema", "extrema(f, x)", 1, 2 },
-    { "inflect", "inflect(f, x)", 1, 2 },
-    { "implicit", "implicit(equation, y, x)", 1, 3 },
-    { "increasing", "increasing(f, x)", 1, 2 },
-    { "taylor", "taylor(f, x = a, n) or taylor(f, a, n, x)", 3, 4 },
-    { "normal", "normal(f, x = a) or normal(f, a, x)", 2, 3 },
+    { "tangent", "tangent(f, x=a)", 2, 3 },
+    { "critical", "critical(f [,x])", 1, 2 },
+    { "extrema", "extrema(f [,x])", 1, 2 },
+    { "inflect", "inflect(f [,x])", 1, 2 },
+    { "implicit", "implicit(eq [,y [,x]])", 1, 3 },
+    { "increasing", "increasing(f [,x])", 1, 2 },
+    { "taylor", "taylor(f, x=a, n)", 3, 4 },
+    { "normal", "normal(f, x=a)", 2, 3 },
 };
 
 pcas_ast_t *derive(pcas_ast_t *f, Symbol var, int times) {
@@ -129,7 +129,7 @@ pcas_ast_t *slope_at(pcas_ast_t *f, Symbol var, pcas_ast_t *a, const char **mess
     if(d == NULL)
         return NULL;
     if(bottom_zero(f, var, a) || bottom_zero(d, var, a)) { /* simplify says 0/0 is 1, |x| at 0 would get a slope */
-        *message = "f isn't defined there, or has no slope there";
+        *message = "f or f' undefined there";
         ast_Cleanup(d);
         return NULL;
     }
@@ -243,7 +243,7 @@ static box_t *slopes(pcas_ast_t *f, Symbol var, char shown, const char **message
         if(col->child == NULL) { /* both said no x at all */
             layout_free(col);
             col = NULL;
-            *message = "can't tell where it goes up or down";
+            *message = "can't tell up or down";
         } else {
             layout_finish(col, &draw_font);
         }

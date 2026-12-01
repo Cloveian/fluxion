@@ -133,15 +133,15 @@ int args_forms(char **piece, int n, int room, int var_at, bool points, const cha
             *at[0] = *at[1] = '\0';
             mid = trim(mid);
             if(!args_var(mid, &sym, NULL)) {
-                *why = "an interval is a <= x <= b, one letter in the middle";
+                *why = "a<=x<=b, 1 letter";
                 return -1;
             }
             if(var != NULL && strcmp(var, mid) != 0) {
-                *why = "the letters of the intervals and points don't match";
+                *why = "letters differ";
                 return -1;
             }
             if(!split_in(piece, &n, room, i, kind[0] == '<' ? lo : hi, kind[0] == '<' ? hi : lo)) {
-                *why = "too many arguments";
+                *why = "too many args";
                 return -1;
             }
             var = mid;
@@ -153,11 +153,11 @@ int args_forms(char **piece, int n, int room, int var_at, bool points, const cha
             *at[0] = '\0';
             lo = trim(lo);
             if(!args_var(lo, &sym, NULL)) {
-                *why = "a point is x = a, a letter before the =";
+                *why = "x=a, 1 letter";
                 return -1;
             }
             if(var != NULL && strcmp(var, lo) != 0) {
-                *why = "the letters of the intervals and points don't match";
+                *why = "letters differ";
                 return -1;
             }
             piece[i] = hi;
@@ -171,7 +171,7 @@ int args_forms(char **piece, int n, int room, int var_at, bool points, const cha
     if(var_at < 0)
         var_at = n;
     if(n == room || var_at > n) {
-        *why = "too many arguments";
+        *why = "too many args";
         return -1;
     }
     for(j = n; j > var_at; j--)

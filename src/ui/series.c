@@ -448,7 +448,7 @@ static pcas_ast_t *integral_test(pcas_ast_t *f, pcas_ast_t *k, long lo, const ch
     if(e != NULL && approx_double(e, &tail)) /* what is left after the 200 is about its integral and half the next term */
         *message = converges(total + tail + last / 2, 4);
     else
-        *message = "converges, the integral test says so";
+        *message = "converges (integral test)";
     ast_Cleanup(e);
     return NULL;
 }
@@ -519,7 +519,7 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     step_t *line;
 
     if(!whole_value(first, &lo)) {
-        *message = "the first k has to be a whole number";
+        *message = "from: a whole number";
         return NULL;
     }
     if(!has_symbol(f, k->op.symbol)) { /* the same number every time */
@@ -633,7 +633,7 @@ static pcas_ast_t *infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
             note_term(st, f, "sum <=> int a(k) dk");
         return v;
     }
-    *message = "can't tell, no test here settles it";
+    *message = "undecided";
     return NULL;
 }
 
@@ -784,7 +784,7 @@ static box_t *radius_box(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
         for(i = 0; i < SOLVE_MAX; i++)
             ast_Cleanup(roots[i]);
         ast_Cleanup(lim);
-        *message = "the ratio test doesn't give two ends here";
+        *message = "ratio test gives no ends";
         return NULL;
     }
     sort_roots(roots, 2);
@@ -838,7 +838,7 @@ static const char *radius_args(char *src, pcas_ast_t *a[4], int *n) {
     *n = args_read(src, a, 4, &err);
     if(*n < 3 || a[1]->type != NODE_SYMBOL || a[2]->type != NODE_SYMBOL || a[1]->op.symbol == a[2]->op.symbol
        || a[1]->op.symbol < SYM_A || a[1]->op.symbol > SYM_Z || a[2]->op.symbol < SYM_A || a[2]->op.symbol > SYM_Z)
-        return *n < 0 ? error_text[err] : "radius(f, k, x, from), k the index and x the letter, from is 1 if left out";
+        return *n < 0 ? error_text[err] : "radius(f, k, x [,from])";
     return NULL;
 }
 
@@ -935,7 +935,7 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
         if(hi < lo)
             e = ast_MakeInt(product ? 1 : 0);
         else if(hi - lo >= TERMS_MAX)
-            *message = "up to 100 terms, a letter for the last one gives a formula";
+            *message = "max 100 terms, or n for a formula";
         else
             e = run_terms(a[0], a[1], lo, hi, product);
         if(e != NULL && st != NULL && hi >= lo)
@@ -945,12 +945,12 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
             e = ast_MakeUnary(OP_FACTORIAL, ast_Copy(a[3]));
             note_term(st, a[0], "k! = 1*2*...*k");
         } else {
-            *message = "product needs numbers at both ends, or product(k,k,1,n)";
+            *message = "product: number ends, or 1<=k<=n";
         }
     } else {
         e = sum_formula(a[0], a[1], a[2], a[3]);
         if(e == NULL) {
-            *message = "the term has to be a polynomial in k up to k^3, or r^k";
+            *message = "term: poly in k to k^3, or r^k";
         } else {
             note_term(st, a[0], "sum formula");
             expand(e, EXP_ALL);
@@ -972,7 +972,7 @@ static const char *sum_args(char *src, bool product, pcas_ast_t *a[4], int *n) {
         return NULL;
     if(*n < 0)
         return why != NULL ? why : error_text[err];
-    return product ? "product(f, k, from, to) or (f, from <= k <= to)" : "sum(f, k, from, to) or (f, from <= k <= to)";
+    return product ? "product(f, a<=k<=b)" : "sum(f, a<=k<=b)";
 }
 
 /* the steps page for sum( or product( src: its own test or formula in front of the answer. NULL when it opened, or what to say */

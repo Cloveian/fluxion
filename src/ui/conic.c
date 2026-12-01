@@ -246,7 +246,7 @@ static const char *standard(pcas_ast_t *p, pcas_ast_t **h, pcas_ast_t **k, pcas_
     if(other)
         return "numbers only, no other letters";
     if(deg < 0 || deg > 2)
-        return "only x^2, y^2, x, y and numbers in it";
+        return "only x^2 y^2 x y and numbers";
 
     for(i = 0; i < Q_COUNT; i++) {
         q[i] = num_FromInt(0);
@@ -279,7 +279,7 @@ static const char *standard(pcas_ast_t *p, pcas_ast_t **h, pcas_ast_t **k, pcas_
     if(!ok)
         message = pcas_cancelled ? "out of memory" : "there's a divide by 0 in it";
     else if(mp_rat_compare_zero(q[Q_B]) != 0)
-        message = "has an xy, only ones lined up with the axes";
+        message = "xy term: axis-aligned only";
     else if(sa == 0 || sc == 0)
         message = "it needs an x^2 and a y^2";
     else {
@@ -343,11 +343,11 @@ static const char *from_equation(bool hyper, pcas_ast_t *lhs, pcas_ast_t *rhs, b
     sx = signs[0] < 0 ? -1 : 1;
     sy = signs[1] < 0 ? -1 : 1;
     if(!hyper && sx != sy)
-        message = "x^2 and y^2 have opposite signs, a hyperbola";
+        message = "opposite signs: a hyperbola";
     else if(!hyper && sx < 0)
-        message = "no points, squares can't add up to less than 0";
+        message = "no points";
     else if(hyper && sx == sy)
-        message = "x^2 and y^2 have the same sign, not a hyperbola";
+        message = "same signs: not a hyperbola";
     if(message != NULL) {
         ast_Cleanup(h);
         ast_Cleanup(k);
@@ -442,11 +442,11 @@ static const char *from_points(bool hyper, pcas_ast_t **p, box_t **out) {
     else if(zero(dvx) && zero(dvy))
         message = "the vertex can't be the center";
     else if(!zero(dvx) && !zero(dvy))
-        message = "the vertex has to line up with the center";
+        message = "vertex not in line with center";
     else {
         across = zero(dvy);
         if(!zero(across ? dfy : dfx))
-            message = "the focus has to line up with the vertex";
+            message = "focus not in line with vertex";
     }
     if(message != NULL) {
         ast_Cleanup(dvx);
@@ -552,8 +552,8 @@ bool conic_run(const char *cmd, char *src, box_t *in) {
         for(i = 0; i < ARGS_MAX; i++)
             ast_Cleanup(a[i]);
         push(in, NULL, err != E_SUCCESS ? error_text[err]
-                       : hyper ? "hyperbola(equation) or (h, k, vx, vy, fx, fy)"
-                       : "ellipse(equation) or (h, k, vx, vy, fx, fy)", 0);
+                       : hyper ? "hyperbola(eq | (h,k),(vx,vy),(fx,fy))"
+                       : "ellipse(eq | (h,k),(vx,vy),(fx,fy))", 0);
         return true;
     }
 

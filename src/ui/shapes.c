@@ -45,7 +45,7 @@ static const struct {
       { { "area", "$0*$1" }, { "perimeter", "2*$0+2*$1" }, { "diagonal", "sqrt($0^2+$1^2)" } } },
     { "square", "square(s)", 1,
       { { "area", "$0^2" }, { "perimeter", "4*$0" }, { "diagonal", "$0*sqrt(2)" } } },
-    { "trap", "trap(a, b, h), a b the parallel sides", 3,
+    { "trap", "trap(a, b, h), a b parallel", 3,
       { { "area", "($0+$1)*$2/2" } } },
     { "sphere", "sphere(r)", 1,
       { { "volume", "4/3*pi*$0^3" }, { "surface area", "4*pi*$0^2" } } },

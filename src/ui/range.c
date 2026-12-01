@@ -13,7 +13,7 @@
 #include "render/draw.h"
 
 /*
-    range(f, x), in pieces. domain() and
+    range(f [,x]), in pieces. domain() and
     asym() cut the x line wherever f stops being continuous (a bound, a hole, a
     vertical asymptote), and on each piece the y values run between the biggest
     and smallest of what f hits (turning points from f' = 0, closed ends) and
@@ -412,7 +412,7 @@ bool range_run(const char *cmd, char *src, box_t *in) {
 
     if(cmd == NULL || strcmp(cmd, "range") != 0)
         return false;
-    f = read_f(src, in, "range(expression, variable)", &var, &shown);
+    f = read_f(src, in, "range(f [,x])", &var, &shown);
     if(f == NULL)
         return true;
 

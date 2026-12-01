@@ -127,7 +127,7 @@ static box_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
     comdenom(e, true);
     if(!isoptype(e, OP_DIV) || !has_symbol(ast_ChildGet(e, 1), var)) {
         ast_Cleanup(e);
-        *message = "not a fraction with x on the bottom";
+        *message = "not a rational function";
         return NULL;
     }
     top = ast_ChildGet(e, 0);
@@ -136,7 +136,7 @@ static box_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
         q = poly_quotient(top, bottom, var, &exact);
         r = q != NULL ? poly_remainder(top, bottom, var) : NULL;
         if(q == NULL || r == NULL) {
-            *message = "the top and bottom have to be polynomials";
+            *message = "top, bottom: polynomials";
             goto done;
         }
         top = r;
@@ -145,7 +145,7 @@ static box_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
     if(is_ast_int(top, 0)) { /*it divides evenly, there's no fraction left*/
         sum = ast_Copy(whole);
     } else if((sum = partial_sum(top, bottom, var)) == NULL) {
-        *message = "the bottom needs rational roots, all different";
+        *message = "bottom: distinct rational roots";
         goto done;
     } else if(whole != NULL) {
         sum = ast_MakeBinary(OP_ADD, ast_Copy(whole), sum);
@@ -168,7 +168,7 @@ done:
     return out;
 }
 
-/* divide(p, q, x): the quotient and what's left, p = quotient q + remainder */
+/* divide(p, q [,x]): the quotient and what's left, p = quotient q + remainder */
 static box_t *divide_of(pcas_ast_t *p, pcas_ast_t *q, Symbol var, const char **message) {
     pcas_ast_t *top = ast_Copy(p), *bottom = ast_Copy(q), *quo, *rem;
     box_t *col = NULL;
@@ -179,7 +179,7 @@ static box_t *divide_of(pcas_ast_t *p, pcas_ast_t *q, Symbol var, const char **m
     quo = poly_quotient(top, bottom, var, &exact);
     rem = quo != NULL ? poly_remainder(top, bottom, var) : NULL;
     if(quo == NULL || rem == NULL) {
-        *message = "both have to be polynomials in x with numbers for coefficients";
+        *message = "p, q: polynomials in x";
     } else {
         simplify(quo, SIMP_ALL);
         simplify(rem, SIMP_ALL);
@@ -199,7 +199,7 @@ static box_t *divide_of(pcas_ast_t *p, pcas_ast_t *q, Symbol var, const char **m
 
 enum { K_FROMROOTS, K_INVERSE, K_APART, K_DIVIDE, K_COUNT };
 static const char *const names[] = { "fromroots", "inverse", "apart", "divide" };
-static const char *const usages[] = { "fromroots(root, root, ..., x)", "inverse(f, x)", "apart(f, x)", "divide(p, q, x)" };
+static const char *const usages[] = { "fromroots(r1, r2, ... [,x])", "inverse(f [,x])", "apart(f [,x])", "divide(p, q [,x])" };
 
 bool polyfn_run(const char *cmd, char *src, box_t *in) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };

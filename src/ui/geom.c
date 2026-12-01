@@ -25,11 +25,11 @@ static const struct {
     const char *name, *usage;
     int args;
 } cmds[G_COUNT] = {
-    { "slope", "slope(x1, y1, x2, y2) or ((x1, y1), (x2, y2))", 4 },
-    { "dist",  "dist(x1, y1, x2, y2) or ((x1, y1), (x2, y2))", 4 },
-    { "mid",   "mid(x1, y1, x2, y2) or ((x1, y1), (x2, y2))", 4 },
-    { "par",   "par(m, x1, y1) or (m, (x1, y1))", 3 },
-    { "perp",  "perp(m, x1, y1) or (m, (x1, y1))", 3 },
+    { "slope", "slope((x1,y1),(x2,y2))", 4 },
+    { "dist",  "dist((x1,y1),(x2,y2))", 4 },
+    { "mid",   "mid((x1,y1),(x2,y2))", 4 },
+    { "par",   "par(m, (x1,y1))", 3 },
+    { "perp",  "perp(m, (x1,y1))", 3 },
 };
 
 pcas_ast_t *minus(pcas_ast_t *a, pcas_ast_t *b) {

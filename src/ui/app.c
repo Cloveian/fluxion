@@ -512,7 +512,7 @@ box_t *labelled(const char *label, box_t *values) {
 }
 
 /*
-    the line inside solve(equation, variable). the engine's parser has no =, so the line is split
+    the line inside solve(eq [,x]). the engine's parser has no =, so the line is split
     here: at the = and the last comma outside brackets. no variable: x. *rhs is NULL
     with no =, *rel the < > <= >= when it's one of those instead. takes src apart
     (mutates src! careful). NULL when it read, or what to say
@@ -548,7 +548,7 @@ const char *read_equation(char *src, pcas_ast_t **lhs, pcas_ast_t **rhs, Symbol 
     if(comma != NULL) {
         *comma = '\0';
         if(!args_var(comma + 1, var, shown))
-            return "solve(equation, variable)";
+            return "solve(eq [,x])";
     }
 
     if(eq != NULL)
@@ -561,7 +561,7 @@ const char *read_equation(char *src, pcas_ast_t **lhs, pcas_ast_t **rhs, Symbol 
         ast_Cleanup(*lhs);
         ast_Cleanup(*rhs);
         *lhs = *rhs = NULL;
-        return err != E_SUCCESS ? error_text[err] : "solve(equation, variable)";
+        return err != E_SUCCESS ? error_text[err] : "solve(eq [,x])";
     }
     return NULL;
 }
@@ -642,7 +642,7 @@ static void run_solve(char *src, box_t *in) {
 }
 
 /*
-    the f and the variable of asym(f, x) and domain(f, x): split at the last comma
+    the f and the variable of asym(f [,x]) and domain(f [,x]): split at the last comma
     outside brackets (writes into src), parsed, in radians. NULL once it's pushed
     what went wrong, usage is the line for a bad variable
 */
@@ -683,7 +683,7 @@ pcas_ast_t *read_f(char *src, box_t *in, const char *usage, Symbol *var, char *s
 }
 
 /*
-    asym(expression, variable). holes and asymptotes, a line for each kind it
+    asym(f [,x]). holes and asymptotes, a line for each kind it
     actually has. writes into src, see read_f
 */
 static void run_asym(char *src, box_t *in) {
@@ -698,7 +698,7 @@ static void run_asym(char *src, box_t *in) {
     bool ok;
     box_t *col;
 
-    e = read_f(src, in, "asym(expression, variable)", &var, &shown);
+    e = read_f(src, in, "asym(f [,x])", &var, &shown);
     if(e == NULL)
         return;
     start = clock();
@@ -750,7 +750,7 @@ static box_t *bound_box(char var, char rel, pcas_ast_t *v) {
 }
 
 /*
-    domain(expression, variable). a line per bound, then the single values that
+    domain(f [,x]). a line per bound, then the single values that
     are out. read_f like asym
 */
 static void run_domain(char *src, box_t *in) {
@@ -763,7 +763,7 @@ static void run_domain(char *src, box_t *in) {
     bool ok;
     box_t *col;
 
-    if((e = read_f(src, in, "domain(expression, variable)", &var, &shown)) == NULL)
+    if((e = read_f(src, in, "domain(f [,x])", &var, &shown)) == NULL)
         return;
 
     start = clock();
@@ -934,7 +934,7 @@ const char *read_system(char *src, pcas_ast_t **eqs, Symbol *vars, char *shown, 
             ast_Cleanup(eqs[i]);
         return err != E_SUCCESS ? error_text[err]
                : too_many ? "6 equations is the most it does"
-               : "system(eq, eq, x, y), as many letters as equations";
+               : "system(eq1, eq2 [,x, y])";
     }
     *count = n;
     return NULL;
@@ -1014,16 +1014,16 @@ static char *calls_forms(char *src) {
 /* usage for a command typed with empty brackets, the rest say it themselves on an empty line */
 static const char *bare_usage(const char *cmd) {
     static const struct { const char *name, *usage; } table[] = {
-        { "expand", "expand(expression)" }, { "factor", "factor(expression), a whole number gives its primes" }, { "eval", "eval(expression)" },
-        { "asym", "asym(f, x)" }, { "domain", "domain(f, x)" }, { "range", "range(f, x)" },
-        { "slope", "slope(x1, y1, x2, y2) or ((x1, y1), (x2, y2))" }, { "dist", "dist(x1, y1, x2, y2) or ((x1, y1), (x2, y2))" },
-        { "mid", "mid(x1, y1, x2, y2) or ((x1, y1), (x2, y2))" }, { "par", "par(m, x1, y1) or (m, (x1, y1))" },
-        { "perp", "perp(m, x1, y1) or (m, (x1, y1))" }, { "fromroots", "fromroots(root, root, ..., x)" },
-        { "inverse", "inverse(f, x)" }, { "apart", "apart(f, x)" }, { "divide", "divide(p, q, x)" }, { "amplitude", "amplitude(f, x)" },
+        { "expand", "expand(f)" }, { "factor", "factor(f), a whole number gives primes" }, { "eval", "eval(f)" },
+        { "asym", "asym(f [,x])" }, { "domain", "domain(f [,x])" }, { "range", "range(f [,x])" },
+        { "slope", "slope((x1,y1),(x2,y2))" }, { "dist", "dist((x1,y1),(x2,y2))" },
+        { "mid", "mid((x1,y1),(x2,y2))" }, { "par", "par(m, (x1,y1))" },
+        { "perp", "perp(m, (x1,y1))" }, { "fromroots", "fromroots(r1, r2, ... [,x])" },
+        { "inverse", "inverse(f [,x])" }, { "apart", "apart(f [,x])" }, { "divide", "divide(p, q [,x])" }, { "amplitude", "amplitude(f [,x])" },
         { "circle", "circle(r)" }, { "square", "square(s)" }, { "sphere", "sphere(r)" }, { "cube", "cube(s)" }, { "polygon", "polygon(n)" },
-        { "critical", "critical(f, x)" }, { "extrema", "extrema(f, x)" }, { "inflect", "inflect(f, x)" }, { "increasing", "increasing(f, x)" },
-        { "sum", "sum(f, k, from, to) or (f, from <= k <= to)" }, { "product", "product(f, k, from, to) or (f, from <= k <= to)" },
-        { "radius", "radius(f, k, x, from), from is 1 if left out" }, { "piecewise", "piecewise(f1, c1, f2, c2, ..., x=v)" },
+        { "critical", "critical(f [,x])" }, { "extrema", "extrema(f [,x])" }, { "inflect", "inflect(f [,x])" }, { "increasing", "increasing(f [,x])" },
+        { "sum", "sum(f, a<=k<=b)" }, { "product", "product(f, a<=k<=b)" },
+        { "radius", "radius(f, k, x [,from])" }, { "piecewise", "piecewise(f1, c1, f2, c2, ... [,x=v])" },
     };
     int i;
 
@@ -1087,7 +1087,7 @@ static bool run(editor_t *line) {
             }
             push(ed_layout(line, &draw_font, false), NULL, deleted ? "deleted" : "stored", 0);
             if(!names_save())
-                status = "stored, but couldn't save it for next time";
+                status = "stored, not saved";
             return true;
         }
     }
@@ -1129,7 +1129,7 @@ static bool run(editor_t *line) {
     /* no nesting commands yet, expand(...) has to be the whole line (todo, ugh) */
     if(ed_has_command(src)) {
         free(src);
-        status = "commands have to be the whole line (for now)";
+        status = "command: whole line only";
         return false;
     }
 
@@ -1161,7 +1161,7 @@ static bool run(editor_t *line) {
     }
     if(has_equals(src) && !takes_equals(cmd)) {
         free(src);
-        status = "= goes in solve(, system(, piecewise(, implicit(, volume( or a conic";
+        status = "no = here";
         return false;
     }
     in = ed_layout(line, &draw_font, false);
@@ -1312,7 +1312,7 @@ static void show_steps(void) {
         }
     }
     if(cmd == NULL || (strcmp(cmd, "solve") != 0 && strcmp(cmd, "roots") != 0 && strcmp(cmd, "system") != 0)) {
-        status = "steps are for solve(, system(, expand(, factor(, d/dx, limit( and integral(";
+        status = "no steps for that";
         return;
     }
     src = ed_command_arg(&view);

@@ -26,20 +26,20 @@ static const struct {
     const char *name, *usage;
     int least, most;
 } cmds[P_COUNT] = {
-    { "average", "average(f, a <= x <= b) or average(f, a, b, x)", 3, 4 },
-    { "area", "area(f, g, a <= x <= b) or area(f, g, a, b, x), area(f, g) from crossing to crossing", 2, 5 },
-    { "mvt", "mvt(f, a <= x <= b) or mvt(f, a, b, x)", 3, 4 },
-    { "continuous", "continuous(f, x = a) or continuous(f, a, x)", 2, 3 },
-    { "volume", "volume(f, g, a <= x <= b, y=c) or volume(f, g, a, b, y=c, x), x=c to turn about a vertical line", 5, 6 },
-    { "absolute", "absolute(f, a <= x <= b) or absolute(f, a, b, x)", 3, 4 },
-    { "initial", "initial(f', f(a) = A) or (f'', f(a) = A, f(b) = B), points (a, A) work too. Positional: (f', 1, a, A, x) (f'', 2, a, A, B, x) (f'', 2, a, A, b, B, x)", 4, 7 },
-    { "riemann", "riemann(f, a <= x <= b, n, side) or (f, a, b, n, side, x), side left, middle (the default) or right, or -1, 0, 1", 5, 6 },
-    { "linear", "linear(f, x = a, x0) or linear(f, a, x0, x)", 3, 4 },
-    { "newton", "newton(f, x = x1, n) or newton(f, x1, n, x)", 3, 4 },
-    { "definition", "definition(f, x) or definition(f, x = a) or (f, a, x)", 2, 3 },
-    { "delta", "delta(f, x = a, dx) or delta(f, a, dx, x)", 3, 4 }, /* "differential" is a letter too long for the editor's function node */
-    { "arclength", "arclength(f, a <= x <= b) or arclength(f, a, b, x)", 3, 4 },
-    { "surface", "surface(f, a <= x <= b) or surface(f, a, b, x)", 3, 4 },
+    { "average", "average(f, a<=x<=b)", 3, 4 },
+    { "area", "area(f, g [,a<=x<=b])", 2, 5 },
+    { "mvt", "mvt(f, a<=x<=b)", 3, 4 },
+    { "continuous", "continuous(f, x=a)", 2, 3 },
+    { "volume", "volume(f, g, a<=x<=b, y=c|x=c)", 5, 6 },
+    { "absolute", "absolute(f, a<=x<=b)", 3, 4 },
+    { "initial", "initial(g, f(a)=A [,f(b)=B])", 4, 7 },
+    { "riemann", "riemann(f, a<=x<=b, n [,l|M|r])", 5, 6 },
+    { "linear", "linear(f, x=a, x0)", 3, 4 },
+    { "newton", "newton(f, x=x1, n)", 3, 4 },
+    { "definition", "definition(f [,x=a])", 2, 3 },
+    { "delta", "delta(f, x=a, dx)", 3, 4 }, /* "differential" is a letter too long for the editor's function node */
+    { "arclength", "arclength(f, a<=x<=b)", 3, 4 },
+    { "surface", "surface(f, a<=x<=b)", 3, 4 },
 };
 
 /* is there an op node anywere in e, an integral the engine couldn't do or a limit it couldn't finish */
@@ -242,7 +242,7 @@ static box_t *area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, S
         return NULL;
     }
     if(a != NULL && lo >= hi) {
-        *message = "a has to be less than b";
+        *message = "a < b";
         return NULL;
     }
     d = minus(ast_Copy(f), ast_Copy(g));
@@ -251,7 +251,7 @@ static box_t *area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, S
     if(n == SOLVE_ALL) {
         *message = "they're the same curve";
     } else if(n < 0) {
-        *message = "can't solve where they cross";
+        *message = "can't solve f=g";
     } else {
         if(a != NULL)
             edge[edges++] = a;
@@ -260,7 +260,7 @@ static box_t *area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, S
         if(a != NULL)
             edge[edges++] = b;
         if(edges < 2)
-            *message = "they cross fewer than twice, give the limits: area(f, g, a, b)";
+            *message = "under 2 crossings, give a<=x<=b";
         else
             total = area_sum(d, var, edge, edges, message);
     }
@@ -279,7 +279,7 @@ static bool edges_from(pcas_ast_t *d, Symbol var, double lo, double hi, pcas_ast
     int found = roots_between(d, var, true, lo, hi, roots), i;
 
     if(found < 0 && found != SOLVE_ALL) {
-        *message = "can't solve where they cross";
+        *message = "can't solve f=g";
         return false;
     }
     for(i = 0; i < found; i++)
@@ -350,15 +350,15 @@ static box_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c
     int i;
 
     if(!approx_double(count, &n) || n < 1 || n > RIEMANN_MAX || n != floor(n) || !approx_double(side, &s) || (s != -1 && s != 0 && s != 1)) {
-        *message = "n is a whole number up to 50, the side -1 for left ends, 0 for middles, 1 for right ends";
+        *message = "n: 1-50, side: l/M/r";
         return NULL;
     }
     if(!approx_double(a, &lo) || !approx_double(b, &hi)) {
-        *message = "the ends have to be numbers";
+        *message = "ends: numbers";
         return NULL;
     }
     if(lo >= hi) {
-        *message = "a has to be less than b";
+        *message = "a < b";
         return NULL;
     }
     width = ast_MakeBinary(OP_DIV, minus(ast_Copy(b), ast_Copy(a)), ast_Copy(count));
@@ -415,7 +415,7 @@ static box_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
         steps_expr(rec, ast_Copy(real));
     }
     if(real == NULL) {
-        *message = "f isn't defined at the number being estimated";
+        *message = "f undefined at x0";
     } else if(!pcas_cancelled) {
         col = layout_box(BOX_COL, 0);
         layout_add(col, labelled("line =", value_box(line)));
@@ -606,7 +606,7 @@ static box_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol va
     if(d == NULL)
         return NULL;
     if(!approx_double(count, &n) || n < 2 || n > NEWTON_MAX || n != floor(n)) {
-        *message = "n is a whole number from 2 to 10, the x it goes up to";
+        *message = "n: 2-10";
     } else if(!approx_double(x1, &x)) {
         *message = "the first guess has to be a number";
     } else if((letter = ast_MakeSymbol((char)var)) != NULL) {
@@ -615,7 +615,7 @@ static box_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol va
             if(!number_at(f, letter, x, &fx) || !number_at(d, letter, x, &dx))
                 *message = "f isn't a number there";
             else if(fabs(dx) < 1e-12)
-                *message = "f' is 0 there, the tangent never reaches the axis";
+                *message = "f'=0 there, no root";
             else if(fabs(x) > 1e9)
                 *message = "it's heading off to infinity";
             else {
@@ -878,18 +878,18 @@ static box_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, 
     box_t *col = NULL;
 
     if(!approx_double(a, &lo) || !approx_double(b, &hi)) {
-        *message = "the ends have to be numbers";
+        *message = "ends: numbers";
         return NULL;
     }
     if(lo >= hi) {
-        *message = "a has to be less than b";
+        *message = "a < b";
         return NULL;
     }
     x = ast_MakeSymbol((char)var);
     ok = x != NULL && defined_across(f, x, a, b);
     ast_Cleanup(x);
     if(!ok) {
-        *message = "f has a break in there, it has to be defined all the way from a to b";
+        *message = "f has a break in [a,b]";
         return NULL;
     }
     d = derive(f, var, 1);
@@ -917,7 +917,7 @@ static box_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, 
         ok = !pcas_cancelled && approx_double(y[i], &v[i]);
     }
     if(!ok) {
-        *message = "can't work out f at one of the points";
+        *message = "f undefined at a point";
     } else {
         top = bottom = v[0];
         for(i = 1; i < n; i++) {
@@ -974,11 +974,11 @@ static box_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
     box_t *col = NULL, *out;
 
     if(!approx_double(a, &lo) || !approx_double(b, &hi) || !approx_double(c, &cv)) {
-        *message = "the limits and the axis have to be numbers";
+        *message = "limits, axis: numbers";
         return NULL;
     }
     if(lo >= hi) {
-        *message = "a has to be less than b";
+        *message = "a < b";
         return NULL;
     }
     if(shells && cv > lo + 1e-9 && cv < hi - 1e-9) {
@@ -1125,23 +1125,23 @@ static box_t *curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol v
     int i;
 
     if(!approx_double(a, &lo) || !approx_double(b, &hi)) {
-        *message = "the ends have to be numbers";
+        *message = "ends: numbers";
         return NULL;
     }
     if(lo >= hi) {
-        *message = "a has to be less than b";
+        *message = "a < b";
         return NULL;
     }
     x = ast_MakeSymbol((char)var);
     ok = x != NULL && defined_across(f, x, a, b);
     ast_Cleanup(x);
     if(!ok) {
-        *message = "f has a break in there, it has to be defined all the way from a to b";
+        *message = "f has a break in [a,b]";
         return NULL;
     }
     for(i = 0; surface && i <= 20; i++) /* the area formula wants f over the axis */
         if(!sample_between(f, var, a, b, i, 20, &v) || v < -1e-9) {
-            *message = "f has to stay on or above the x axis";
+            *message = "f must stay >= 0";
             return NULL;
         }
     d = derive(f, var, 1);
@@ -1198,11 +1198,11 @@ static box_t *mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var
     box_t *out = NULL;
 
     if(!approx_double(a, &lo) || !approx_double(b, &hi)) {
-        *message = "the ends have to be numbers";
+        *message = "ends: numbers";
         return NULL;
     }
     if(lo >= hi) {
-        *message = "a has to be less than b";
+        *message = "a < b";
         return NULL;
     }
     d = derive(f, var, 1);
@@ -1216,13 +1216,13 @@ static box_t *mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var
     n = roots_between(eq, var, true, lo, hi, roots);
     ast_Cleanup(eq);
     if(n == SOLVE_ALL)
-        *message = "f' is the slope everywhere, any c works";
+        *message = "f' constant, any c works";
     else if(n < 0) {
         *message = "can't solve where f' is that slope";
         if(rec != NULL)
             steps_cut(rec, 0); /* the page would end on a root that isn't one (1/x over -1, 1 says x = +-i) */
     } else if(n == 0)
-        *message = "no c between a and b, f may not be continuous and differentiable there";
+        *message = "no c, f not continuous/smooth";
     else
         out = solutions_box('c', roots, n);
     for(i = 0; i < n; i++)
@@ -1445,7 +1445,7 @@ bool applied_run(const char *cmd, char *src, box_t *in) {
     /* the ends and the point, not f and g: the full simplify splits (x^2-1)/(x-1) into a sum whose limits don't come out */
     for(i = c == P_AREA || c == P_VOLUME ? 2 : 1; i < parsed; i++)
         simplify(a[i], SIMP_ALL);
-    if(has_var && !has_symbol(a[0], var) && !((c == P_AREA || c == P_VOLUME) && has_symbol(a[1], var)))        message = "that letter isn't in the function";
+    if(has_var && !has_symbol(a[0], var) && !((c == P_AREA || c == P_VOLUME) && has_symbol(a[1], var)))        message = "no such letter in f";
     else if(c == P_AVERAGE)
         out = average(a[0], a[1], a[2], var, &message);
     else if(c == P_AREA)

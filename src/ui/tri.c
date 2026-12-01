@@ -33,8 +33,8 @@ static const struct {
     const char *name, *usage;
     int least, most;
 } cmds[T_COUNT] = {
-    { "triangle",  "triangle(a, b, c, ab, bc, ca), empty = unknown", 6, 6 },
-    { "amplitude", "amplitude(f, x)", 1, 2 },
+    { "triangle",  "triangle(a,b,c,ab,bc,ca), blank = ?", 6, 6 },
+    { "amplitude", "amplitude(f [,x])", 1, 2 },
     { "pand",      "pand(pa, pb)", 2, 2 },
     { "por",       "por(pa, pb)", 2, 2 },
 };
@@ -254,11 +254,11 @@ static const char *run_triangle(char **piece, box_t **out) {
     }
 
     if(ns + na < 3)
-        return "needs 3 of the 6, and one of them a side";
+        return "need 3 of 6, one a side";
     if(ns + na > 3)
-        return "just 3 of the 6, leave the rest empty";
+        return "give just 3 of 6";
     if(ns == 0)
-        return "needs a side too, angles only give the shape";
+        return "need a side";
     if(sum >= limit * (1 - EPS))
         return setting_angle == ANGLE_DEGREES ? "the angles add up to 180 or more"
                                               : "the angles add up to pi or more";
@@ -440,7 +440,7 @@ bool tri_run(const char *cmd, char *src, box_t *in) {
             simplify(a[0], SIMP_ALL & ~SIMP_ID_TRIG);
             e = amplitude(a[0], var);
             if(e == NULL && !pcas_cancelled)
-                message = "can't tell the amplitude of that one";
+                message = "no amplitude";
         }
     } else {
         for(i = 0; i < 2 && message == NULL; i++) {

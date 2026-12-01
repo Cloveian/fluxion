@@ -16,7 +16,7 @@
 #include "render/draw.h"
 
 /*
-    piecewise(f1, c1, f2, c2, ..., x=v). the engine has no conditions and its
+    piecewise(f1, c1, f2, c2, ... [,x=v]). the engine has no conditions and its
     parser has no < or >, so the line never goes to it whole. the arguments get
     split at the commas, then each condition again at its signs, and every bit
     that's left is plain enough to parse. no x=v and it just shows the pieces.
@@ -41,7 +41,7 @@ typedef struct {
 
 /* the messages are all plain strings and don't say which condition, push keeps
    the pointer so a buffer would get rewritten under the older history lines */
-static const char *usage = "piecewise(f1, c1, f2, c2, ..., x=v)";
+static const char *usage = "piecewise(f1, c1, f2, c2, ... [,x=v])";
 
 /* simplified for showing, degrees back out after */
 static void exact(pcas_ast_t *e) {
@@ -304,10 +304,10 @@ bool piece_run(const char *cmd, char *src, box_t *in) {
             both &= c[got].letters;
     }
     if(message == NULL && both == 0)
-        message = "the conditions are in two different letters";
+        message = "conditions: 2 letters";
     if(message == NULL && at != NULL) {
         if((both & bit) == 0)
-            message = "the conditions aren't in x=v's letter";
+            message = "conditions: not the x=v letter";
         else if((v = args_parse_deg(at, &err)) == NULL)
             message = error_text[err];
     }
