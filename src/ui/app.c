@@ -424,15 +424,6 @@ static void apply_form(pcas_ast_t *e) {
     }
 }
 
-/* a word as a result, like true / false */
-static box_t *word_box(const char *text) {
-    box_t *b = layout_text(text, 0);
-
-    if(b != NULL)
-        layout_finish(b, &draw_font);
-    return b;
-}
-
 /* put the plain number first in a root's sum (or the top of its fraction) so
    (-3 - 2sqrt(6))/5, (-3 + 2sqrt(6))/5 read as a pair. the layout keeps the
    order of same-degree terms, so just moving it in the tree is enough (i think) */
@@ -499,14 +490,6 @@ ans_t *value_ans(pcas_ast_t *v) {
     return ans_expr(ast_Copy(v), false);
 }
 
-box_t *value_box(pcas_ast_t *v) {
-    ans_t *a = value_ans(v);
-    box_t *b = ans_boxes(a);
-
-    ans_free(a);
-    return b;
-}
-
 static void add_values(ans_t *row, pcas_ast_t **v, int n) {
     int i;
 
@@ -553,42 +536,7 @@ ans_t *point_ans(pcas_ast_t *x, pcas_ast_t *y) {
     return row;
 }
 
-/* the box versions, for the commands that still build boxes */
-box_t *values_box(pcas_ast_t **v, int n) {
-    ans_t *a = values_ans(v, n);
-    box_t *b = ans_boxes(a);
-
-    ans_free(a);
-    return b;
-}
-
-box_t *solutions_box(char var, pcas_ast_t **roots, int n) {
-    ans_t *a = solutions_ans(var, roots, n);
-    box_t *b = ans_boxes(a);
-
-    ans_free(a);
-    return b;
-}
-
-box_t *point_box(pcas_ast_t *x, pcas_ast_t *y) {
-    ans_t *a = point_ans(x, y);
-    box_t *b = ans_boxes(a);
-
-    ans_free(a);
-    return b;
-}
-
-/* "vertical    x = -2, 2", one line of an asym() answer. takes the values row */
-box_t *labelled(const char *label, box_t *values) {
-    box_t *row = layout_box(BOX_ROW, 0);
-
-    layout_add(row, layout_text(label, 0));
-    layout_add(row, layout_space(3 * SPACE_BINARY));
-    layout_add(row, values);
-    return row;
-}
-
-/* labelled before it gets laid out. takes the vallues */
+/* "vertical    x = -2, 2", one line of an asym() answer. takes the values */
 ans_t *labelled_ans(const char *label, ans_t *values) {
     ans_t *row = ans_row(0);
 
@@ -656,14 +604,14 @@ const char *read_equation(char *src, pcas_ast_t **lhs, pcas_ast_t **rhs, Symbol 
 #define NUMERIC_MAX 8 /* roots the numeric fallback keeps */
 
 /* "x = 1.1673, 2.5 (numeric)" */
-static box_t *numeric_box(char var, const double *r, int n) {
+static ans_t *numeric_ans(char var, const double *r, int n) {
     char text[NUMERIC_MAX * 14 + 24];
     int i, len = snprintf(text, sizeof text, "%c = ", var);
 
     for(i = 0; i < n && len < (int)sizeof text - 16; i++)
         len += snprintf(text + len, sizeof text - (size_t)len, i > 0 ? ", %.6g" : "%.6g", r[i]);
     snprintf(text + len, sizeof text - (size_t)len, " (numeric)");
-    return word_box(text);
+    return ans_text(text, 0);
 }
 
 static void run_solve(char *src, box_t *in) {
@@ -710,18 +658,18 @@ static void run_solve(char *src, box_t *in) {
     if(pcas_cancelled)
         push(in, NULL, pcas_oom ? "out of memory" : "cancelled", ms);
     else if(n == SOLVE_UNKNOWN && found > 0)
-        push(in, numeric_box(shown, num, found), NULL, ms);
+        push_ans(in, numeric_ans(shown, num, found), NULL, ms);
     else if(n == SOLVE_UNKNOWN)
         push(in, NULL, "can't solve this one yet", ms);
     else if(n == SOLVE_ALL)
-        push(in, word_box("true"), NULL, ms);
+        push_ans(in, ans_text("true", 0), NULL, ms);
     else if(n == 0)
-        push(in, word_box("false"), NULL, ms);
+        push_ans(in, ans_text("false", 0), NULL, ms);
     else {
         if(setting_angle == ANGLE_DEGREES)
             for(i = 0; i < n; i++)
                 degrees_out(roots[i]);
-        push(in, solutions_box(shown, roots, n), NULL, ms);
+        push_ans(in, solutions_ans(shown, roots, n), NULL, ms);
     }
 
     for(i = 0; i < n; i++)
@@ -783,7 +731,7 @@ static void run_asym(char *src, box_t *in) {
     unsigned long ms;
     int ne;
     bool ok;
-    box_t *col;
+    ans_t *col;
 
     e = read_f(src, in, "asym(f [,x])", &var, &shown);
     if(e == NULL)
@@ -804,35 +752,33 @@ static void run_asym(char *src, box_t *in) {
     }
     ne = asym_ends(&a, ends);
     if(a.nholes == 0 && a.nvert == 0 && ne == 0 && a.slant == NULL) {
-        push(in, word_box("none"), NULL, ms);
+        push_ans(in, ans_text("none", 0), NULL, ms);
         return;
     }
 
-    col = layout_box(BOX_COL, 0);
+    col = ans_col(0);
     if(a.nholes > 0)
-        layout_add(col, labelled(a.nholes > 1 ? "holes" : "hole", solutions_box(shown, a.holes, a.nholes)));
+        ans_add(col, labelled_ans(a.nholes > 1 ? "holes" : "hole", solutions_ans(shown, a.holes, a.nholes)));
     if(a.nvert > 0)
-        layout_add(col, labelled("vertical", solutions_box(shown, a.vert, a.nvert)));
+        ans_add(col, labelled_ans("vertical", solutions_ans(shown, a.vert, a.nvert)));
     if(ne > 0) /* one when both ends match, else the left then the right */
-        layout_add(col, labelled("horizontal", solutions_box('y', ends, ne)));
+        ans_add(col, labelled_ans("horizontal", solutions_ans('y', ends, ne)));
     if(a.slant != NULL)
-        layout_add(col, labelled("slant", solutions_box('y', &a.slant, 1)));
-    layout_finish(col, &draw_font);
-    push(in, col, NULL, ms);
+        ans_add(col, labelled_ans("slant", solutions_ans('y', &a.slant, 1)));
+    push_ans(in, col, NULL, ms);
     asym_free(&a);
 }
 
 /* x >= 2, one side of a domain() answer. rel is one character, the font has >= and <= */
-static box_t *bound_box(char var, char rel, pcas_ast_t *v) {
+static ans_t *bound_ans(char var, char rel, pcas_ast_t *v) {
     char name[2] = { var, '\0' }, op[2] = { rel, '\0' };
-    box_t *row = layout_box(BOX_ROW, 0);
+    ans_t *row = ans_row(0);
 
-    layout_add(row, layout_text(name, 0));
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, layout_text(op, 0));
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, value_box(v));
-    layout_finish(row, &draw_font);
+    ans_add(row, ans_text(name, 0));
+    ans_add(row, ans_space(1));
+    ans_add(row, ans_text(op, 0));
+    ans_add(row, ans_space(1));
+    ans_add(row, value_ans(v));
     return row;
 }
 
@@ -848,7 +794,7 @@ static void run_domain(char *src, box_t *in) {
     clock_t start;
     unsigned long ms;
     bool ok;
-    box_t *col;
+    ans_t *col;
 
     if((e = read_f(src, in, "domain(f [,x])", &var, &shown)) == NULL)
         return;
@@ -871,7 +817,7 @@ static void run_domain(char *src, box_t *in) {
         char none[] = "no real x";
 
         none[8] = shown;
-        push(in, word_box(none), NULL, ms);
+        push_ans(in, ans_text(none, 0), NULL, ms);
         domain_free(&d);
         return;
     }
@@ -880,26 +826,25 @@ static void run_domain(char *src, box_t *in) {
         if(d.partial)
             push(in, NULL, "can't work all of this one out yet", ms);
         else
-            push(in, word_box("all reals"), NULL, ms);
+            push_ans(in, ans_text("all reals", 0), NULL, ms);
         return;
     }
 
-    col = layout_box(BOX_COL, 0);
+    col = ans_col(0);
     if(d.lower != NULL && d.upper != NULL && ast_Compare(d.lower, d.upper)) {
         /* sqrt(x-2)+sqrt(2-x), one point. open on either side and domain() already said empty */
-        layout_add(col, bound_box(shown, '=', d.lower));
+        ans_add(col, bound_ans(shown, '=', d.lower));
     } else {
         if(d.lower != NULL)
-            layout_add(col, bound_box(shown, d.lower_open ? '>' : CH_GE, d.lower));
+            ans_add(col, bound_ans(shown, d.lower_open ? '>' : CH_GE, d.lower));
     }
     if(d.upper != NULL && !(d.lower != NULL && ast_Compare(d.lower, d.upper)))
-        layout_add(col, bound_box(shown, d.upper_open ? '<' : CH_LE, d.upper));
+        ans_add(col, bound_ans(shown, d.upper_open ? '<' : CH_LE, d.upper));
     if(d.nholes > 0)
-        layout_add(col, labelled("except", solutions_box(shown, d.holes, d.nholes)));
+        ans_add(col, labelled_ans("except", solutions_ans(shown, d.holes, d.nholes)));
     if(d.partial)
-        layout_add(col, layout_text("(and maybe more)", 0));
-    layout_finish(col, &draw_font);
-    push(in, col, NULL, ms);
+        ans_add(col, ans_text("(and maybe more)", 0));
+    push_ans(in, col, NULL, ms);
     domain_free(&d);
 }
 
@@ -909,7 +854,7 @@ static void run_truth(char *src, box_t *in) {
     Symbol var;
     char shown, sign, rel, detail[64] = "";
     const char *why = read_equation(src, &l, &r, &var, &shown, &sign);
-    box_t *col;
+    ans_t *col;
     truth_t t;
     clock_t start;
     int res, j, used = 0;
@@ -939,12 +884,11 @@ static void run_truth(char *src, box_t *in) {
     } else if(res == TRUTH_TRUE && t.points > 0) {
         snprintf(detail, sizeof detail, "checked at %d points, not a proof", t.points);
     }
-    col = layout_box(BOX_COL, 0);
-    layout_add(col, word_box(res == TRUTH_TRUE ? "true" : res == TRUTH_FALSE ? "false" : "can't tell"));
+    col = ans_col(0);
+    ans_add(col, ans_text(res == TRUTH_TRUE ? "true" : res == TRUTH_FALSE ? "false" : "can't tell", 0));
     if(detail[0] != '\0')
-        layout_add(col, word_box(detail));
-    layout_finish(col, &draw_font);
-    push(in, col, NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+        ans_add(col, ans_text(detail, 0));
+    push_ans(in, col, NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 }
 
 /*
@@ -1034,7 +978,7 @@ static void run_system(char *src, box_t *in) {
     clock_t start;
     unsigned long ms;
     int n = 0, i, k, got;
-    box_t *row, *col;
+    ans_t *row, *col;
     const char *why = read_system(src, eqs, vars, shown, &n);
 
     if(why != NULL) {
@@ -1055,31 +999,30 @@ static void run_system(char *src, box_t *in) {
     else if(got == SOLVE_ALL)
         push(in, NULL, "infinitely many, they say the same thing", ms);
     else if(got == 0)
-        push(in, word_box("false"), NULL, ms);
+        push_ans(in, ans_text("false", 0), NULL, ms);
     else {
         /* one line per solution set, an "or" line between them like the nspire */
-        col = layout_box(BOX_COL, 0);
+        col = ans_col(0);
         for(k = 0; k < got && k < SYSTEM_SETS; k++) {
             if(k > 0)
-                layout_add(col, layout_text("or", 0));
-            row = layout_box(BOX_ROW, 0);
+                ans_add(col, ans_text("or", 0));
+            row = ans_row(0);
             for(i = 0; i < n; i++) {
                 char name[2] = { shown[i], '\0' };
 
                 if(i > 0) {
-                    layout_add(row, layout_text(",", 0));
-                    layout_add(row, layout_space(2 * SPACE_BINARY));
+                    ans_add(row, ans_text(",", 0));
+                    ans_add(row, ans_space(2));
                 }
-                layout_add(row, layout_text(name, 0));
-                layout_add(row, layout_space(LAYOUT_SPACE(0)));
-                layout_add(row, layout_text("=", 0));
-                layout_add(row, layout_space(LAYOUT_SPACE(0)));
-                layout_add(row, value_box(out[k][i]));
+                ans_add(row, ans_text(name, 0));
+                ans_add(row, ans_space(1));
+                ans_add(row, ans_text("=", 0));
+                ans_add(row, ans_space(1));
+                ans_add(row, value_ans(out[k][i]));
             }
-            layout_add(col, row);
+            ans_add(col, row);
         }
-        layout_finish(col, &draw_font);
-        push(in, col, NULL, ms);
+        push_ans(in, col, NULL, ms);
     }
     for(k = 0; k < SYSTEM_SETS; k++)
         for(i = 0; i < n; i++)
@@ -1304,13 +1247,13 @@ static bool run(editor_t *line) {
         char text[40];
 
         snprintf(text, sizeof text, "%.7g (numeric)", number);
-        push(in, word_box(text), NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+        push_ans(in, ans_text(text, 0), NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
         ast_Cleanup(e);
         return true;
     }
 
     /* cancelled (or out of memory): the tree is half simplified, nobody wants to see that lol */
-    push(in, pcas_cancelled ? NULL : layout_build(e, &draw_font),
+    push_ans(in, pcas_cancelled ? NULL : ans_expr(ast_Copy(e), false),
          !pcas_cancelled ? NULL : pcas_oom ? "out of memory" : "cancelled",
          (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     ast_Cleanup(e);

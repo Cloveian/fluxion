@@ -52,7 +52,7 @@ box_t *ans_boxes(const ans_t *a) {
     b = build(a);
     if(b == NULL)
         failed = true;
-    if(b != NULL && a->kind != ANS_TEXT && a->kind != ANS_SPACE && a->kind != ANS_EXPR && a->kind != ANS_SUM)
+    if(b != NULL && a->kind != ANS_EXPR && a->kind != ANS_SUM) /* those come finished */
         layout_finish(b, &draw_font);
     if(ans_oom(true) | layout_oom(true) | failed) {
         layout_free(b);
