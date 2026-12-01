@@ -3,7 +3,7 @@
 #include "app.h"
 #include "args.h"
 #include "calc1.h"
-#include "numval.h"
+#include "core/numval.h"
 #include "settings.h"
 
 #include <math.h>

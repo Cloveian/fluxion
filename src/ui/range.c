@@ -2,7 +2,7 @@
 
 #include "app.h"
 #include "ineq.h"
-#include "numval.h"
+#include "core/numval.h"
 
 #include <math.h>
 #include <stdlib.h>
