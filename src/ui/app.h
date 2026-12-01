@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include "render/layout.h"
 #include "engine/ast.h"
+#include "core/answer.h"
 
 /* the whole app - history, the input line, the soft-key folders. runs until
    [2nd][mode] (Esc / window closed on the PC). same code on both. */
@@ -21,6 +22,11 @@ void app_set_form_index(int i);
 /* for the commands that live in their own file (ui/geom.c), so their answers
    come out the same as solve's. push takes in and out */
 void push(box_t *in, box_t *out, const char *message, unsigned long ms);
+void push_ans(box_t *in, ans_t *a, const char *message, unsigned long ms); /* takes a */
+ans_t *value_ans(pcas_ast_t *v);
+ans_t *values_ans(pcas_ast_t **v, int n);
+ans_t *solutions_ans(char var, pcas_ast_t **roots, int n);
+ans_t *point_ans(pcas_ast_t *x, pcas_ast_t *y);
 box_t *value_box(pcas_ast_t *v);
 box_t *values_box(pcas_ast_t **v, int n);
 box_t *solutions_box(char var, pcas_ast_t **roots, int n);

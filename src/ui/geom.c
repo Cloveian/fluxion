@@ -48,7 +48,7 @@ bool geom_run(const char *cmd, char *src, box_t *in) {
     pcas_ast_t *a[ARGS_MAX] = { NULL }, *e = NULL, *f = NULL, *m;
     pcas_error_t err = E_SUCCESS;
     const char *message = NULL;
-    box_t *out = NULL;
+    ans_t *out = NULL;
     clock_t start;
     int c, n, i;
 
@@ -100,6 +100,8 @@ bool geom_run(const char *cmd, char *src, box_t *in) {
         break;
     default:
         m = ast_Copy(a[0]);
+        if(m == NULL)
+            break; /* out of memory, said below */
         simplify(m, SIMP_ALL);
         if(c == G_PERP) {
             /* flat line, so the perpendicular one is straight up and down */
@@ -123,15 +125,15 @@ bool geom_run(const char *cmd, char *src, box_t *in) {
         message = pcas_oom ? "out of memory" : "cancelled";
     else if(message == NULL) {
         if(c == G_MID)
-            out = point_box(e, f);
+            out = point_ans(e, f);
         else if(c == G_PERP && e == NULL)
-            out = solutions_box('x', &f, 1);
+            out = solutions_ans('x', &f, 1);
         else if(c == G_PAR || c == G_PERP)
-            out = solutions_box('y', &e, 1);
+            out = solutions_ans('y', &e, 1);
         else
-            out = value_box(e);
+            out = value_ans(e);
     }
-    push(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+    push_ans(in, out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 
     ast_Cleanup(e);
     ast_Cleanup(f);

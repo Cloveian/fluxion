@@ -7,6 +7,7 @@
 #include "mode.h"
 #include "keypad.h"
 #include "mathtext.h"
+#include "answer_boxes.h"
 #include "usage.h"
 #include "menu.h"
 #include "topbar.h"
@@ -161,6 +162,16 @@ void push(box_t *in, box_t *out, const char *message, unsigned long ms) {
     if(getenv("FLX_ANSWER") != NULL) /* the answer as engine text, a line each, for tools/fuzz.py */
         print_answer(out, message);
 #endif
+}
+
+/* the same with an answer model, laid out here. takes a */
+void push_ans(box_t *in, ans_t *a, const char *message, unsigned long ms) {
+    box_t *out = ans_boxes(a);
+
+    ans_free(a);
+    if(out == NULL && message == NULL)
+        message = "out of memory"; /* laying it out failed, an entry needs one or the other */
+    push(in, out, message, ms);
 }
 
 /* an entry back from the store, just the two rows. the boxes get drawn from them
@@ -464,18 +475,15 @@ static int radicals(pcas_ast_t *e) {
 
 /* one answer value, over one denominator, number first. the trig families stay
    as a sum, pi/6 + 2pi n reads better than (12pi n + pi)/6 */
-box_t *value_box(pcas_ast_t *v) {
+ans_t *value_ans(pcas_ast_t *v) {
     if(radicals(v) > RADICALS_MAX && !has_symbol(v, SYM_N)) {
-        box_t *row = layout_box(BOX_ROW, 0), *num;
-        bool was = layout_decimal(true);
+        ans_t *row = ans_row();
 
         approx(v);
         simplify(v, SIMP_BASIC | SIMP_EVAL);
-        num = layout_build(v, &draw_font);
-        layout_decimal(was);
-        layout_add(row, num);
-        layout_add(row, layout_space(2 * SPACE_BINARY));
-        layout_add(row, layout_text("(numeric)", 0));
+        ans_add(row, ans_expr(ast_Copy(v), true));
+        ans_add(row, ans_space(2));
+        ans_add(row, ans_text("(numeric)", 0));
         return row;
     }
     if(!has_symbol(v, SYM_N))
@@ -486,56 +494,86 @@ box_t *value_box(pcas_ast_t *v) {
         simplify(v, SIMP_BASIC | SIMP_EVAL);
     }
     number_first(v);
-    return layout_build(v, &draw_font);
+    return ans_expr(ast_Copy(v), false);
 }
 
-static void add_values(box_t *row, pcas_ast_t **v, int n) {
+box_t *value_box(pcas_ast_t *v) {
+    ans_t *a = value_ans(v);
+    box_t *b = ans_boxes(a);
+
+    ans_free(a);
+    return b;
+}
+
+static void add_values(ans_t *row, pcas_ast_t **v, int n) {
     int i;
 
     for(i = 0; i < n; i++) {
         if(i > 0) {
-            layout_add(row, layout_text(",", 0));
-            layout_add(row, layout_space(2 * SPACE_BINARY));
+            ans_add(row, ans_text(",", 0));
+            ans_add(row, ans_space(2));
         }
-        layout_add(row, value_box(v[i]));
+        ans_add(row, value_ans(v[i]));
     }
 }
 
 /* -5, 6 */
-box_t *values_box(pcas_ast_t **v, int n) {
-    box_t *row = layout_box(BOX_ROW, 0);
+ans_t *values_ans(pcas_ast_t **v, int n) {
+    ans_t *row = ans_row();
 
     add_values(row, v, n);
-    layout_finish(row, &draw_font);
     return row;
 }
 
 /* x = -5, 6 */
-box_t *solutions_box(char var, pcas_ast_t **roots, int n) {
+ans_t *solutions_ans(char var, pcas_ast_t **roots, int n) {
     char name[2] = { var, '\0' };
-    box_t *row = layout_box(BOX_ROW, 0);
+    ans_t *row = ans_row();
 
-    layout_add(row, layout_text(name, 0));
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
-    layout_add(row, layout_text("=", 0));
-    layout_add(row, layout_space(LAYOUT_SPACE(0)));
+    ans_add(row, ans_text(name, 0));
+    ans_add(row, ans_space(1));
+    ans_add(row, ans_text("=", 0));
+    ans_add(row, ans_space(1));
     add_values(row, roots, n);
-    layout_finish(row, &draw_font);
     return row;
 }
 
 /* ( a, b ) */
-box_t *point_box(pcas_ast_t *x, pcas_ast_t *y) {
-    box_t *row = layout_box(BOX_ROW, 0);
+ans_t *point_ans(pcas_ast_t *x, pcas_ast_t *y) {
+    ans_t *row = ans_row();
 
-    layout_add(row, layout_text("(", 0));
-    layout_add(row, value_box(x));
-    layout_add(row, layout_text(",", 0));
-    layout_add(row, layout_space(2 * SPACE_BINARY));
-    layout_add(row, value_box(y));
-    layout_add(row, layout_text(")", 0));
-    layout_finish(row, &draw_font);
+    ans_add(row, ans_text("(", 0));
+    ans_add(row, value_ans(x));
+    ans_add(row, ans_text(",", 0));
+    ans_add(row, ans_space(2));
+    ans_add(row, value_ans(y));
+    ans_add(row, ans_text(")", 0));
     return row;
+}
+
+/* the box versions, for the commands that still build boxes */
+box_t *values_box(pcas_ast_t **v, int n) {
+    ans_t *a = values_ans(v, n);
+    box_t *b = ans_boxes(a);
+
+    ans_free(a);
+    return b;
+}
+
+box_t *solutions_box(char var, pcas_ast_t **roots, int n) {
+    ans_t *a = solutions_ans(var, roots, n);
+    box_t *b = ans_boxes(a);
+
+    ans_free(a);
+    return b;
+}
+
+box_t *point_box(pcas_ast_t *x, pcas_ast_t *y) {
+    ans_t *a = point_ans(x, y);
+    box_t *b = ans_boxes(a);
+
+    ans_free(a);
+    return b;
 }
 
 /* "vertical    x = -2, 2", one line of an asym() answer. takes the values row */
