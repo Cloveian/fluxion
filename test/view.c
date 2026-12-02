@@ -17,7 +17,7 @@
 #include "render/ast_boxes.h"
 #include "render/layout.h"
 #include "render/draw.h"
-#include "ui/theme.h"
+#include "shell/theme.h"
 #include "platform/screen.h"
 #include "platform/window_pc.h"
 

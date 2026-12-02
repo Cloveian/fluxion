@@ -26,7 +26,7 @@ fluxion/
 │   │   ├── pc_input.c  the desktop's own input, the real keyboard and mouse as actions: typed text goes straight in, Shift / Ctrl are just themselves, Esc doesn't quit. only `fluxion-desktop` links it, `fluxion-app` keeps the keypad one
 │   │   ├── bind.c  bind_ce.c / bind_nspire.c: which key does which action
 │   │   └── sticky.c  [2nd] / [alpha] / [on]: tapped, on for the next key, a quick second tap locks it
-│   └── ui/
+│   └── shell/
 │       ├── app.c    history, input line, running the engine
 │       ├── areas.c  the top bar / body / soft-key bands, where the drawing gets its edges
 │       ├── menu.c  the folder bar under the screen, the menus that open from it and the five keys a page draws on that bar, app.c just hands it hooks for picking, previews and the status line
@@ -56,7 +56,7 @@ fluxion/
 
 only `src/platform/` is allowed to touch graphx, keypadc or SDL. everything else is the same code on the PC and the calculator, so i can test basically all of it on the PC without the emulator
 
-includes only point down: engine and platform include nothing outside themselves, then render (engine + platform/screen.h), editor (render), input (editor + the platform keys), ui (all of those). `python3 tools/layers.py` checks every `#include "..."` against that table and `make test` runs it, so a new include that points up or sideways fails there. the table is at the top of the script, a new layer is one line
+includes only point down: engine and platform include nothing outside themselves, then render (engine + platform/screen.h), editor (render), input (editor + the platform keys), shell (all of those). `python3 tools/layers.py` checks every `#include "..."` against that table and `make test` runs it, so a new include that points up or sideways fails there. the table is at the top of the script, a new layer is one line
 
 ## Testing
 
@@ -68,8 +68,8 @@ includes only point down: engine and platform include nothing outside themselves
 - `python3 tools/uifuzz.py seed count [fluxion-app or fluxion-desktop]`: random key and click scripts through `--png` (the desktop's own tokens when the path says desktop), prints the ones that crash, time out or trip a sanitizer. an asan build finds the most
 - `build-pc/fluxion-desktop --png out.png type:'1+1' key:enter`: the same app with the desktop input. its tokens are `key:ctrl+c` (a name or one character after the modifiers), `type:text`, `click:x,y` / `drag:` / `hover:` (shift+ in front for a shift-click), `wheel:1` and the same wait: png: clip: busy: ones. the keypad tokens (`2nd`, `x^2`) only work in `fluxion-app`
 - `build-pc/keys-pc-test k:lshift u:lshift t:a ...`: made up SDL events through the PC keys, prints the presses that come out. the scripted runs never touch the real keyboard path, so this is how a change to events_pc.c / keys_pc.c gets compared before and after (token list in test/keys_pc_test.c). make test runs test/keys_pc_scenarios.sh through it and diffs test/keys_pc.expected, so a change to the keys that moves a press fails there
-- `sh test/app_answers.sh build-pc/fluxion-app`: what the app says (FLX_ANSWER, a line each) to every command in test/app_answers.cmds, the ones only ui/ knows (volume(, absolute(, initial(, normal(, riemann(, linear(, newton(, definition(, delta(, piecewise edges, asym and domain, pastes). make test diffs it with test/app_answers.expected, bytes that aren't text (the integral sign) come out as ?. a new ui command gets a line in the .cmds and its answer in the .expected
-- `sh test/app_steps.sh build-pc/fluxion-app`: the steps page the app builds (FLX_STEPS=1, one `steps:` line, the same text the test rows use) for every command in test/app_steps.cmds, graph then enter on the answer is show steps. make test diffs it with test/app_steps.expected, about 6 seconds. a new ui steps page gets a line in the .cmds and its page in the .expected
+- `sh test/app_answers.sh build-pc/fluxion-app`: what the app says (FLX_ANSWER, a line each) to every command in test/app_answers.cmds, the ones only shell/ knows (volume(, absolute(, initial(, normal(, riemann(, linear(, newton(, definition(, delta(, piecewise edges, asym and domain, pastes). make test diffs it with test/app_answers.expected, bytes that aren't text (the integral sign) come out as ?. a new shell command gets a line in the .cmds and its answer in the .expected
+- `sh test/app_steps.sh build-pc/fluxion-app`: the steps page the app builds (FLX_STEPS=1, one `steps:` line, the same text the test rows use) for every command in test/app_steps.cmds, graph then enter on the answer is show steps. make test diffs it with test/app_steps.expected, about 6 seconds. a new shell steps page gets a line in the .cmds and its page in the .expected
 - `tools/uikeys.py`: the key / click tokens and pasted commands that uifuzz.py and golden.py both build their scripts from, so a new key goes in one place
 - `python3 tools/check_demos.py [feature|demo|file] [name]`: the CE keys of the web page's demos (web/feature-demos.txt, web/demo.txt) through `fluxion-app`, one line each with what it ends on. a demo ending on a message or nothing is stale (a folder got longer and the letter moved). `DEMO_PNG=dir` saves a picture of where each one ends. the Nspire's demos can't be played this way, they need the wasm build
 - `python3 tools/check_appvars.py bin-installer FLUXAP`: the appvar names `make installer` made are the prefix plus the index, no more than 8 characters (the installer looks them up by that name, see installer/README.md)

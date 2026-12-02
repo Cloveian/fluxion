@@ -1,4 +1,4 @@
-# commands only the app knows (ui/), with what it says. one per line, # is a comment
+# commands only the app knows (shell/), with what it says. one per line, # is a comment
 # volume: discs, washers, shells, about x or y, the set up line first
 volume(x,0,0,1,y=0)
 volume(ln(x),0,1,2,y=0)

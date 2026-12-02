@@ -1,4 +1,4 @@
-#include "ui/app.h"
+#include "shell/app.h"
 
 int main(void)
 {

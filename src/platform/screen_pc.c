@@ -59,7 +59,7 @@ static int cx0, cy0, cx1 = SCREEN_W, cy1 = SCREEN_H; /* screen_clip */
 #endif
 static unsigned char current = COL_FG;
 
-static unsigned char palette[COL_COUNT][3]; /* ui/theme.c fills it */
+static unsigned char palette[COL_COUNT][3]; /* shell/theme.c fills it */
 static int brightness;  /* nothing reads it, it's here so the PC keeps the same state */
 
 void screen_begin(void) {

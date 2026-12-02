@@ -3,7 +3,7 @@
 
 /*
     what a command hands over as its answer: rows and columns of text, gaps and
-    expression trees, with no font in it. the shell lays it out (ui/answer_boxes.c)
+    expression trees, with no font in it. the shell lays it out (shell/answer_boxes.c)
     like layout_box / layout_add do for a box, same shape, so a command reads the same.
     ans_add takes the child (freed when the parent is NULL), NULL children are ignored. an allocation that failed
     shows in ans_oom

@@ -66,7 +66,7 @@ FLUX_CFLAGS = -std=c99 -g -DCOMPILE_PC -Wall -Wextra -Wno-missing-field-initiali
               -Isrc/engine -Isrc -MMD -MP $(SDL_CFLAGS)
 
 FLUX_SOURCES := $(wildcard src/render/*.c) $(wildcard src/platform/*.c) $(wildcard src/input/*.c) \
-                $(wildcard src/editor/*.c) $(wildcard src/core/*.c) $(wildcard src/core/commands/*.c) $(wildcard src/ui/*.c)
+                $(wildcard src/editor/*.c) $(wildcard src/core/*.c) $(wildcard src/core/commands/*.c) $(wildcard src/shell/*.c)
 FLUX_OBJECTS := $(FLUX_SOURCES:src/%.c=build-pc/obj-flux/%.o)
 # one input per program: the emulated keypad (fluxion-app, what the test scripts and the web page use) or the desktop's own (fluxion-desktop)
 FLUX_KEYPAD_OBJECTS := $(filter-out %/pc_input.o,$(FLUX_OBJECTS))
@@ -190,7 +190,7 @@ else ifneq ($(filter $(NSPIRE_GOALS),$(MAKECMDGOALS)),)
 NSPIRE_FLAGS = -Os -Wall -Isrc/engine -Isrc -MMD -MP
 NSPIRE_SOURCES := $(filter-out src/engine/pc/%,$(wildcard src/engine/*.c src/engine/*/*.c)) src/main.c \
                   $(filter-out src/platform/keys_pc%.c src/platform/events_pc.c src/platform/window_pc.c src/platform/web.c src/input/pc_input.c, \
-                    $(wildcard src/render/*.c src/platform/*.c src/input/*.c src/editor/*.c src/core/*.c src/core/commands/*.c src/ui/*.c))
+                    $(wildcard src/render/*.c src/platform/*.c src/input/*.c src/editor/*.c src/core/*.c src/core/commands/*.c src/shell/*.c))
 NSPIRE_OBJECTS := $(NSPIRE_SOURCES:src/%.c=build-nspire/%.o)
 
 build-nspire/engine/%.o: src/engine/%.c

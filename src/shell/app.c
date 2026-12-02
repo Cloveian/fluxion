@@ -54,7 +54,7 @@
 #include "platform/screen.h"
 #include "platform/store.h"
 #include "core/catalog.h"
-#include "ui/page.h"
+#include "shell/page.h"
 
 /*
     screen, top to bottom:

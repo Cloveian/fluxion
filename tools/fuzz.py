@@ -300,7 +300,7 @@ def app_text(s):
     return s.replace("_", "-").lower()
 
 def app_answers(command):
-    # what the app says to a command, ("answer" | "message", text) a line each. FLX_ANSWER makes it print them (ui/app.c)
+    # what the app says to a command, ("answer" | "message", text) a line each. FLX_ANSWER makes it print them (shell/app.c)
     with tempfile.TemporaryDirectory(prefix="fz_") as d:
         p = subprocess.run([os.path.abspath("build-pc/fluxion-app"), "--png", os.path.join(d, "o.png"), "--scale", "1", "clip:" + command, "on+v", "enter"],
                            capture_output=True, text=True, timeout=30, cwd=d, env=dict(os.environ, FLX_ANSWER="1"))

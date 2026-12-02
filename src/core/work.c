@@ -1,4 +1,4 @@
-/* the steps page's state, the engine works the steps out (cas/steps.c) and ui/work.c draws them */
+/* the steps page's state, the engine works the steps out (cas/steps.c) and shell/work.c draws them */
 
 #include "work.h"
 #include "args.h"

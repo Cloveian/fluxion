@@ -3,7 +3,7 @@
 
 /*
     full screen pages over the main screen: the catalog, the mode menu, the
-    stored names (drawn in ui/page.c). a page is a titled list, each row has
+    stored names (drawn in shell/page.c). a page is a titled list, each row has
     a label, maybe a value on the right (a setting's state, the keys that type it) and a help
     text that shows under the list for the highlighted row.
 

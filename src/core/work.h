@@ -3,7 +3,7 @@
 
 /*
     the steps page without the drawing: which steps are open, the rows they make,
-    the cursor line and what's folded. ui/work.c lays the rows out and draws them
+    the cursor line and what's folded. shell/work.c lays the rows out and draws them
 */
 
 #include <stdbool.h>

@@ -13,7 +13,7 @@
 #include <string.h>
 
 #include "render/draw.h"
-#include "ui/app.h"
+#include "shell/app.h"
 #include "input/input.h"
 #include "platform/screen.h"
 #include "platform/window_pc.h"

@@ -4,9 +4,9 @@
 #include <stdbool.h>
 #include "render/draw.h"
 
-/* the bands down the screen, where everything in ui/ gets its edges */
+/* the bands down the screen, where everything in shell/ gets its edges */
 typedef struct {
-    rect_t top; /* modifiers, form, battery */
+    rect_t top; /* modifiirs, form, battery */
     rect_t body; /* history and the input line, or a page */
     rect_t keys; /* soft-key names */
     rect_t pad; /* the desktop's button panel under the body, w is 0 when it's off or doesn't fit */

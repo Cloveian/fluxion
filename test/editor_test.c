@@ -23,7 +23,7 @@
 #include "engine/cas/identities.h"
 #include "editor/editor.h"
 #include "core/names.h"
-#include "ui/theme.h"
+#include "shell/theme.h"
 #include "render/ast_boxes.h"
 #include "render/draw.h"
 #include "platform/screen.h"
