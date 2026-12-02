@@ -6,7 +6,7 @@
 #include <stdbool.h>
 #include "input/actions.h"
 #include "render/layout.h"
-#include "ui/catalog.h"
+#include "core/catalog.h"
 
 /* what a menu needs from the app. it never touches the editor or the history itself */
 typedef struct {

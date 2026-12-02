@@ -1,6 +1,6 @@
-#include "names.h"
-#include "catalog.h"
-#include "platform/store.h"
+#include "core/names.h"
+#include "core/catalog.h"
+#include "core/host.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -158,7 +158,7 @@ bool names_save(void) {
     ok = n > 0;
     at += n;
   }
-  ok = ok && store_save(SLOT, buf, at);
+  ok = ok && host_store_save(SLOT, buf, at);
   free(buf);
   return ok;
 }
@@ -170,7 +170,7 @@ static void load(void) {
 
   if (buf == NULL)
     return;
-  n = store_load(SLOT, buf, NAMES_SAVE_MAX);
+  n = host_store_load(SLOT, buf, NAMES_SAVE_MAX);
   /* an older format, or more than fits: ignore it rather than guess */
   if (n < 2 || n > NAMES_SAVE_MAX || buf[0] != ED_FORMAT) {
     free(buf);

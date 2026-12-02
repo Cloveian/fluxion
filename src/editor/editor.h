@@ -191,7 +191,7 @@ bool ed_row_reaches(const ed_row_t *r, const ed_row_t *target);
     and what it is. letters stay letters in the editor, this is only how a run gets
     read (put_row) and drawn (lay_row), so "redone on every edit" comes for free.
     a stored name's value goes to the engine in its place, in brackets, and gets
-    drawn bold. see ui/names.c
+    drawn bold. from names.c
 */
 typedef struct {
     int len;

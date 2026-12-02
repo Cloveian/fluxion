@@ -1,10 +1,10 @@
-#include "vars.h"
+#include "core/vars.h"
 
 #include <stdlib.h>
 #include <string.h>
 
-#include "page.h"
-#include "names.h"
+#include "core/page.h"
+#include "core/names.h"
 
 #define VALUE_MAX 20    /* chars, so a long value doesn't run into the name */
 

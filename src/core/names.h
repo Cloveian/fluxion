@@ -11,7 +11,7 @@
 */
 
 #include "editor/editor.h"
-#include "ui/catalog.h"
+#include "core/catalog.h"
 
 #define NAMES_MAX 32 /* stored at once. its RAM, not forever */
 #define NAME_LEN  8 /* letters, same as a TI variable (and an appvar, later) */
