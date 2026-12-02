@@ -969,6 +969,8 @@ static bool from_text(ed_row_t *r, const char *s, bool after_space) {
             c = ED_NEG;
         else if(c == CH_CDOT)
             c = ED_TIMES;
+        else if(c == CH_FUNC)
+            c = 'f';   /* curly f is only a drawing */
         if(!append(r, node_new(ED_CHAR, c, NULL)))
             return false;
     }
@@ -2557,10 +2559,14 @@ static void lay_range(lay_t *l, const ed_row_t *r, int start, int end, box_t *ro
             int from = i + k, to, j;
             char text[32];
             box_t *b;
+            bool curly;
 
             next_name(letters + k, n - k, &nm);
             to = from + nm.len;
-            if(nm.len == 1 && nm.shown == NULL && !nm.bold) {
+            /* an f with a bracket after it is the function, drawn curly */
+            curly = nm.len == 1 && nm.shown == NULL && letters[k] == 'f' && k + 1 == n && i + n < r->len
+                    && r->items[i + n]->kind == ED_CHAR && r->items[i + n]->ch == '(';
+            if(nm.len == 1 && nm.shown == NULL && !nm.bold && !curly) {
                 lay_item(l, r, from, row, level, here);   /* just a letter */
                 continue;
             }
@@ -2575,6 +2581,9 @@ static void lay_range(lay_t *l, const ed_row_t *r, int start, int end, box_t *ro
                 layout_add(row, layout_box(BOX_CURSOR, level));
             if(nm.shown != NULL) {
                 strcpy(text, nm.shown);
+            } else if(curly) {
+                text[0] = CH_FUNC;
+                text[1] = '\0';
             } else {
                 memcpy(text, letters + k, (size_t)nm.len);
                 text[nm.len] = '\0';

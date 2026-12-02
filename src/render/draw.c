@@ -16,8 +16,14 @@ const font_t *draw_label_font(void) {
     return draw_font_for(draw_font.base > 0 ? draw_font.base - 1 : 0);
 }
 
+/* index in a bitmap font's tables */
+static int font_code(char c) {
+    return c == CH_FUNC ? 'f' : (unsigned char)c & 0x7F;
+}
+
 /* bold smears a pixel right so every glyph gets one more, italic hangs the top
    row out past the end. same sums draw_text_styled moves by, so the boxes fit */
+
 int draw_text_width_styled(const char *text, const font_t *font, font_style_t style) {
     int w = 0;
 
@@ -26,7 +32,7 @@ int draw_text_width_styled(const char *text, const font_t *font, font_style_t st
         return vtext_width(text, font, style);
 #endif
     for(; *text != '\0'; text++)
-        w += font->advance[(unsigned char)*text & 0x7F] + (style & STYLE_BOLD ? 1 : 0);
+        w += font->advance[font_code(*text)] + (style & STYLE_BOLD ? 1 : 0);
     if(style & STYLE_ITALIC)
         w += font->ascent / 3;
     return w;
@@ -100,7 +106,7 @@ void draw_text_styled(int x, int top, const char *text, const font_t *font, font
     }
 #endif
     for(; *text != '\0'; text++) {
-        int code = (unsigned char)*text & 0x7F;
+        int code = font_code(*text);
         const unsigned short *rows = &font->rows[code * height];
         int r;
 

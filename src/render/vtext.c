@@ -286,6 +286,7 @@ static unsigned unicode_of(unsigned char c, font_style_t *style) {
     case 0x17: return 0xF7;
     case 0x18: return 0xD7;
     case 0x19: return 0x222B;
+    case 0x1A: return 0x192;
     default: return c >= 32 && c < 127 ? c : ' ';
     }
 }

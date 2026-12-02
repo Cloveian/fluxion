@@ -9,6 +9,7 @@ static const char STR_CDOT[]  = { CH_CDOT, '\0' };
 
 static int frac_depth;
 static bool decimal;    /* the decimal form, numbers come out as 0.333333 */
+static pcas_ast_t *fn_var; /* under an integral, limit or derivative: the variable, so a bare f reads f(x) */
 
 bool layout_decimal(bool on) {
     bool was = decimal;
@@ -101,9 +102,44 @@ static box_t *build_number(pcas_ast_t *e, unsigned char level) {
     return b;
 }
 
+static box_t *build(pcas_ast_t *e, unsigned char level);
+static box_t *wrap(box_kind_t kind, box_t *content, unsigned char level);
+
+static bool is_fn_letter(pcas_ast_t *e) {
+    return e->type == NODE_SYMBOL && (e->op.symbol == 'F' || e->op.symbol == 'G' || e->op.symbol == 'H');
+}
+
+/* the name of an unknown function, f curly */
+static box_t *fn_name(pcas_ast_t *e, unsigned char level) {
+    char s[2] = { e->op.symbol == 'F' ? CH_FUNC : (char)(e->op.symbol - 'A' + 'a'), '\0' };
+
+    return layout_text(s, level);
+}
+
+/* body built with a bare f in it read as f(var) */
+static box_t *build_of(pcas_ast_t *body, pcas_ast_t *var, unsigned char level) {
+    pcas_ast_t *was = fn_var;
+    box_t *b;
+
+    fn_var = var;
+    b = build(body, level);
+    fn_var = was;
+    return b;
+}
+
 static box_t *build_symbol(pcas_ast_t *e, unsigned char level) {
     char s[2];
 
+    if(fn_var != NULL && is_fn_letter(e)) {
+        box_t *row = layout_box(BOX_ROW, level);
+        pcas_ast_t *var = fn_var;
+
+        fn_var = NULL;
+        layout_add(row, fn_name(e, level));
+        layout_add(row, wrap(BOX_PARENS, build(var, level), level));
+        fn_var = var;
+        return row;
+    }
     switch(e->op.symbol) {
     case SYM_PI:    s[0] = CH_PI;    break;
     case SYM_THETA: s[0] = CH_THETA; break;
@@ -177,8 +213,6 @@ static bool needs_dot(pcas_ast_t *factor, pcas_ast_t *next) {
 }
 
 /* --- operators --- */
-
-static box_t *build(pcas_ast_t *e, unsigned char level);
 
 static box_t *build_parens(pcas_ast_t *e, unsigned char level, bool parens) {
     box_t *b = build(e, level);
@@ -423,7 +457,7 @@ static box_t *build_deriv(pcas_ast_t *e, unsigned char level) {
 
     /* an unknown function's slope at a point reads f'(2), the way a table gives it */
     if(isoptype(f, OP_APPLY) && ast_Compare(ast_ChildGet(f, 1), var) && !ast_Compare(var, at)) {
-        layout_add(row, build(ast_ChildGet(f, 0), level));
+        layout_add(row, fn_name(ast_ChildGet(f, 0), level));
         layout_add(row, layout_text("'", level));
         layout_add(row, wrap(BOX_PARENS, build(at, level), level));
         return row;
@@ -433,7 +467,7 @@ static box_t *build_deriv(pcas_ast_t *e, unsigned char level) {
     layout_add(dvar, layout_text("d", level));
     layout_add(dvar, build(var, level));
     layout_add(row, pair(BOX_FRAC, layout_text("d", level), dvar, level));
-    layout_add(row, wrap(BOX_PARENS, build(f, level), level));
+    layout_add(row, wrap(BOX_PARENS, build_of(f, var, level), level));
 
     /* evaluated somewhere other than the variable itself: |X=3 */
     if(!ast_Compare(var, at)) {
@@ -465,7 +499,7 @@ static box_t *build_limit(pcas_ast_t *e, unsigned char level) {
         layout_add(to, build(ast_ChildGet(e, 3), level + 1));
     }
     layout_add(row, pair(BOX_SUB, layout_text("lim", level), to, level));
-    layout_add(row, wrap(BOX_PARENS, build(ast_ChildGet(e, 0), level), level));
+    layout_add(row, wrap(BOX_PARENS, build_of(ast_ChildGet(e, 0), ast_ChildGet(e, 1), level), level));
     return row;
 }
 
@@ -473,13 +507,13 @@ static box_t *build_limit(pcas_ast_t *e, unsigned char level) {
 static box_t *build_integral(pcas_ast_t *e, unsigned char level) {
     box_t *sign = layout_box(BOX_INTEGRAL, level), *body = layout_box(BOX_ROW, level), *f, *d = layout_box(BOX_ROW, level);
 
-    f = build(ast_ChildGet(e, 0), level);
+    f = build_of(ast_ChildGet(e, 0), ast_ChildGet(e, 1), level);
     if(isoptype(ast_ChildGet(e, 0), OP_ADD))
         f = wrap(BOX_PARENS, f, level);
     layout_add(d, layout_text("d", level));
     layout_add(d, build(ast_ChildGet(e, 1), level));
     layout_add(body, f);
-    layout_add(body, layout_space(2));
+    layout_add(body, layout_space(3));
     layout_add(body, d);
     layout_add(sign, body);
     if(ast_ChildLength(e) == 4) {
@@ -566,7 +600,7 @@ static box_t *build_operator(pcas_ast_t *e, unsigned char level) {
     case OP_APPLY: { /* f(u) */
         box_t *row = layout_box(BOX_ROW, level);
 
-        layout_add(row, build(a, level));
+        layout_add(row, is_fn_letter(a) ? fn_name(a, level) : build(a, level));
         layout_add(row, wrap(BOX_PARENS, build(ast_ChildGet(e, 1), level), level));
         return row;
     }

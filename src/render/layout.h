@@ -30,6 +30,7 @@
 #define CH_IMAG     '\x06'      /* the constant i, bold so it isn't the variable i */
 #define CH_INF      '\x13'
 #define CH_INTEGRAL '\x19'
+#define CH_FUNC     '\x1A'      /* curly f, f as a function. the bitmap fonts draw a plain f */
 #define CH_ARROW    '\x15'      /* x->a under a lim. the same glyph as the editor's sto-> */
 
 /*

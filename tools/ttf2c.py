@@ -15,9 +15,9 @@ FACES = [                     # C name, file in the font directory
     ('bold_oblique', 'DejaVuSans-BoldOblique.ttf'),
 ]
 
-# ASCII, Greek, and the math signs from layout.h and editor.h
+# ASCII, Greek, and the math signs from layout.h and editor.h (0x192 is the curly f)
 UNICODES = (list(range(0x20, 0x7F)) + [0xB0, 0xB1, 0xB7, 0xD7, 0xF7] + list(range(0x391, 0x3CA))
-            + [0x2192, 0x2211, 0x2212, 0x221A, 0x221E, 0x222B, 0x2248, 0x2260, 0x2264, 0x2265, 0x22C5])
+            + [0x2192, 0x2211, 0x2212, 0x221A, 0x221E, 0x222B, 0x2248, 0x2260, 0x2264, 0x2265, 0x22C5, 0x192])
 
 def subset_face(path):
     opts = subset.Options()
