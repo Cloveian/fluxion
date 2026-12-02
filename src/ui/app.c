@@ -1759,17 +1759,249 @@ done:
     return ok;
 }
 
-/* copied row out to other programs, engine text with a plain minus */
+/* the end of the bracket group opening at s[i], -1 if it never closes */
+static int text_group(const char *s, int i) {
+    int depth = 0;
+
+    for(; s[i] != '\0'; i++) {
+        if(s[i] == '(')
+            depth++;
+        else if(s[i] == ')' && --depth == 0)
+            return i;
+    }
+    return -1;
+}
+
+/* sin^2(x) the way a book writes it is (sin(x))^2, sin^-1(x) is asin(x). a new string, or the same one when there was none (not freed) */
+static char *text_fn_powers(char *s) {
+    static const char *const names[] = { "sinh", "cosh", "tanh", "sin", "cos", "tan", "cot", "sec", "csc", "ln", "log" };
+    size_t len = strlen(s);
+    char *out = malloc(2 * len + 1);
+    int i = 0, o = 0, k, n, e0, e1, a, open;
+    bool any = false, inv;
+
+    if(out == NULL)
+        return s;
+    while(s[i] != '\0') {
+        for(k = 0; k < (int)(sizeof names / sizeof names[0]); k++) {
+            n = (int)strlen(names[k]);
+            if(strncmp(s + i, names[k], (size_t)n) != 0 || (i > 0 && isalpha((unsigned char)s[i - 1])) || s[i + n] != '^')
+                continue;
+            e0 = i + n + 1;
+            if(s[e0] == '(') {
+                e1 = text_group(s, e0);
+                if(e1 < 0)
+                    continue;
+                e0++; /* inside the bracket */
+            } else {
+                for(e1 = e0 + (s[e0] == '-'); isalnum((unsigned char)s[e1]) || s[e1] == '.'; e1++)
+                    ;
+            }
+            open = s[e0 - 1] == '(' ? e1 + 1 : e1;
+            if(e1 == e0 || (s[e0] == '-' && e1 == e0 + 1) || s[open] != '(')
+                continue;
+            a = text_group(s, open);
+            if(a < 0)
+                continue;
+            inv = e1 - e0 == 2 && s[e0] == '-' && s[e0 + 1] == '1';
+            if(inv && k >= 9) /* no aln */
+                continue;
+            out[o++] = inv ? 'a' : '(';
+            memcpy(out + o, names[k], (size_t)n);
+            o += n;
+            memcpy(out + o, s + open, (size_t)(a - open + 1));
+            o += a - open + 1;
+            if(!inv) {
+                out[o++] = ')';
+                out[o++] = '^';
+                out[o++] = '(';
+                memcpy(out + o, s + e0, (size_t)(e1 - e0));
+                o += e1 - e0;
+                out[o++] = ')';
+            }
+            i = a + 1;
+            any = true;
+            break;
+        }
+        if(k == (int)(sizeof names / sizeof names[0]))
+            out[o++] = s[i++];
+    }
+    out[o] = '\0';
+    if(!any) {
+        free(out);
+        return s;
+    }
+    free(s);
+    return out;
+}
+
+/* text from another program, or another Fluxion: the signs a page or a word processor writes as plain ones. a new string, NULL when it isn't plain math at all */
+static char *paste_norm(const char *text) {
+    static const struct { const char *from, *to; } map[] = {
+        { "\xC3\x97", "*" }, { "\xC2\xB7", "*" }, { "\xC3\xB7", "/" }, { "\xE2\x88\x92", "-" }, { "\xE2\x80\x93", "-" },
+        { "\xC2\xB2", "^2" }, { "\xC2\xB3", "^3" }, { "\xCF\x80", "pi" }, { "\xE2\x88\x9A", "sqrt" }, { "\xCE\xB8", "theta" },
+        { "\xE2\x88\x9E", "inf" }, { "\xE2\x89\xA4", "<=" }, { "\xE2\x89\xA5", ">=" }, { "**", "^" }, { "\xE2\x81\xA1", "" }
+    };
+    size_t len = strlen(text), o = 0;
+    char *out;
+    unsigned k;
+    bool math = false, words = false;
+
+    if(len > 400 || (out = malloc(4 * len + 1)) == NULL)
+        return NULL;
+    while(isspace((unsigned char)*text))
+        text++;
+    while(*text != '\0' && *text != '\n' && *text != '\r') { /* first line only */
+        for(k = 0; k < sizeof map / sizeof map[0]; k++) {
+            size_t n = strlen(map[k].from);
+
+            if(strncmp(text, map[k].from, n) == 0) {
+                strcpy(out + o, map[k].to);
+                o += strlen(map[k].to);
+                text += n;
+                break;
+            }
+        }
+        if(k < sizeof map / sizeof map[0])
+            continue;
+        if((unsigned char)*text >= 0x80 || (*text != '\t' && (unsigned char)*text < ' '))
+            goto bad; /* something that isn't math */
+        out[o++] = *text++;
+    }
+    while(o > 0 && (out[o - 1] == ' ' || out[o - 1] == '\t'))
+        o--;
+    out[o] = '\0';
+    for(k = 0; k < o; k++) {
+        if(out[k] == ' ' || out[k] == '\t')
+            words = true;
+        else if(!isalpha((unsigned char)out[k]))
+            math = true;
+    }
+    if(o == 0 || (words && !math)) /* a sentence, not math */
+        goto bad;
+    for(k = 0; k < 8; k++) { /* sin^2(cos^2(x)): a pass takes the outer one */
+        char *next = text_fn_powers(out);
+
+        if(next == out)
+            break;
+        out = next;
+    }
+    return out;
+bad:
+    free(out);
+    return NULL;
+}
+
+/* the text typed in as it is, a - after a sign is a negative, ^ opens an exponent (x^2 and x^(n+1)) that ends where its number or word does. false when it has something an editor row can't hold */
+static bool paste_plain(const char *s, size_t n) {
+    size_t i = 0, j;
+    int depth;
+
+    while(i < n) {
+        char c = s[i];
+
+        if(c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+            i++;
+        } else if(c == '^') {
+            i++;
+            ed_insert(&ed, ED_POW, NULL);
+            if(i < n && s[i] == '(') { /* the bracket group is the exponent */
+                for(j = i, depth = 0; j < n; j++) {
+                    if(s[j] == '(')
+                        depth++;
+                    else if(s[j] == ')' && --depth == 0)
+                        break;
+                }
+                if(j >= n)
+                    return false;
+                if(!paste_plain(s + i + 1, j - i - 1))
+                    return false;
+                i = j + 1;
+            } else { /* -3, x, 2.5 */
+                j = i;
+                if(j < n && s[j] == '-')
+                    j++;
+                while(j < n && (isalnum((unsigned char)s[j]) || s[j] == '.'))
+                    j++;
+                if(!paste_plain(s + i, j - i))
+                    return false;
+                i = j;
+            }
+            ed_right(&ed); /* out of the exponent */
+        } else if(c == '-' || c == '_') {
+            ed_insert_char(&ed, ed_typed_char(&ed, ED_SUB));
+            i++;
+        } else if(isalnum((unsigned char)c) || strchr(".,()=<>!%+*/", c) != NULL) {
+            ed_insert_char(&ed, isupper((unsigned char)c) ? (char)tolower((unsigned char)c) : c); /* the engine writes a variable as a capital */
+            i++;
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* the engine's text as plain as it goes: x for X, a plain minus, x^2 for x^(2), (3/8) for ((3)/(8)). in place, only shorter */
+static void plain_text(char *text) {
+    char *r = text, *w = text, *end;
+
+    for(; *r != '\0'; ) {
+        if(*r == '_') {
+            *w++ = '-';
+            r++;
+        } else if(*r >= 'A' && *r <= 'Z') {
+            *w++ = (char)(*r++ - 'A' + 'a');
+        } else if(r[0] == '^' && r[1] == '(') { /* a number or a letter in the exponent needs no brackets */
+            for(end = r + 2; isdigit((unsigned char)*end) || *end == '.'; end++)
+                ;
+            if(end == r + 2 && isalpha((unsigned char)*end)) /* a lone letter, not 2x */
+                end++;
+            if(end > r + 2 && *end == ')' && !isalnum((unsigned char)end[1]) && end[1] != '.') { /* x^(2)y would read back as x^2y */
+                *w++ = '^';
+                for(r += 2; r < end; r++)
+                    *w++ = (*r >= 'A' && *r <= 'Z') ? (char)(*r - 'A' + 'a') : *r;
+                r++; /* the ) */
+            } else {
+                *w++ = *r++;
+            }
+        } else if(r[0] == '(' && r[1] == '(') { /* ((3)/(8)) is (3/8) */
+            const char *a = r + 2, *ae, *b;
+
+            for(ae = a; isalnum((unsigned char)*ae) || *ae == '.'; ae++)
+                ;
+            if(ae > a && ae[0] == ')' && ae[1] == '/' && ae[2] == '(') {
+                b = ae + 3;
+                for(end = (char *)b; isalnum((unsigned char)*end) || *end == '.'; end++)
+                    ;
+                if(end > b && end[0] == ')' && end[1] == ')') {
+                    *w++ = '(';
+                    for(; a < ae; a++)
+                        *w++ = (*a >= 'A' && *a <= 'Z') ? (char)(*a - 'A' + 'a') : *a;
+                    *w++ = '/';
+                    for(; b < end; b++)
+                        *w++ = (*b >= 'A' && *b <= 'Z') ? (char)(*b - 'A' + 'a') : *b;
+                    *w++ = ')';
+                    r = end + 2;
+                    continue;
+                }
+            }
+            *w++ = *r++;
+        } else {
+            *w++ = *r++;
+        }
+    }
+    *w = '\0';
+}
+
+/* copied row out to other programs, as plain text */
 static void clipboard_share(const ed_row_t *row) {
-    char *text = ed_row_to_engine(row), *c;
+    char *text = ed_row_to_engine(row);
 
     free(shared);
     shared = text;
     if(text == NULL)
         return;
-    for(c = text; *c != '\0'; c++)
-        if(*c == '_')
-            *c = '-';
+    plain_text(text);
     clipboard_put(text);
 }
 
@@ -1873,15 +2105,23 @@ static bool edit_act(action_t a) {
         break;
     }
     case A_PASTE: {
-        char *outside = clipboard_get();
-        bool theirs = outside != NULL && (shared == NULL || strcmp(outside, shared) != 0); /* copied somewhere else since */
-        ed_row_t *row = theirs ? row_from_text(outside) : NULL;
+        char *raw = clipboard_get(), *outside = raw;
+        bool theirs = raw != NULL && (shared == NULL || strcmp(raw, shared) != 0); /* copied somewhere else since */
+        ed_row_t *row;
 
+        if(theirs) {
+            outside = paste_norm(raw);
+            free(raw);
+            raw = NULL;
+        }
+        row = theirs && outside != NULL ? row_from_text(outside) : NULL;
         if(theirs && row == NULL) {
-            if(!paste_command(outside)) {
-                bool template = strstr(outside, "integral(") != NULL || strstr(outside, "limit(") != NULL;
-
-                status = template ? "paste: no template" : "paste: not math";
+            if(outside == NULL) {
+                status = "paste: not math";
+            } else if(!paste_command(outside)) {
+                will_edit(false);
+                if(!paste_plain(outside, strlen(outside)))
+                    status = "paste: not math"; /* what went in before it stopped stays */
             }
         } else if(row == NULL && clipboard == NULL) {
             status = "no copy";

@@ -148,6 +148,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | History                        | yes   |
 | Copy and paste                 | yes   |
 | Paste a command (`solve(...)`) | yes   |
+| Copy is plain text, paste takes plain text (`x^2`, `sin^2(x)`, `×`, `π`, nested `given(...)`) | yes |
 | Long answers wrap              | yes\* |
 | Undo                           | yes   |
 

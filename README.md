@@ -91,7 +91,7 @@ The keys do what they do in its own OS, so most of it you already know:
 | `ctrl` `x²` `^` `e^x` `10^x` | √, ⁿ√, ln, log |
 | `trig` `π▸` `?!▸` | all 12 trig functions, π e i ∞ θ °, and ! % ° |
 | `ctrl` `÷`, `ctrl` `=` | fraction, and `=` `≠` `<` `>` `≤` `≥` |
-| `shift` + arrows | select, `ctrl` `X` `C` `V` cut, copy, paste, `ctrl` `Z` or `ctrl` `esc` undo |
+| `shift` + arrows | select, `ctrl` `X` `C` `V` cut, copy, paste (plain text both ways, so it works with other programs and pages), `ctrl` `Z` or `ctrl` `esc` undo |
 | `del`, `ctrl` `del` | backspace, clear the line |
 | `esc` | close whatever's open, and stop it if it's taking forever |
 | `ctrl` `+` `-` | brightness |

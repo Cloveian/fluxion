@@ -7,6 +7,7 @@
 #if defined(COMPILE_PC) && !defined(__EMSCRIPTEN__) && !defined(__TICE__) && !defined(_TINSPIRE)
 
 #include <SDL3/SDL.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -29,6 +30,8 @@ void clipboard_put(const char *text) {
     } else {
         free(held);
         held = copy_of(text);
+        if(getenv("FLX_CLIP") != NULL) /* what a copy put on the clipboard, for the tests and tools/clip_fuzz.py */
+            fprintf(stderr, "clip: %s\n", text);
     }
 }
 

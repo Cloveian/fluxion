@@ -1,0 +1,19 @@
+x^2+1
+(x+1)/(x-1)
+sin^2(x)+cos^2(x)
+sin^-1(0.5)
+x² + 3×4
+π/2
+2−1
+3x/4
+x**2
+2x^(n+1)
+e^(2x)
+given(integral(F,X,1,5)=9.2,integral(F,X,4,5)=3.8,integral(F,X,1,4))
+given(f(2)=3,deriv(f,x,2)=1,deriv(f*f,x,2))
+deriv(x^2,x,2)
+limit(sin(x)/x,x,0,1)
+integral(x^2,x,0,1)
+solve(x^2-4=0)
+a-b
+-3

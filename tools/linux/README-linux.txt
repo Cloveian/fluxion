@@ -26,7 +26,7 @@ keys
 Enter           answer. Shift+Enter is the decimal form, Ctrl+Enter cycles the forms
 Backspace       delete. Ctrl+Backspace clears the line
 Left Right Up Down, Home, End, Ctrl+Left / Right (line ends), Shift+Left / Right (select)
-Ctrl+C X V Z A  copy, cut, paste, undo, select all
+Ctrl+C X V Z A  copy, cut, paste, undo, select all (copy and paste are plain text, so other programs and other Fluxions work, x^2 and 3×4 and sin^2(x) too)
 F1 to F5        the five folders: Algebra, Calculus, Functions, Templates, Tools
                 (Tools has show steps: pick an answer with Up, F5, Enter)
 Ctrl+K          the catalog, every function and command in one list

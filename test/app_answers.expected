@@ -206,6 +206,7 @@ answer: ((-3)/(2))
 == deriv(x^2,x,x)
 answer: 2X
 == deriv(x^2,x,3)
+answer: 6
 == integral(x^2,x,0,3)
 answer: 9
 == sum(1/2^k,k,0,inf)
