@@ -1,6 +1,7 @@
-#include "ineq.h"
+#include "core/commands/ineq.h"
 
-#include "app.h"
+#include "core/core.h"
+#include "core/values.h"
 #include "core/numval.h"
 
 #include <math.h>

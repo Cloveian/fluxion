@@ -1,8 +1,9 @@
-#include "series.h"
+#include "core/commands/series.h"
 
-#include "app.h"
+#include "core/core.h"
+#include "core/values.h"
 #include "core/args.h"
-#include "calc1.h"
+#include "core/commands/calc1.h"
 #include "core/work.h"
 
 #include <math.h>

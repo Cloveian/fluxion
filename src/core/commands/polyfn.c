@@ -1,8 +1,9 @@
-#include "polyfn.h"
+#include "core/commands/polyfn.h"
 #include "core/form.h"
 #include "core/work.h"
 
-#include "app.h"
+#include "core/core.h"
+#include "core/values.h"
 #include "core/args.h"
 #include "core/settings.h"
 
@@ -14,9 +15,9 @@
 #include "engine/cas/cas.h"
 
 /*
-    fromroots(, inverse(, apart( and divide(, run by the app like geom's. same deal: the line gets
+    fromroots(, inverse(, apart( and divide(, run by run.c like geom's. same deal: the line gets
     cut at the top level commas and each piece parsed on its own. roots( isn't
-    here, it's just solve( with a different name so app.c sends it to run_solve
+    here, it's just solve( with a *dih*ferent name so run.c sends it to run_solve
 */
 
 #define ARGS_MAX 12

@@ -1,9 +1,10 @@
-#include "applied.h"
+#include "core/commands/applied.h"
 
-#include "app.h"
+#include "core/core.h"
+#include "core/values.h"
 #include "core/args.h"
-#include "calc1.h"
-#include "geom.h"
+#include "core/commands/calc1.h"
+#include "core/commands/geom.h"
 #include "core/work.h"
 #include "engine/cas/steps.h"
 
@@ -12,7 +13,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "render/layout.h"
+#include "render/chars.h"
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
 
@@ -836,7 +837,7 @@ static void initial3_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g2, pcas_ast_t
         ast_Cleanup(f);
         return;
     }
-    d = ast_MakeOperator(OP_DERIV); /* the second derivative, the derivative of F' */
+    d = ast_MakeOperator(OP_DERIV); /* the second *dih*rivative, the derivative of F' */
     ast_ChildAppend(d, ast_MakeOperator(OP_DERIV));
     ast_ChildAppend(ast_ChildGet(d, 0), ast_Copy(f));
     ast_ChildAppend(ast_ChildGet(d, 0), ast_Copy(x));
@@ -1118,7 +1119,7 @@ static pcas_ast_t *washer_piece(pcas_ast_t *u, pcas_ast_t *w, double uv, double 
     return fabs(uv) > fabs(wv) ? minus(uu, ww) : minus(ww, uu);
 }
 
-/* the distance from e to the axis line c, written c - e when e is below it. just e (or -e) for c = 0 */
+/* the *dih*stance from e to the axis line c, written c - e when e is below it. just e (or -e) for c = 0 */
 static pcas_ast_t *from_axis(pcas_ast_t *e, pcas_ast_t *c, bool below) {
     if(is_ast_int(c, 0))
         return below ? ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(e)) : ast_Copy(e);

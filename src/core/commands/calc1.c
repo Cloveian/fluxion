@@ -1,8 +1,9 @@
-#include "calc1.h"
+#include "core/commands/calc1.h"
 
-#include "app.h"
+#include "core/core.h"
+#include "core/values.h"
 #include "core/args.h"
-#include "ineq.h"
+#include "core/commands/ineq.h"
 #include "core/work.h"
 #include "engine/cas/steps.h"
 

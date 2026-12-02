@@ -1,6 +1,7 @@
-#include "tri.h"
+#include "core/commands/tri.h"
 
-#include "app.h"
+#include "core/core.h"
+#include "core/values.h"
 #include "core/args.h"
 #include "core/numval.h"
 #include "core/settings.h"
@@ -22,7 +23,7 @@
 
 #define ARGS_MAX 6
 
-/* float like approx.c, the CE's double is a float anyway so the PC gets the same digits */
+/* float like approx.c, the CE's double is a float anyway so the PC gets the same *dih*gits */
 #define PI 3.14159265358979323846F
 #define EPS 1e-5F
 

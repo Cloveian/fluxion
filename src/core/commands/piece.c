@@ -1,8 +1,9 @@
-#include "piece.h"
+#include "core/commands/piece.h"
 
-#include "app.h"
+#include "core/core.h"
+#include "core/values.h"
 #include "core/args.h"
-#include "calc1.h"
+#include "core/commands/calc1.h"
 #include "core/numval.h"
 #include "core/settings.h"
 

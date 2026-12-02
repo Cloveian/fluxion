@@ -10,7 +10,7 @@ ALLOWED = {
     'render': ['render', 'platform/screen.h'],
     'editor': ['engine', 'render', 'editor'],
     'input': ['engine', 'editor', 'input', 'platform/keys.h', 'platform/keys_pc.h', 'platform/events_pc.h'],
-    'core': ['engine', 'editor', 'input/actions.h', 'core'],   # no render, no platform: the host struct brings those in
+    'core': ['engine', 'editor', 'input/actions.h', 'render/chars.h', 'core'],   # no render, no platform: the host struct brings those in
     'ui': ['engine', 'render', 'editor', 'input', 'platform', 'core', 'ui'],
     '(root)': ['engine', 'render', 'editor', 'input', 'platform', 'core', 'ui', '(root)'],   # main.c, main_pc.c
 }

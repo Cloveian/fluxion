@@ -1,7 +1,7 @@
-#include "range.h"
+#include "core/commands/range.h"
 
-#include "app.h"
-#include "ineq.h"
+#include "core/core.h"
+#include "core/commands/ineq.h"
 #include "core/args.h"
 #include "core/numval.h"
 

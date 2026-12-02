@@ -1,6 +1,7 @@
-#include "geom.h"
+#include "core/commands/geom.h"
 
-#include "app.h"
+#include "core/core.h"
+#include "core/values.h"
 #include "core/args.h"
 
 #include <stdlib.h>

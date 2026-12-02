@@ -1,6 +1,7 @@
-#include "shapes.h"
+#include "core/commands/shapes.h"
 
-#include "app.h"
+#include "core/core.h"
+#include "core/values.h"
 #include "core/args.h"
 #include "core/numval.h"
 #include "core/settings.h"

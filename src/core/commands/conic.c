@@ -1,12 +1,13 @@
-#include "conic.h"
+#include "core/commands/conic.h"
 
-#include "app.h"
+#include "core/core.h"
+#include "core/values.h"
 #include "core/args.h"
 
 #include <string.h>
 #include <time.h>
 
-#include "render/layout.h"
+#include "render/chars.h"
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
 
@@ -174,7 +175,7 @@ static int degree(pcas_ast_t *e, bool *other) {
 }
 
 /* e with x and y put in, exactly, into r. only for trees degree() was happy
-   with. false for a divide by 0 (or out of memory) */
+   with. false for a *dih*vide by 0 (or out of memory) */
 static bool value_at(pcas_ast_t *e, mp_rat r, int x, int y) {
     pcas_ast_t *k;
     mp_small n, d;

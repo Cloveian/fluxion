@@ -279,7 +279,7 @@ bool approx(pcas_ast_t *e);
 bool approx_float(pcas_ast_t *e, double *x);
 /*Fluxion: e with x = pt as a float (integrate.c, numsolve.c)*/
 bool float_at(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *pt, double *v);
-/*Fluxion: the same with x as a double, false for a pole or a non-real (numsolve.c, ui/applied.c)*/
+/*Fluxion: the same with x as a double, false for a pole or a non-real (numsolve.c, core/commands/applied.c)*/
 bool number_at(pcas_ast_t *e, pcas_ast_t *var, double x, double *v);
 /*Fluxion: f in the letter x defined the whole way from pa to pb (integrate.c). false for a hole or a bound in between, or when that can't be told*/
 bool defined_across(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb);

@@ -18,6 +18,11 @@ size_t host_store_load(const char *slot, void *buf, size_t max);
 void host_clipboard_put(const char *text);
 char *host_clipboard_get(void);
 
+/* the layout's decimal flag for what's about to be laid out */
+void host_decimal(bool on);
+/* a long run is about to start, the shell shows its working hint and starts watching for the break key */
+void host_busy_start(void);
+
 /* lays the answer out in the shell, keeps what it draws for the next entry. *row is its editor row, NULL for a stacked one. false if it couldn't lay it out (out of memory) */
 bool host_answer(const ans_t *a, ed_row_t **row);
 /* e is in the history now. line is the editor it was run from, NULL for one loaded from the store */

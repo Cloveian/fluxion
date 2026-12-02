@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-#include "app.h"
+#include "core/run.h"
 #include "page.h"
 #include "settings.h"
 #include "theme.h"
@@ -33,7 +33,7 @@ static const char *mode_value(int i) {
         if(setting_trig == TRIG_GENERAL)
             return "general";
         return setting_angle == ANGLE_DEGREES ? "0 to 360" : "0 to 2pi";
-    case ROW_FORM:        return app_form_name();
+    case ROW_FORM:        return form_label();
     case ROW_RATIONALIZE: return form_rationalize() ? "on" : "off";
     case ROW_THEME:       return theme_name(setting_theme);
     }
@@ -85,7 +85,7 @@ static bool mode_pick(int i) {
     switch(i) {
     case ROW_ANGLE:       setting_angle = setting_angle == ANGLE_DEGREES ? ANGLE_RADIANS : ANGLE_DEGREES; break;
     case ROW_TRIG:        setting_trig = setting_trig == TRIG_GENERAL ? TRIG_ONE_TURN : TRIG_GENERAL; break;
-    case ROW_FORM:        app_next_form(); break;
+    case ROW_FORM:        form_next(); break;
     case ROW_RATIONALIZE: form_toggle_rationalize(); break;
     case ROW_THEME:       setting_theme = (setting_theme + 1) % theme_total(); theme_apply(setting_theme); break;
     default:
