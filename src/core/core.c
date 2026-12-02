@@ -4,6 +4,16 @@
 
 core_state_t core = { .running = &core.ed, .hist = -1, .menu_from = -1 };
 
+unsigned core_gen;
+
+bool core_changed(void) {
+    static unsigned last;
+    bool changed = core_gen != last;
+
+    last = core_gen;
+    return changed;
+}
+
 void will_edit(bool typing) {
     if(!(typing && core.typing_run))
         ed_checkpoint(&core.ed);

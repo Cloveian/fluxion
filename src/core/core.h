@@ -26,6 +26,10 @@ typedef struct {
 
 extern core_state_t core;
 
+/* counts every key the core was given, core_changed says if there was one since it was last asked */
+extern unsigned core_gen;
+bool core_changed(void);
+
 /* call before a key changes the line */
 void will_edit(bool typing);
 /* the line's been run, clear it (undo brings it back) */

@@ -1,5 +1,6 @@
 #include "editor.h"
 #include "render/draw.h"
+#include "render/ast_boxes.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -1139,6 +1140,18 @@ ed_row_t *ed_from_box(const box_t *b) {
         return NULL;
     }
     return r;
+}
+
+ed_row_t *ed_from_tree(pcas_ast_t *e) {
+    box_t *b = layout_build(e, &draw_font);
+    ed_row_t *row;
+
+    if(b == NULL)
+        return NULL;
+    layout_finish(b, &draw_font);
+    row = ed_from_box(b);
+    layout_free(b);
+    return row;
 }
 
 /* undo */

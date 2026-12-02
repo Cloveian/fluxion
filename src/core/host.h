@@ -18,6 +18,9 @@ size_t host_store_load(const char *slot, void *buf, size_t max);
 void host_clipboard_put(const char *text);
 char *host_clipboard_get(void);
 
+/* the keys that type catalog item number catalog_index (an index into catalog[]), as text for the key column. NULL if none. valid until the next call */
+const char *host_item_keys(unsigned catalog_index);
+
 /* the layout's decimal flag for what's about to be laid out */
 void host_decimal(bool on);
 /* a long run is about to start, the shell shows its working hint and starts watching for the break key */

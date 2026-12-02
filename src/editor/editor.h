@@ -14,6 +14,7 @@
 
 #include <stdbool.h>
 #include "render/layout.h"
+#include "engine/ast.h"
 
 typedef enum {
     ED_CHAR, /* one character */
@@ -117,6 +118,8 @@ void ed_row_free(ed_row_t *r);
 
 /* an answer's boxes (layout_build) back into a row, for the history */
 ed_row_t *ed_from_box(const box_t *b);
+/* an engine tree laid out and turned into a row, e stays the caller's. NULL if out of memory */
+ed_row_t *ed_from_tree(pcas_ast_t *e);
 
 /* puts a copy of row in ed, for browsing the history (nobody edits it, promise) */
 bool ed_load(editor_t *ed, const ed_row_t *row, bool at_end);
