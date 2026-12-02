@@ -1,13 +1,15 @@
 # given( against real functions: facts and a target made from a function with a known antiderivative, the app's answer checked
 # against the true integral when the facts reach the target's ends (a graph on the ends, an edge per fact), 'undetermined' when they don't
 # with the word limits as the last argument: limit facts about f and g (small whole values at x = 2) and a target made of the limit laws, a zero bottom must be refused
-# usage: python3 tools/given_fuzz.py seed count [build-pc/fluxion-desktop] [limits]
+# the word derivs: values and slopes of two polynomials f and g at x = 2 (and f's at g(2)) as facts, targets from the product, quotient, power and chain rules
+# usage: python3 tools/given_fuzz.py seed count [build-pc/fluxion-desktop] [limits|derivs]
 import math, os, random, subprocess, sys, tempfile
 
 random.seed(int(sys.argv[1]))
 count = int(sys.argv[2])
 limits = 'limits' in sys.argv[3:]
-app = os.path.abspath(next((a for a in sys.argv[3:] if a != 'limits'), 'build-pc/fluxion-desktop'))
+derivs = 'derivs' in sys.argv[3:]
+app = os.path.abspath(next((a for a in sys.argv[3:] if a not in ('limits', 'derivs')), 'build-pc/fluxion-desktop'))
 
 # f is the unknown letter, the true function behind it is what the facts are computed from: integral of x^2 + 1, e^x and x + 2 from a to b
 truth = [lambda a, b: (b ** 3 - a ** 3) / 3 + (b - a),
@@ -61,11 +63,42 @@ def eval_answer(t):
         return float(a) / float(b)
     return float(t)
 
+def poly():
+    # c0 + c1 x + c2 x^2 with small whole numbers, as a value / slope pair at any point
+    c = [random.randint(0, 4), random.randint(0, 4), random.randint(0, 3)]
+    return (lambda x: c[0] + c[1] * x + c[2] * x * x), (lambda x: c[1] + 2 * c[2] * x)
+
+def deriv_case(d):
+    f, df = poly()
+    g, dg = poly()
+    a = 2
+    ga = g(a)
+    facts = ['f(2)=%d' % f(a), 'deriv(f,x,2)=%d' % df(a), 'g(2)=%d' % g(a), 'deriv(g,x,2)=%d' % dg(a)]
+    chain = random.random() < 0.5
+    if chain:
+        facts += ['f(%d)=%d' % (ga, f(ga)), 'deriv(f,x,%d)=%d' % (ga, df(ga))]
+    random.shuffle(facts)
+    shapes = [('f*g', lambda: df(a) * g(a) + f(a) * dg(a)), ('f+g', lambda: df(a) + dg(a)), ('2f+x*x', lambda: 2 * df(a) + 4),
+              ('f*f', lambda: 2 * f(a) * df(a)), ('f/g', lambda: (df(a) * g(a) - f(a) * dg(a)) / g(a) ** 2 if g(a) != 0 else None),
+              ('f*g*x', lambda: df(a) * g(a) * a + f(a) * dg(a) * a + f(a) * g(a)),
+              ('f(g(x))', lambda: df(ga) * dg(a) if chain or ga == a else 'undetermined')]
+    text, fn = random.choice(shapes)
+    q = 'given(' + ','.join(facts) + ',deriv(%s,x,2))' % text
+    got = run(q, d)
+    want = fn()
+    if want == 'undetermined':
+        ok = got == 'message: undetermined'
+    elif want is None:
+        ok = got.startswith('message: quotient')
+    else:
+        ok = got.startswith('answer: ') and abs(eval_answer(got[8:]) - want) < 1e-6
+    return ok, q, got, want
+
 bad = 0
 with tempfile.TemporaryDirectory(prefix='given_') as d:
     for n in range(count):
-        if limits:
-            ok, q, got, want = limit_case(d)
+        if limits or derivs:
+            ok, q, got, want = (limit_case if limits else deriv_case)(d)
             if not ok:
                 bad += 1
                 print('BAD', q, '->', got, 'want', want)

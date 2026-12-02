@@ -58,6 +58,8 @@ typedef enum {
     OP_MOD, OP_MIN, OP_MAX,
     /*one argument*/
     OP_CEIL, OP_ROUND, OP_SIGN, OP_CONJ, OP_RE, OP_IM, OP_ARG,
+    /*Fluxion: an unknown function applied, f(u): the letter then u. the simplifier leaves it alone, given( makes them and puts values in*/
+    OP_APPLY,
 
     AMOUNT_OPS
 } OperatorType;

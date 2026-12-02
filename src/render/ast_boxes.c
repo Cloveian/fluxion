@@ -419,8 +419,17 @@ static box_t *build_log(pcas_ast_t *e, unsigned char level) {
 static box_t *build_deriv(pcas_ast_t *e, unsigned char level) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *var = ast_ChildGet(e, 1), *at = ast_ChildGet(e, 2);
     box_t *row = layout_box(BOX_ROW, level);
-    box_t *dvar = layout_box(BOX_ROW, level);
+    box_t *dvar;
 
+    /* an unknown function's slope at a point reads f'(2), the way a table gives it */
+    if(isoptype(f, OP_APPLY) && ast_Compare(ast_ChildGet(f, 1), var) && !ast_Compare(var, at)) {
+        layout_add(row, build(ast_ChildGet(f, 0), level));
+        layout_add(row, layout_text("'", level));
+        layout_add(row, wrap(BOX_PARENS, build(at, level), level));
+        return row;
+    }
+
+    dvar = layout_box(BOX_ROW, level);
     layout_add(dvar, layout_text("d", level));
     layout_add(dvar, build(var, level));
     layout_add(row, pair(BOX_FRAC, layout_text("d", level), dvar, level));
@@ -554,6 +563,13 @@ static box_t *build_operator(pcas_ast_t *e, unsigned char level) {
     case OP_RE:       return build_call("re", false, build(a, level), level);
     case OP_IM:       return build_call("im", false, build(a, level), level);
     case OP_ARG:      return build_call("arg", false, build(a, level), level);
+    case OP_APPLY: { /* f(u) */
+        box_t *row = layout_box(BOX_ROW, level);
+
+        layout_add(row, build(a, level));
+        layout_add(row, wrap(BOX_PARENS, build(ast_ChildGet(e, 1), level), level));
+        return row;
+    }
     case OP_GCD: case OP_LCM: case OP_NCR: case OP_NPR: case OP_MOD: case OP_MIN: case OP_MAX: {
         /* left alone when they had letters in, gcd(x,6). shown how they're typed */
         static const char *const two[] = { "gcd", "lcm", "nCr", "nPr", "mod", "min", "max" };

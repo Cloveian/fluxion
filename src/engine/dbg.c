@@ -23,7 +23,7 @@ const char *operators[AMOUNT_OPS] = {
     "sinh", "asinh", "cosh", "acosh", "tanh", "atanh",
     "gcd", "lcm", "nCr", "nPr",
     "limit", "integral",
-    "mod", "min", "max", "ceil", "round", "sign", "conj", "re", "im", "arg"
+    "mod", "min", "max", "ceil", "round", "sign", "conj", "re", "im", "arg", "apply"
 };
 
 const char *symbols[SYM_DNE - SYM_IMAG + 1] = {

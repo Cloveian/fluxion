@@ -423,7 +423,7 @@ static pcas_ast_t *given_integrals(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pc
     for(i = 0; i < n && i < GIVEN_FACTS; i++)
         lin_init(&R[i]);
     if(n > GIVEN_FACTS)
-        c.why = "given: 6 facts";
+        c.why = "given: 8 facts";
     for(i = 0; i < n && c.why == NULL; i++) {
         if(has_integral(rhs[i]) || !has_integral(lhs[i]))
             c.why = "facts: integral = value";
@@ -691,12 +691,12 @@ static pcas_ast_t *put_values(lim_t *c, pcas_ast_t *e) {
 }
 
 /*a division by 0 or 0 to a negative power in e once worked out: no limit law holds there*/
-static void check_bottoms(lim_t *c, pcas_ast_t *e) {
+static void check_bottoms(const char **why, pcas_ast_t *e) {
     pcas_ast_t *b = NULL, *x;
     pcas_ast_t *k;
     bool bottom = false;
 
-    if(c->why != NULL || e->type != NODE_OPERATOR)
+    if(*why != NULL || e->type != NODE_OPERATOR)
         return;
     if(optype(e) == OP_DIV) {
         b = ast_Copy(ast_ChildGet(e, 1));
@@ -715,14 +715,55 @@ static void check_bottoms(lim_t *c, pcas_ast_t *e) {
     if(bottom && b != NULL) {
         simplify(b, SIMP_ALL);
         if(is_ast_int(b, 0))
-            c->why = optype(e) == OP_DIV ? "quotient: bottom 0" : "power: base 0";
+            *why = optype(e) == OP_DIV ? "quotient: bottom 0" : "power: base 0";
     }
     ast_Cleanup(b);
-    for(k = e->op.operator.base; k != NULL && c->why == NULL; k = k->next)
-        check_bottoms(c, k);
+    for(k = e->op.operator.base; k != NULL && *why == NULL; k = k->next)
+        check_bottoms(why, k);
 }
 
-static const struct { unsigned bit; const char *name; } law_names[] = {
+typedef struct {
+    unsigned bit;
+    const char *name;
+} law_t;
+
+/*what limits and slopes do last: botoms checked, the answer simplified, the page. target, t1 (rules written out) and t2 (values in) stay the caller's. *why says when there's none*/
+static pcas_ast_t *finish(const char **why, steps_t *st, pcas_ast_t *target, pcas_ast_t *t1, pcas_ast_t *t2, unsigned laws, const law_t *names, int count) {
+    pcas_ast_t *answer = NULL;
+    step_t *l;
+    int i;
+
+    if(*why == NULL && t2 != NULL)
+        check_bottoms(why, t2);
+    if(*why == NULL && t2 != NULL) {
+        answer = ast_Copy(t2);
+        if(answer != NULL)
+            simplify(answer, SIMP_ALL);
+        if(answer == NULL || pcas_cancelled) {
+            ast_Cleanup(answer);
+            answer = NULL;
+            *why = pcas_oom ? "no memory" : "break";
+        } else if(st != NULL) {
+            if((l = steps_expr(st, ast_Copy(target))) != NULL) {
+                l->as_is = true;
+                for(i = 0; i < count; i++)
+                    if(laws & names[i].bit)
+                        steps_rule(l, names[i].name);
+            }
+            if(!steps_same(target, t1) && (l = steps_expr(st, ast_Copy(t1))) != NULL)
+                l->as_is = true;
+            if(!steps_same(t1, t2) && (l = steps_expr(st, ast_Copy(t2))) != NULL)
+                l->as_is = true;
+            if(!steps_same(t2, answer))
+                steps_expr(st, ast_Copy(answer));
+        }
+    } else if(*why == NULL) {
+        *why = pcas_oom ? "no memory" : "undetermined";
+    }
+    return answer;
+}
+
+static const law_t law_names[] = {
     { LAW_SUM, "sum" }, { LAW_MULTIPLE, "constant multiple" }, { LAW_PRODUCT, "product" }, { LAW_QUOTIENT, "quotient" },
     { LAW_POWER, "power" }, { LAW_ROOT, "root" }
 };
@@ -730,14 +771,13 @@ static const struct { unsigned bit; const char *name; } law_names[] = {
 static pcas_ast_t *given_limits(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_ast_t *target, steps_t *st, const char **why) {
     lim_t c;
     pcas_ast_t *t1 = NULL, *t2 = NULL, *answer = NULL, *f;
-    step_t *l;
     int i, j;
 
     c.n = 0;
     c.why = NULL;
     c.laws = 0;
     if(n > GIVEN_FACTS)
-        c.why = "given: 6 facts";
+        c.why = "given: 8 facts";
     for(i = 0; i < n && c.why == NULL; i++) {
         f = isoptype(lhs[i], OP_LIMIT) ? ast_ChildGet(lhs[i], 0) : NULL;
         if(f == NULL || f->type != NODE_SYMBOL || ast_ChildGet(lhs[i], 2) == NULL || ast_ChildGet(lhs[i], 1)->type != NODE_SYMBOL || has_operator(rhs[i], OP_LIMIT)
@@ -761,33 +801,384 @@ static pcas_ast_t *given_limits(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_
         t1 = expand_target(&c, target);
     if(c.why == NULL && t1 != NULL)
         t2 = put_values(&c, t1);
-    if(c.why == NULL && t2 != NULL)
-        check_bottoms(&c, t2);
-    if(c.why == NULL && t2 != NULL) {
-        answer = ast_Copy(t2);
-        if(answer != NULL)
-            simplify(answer, SIMP_ALL);
-        if(answer == NULL || pcas_cancelled) {
-            ast_Cleanup(answer);
-            answer = NULL;
-            c.why = pcas_oom ? "no memory" : "break";
-        } else if(st != NULL) {
-            if((l = steps_expr(st, ast_Copy(target))) != NULL) {
-                l->as_is = true;
-                for(i = 0; i < (int)(sizeof law_names / sizeof law_names[0]); i++)
-                    if(c.laws & law_names[i].bit)
-                        steps_rule(l, law_names[i].name);
-            }
-            if(!steps_same(target, t1) && (l = steps_expr(st, ast_Copy(t1))) != NULL)
-                l->as_is = true;
-            if(!steps_same(t1, t2) && (l = steps_expr(st, ast_Copy(t2))) != NULL)
-                l->as_is = true;
-            if(!steps_same(t2, answer))
-                steps_expr(st, ast_Copy(answer));
+    answer = finish(&c.why, st, target, t1, t2, c.laws, law_names, (int)(sizeof law_names / sizeof law_names[0]));
+    ast_Cleanup(t1);
+    ast_Cleanup(t2);
+    if(why != NULL)
+        *why = c.why;
+    return answer;
+}
+
+/*values and slopes at a point: facts f(a) = v and deriv(f,x,a) = v for the letters f, g, h, a target with deriv( of an expression of them,
+sums, numbers times, products, quotients, powers of a number and f(g(x)) put together*/
+
+typedef struct {
+    char sym[GIVEN_FACTS];
+    int order[GIVEN_FACTS]; /*0 the value, 1 the slope*/
+    pcas_ast_t *at[GIVEN_FACTS], *value[GIVEN_FACTS];
+    int n;
+    const char *why;
+    unsigned laws;
+} dv_t;
+
+enum { LAW_CHAIN = 64 };
+
+static bool fn_letter(pcas_ast_t *e) {
+    return e->type == NODE_SYMBOL && (e->op.symbol == 'F' || e->op.symbol == 'G' || e->op.symbol == 'H');
+}
+
+/*what the parser made of f(u), max(F, u), written as the node it means*/
+static void max_to_apply(pcas_ast_t *e) {
+    pcas_ast_t *k;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    if(optype(e) == OP_MAX && ast_ChildLength(e) == 2 && fn_letter(ast_ChildGet(e, 0)))
+        optype(e) = OP_APPLY;
+    for(k = e->op.operator.base; k != NULL; k = k->next)
+        max_to_apply(k);
+}
+
+static bool varies(pcas_ast_t *e, pcas_ast_t *var) {
+    pcas_ast_t *k;
+
+    if(e->type == NODE_SYMBOL)
+        return e->op.symbol == var->op.symbol || fn_letter(e);
+    if(e->type != NODE_OPERATOR)
+        return false;
+    if(optype(e) == OP_APPLY)
+        return true;
+    for(k = e->op.operator.base; k != NULL; k = k->next)
+        if(varies(k, var))
+            return true;
+    return false;
+}
+
+/*e with x written as the point, a letter on its own (f meaning f(x)) as f(point)*/
+static pcas_ast_t *at_point(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t *at) {
+    pcas_ast_t *out, *k, *child;
+
+    if(e->type == NODE_SYMBOL) {
+        if(e->op.symbol == var->op.symbol)
+            return ast_Copy(at);
+        if(fn_letter(e)) {
+            out = ast_MakeOperator(OP_APPLY);
+            if(out == NULL)
+                return NULL;
+            ast_ChildAppend(out, ast_Copy(e));
+            ast_ChildAppend(out, ast_Copy(at));
+            return out;
         }
-    } else if(c.why == NULL) {
-        c.why = pcas_oom ? "no memory" : "undetermined";
+        return ast_Copy(e);
     }
+    if(e->type != NODE_OPERATOR)
+        return ast_Copy(e);
+    out = ast_MakeOperator(optype(e));
+    if(out == NULL)
+        return NULL;
+    for(child = e->op.operator.base; child != NULL; child = child->next) {
+        if(optype(e) == OP_APPLY && child == e->op.operator.base) { /*the letter stays*/
+            k = ast_Copy(child);
+        } else {
+            k = at_point(child, var, at);
+        }
+        if(k == NULL) {
+            ast_Cleanup(out);
+            return NULL;
+        }
+        ast_ChildAppend(out, k);
+    }
+    return out;
+}
+
+/*f'(u): the slope of the letter's function at u*/
+static pcas_ast_t *slope_atom(pcas_ast_t *letter, pcas_ast_t *var, pcas_ast_t *u) {
+    pcas_ast_t *call = ast_MakeOperator(OP_APPLY), *out = ast_MakeOperator(OP_DERIV);
+
+    if(call == NULL || out == NULL) {
+        ast_Cleanup(call);
+        ast_Cleanup(out);
+        ast_Cleanup(u);
+        return NULL;
+    }
+    ast_ChildAppend(call, ast_Copy(letter));
+    ast_ChildAppend(call, ast_Copy(var));
+    ast_ChildAppend(out, call);
+    ast_ChildAppend(out, ast_Copy(var));
+    ast_ChildAppend(out, u);
+    return out;
+}
+
+/*NULL is a zero, so a product with one is NULL, a sum skips them. takes its arguments*/
+static pcas_ast_t *dprod(pcas_ast_t *a, pcas_ast_t *b) {
+    if(a == NULL || b == NULL) {
+        ast_Cleanup(a);
+        ast_Cleanup(b);
+        return NULL;
+    }
+    if(is_ast_int(a, 1)) {
+        ast_Cleanup(a);
+        return b;
+    }
+    if(is_ast_int(b, 1)) {
+        ast_Cleanup(b);
+        return a;
+    }
+    return ast_MakeBinary(OP_MULT, a, b);
+}
+
+/*a sum of terms, a NULL one is a zero. takes both*/
+static pcas_ast_t *dsum(pcas_ast_t *sum, pcas_ast_t *part) {
+    if(part == NULL)
+        return sum;
+    if(sum == NULL)
+        return part;
+    if(isoptype(sum, OP_ADD)) {
+        ast_ChildAppend(sum, part);
+        return sum;
+    }
+    return ast_MakeBinary(OP_ADD, sum, part);
+}
+
+/*the derivative of e at the point as a tree over f(u) and f'(u), NULL for 0. c->why set when e has something else in it*/
+static pcas_ast_t *slope_of_at(dv_t *c, pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t *at) {
+    pcas_ast_t *k, *sum = NULL, *part, *u, *other, *top, *low, *base, *power;
+    pcas_ast_t *n, *d;
+    int varying = 0, i, j;
+
+    if(c->why != NULL || !varies(e, var))
+        return NULL;
+    if(e->type == NODE_SYMBOL) {
+        if(e->op.symbol == var->op.symbol)
+            return ast_MakeInt(1);
+        return slope_atom(e, var, ast_Copy(at));
+    }
+    switch(optype(e)) {
+    case OP_APPLY:
+        u = ast_ChildGet(e, 1);
+        if(u->type == NODE_SYMBOL && u->op.symbol == var->op.symbol)
+            return slope_atom(ast_ChildGet(e, 0), var, ast_Copy(at));
+        c->laws |= LAW_CHAIN;
+        return dprod(slope_atom(ast_ChildGet(e, 0), var, at_point(u, var, at)), slope_of_at(c, u, var, at));
+    case OP_ADD:
+        c->laws |= LAW_SUM;
+        for(k = e->op.operator.base; k != NULL; k = k->next)
+            sum = dsum(sum, slope_of_at(c, k, var, at));
+        return sum;
+    case OP_MULT:
+        for(k = e->op.operator.base; k != NULL; k = k->next)
+            if(varies(k, var))
+                varying++;
+        c->laws |= varying > 1 ? LAW_PRODUCT : LAW_MULTIPLE;
+        for(i = 0, k = e->op.operator.base; k != NULL; k = k->next, i++) {
+            if(!varies(k, var))
+                continue;
+            part = slope_of_at(c, k, var, at);
+            for(j = 0, other = e->op.operator.base; other != NULL && part != NULL; other = other->next, j++)
+                if(j != i)
+                    part = dprod(part, at_point(other, var, at));
+            sum = dsum(sum, part);
+        }
+        return sum;
+    case OP_DIV:
+        n = ast_ChildGet(e, 0);
+        d = ast_ChildGet(e, 1);
+        if(!varies(d, var)) {
+            c->laws |= LAW_MULTIPLE;
+            part = slope_of_at(c, n, var, at);
+            return part == NULL ? NULL : ast_MakeBinary(OP_DIV, part, at_point(d, var, at));
+        }
+        c->laws |= LAW_QUOTIENT;
+        top = dprod(slope_of_at(c, n, var, at), at_point(d, var, at));
+        low = dprod(at_point(n, var, at), slope_of_at(c, d, var, at));
+        if(low != NULL)
+            low = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), low);
+        top = dsum(top, low);
+        if(top == NULL)
+            return NULL;
+        return ast_MakeBinary(OP_DIV, top, ast_MakeBinary(OP_POW, at_point(d, var, at), ast_MakeInt(2)));
+    case OP_POW:
+        if(varies(ast_ChildGet(e, 1), var)) {
+            c->why = "given: derivative rules only";
+            return NULL;
+        }
+        c->laws |= LAW_POWER;
+        base = ast_ChildGet(e, 0);
+        part = slope_of_at(c, base, var, at);
+        if(part == NULL)
+            return NULL;
+        power = ast_MakeBinary(OP_ADD, ast_Copy(ast_ChildGet(e, 1)), ast_MakeInt(-1));
+        if(power != NULL)
+            simplify(power, SIMP_ALL);
+        part = dprod(part, ast_MakeBinary(OP_POW, at_point(base, var, at), power));
+        return part == NULL ? NULL : dprod(ast_Copy(ast_ChildGet(e, 1)), part);
+    default:
+        c->why = "given: derivative rules only";
+        return NULL;
+    }
+}
+
+/*the fact for the letter's value or slope at pt, -1 for none. points compare simpified (1+1 is 2)*/
+static int dfact(dv_t *c, char sym, int order, pcas_ast_t *pt) {
+    pcas_ast_t *want = ast_Copy(pt), *have;
+    int i, found = -1;
+
+    if(want == NULL)
+        return -1;
+    simplify(want, SIMP_ALL);
+    for(i = 0; i < c->n && found < 0 && !pcas_cancelled; i++) {
+        if(c->sym[i] != sym || c->order[i] != order)
+            continue;
+        have = ast_Copy(c->at[i]);
+        if(have != NULL) {
+            simplify(have, SIMP_ALL);
+            if(steps_same(want, have))
+                found = i;
+        }
+        ast_Cleanup(have);
+    }
+    ast_Cleanup(want);
+    return found;
+}
+
+/*the target with each deriv( written out at its point*/
+static pcas_ast_t *expand_derivs(dv_t *c, pcas_ast_t *e) {
+    pcas_ast_t *out, *k, *child, *var;
+
+    if(c->why != NULL)
+        return NULL;
+    if(isoptype(e, OP_DERIV)) {
+        var = ast_ChildGet(e, 1);
+        if(var == NULL || var->type != NODE_SYMBOL || ast_ChildGet(e, 2) == NULL) {
+            c->why = "given: deriv(f, x, a)";
+            return NULL;
+        }
+        out = slope_of_at(c, ast_ChildGet(e, 0), var, ast_ChildGet(e, 2));
+        return out != NULL ? out : (c->why == NULL && !pcas_cancelled ? ast_MakeInt(0) : NULL);
+    }
+    if(e->type != NODE_OPERATOR)
+        return ast_Copy(e);
+    out = ast_MakeOperator(optype(e));
+    if(out == NULL)
+        return NULL;
+    for(child = e->op.operator.base; child != NULL; child = child->next) {
+        k = expand_derivs(c, child);
+        if(k == NULL) {
+            ast_Cleanup(out);
+            return NULL;
+        }
+        ast_ChildAppend(out, k);
+    }
+    return out;
+}
+
+/*e with every f(u) and f'(u) replaced by its fact*/
+static pcas_ast_t *put_facts(dv_t *c, pcas_ast_t *e) {
+    pcas_ast_t *out, *k, *child, *u, *f;
+    int i, order = -1;
+
+    if(c->why != NULL)
+        return NULL;
+    if(isoptype(e, OP_APPLY) || isoptype(e, OP_DERIV)) {
+        if(isoptype(e, OP_DERIV)) {
+            f = ast_ChildGet(e, 0);
+            order = 1;
+            u = ast_ChildGet(e, 2);
+            if(!isoptype(f, OP_APPLY)) {
+                c->why = "given: derivative rules only";
+                return NULL;
+            }
+            f = ast_ChildGet(f, 0);
+        } else {
+            f = ast_ChildGet(e, 0);
+            order = 0;
+            u = ast_ChildGet(e, 1);
+        }
+        k = put_facts(c, u);
+        if(k == NULL)
+            return NULL;
+        simplify(k, SIMP_ALL);
+        i = dfact(c, f->op.symbol, order, k);
+        ast_Cleanup(k);
+        if(i < 0) {
+            c->why = pcas_cancelled ? (pcas_oom ? "no memory" : "break") : "undetermined";
+            return NULL;
+        }
+        return ast_Copy(c->value[i]);
+    }
+    if(e->type != NODE_OPERATOR)
+        return ast_Copy(e);
+    out = ast_MakeOperator(optype(e));
+    if(out == NULL)
+        return NULL;
+    for(child = e->op.operator.base; child != NULL; child = child->next) {
+        k = put_facts(c, child);
+        if(k == NULL) {
+            ast_Cleanup(out);
+            return NULL;
+        }
+        ast_ChildAppend(out, k);
+    }
+    return out;
+}
+
+static const law_t deriv_names[] = {
+    { LAW_SUM, "sum rule" }, { LAW_MULTIPLE, "constant multiple" }, { LAW_PRODUCT, "product rule" }, { LAW_QUOTIENT, "quotient rule" },
+    { LAW_POWER, "power rule" }, { LAW_CHAIN, "chain rule" }
+};
+
+static pcas_ast_t *given_derivs(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_ast_t *target, steps_t *st, const char **why) {
+    dv_t c;
+    pcas_ast_t *t1 = NULL, *t2 = NULL, *answer = NULL, *f, *at;
+    int i, order, j;
+
+    c.n = 0;
+    c.why = NULL;
+    c.laws = 0;
+    if(n > GIVEN_FACTS)
+        c.why = "given: 8 facts";
+    for(i = 0; i < n && c.why == NULL; i++) {
+        f = lhs[i];
+        if(isoptype(f, OP_APPLY)) {
+            order = 0;
+            at = ast_ChildGet(f, 1);
+            f = ast_ChildGet(f, 0);
+        } else if(isoptype(f, OP_DERIV) && ast_ChildGet(f, 1) != NULL && ast_ChildGet(f, 1)->type == NODE_SYMBOL && ast_ChildGet(f, 2) != NULL
+                  && (fn_letter(ast_ChildGet(f, 0)) || (isoptype(ast_ChildGet(f, 0), OP_APPLY) && fn_letter(ast_ChildGet(ast_ChildGet(f, 0), 0))))) {
+            order = 1;
+            at = ast_ChildGet(f, 2);
+            f = ast_ChildGet(f, 0);
+            if(isoptype(f, OP_APPLY))
+                f = ast_ChildGet(f, 0);
+        } else {
+            f = NULL;
+            at = NULL;
+            order = 0;
+        }
+        if(f == NULL || has_operator(rhs[i], OP_APPLY) || has_operator(rhs[i], OP_DERIV)) {
+            c.why = "facts: f(a) = value";
+        } else if(inf_sign(rhs[i]) != 0 || has_symbol(rhs[i], SYM_DNE)) {
+            c.why = "given: finite values";
+        } else if((j = dfact(&c, f->op.symbol, order, at)) >= 0) {
+            if(!steps_same(c.value[j], rhs[i]))
+                c.why = "facts: two values, one point";
+        } else {
+            c.sym[c.n] = f->op.symbol;
+            c.order[c.n] = order;
+            c.at[c.n] = at;
+            c.value[c.n] = rhs[i];
+            c.n++;
+        }
+    }
+    if(c.why == NULL)
+        t1 = expand_derivs(&c, target);
+    if(pcas_cancelled && c.why == NULL) /*oom leaves a node with no children in the tree*/
+        c.why = pcas_oom ? "no memory" : "break";
+    if(c.why == NULL && t1 != NULL)
+        t2 = put_facts(&c, t1);
+    if(pcas_cancelled && c.why == NULL)
+        c.why = pcas_oom ? "no memory" : "break";
+    answer = finish(&c.why, st, target, t1, t2, c.laws, deriv_names, (int)(sizeof deriv_names / sizeof deriv_names[0]));
     ast_Cleanup(t1);
     ast_Cleanup(t2);
     if(why != NULL)
@@ -796,21 +1187,30 @@ static pcas_ast_t *given_limits(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_
 }
 
 pcas_ast_t *given_solve(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_ast_t *target, steps_t *st, const char **why) {
-    bool ints = has_integral(target), lims = has_operator(target, OP_LIMIT);
+    bool ints = has_integral(target), lims = has_operator(target, OP_LIMIT), ders;
     int i;
 
     for(i = 0; i < n; i++) {
+        max_to_apply(lhs[i]);
+        max_to_apply(rhs[i]);
+    }
+    max_to_apply(target);
+    ders = has_operator(target, OP_DERIV) || has_operator(target, OP_APPLY);
+    for(i = 0; i < n; i++) {
         ints = ints || has_integral(lhs[i]);
         lims = lims || has_operator(lhs[i], OP_LIMIT);
+        ders = ders || has_operator(lhs[i], OP_DERIV) || has_operator(lhs[i], OP_APPLY);
     }
-    if(ints && lims) {
+    if((ints ? 1 : 0) + (lims ? 1 : 0) + (ders ? 1 : 0) > 1) {
         *why = "given: one kind of fact";
         return NULL;
     }
+    if(ders)
+        return given_derivs(lhs, rhs, n, target, st, why);
     if(lims)
         return given_limits(lhs, rhs, n, target, st, why);
     if(ints)
         return given_integrals(lhs, rhs, n, target, st, why);
-    *why = "given: integral or limit facts";
+    *why = "given: integral, limit or slope facts";
     return NULL;
 }

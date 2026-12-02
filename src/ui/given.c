@@ -39,6 +39,27 @@ static bool plain_number(const pcas_ast_t *e) {
     return true;
 }
 
+/* F(, G( and H( in the line as max(F, ...: the parser has no unknown function, max with a letter first is what given( reads as f(u). a new string, 6 out for every 2 in */
+static char *calls_as_max(const char *s) {
+    char *out = malloc(3 * strlen(s) + 1), *o = out;
+
+    if(out == NULL)
+        return NULL;
+    for(; *s != '\0'; s++) {
+        if((*s == 'F' || *s == 'G' || *s == 'H') && s[1] == '(') { /* xF(2) is x times f(2) */
+            memcpy(o, "max(", 4);
+            o += 4;
+            *o++ = *s;
+            *o++ = ',';
+            s++;
+        } else {
+            *o++ = *s;
+        }
+    }
+    *o = '\0';
+    return out;
+}
+
 /* the facts and the target out of src, the answer (new) or what's wrong. st gets the steps when it isn't NULL. *decimal says the facts were written with decimals */
 static pcas_ast_t *solve_given(char *src, steps_t *st, const char **why, bool *decimal) {
     pcas_ast_t *lhs[GIVEN_FACTS] = { NULL }, *rhs[GIVEN_FACTS] = { NULL }, *target = NULL, *answer = NULL;
@@ -47,19 +68,17 @@ static pcas_ast_t *solve_given(char *src, steps_t *st, const char **why, bool *d
     int n, i, depth, facts = 0;
     char *s;
 
-    buf = malloc(strlen(rewritten != NULL ? rewritten : src) + 1);
+    buf = calls_as_max(rewritten != NULL ? rewritten : src);
+    free(rewritten);
     if(buf == NULL) {
-        free(rewritten);
         *why = "no memory";
         return NULL;
     }
-    strcpy(buf, rewritten != NULL ? rewritten : src);
-    free(rewritten);
     *why = NULL;
     *decimal = has_decimal(buf);
     n = args_split(buf, piece, PIECES_MAX);
     if(n < 2 || n > GIVEN_FACTS + 1) {
-        *why = n > GIVEN_FACTS + 1 || n == 0 ? "given: 6 facts" : "given(fact, ..., target)";
+        *why = n > GIVEN_FACTS + 1 || n == 0 ? "given: 8 facts" : "given(fact, ..., target)";
         goto done;
     }
     for(i = 0; i < n - 1; i++) {
@@ -75,7 +94,7 @@ static pcas_ast_t *solve_given(char *src, steps_t *st, const char **why, bool *d
             }
         }
         if(eq == NULL) {
-            *why = "fact: integral = value";
+            *why = "facts: x = value";
             goto done;
         }
         *eq = '\0';

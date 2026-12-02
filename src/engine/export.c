@@ -315,6 +315,12 @@ static unsigned _to_binary(pcas_ast_t *e, uint8_t *data, unsigned index, struct 
             add_token(TOK_CLOSE_PAR);
 
             break;
+        } case OP_APPLY: { /*Fluxion: F(2), the letter then the argument in brackets*/
+            index = _to_binary(ast_ChildGet(e, 0), data, index, lookup, err);
+            add_token(TOK_OPEN_PAR);
+            index = _to_binary(ast_ChildGet(e, 1), data, index, lookup, err);
+            add_token(TOK_CLOSE_PAR);
+            break;
         } case OP_GCD: case OP_LCM: case OP_NCR: case OP_NPR: case OP_MOD: case OP_MIN: case OP_MAX: {
             /*Fluxion: same order in and out, nothing to swap like logb*/
             switch(optype(e)) {
