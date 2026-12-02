@@ -7,53 +7,25 @@
 #include "history_view.h"
 #include "areas.h"
 #include "hover.h"
-#include "core/args.h"
-#include "core/form.h"
-#include "core/names.h"
-#include "core/vars.h"
 #include "mode.h"
 #include "keypad.h"
 #include "mathtext.h"
-#include "answer_boxes.h"
-#include "core/usage.h"
 #include "menu.h"
 #include "topbar.h"
 #include "popup.h"
 #include "settings.h"
-#include "core/commands/geom.h"
-#include "core/commands/polyfn.h"
-#include "core/commands/calc1.h"
-#include "core/commands/applied.h"
-#include "core/commands/series.h"
-#include "core/commands/given.h"
-#include "device/clipboard.h"
-#include "core/commands/tri.h"
-#include "core/commands/ineq.h"
-#include "core/commands/conic.h"
-#include "core/commands/piece.h"
-#include "core/commands/shapes.h"
-#include "core/commands/range.h"
 #include "work.h"
 #include "input/input.h"
 
-#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #include "engine/ast.h"
-#include "engine/dbg.h"
-#include "engine/parser.h"
-#include "engine/cas/cas.h"
-#include "engine/cas/identities.h"
-#include "engine/cas/steps.h"
 #include "editor/editor.h"
-#include "render/ast_boxes.h"
 #include "render/draw.h"
 #include "device/screen.h"
-#include "device/store.h"
-#include "core/catalog.h"
 #include "shell/page.h"
 
 /*

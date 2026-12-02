@@ -31,7 +31,27 @@ def resolve(here, inc):
             return os.path.relpath(path, 'src')
     return None
 
+# what the core never uses by name, boxes and drawing and the screen come in through shell/host.c. an include can bring them in sideways (editor.h has render/layout.h), so the names are checked too
+NOT_IN_CORE = re.compile(r'\b(box_t|layout_\w+|draw_\w+|screen_\w+|SCREEN_[WH]|COL_[A-Z]+)\b')
+
+def code_lines(path):
+    # the lines with comments and strings blanked, numbered
+    text = open(path, errors='ignore').read()
+    text = re.sub(r'/\*.*?\*/', lambda m: re.sub(r'[^\n]', ' ', m.group(0)), text, flags=re.S)
+    text = re.sub(r'//[^\n]*', '', text)
+    text = re.sub(r'"(\\.|[^"\\\n])*"', '""', text)
+    return enumerate(text.split('\n'), 1)
+
 bad = 0
+for dirpath, _, names in sorted(os.walk('src/core')):
+    for name in sorted(names):
+        if name.endswith(('.c', '.h')):
+            path = os.path.join(dirpath, name)
+            for n, line in code_lines(path):
+                m = NOT_IN_CORE.search(line)
+                if m:
+                    print(f'{path}:{n}: core uses {m.group(1)}')
+                    bad += 1
 for dirpath, _, names in sorted(os.walk('src')):
     for name in sorted(names):
         if not name.endswith(('.c', '.h')):
@@ -49,5 +69,5 @@ for dirpath, _, names in sorted(os.walk('src')):
                 print(f'{path}:{n}: {mine} includes {target}')
                 bad += 1
 if bad:
-    print(bad, 'include(s) point the wrong way')
+    print(bad, 'include(s) point the wrong way or name something the core mustn\'t')
     sys.exit(1)
