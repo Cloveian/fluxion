@@ -5,7 +5,7 @@
 #include "areas.h"
 #include "hover.h"
 #include "editor/editor.h"
-#include "platform/screen.h"
+#include "device/screen.h"
 #include "render/draw.h"
 
 static const popup_host_t *host;

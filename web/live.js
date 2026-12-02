@@ -1,5 +1,5 @@
 // fluxion running in the page, inside calc.js's calculator. the keypad, the keyboard and the
-// autoplay all end up in web_press(), the mouse in web_point() (src/platform/web.c)
+// autoplay all end up in web_press(), the mouse in web_point() (src/device/web/web.c)
 import createFluxion from "./build/fluxion.js";
 import { calculator } from "./calc.js";
 

@@ -2,7 +2,7 @@
 
 /* calculator version of power.h */
 
-#include "power.h"
+#include "device/power.h"
 
 #include <sys/power.h>
 

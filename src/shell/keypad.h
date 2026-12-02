@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 #include "input/actions.h"
-#include "platform/screen.h"
+#include "device/screen.h"
 
 /* the desktop's panel of buttons under the input line, clicks come out as the same actions the keys give */
 

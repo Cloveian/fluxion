@@ -6,7 +6,7 @@
 #include "menu.h"
 #include <stdlib.h>
 #include <string.h>
-#include "platform/screen.h"
+#include "device/screen.h"
 #include "render/ast_boxes.h"
 #include "render/draw.h"
 #include "render/layout.h"

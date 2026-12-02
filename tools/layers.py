@@ -6,13 +6,13 @@ import os, re, sys
 ALLOWED = {
     'engine': ['engine'],
     'engine/pc': ['engine', 'engine/pc'],   # the command line and test runner
-    'platform': ['platform'],
-    'render': ['render', 'platform/screen.h'],
+    'device': ['device'],
+    'render': ['render', 'device/screen.h'],
     'editor': ['engine', 'render', 'editor'],
-    'input': ['engine', 'editor', 'input', 'platform/keys.h', 'platform/keys_pc.h', 'platform/events_pc.h'],
-    'core': ['engine', 'editor', 'input/actions.h', 'render/chars.h', 'core'],   # no render, no platform: the host struct brings those in
-    'shell': ['engine', 'render', 'editor', 'input', 'platform', 'core', 'shell'],
-    '(root)': ['engine', 'render', 'editor', 'input', 'platform', 'core', 'shell', '(root)'],   # main.c, main_pc.c
+    'input': ['engine', 'editor', 'input', 'device/keys.h', 'device/pc/keys_pc.h', 'device/pc/events_pc.h'],
+    'core': ['engine', 'editor', 'input/actions.h', 'render/chars.h', 'core'],   # no render, no device: the host struct brings those in
+    'shell': ['engine', 'render', 'editor', 'input', 'device', 'core', 'shell'],
+    '(root)': ['engine', 'render', 'editor', 'input', 'device', 'core', 'shell', '(root)'],   # main.c, main_pc.c
 }
 
 # files that may include more than their folder. render/ast_boxes is the one place that turns an engine tree into boxes

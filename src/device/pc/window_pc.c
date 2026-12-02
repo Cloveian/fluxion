@@ -3,8 +3,8 @@
 /* PC only. shows screen_pc.c's framebuffer in an SDL3 window, the framebuffer is the window's real pixels. F11 fullscreen, Ctrl + - 0 for the zoom */
 
 #include "window_pc.h"
-#include "screen.h"
-#include "store.h"
+#include "device/screen.h"
+#include "device/store.h"
 
 #include <SDL3/SDL.h>
 

@@ -5,7 +5,7 @@
 
 #include <string.h>
 
-#include "platform/screen.h"
+#include "device/screen.h"
 #include "render/draw.h"
 
 #define HELP_LINES  4

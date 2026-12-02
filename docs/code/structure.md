@@ -13,7 +13,11 @@ fluxion/
 │   │   ├── cas/   simplify, expand, factor, derivative, identities, solve (+ trig families, systems in system.c), integrate, limit, truth (true / false statements), evalfn (floor, mod, conj ...), asym, approx (decimal), degrees. the show-the-work lines are steps.c with a file a kind: polysteps, systemsteps, ineqsteps, exprsteps (expand, factor, simplify), cmdsteps (tangent, critical, extrema, inflect, implicit)
 │   │   ├── imath/  big-number + rational maths
 │   │   └── pc/  PC-only command line + test runner (empty on the calculator)
-│   ├── platform/  screen.h / keys.h / store.h: *_ti.c = graphx + keypadc + appvars, *_pc.c = framebuffer + SDL + files in build-pc/store. window_pc.c is the SDL window (resizable, Ctrl + / - / 0 zoom it in steps from 0.5 to 4, remembered in the FLXZOOM store slot), events_pc.c is what the window sends as plain data (no SDL types), keys_pc.c turns that into presses and `src/input/pc_input.c` into actions (keys_pc_script.c is the scripted ones the tests and renders use), clipboard.c is the system clipboard, web.c the browser build's keys and mouse
+│   ├── device/  the machine under it all. screen.h / keys.h / store.h / power.h / clipboard.h are the interfaces (the only thing the layers above include), a folder each for what implements them
+│   │   ├── ce/  the calculator: graphx + keypadc + appvars (screen_ti.c, keys_ti.c, store_ti.c, power_ti.c)
+│   │   ├── nspire/  the Ndless bits: keys_nspire.c, window_nspire.c, clock_nspire.c. the screen, store and power are the pc/ ones (a framebuffer and files)
+│   │   ├── pc/  framebuffer + SDL + files in build-pc/store. window_pc.c is the SDL window (resizable, Ctrl + / - / 0 zoom it in steps from 0.5 to 4, remembered in the FLXZOOM store slot), events_pc.c is what the window sends as plain data (no SDL types), keys_pc.c turns that into presses and `src/input/pc_input.c` into actions (keys_pc_script.c is the scripted ones the tests and renders use), clipboard.c is the system clipboard
+│   │   └── web/  web.c, the browser build's keys and mouse
 │   ├── render/
 │   │   ├── layout.c    boxes: sizes + positions (no drawing, no engine)
 │   │   ├── ast_boxes.c expression tree -> boxes, the only file in render/ that includes the engine
@@ -26,23 +30,28 @@ fluxion/
 │   │   ├── pc_input.c  the desktop's own input, the real keyboard and mouse as actions: typed text goes straight in, Shift / Ctrl are just themselves, Esc doesn't quit. only `fluxion-desktop` links it, `fluxion-app` keeps the keypad one
 │   │   ├── bind.c  bind_ce.c / bind_nspire.c: which key does which action
 │   │   └── sticky.c  [2nd] / [alpha] / [on]: tapped, on for the next key, a quick second tap locks it
-│   └── shell/
-│       ├── app.c    history, input line, running the engine
-│       ├── areas.c  the top bar / body / soft-key bands, where the drawing gets its edges
+│   ├── core/  the brain, no screen, no key, no pixel, no font. the one `core` struct (core.h: the input line, the status, which history entry is lit), the history (history.c, entries are rows, the shell keeps the boxes), `core_act` (edit.c, an action in, done / quit / "that one's the shell's" out), the command runner (run.c) and everything it runs. what it needs from the machine comes in through host.h (store, clipboard, laying an answer out, the key column of the catalog) and the shell implements those
+│   │   ├── commands/  one file a family of commands (calc1, polyfn, geom, conic, series, applied, tri, range, piece, shapes, ineq, given), each hands back an answer model (answer.h) and pushes it
+│   │   ├── pick.c / paste.c  what picking a catalog item types in, and pasted text (another program's, plain) turned into rows
+│   │   ├── catalog.c / catalog_page.c / usage.c  everything you can type or pick (its words are the name table too), the catalog page's rows and the usage pages by word
+│   │   ├── names.c / vars.c  stored names and the typed-word lookup the editor asks, and the [vars] page's rows
+│   │   ├── args.c  cutting a command's line at its commas and parsing the pieces, and the other ways to write them (a <= x <= b, x = a, (x, y), integral and limit calls)
+│   │   ├── page.c / work.c  the page stack and the show-the-work page's rows and folds (long ones fold the working lines behind a + on the line above them, steps.h's `level` says which), the shell draws both
+│   │   └── form.c / settings.c / numval.c / values.c  the answer form and the simplifier toggles, angle and trig (and how they pack into the slot), number reading, value answers
+│   └── shell/  the calculator and desktop front-end, draws what the core holds and turns the screen's events into actions
+│       ├── app.c    the loop: input, the overlays (popup, menu, pages), `core_act`, draw_screen
+│       ├── history_view.c  the boxes drawn for each history entry, kept by entry id
+│       ├── host.c / catkeys.c  what core/host.h asks for, in terms of device/ and the key tables
+│       ├── areas.c  the top bar / body / button panel / soft-key bands, where the drawing gets its edges
 │       ├── menu.c  the folder bar under the screen, the menus that open from it and the five keys a page draws on that bar, app.c just hands it hooks for picking, previews and the status line
 │       ├── topbar.c  the bar along the top: a padlock each for 2nd / alpha / ctl, the battery, the form name and the working dot with its busy hint. app.c just hands it the form name
 │       ├── popup.c  the little grids that open at the cursor: [math]'s symbols, the nspire's [trig], pi and ?!> keys. app.c lends it the line to type into and where the cursor is
-│       ├── args.c  cutting a command's line at its commas and parsing the pieces, for every command file, and the other ways to write them (a <= x <= b, x = a, (x, y), integral and limit calls)
 │       ├── mathtext.c  a formula written as plain text (x^2, a/b, int, <=) as boxes, and the same signs for plain strings, no engine include
-│       ├── usage.c  the catalog's usage pages by word, shown through work.c's text page
-│       ├── keypad.c  the desktop's button panel (F8), each button is an action
-│       ├── catalog.c  everything you can type or pick, and what the engine can do. its words are the name table too
-│       ├── work.c  the show-the-work page (long ones fold the working lines behind a + on the line above them, steps.h's `level` says which), and calc1.c / polyfn.c / series.c / ineq.c the commands behind it (derivative at a point, tangent, apart, sum(, inequalities ...)
-│       ├── page.c  full screen list pages (catalog, vars, mode)
-│       ├── names.c  stored names and the typed-word lookup the editor asks
-│       ├── vars.c   the [vars] page
+│       ├── answer_boxes.c  an answer model laid out as boxes
+│       ├── keypad.c  the desktop's button panel under the input line (F8), the extras a keyboard hasn't got and tabs for the rest, each button is an action
+│       ├── page.c / work.c  draw the core's pages: lists, and the steps with their rules typeset
 │       ├── mode.c  the [mode] page
-│       ├── settings.c  the angle mode, and saving the lot
+│       ├── settings.c  brightness and the theme, and saving them with the core's half
 │       └── theme.c  the colour presets, three colours each and the other two mixed from them, and the custom one worked out from a bg and an accent
 ├── test/
 │   ├── pcas.tests   PineappleCAS's 256 engine tests
@@ -54,9 +63,9 @@ fluxion/
 └── docs/
 ```
 
-only `src/platform/` is allowed to touch graphx, keypadc or SDL. everything else is the same code on the PC and the calculator, so i can test basically all of it on the PC without the emulator
+only `src/device/` is allowed to touch graphx, keypadc or SDL. everything else is the same code on the PC and the calculator, so i can test basically all of it on the PC without the emulator
 
-includes only point down: engine and platform include nothing outside themselves, then render (engine + platform/screen.h), editor (render), input (editor + the platform keys), shell (all of those). `python3 tools/layers.py` checks every `#include "..."` against that table and `make test` runs it, so a new include that points up or sideways fails there. the table is at the top of the script, a new layer is one line
+includes only point down: engine and device include nothing outside themselves, then render (engine + device/screen.h), editor (render), input (editor + the device keys), core (engine, editor, input/actions.h, render/chars.h: no render, no device, it asks the shell for those through host.h), shell (all of those). `python3 tools/layers.py` checks every `#include "..."` against that table and `make test` runs it, so a new include that points up or sideways fails there. the table is at the top of the script, a new layer is one line
 
 ## Testing
 

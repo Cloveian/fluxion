@@ -8,8 +8,8 @@
 
 #include "areas.h"
 #include "input/input.h"
-#include "platform/power.h"
-#include "platform/screen.h"
+#include "device/power.h"
+#include "device/screen.h"
 #include "render/draw.h"
 
 #define BATTERY_W   13

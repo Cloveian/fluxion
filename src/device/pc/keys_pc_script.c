@@ -3,8 +3,8 @@
 /* scripted input for tests and renders, keys_pc.c and the desktop input ask here before they look at the keyboard */
 
 #include "keys_pc.h"
-#include "clipboard.h"
-#include "screen.h"
+#include "device/clipboard.h"
+#include "device/screen.h"
 
 #include <stdlib.h>
 #include <string.h>

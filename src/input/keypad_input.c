@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-#include "platform/keys.h"
+#include "device/keys.h"
 #include "bind.h"
 #include "sticky.h"
 

@@ -26,7 +26,7 @@
 #include "shell/theme.h"
 #include "render/ast_boxes.h"
 #include "render/draw.h"
-#include "platform/screen.h"
+#include "device/screen.h"
 
 #define MARGIN 4
 

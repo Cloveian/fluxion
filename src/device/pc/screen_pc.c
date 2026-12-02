@@ -4,7 +4,7 @@
    one is RGB at the window's real size (or --size times --scale) so text can be blended. drawing still takes layout
    pixels, each one ppu real pixels across. the SDL window shows it, screen_save_png() writes it out */
 
-#include "screen.h"
+#include "device/screen.h"
 #include "window_pc.h"
 
 #include <math.h>

@@ -15,7 +15,7 @@
 extern int setting_brightness;
 extern int setting_theme;
 
-/* to and from the store (platform/store.h), a few bytes in their own slot. the
+/* to and from the store (device/store.h), a few bytes in their own slot. the
    mode page saves after every flip, the app loads at start. the form and
    rationalize go through app.h */
 void settings_save(void);

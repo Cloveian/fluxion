@@ -2,7 +2,7 @@
 
 /* PC version of power.h, no battery to read */
 
-#include "power.h"
+#include "device/power.h"
 
 int power_battery(void) {
     return 4;

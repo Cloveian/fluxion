@@ -1,7 +1,7 @@
 #include "areas.h"
 
 #include "keypad.h"
-#include "platform/screen.h"
+#include "device/screen.h"
 
 #define KEYS_H 15
 

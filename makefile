@@ -59,13 +59,13 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.c
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# Fluxion's own code (render, platform): C99, more warnings, SDL3 for the window
+# Fluxion's own code (render, device): C99, more warnings, SDL3 for the window
 SDL_CFLAGS := $(shell pkg-config --cflags sdl3)
 SDL_LIBS   := $(shell pkg-config --libs sdl3)
 FLUX_CFLAGS = -std=c99 -g -DCOMPILE_PC -Wall -Wextra -Wno-missing-field-initializers \
               -Isrc/engine -Isrc -MMD -MP $(SDL_CFLAGS)
 
-FLUX_SOURCES := $(wildcard src/render/*.c) $(wildcard src/platform/*.c) $(wildcard src/input/*.c) \
+FLUX_SOURCES := $(wildcard src/render/*.c) $(wildcard src/device/*/*.c) $(wildcard src/input/*.c) \
                 $(wildcard src/editor/*.c) $(wildcard src/core/*.c) $(wildcard src/core/commands/*.c) $(wildcard src/shell/*.c)
 FLUX_OBJECTS := $(FLUX_SOURCES:src/%.c=build-pc/obj-flux/%.o)
 # one input per program: the emulated keypad (fluxion-app, what the test scripts and the web page use) or the desktop's own (fluxion-desktop)
@@ -113,7 +113,7 @@ build-pc/keys-pc-test: test/keys_pc_test.c $(FLUX_KEYPAD_OBJECTS) $(ENGINE_OBJEC
 EMCC ?= emcc
 WEB_FLAGS = -O2 -DCOMPILE_PC -Isrc/engine -Isrc -MMD -MP
 WEB_SOURCES := $(filter-out $(SRCDIR)/pc/%,$(SOURCES)) src/main_pc.c \
-               $(filter-out src/platform/keys_pc%.c src/platform/events_pc.c src/platform/window_pc.c src/input/pc_input.c,$(FLUX_SOURCES))
+               $(filter-out src/device/pc/keys_pc%.c src/device/pc/events_pc.c src/device/pc/window_pc.c src/input/pc_input.c,$(FLUX_SOURCES))
 WEB_OBJECTS := $(WEB_SOURCES:src/%.c=build-web/%.o)
 
 build-web/engine/%.o: src/engine/%.c
@@ -134,9 +134,9 @@ web/build/fluxion.js: $(WEB_OBJECTS)
 	$(EMCC) $^ $(WEB_LINK) -o $@
 
 # the same again with the nspire's keys, for the page's toggle. only what _TINSPIRE changes gets
-# built twice (ui, platform, editor, render), the engine objects are the ones above. the nspire's
-# own platform files stay out, web.c and the PC ones stand in like they do for the CE
-WEB_NSPIRE_SOURCES := $(filter-out src/platform/keys_nspire.c src/platform/window_nspire.c src/platform/clock_nspire.c, \
+# built twice (shell, device, editor, render), the engine objects are the ones above. the nspire's
+# own device files stay out, web.c and the PC ones stand in like they do for the CE
+WEB_NSPIRE_SOURCES := $(filter-out src/device/nspire/keys_nspire.c src/device/nspire/window_nspire.c src/device/nspire/clock_nspire.c, \
                         $(filter-out src/engine/%,$(WEB_SOURCES)))
 WEB_NSPIRE_OBJECTS := $(WEB_NSPIRE_SOURCES:src/%.c=build-web-nspire/%.o)
 
@@ -189,8 +189,8 @@ else ifneq ($(filter $(NSPIRE_GOALS),$(MAKECMDGOALS)),)
 
 NSPIRE_FLAGS = -Os -Wall -Isrc/engine -Isrc -MMD -MP
 NSPIRE_SOURCES := $(filter-out src/engine/pc/%,$(wildcard src/engine/*.c src/engine/*/*.c)) src/main.c \
-                  $(filter-out src/platform/keys_pc%.c src/platform/events_pc.c src/platform/window_pc.c src/platform/web.c src/input/pc_input.c, \
-                    $(wildcard src/render/*.c src/platform/*.c src/input/*.c src/editor/*.c src/core/*.c src/core/commands/*.c src/shell/*.c))
+                  $(filter-out src/device/pc/keys_pc%.c src/device/pc/events_pc.c src/device/pc/window_pc.c src/device/web/web.c src/input/pc_input.c, \
+                    $(wildcard src/render/*.c src/device/*/*.c src/input/*.c src/editor/*.c src/core/*.c src/core/commands/*.c src/shell/*.c))
 NSPIRE_OBJECTS := $(NSPIRE_SOURCES:src/%.c=build-nspire/%.o)
 
 build-nspire/engine/%.o: src/engine/%.c

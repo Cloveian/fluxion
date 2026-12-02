@@ -1,8 +1,8 @@
 #include "core/host.h"
 
 #include "app.h"
-#include "platform/clipboard.h"
-#include "platform/store.h"
+#include "device/clipboard.h"
+#include "device/store.h"
 #include "render/ast_boxes.h"
 
 bool host_store_save(const char *slot, const void *data, size_t n) { return store_save(slot, data, n); }

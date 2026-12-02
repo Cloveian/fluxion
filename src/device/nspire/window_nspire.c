@@ -3,8 +3,8 @@
 /* nspire side of window_present(): screen_pc.c's framebuffer through the palette to
    565, then Ndless's lcd_blit (which turns it round for the CX screens that sit sideways) */
 
-#include "screen.h"
-#include "window_pc.h"
+#include "device/screen.h"
+#include "device/pc/window_pc.h"
 
 #include <libndls.h>
 #include <stdlib.h>

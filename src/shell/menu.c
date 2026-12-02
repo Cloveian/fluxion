@@ -9,7 +9,7 @@
 #include "hover.h"
 #include "page.h"
 #include "work.h"
-#include "platform/screen.h"
+#include "device/screen.h"
 #include "render/draw.h"
 
 static const menu_host_t *host;

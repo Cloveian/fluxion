@@ -1,4 +1,4 @@
-# one tile per line, name: keys (key names from src/platform/keys_pc.c). python3 tools/wall.py
+# one tile per line, name: keys (key names from src/device/pc/keys_pc.c). python3 tools/wall.py
 fractions: alpha xt 6 x down x + 1 right - alpha xt 5 down x + 1 right enter alpha xt x x^2 - 1 down x - 1 right enter
 sqrt: 2nd x^2 3 5 * 1 0 8 right enter 2nd x^2 7 2 right + 2nd x^2 5 0 right enter
 factor: f a c t o r ( x ^ 3 right + x x^2 - 8 x - 1 2 ) enter f a c t o r ( x ^ 4 right - 5 x x^2 + 4 ) enter

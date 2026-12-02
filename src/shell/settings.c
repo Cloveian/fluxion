@@ -1,8 +1,8 @@
 #include "settings.h"
 
 #include "theme.h"
-#include "platform/screen.h"
-#include "platform/store.h"
+#include "device/screen.h"
+#include "device/store.h"
 
 int setting_brightness = 2;
 int setting_theme = 0;

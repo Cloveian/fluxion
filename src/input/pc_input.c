@@ -8,7 +8,7 @@
 #include <string.h>
 
 #include "editor/editor.h"
-#include "platform/keys_pc.h"
+#include "device/pc/keys_pc.h"
 
 typedef struct {
     int key;

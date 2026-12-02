@@ -7,7 +7,7 @@
 #include "core/answer.h"
 #include "core/history.h"
 
-/* what the core needs from the machine it runs on. defined once by whoever links the core (shell/host.c), the core includes no platform header */
+/* what the core needs from the machine it runs on. defined once by whoever links the core (shell/host.c), the core includes no device header */
 
 /* a slot is a name up to 8 letters. writes the whole thing, false if it couldn't */
 bool host_store_save(const char *slot, const void *data, size_t n);

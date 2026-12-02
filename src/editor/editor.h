@@ -156,7 +156,7 @@ ed_row_t *ed_row_slice(const ed_row_t *r, int from, int to);
 
 /*
     rows as bytes, for keeping the history and the stored names between runs
-    (platform/store.h). save returns how many bytes it wrote, 0 if it didn't fit
+    (device/store.h). save returns how many bytes it wrote, 0 if it didn't fit
     or the row's too long for the format (255 items per row). load builds a fresh
     row from the first *used bytes, NULL if they're nonsense (an old appvar) or
     out of memory. the format is editor.c's business, bump ED_FORMAT when it changes

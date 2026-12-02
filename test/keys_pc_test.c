@@ -16,7 +16,7 @@
 #include <string.h>
 #include <SDL3/SDL.h>
 
-#include "platform/keys.h"
+#include "device/keys.h"
 
 static SDL_Keymod mods;
 

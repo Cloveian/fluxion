@@ -3,7 +3,7 @@
 /* calculator side of store.h. a RAM appvar per slot, "w" throws the old one away
    (archived or not) and makes a fresh one in RAM, which is the only kind we write */
 
-#include "store.h"
+#include "device/store.h"
 
 #include <fileioc.h>
 

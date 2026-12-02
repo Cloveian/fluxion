@@ -18,8 +18,8 @@
 #include "render/layout.h"
 #include "render/draw.h"
 #include "shell/theme.h"
-#include "platform/screen.h"
-#include "platform/window_pc.h"
+#include "device/screen.h"
+#include "device/pc/window_pc.h"
 
 #define MARGIN 4
 #define GAP    4    /* between input and result, and between entries */

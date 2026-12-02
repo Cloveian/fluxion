@@ -1,6 +1,6 @@
 #include "outline.h"
 
-#include "platform/screen.h"
+#include "device/screen.h"
 
 #ifdef SCREEN_RESIZABLE
 

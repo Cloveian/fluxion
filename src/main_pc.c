@@ -1,7 +1,7 @@
 #ifndef __TICE__
 
 /* the PC build of Fluxion. same app, just in a window with the keyboard as the
-   keypad (see platform/keys_pc.c for which key is which).
+   keypad (see device/pc/keys_pc.c for which key is which).
 
      ./build-pc/fluxion-app                          the window
      ./build-pc/fluxion-app --png out.png [--scale 2] [--size 640x480] [--pixels 1] x x^2 + 2 enter ...
@@ -15,8 +15,8 @@
 #include "render/draw.h"
 #include "shell/app.h"
 #include "input/input.h"
-#include "platform/screen.h"
-#include "platform/window_pc.h"
+#include "device/screen.h"
+#include "device/pc/window_pc.h"
 
 int main(int argc, char **argv)
 {

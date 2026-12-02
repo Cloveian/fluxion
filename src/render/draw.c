@@ -1,5 +1,5 @@
 #include "draw.h"
-#include "platform/screen.h"
+#include "device/screen.h"
 #ifdef SCREEN_RESIZABLE
 #include "vtext.h"
 #endif

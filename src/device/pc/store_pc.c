@@ -9,7 +9,7 @@
    a file called portable next to the program moves that to fluxion-data/ beside it.
    on the nspire it's /documents/fluxion/ */
 
-#include "store.h"
+#include "device/store.h"
 
 #include <stdio.h>
 #include <string.h>

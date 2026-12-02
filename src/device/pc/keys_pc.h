@@ -3,7 +3,7 @@
 
 /* the scripted half of the PC input, keys_pc_script.c. keys_pc.c is the real keyboard as a keypad */
 
-#include "keys.h"
+#include "device/keys.h"
 #include "events_pc.h"
 
 bool pc_script_on(void); /* keys_script() was called */

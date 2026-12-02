@@ -3,7 +3,7 @@
 /* calculator side of screen.h. graphx, drawing to the back buffer and
    swapping on screen_show(). */
 
-#include "screen.h"
+#include "device/screen.h"
 
 #include <graphx.h>
 #include <string.h>

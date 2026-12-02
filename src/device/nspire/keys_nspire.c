@@ -5,7 +5,7 @@
     polled every 10 ms, arrows and del repeat while held.
 */
 
-#include "keys.h"
+#include "device/keys.h"
 
 #include <libndls.h>
 

@@ -1,6 +1,6 @@
 /* the system clipboard, through SDL on the PC */
 
-#include "clipboard.h"
+#include "device/clipboard.h"
 
 #include <stddef.h>
 

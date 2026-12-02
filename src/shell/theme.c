@@ -3,7 +3,7 @@
 #include <math.h>
 #include <string.h>
 
-#include "platform/screen.h"
+#include "device/screen.h"
 
 /* contrast checked against WCAG: text on bg 12+, dim on bg 3.1+, text on select 6.6+ */
 /* dark and light stay 0 and 1, older saves have a 0 / 1 light flag there */

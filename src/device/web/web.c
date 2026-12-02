@@ -7,7 +7,7 @@
 
 #include <string.h>
 
-#include "keys.h"
+#include "device/keys.h"
 
 static const struct { const char *name; keycode_t key; } names[] = {
     { "y=", K_YEQU }, { "window", K_WINDOW }, { "zoom", K_ZOOM }, { "trace", K_TRACE }, { "graph", K_GRAPH },
@@ -67,8 +67,8 @@ keycode_t keys_named(const char *name) {
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 
-#include "screen.h"
-#include "window_pc.h"
+#include "device/screen.h"
+#include "device/pc/window_pc.h"
 
 #define QUEUE 64
 static keypress_t queue[QUEUE];

@@ -3,7 +3,7 @@
 /* calculator side of keys.h. scans the keypad with keypadc, a new key fires
    once; arrows, clear and del repeat while held (like the TI's own repeat). */
 
-#include "keys.h"
+#include "device/keys.h"
 
 #include <keypadc.h>
 #include <time.h>
