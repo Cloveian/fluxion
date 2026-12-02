@@ -1,10 +1,27 @@
 #include "core/core.h"
 #include "core/history.h"
 #include "core/host.h"
+#include "core/names.h"
 
 core_state_t core = { .running = &core.ed, .hist = -1, .menu_from = -1 };
 
 unsigned core_gen;
+
+bool core_init(void) {
+    if(!ed_init(&core.ed))
+        return false;
+    names_init();
+    ed_ans = last_answer;
+    history_load();
+    return true;
+}
+
+void core_shutdown(void) {
+    history_save();
+    names_save();
+    history_clear();
+    ed_free(&core.ed);
+}
 
 bool core_changed(void) {
     static unsigned last;

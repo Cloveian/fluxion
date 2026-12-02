@@ -568,12 +568,9 @@ static void on_sleep(bool asleep) {
 /* main loop */
 
 void app_run(void) {
-    if(!ed_init(&core.ed))
+    if(!core_init())
         return;
 
-    names_init();
-    ed_ans = last_answer;
-    history_load();
     screen_begin();
     settings_load();    /* after, a first run starts from the OS brightness screen_begin read */
     input_begin(on_sleep);
@@ -603,12 +600,9 @@ void app_run(void) {
 
     input_end();
     screen_end();
-    history_save();
-    names_save();
+    core_shutdown();
     settings_save();
-    history_clear();
     menu_free();
-    ed_free(&core.ed);
     if(preview.root != NULL)
         ed_free(&preview);
     id_UnloadAll();

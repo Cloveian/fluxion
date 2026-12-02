@@ -26,6 +26,10 @@ typedef struct {
 
 extern core_state_t core;
 
+/* false if the input line couldn't be made. loads the history and the names, shutdown saves them */
+bool core_init(void);
+void core_shutdown(void);
+
 /* counts every key the core was given, core_changed says if there was one since it was last asked */
 extern unsigned core_gen;
 bool core_changed(void);
