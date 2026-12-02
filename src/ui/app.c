@@ -2070,6 +2070,7 @@ static bool edit_act(action_t a) {
             history_open();
         break;
     case A_DOWN:   ed_down(&ed); break;
+    case A_SLOT:   ed_tab(&ed, a.n); break;
     case A_SELECT_LEFT:  typing_run = false; ed_select_left(&ed); break;
     case A_SELECT_RIGHT: typing_run = false; ed_select_right(&ed); break;
     case A_LINE_START:   ed_home(&ed); break;

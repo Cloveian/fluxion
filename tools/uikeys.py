@@ -13,7 +13,7 @@ exprs = ['toint(x,0<=x<=1)', 'tosum(x,0<=x<=1)', 'integral(x,0<=x<=1)', 'limit(x
 
 # fluxion-desktop spells them key:name, type:text, mouse and wheel
 desktop_toks = ['key:f8', 'type:x', 'type:2', 'type:+', 'type:-', 'type:*', 'type:/', 'type:^', 'type:(', 'type:)', 'type:,', 'type:=', 'type:<', 'type:sin(',
-                'key:enter', 'key:enter', 'key:bs', 'key:del', 'key:left', 'key:right', 'key:up', 'key:down', 'key:home', 'key:end', 'key:tab', 'key:esc',
+                'key:enter', 'key:enter', 'key:bs', 'key:del', 'key:left', 'key:right', 'key:up', 'key:down', 'key:home', 'key:end', 'key:tab', 'key:shift+tab', 'key:ctrl+tab', 'key:esc',
                 'key:shift+left', 'key:shift+right', 'key:ctrl+left', 'key:ctrl+right', 'key:ctrl+enter', 'key:shift+enter', 'key:ctrl+bs',
                 'key:f1', 'key:f2', 'key:f3', 'key:f4', 'key:f5', 'key:f6', 'key:f7', 'key:ctrl+k', 'key:ctrl+a', 'key:ctrl+c', 'key:ctrl+x', 'key:ctrl+z',
                 'key:ctrl+v', 'wheel:1', 'wheel:-1', 'hover:20,150', 'hover:160,230', 'click:20,150', 'click:100,100', 'click:35,172', 'click:10,230',

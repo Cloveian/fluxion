@@ -16,6 +16,7 @@ typedef enum {
 
     /* the line */
     A_LEFT, A_RIGHT, A_UP, A_DOWN,
+    A_SLOT,         /* n 1 / -1, the next or previous box of the template the cursor is in (Tab, Shift+Tab) */
     A_SELECT_LEFT, A_SELECT_RIGHT,
     A_LINE_START, A_LINE_END,
     A_BACKSPACE, A_DELETE,

@@ -7,7 +7,7 @@ roundtrip: 23 bytes, same
 integral(X,X,0,3)
 == tm:integral t:x L L bs
 integral(X,X)
-== tm:limit t:x t:, t:x t:, t:0
+== tm:limit t:x tab t:x tab t:0
 limit(X,X,0)
 == tm:derivat t:x R t:2
 deriv(X,X,2)
@@ -16,7 +16,7 @@ ncr(5,2)
 == tm:ncr t:5 D t:2 roundtrip
 roundtrip: 12 bytes, same
 ncr(5,2)
-== tm:sum t:k t:, t:k t:, t:1 t:, t:4 fold arg
+== tm:sum t:k tab t:k tab t:1 tab t:4 fold arg
 fold: 0, command: sum
 arg: K,K,1,4
 (unfinished)
@@ -24,11 +24,11 @@ arg: K,K,1,4
 fold: 0, command: sum
 arg: K,K,1,4
 (unfinished)
-== tm:product t:k t:, t:k t:, t:1 t:, t:5 fold arg
+== tm:product t:k tab t:k tab t:1 tab t:5 fold arg
 fold: 0, command: product
 arg: K,K,1,5
 (unfinished)
-== tm:integral t:x t:, t:x t:, t:0 t:, t:3
+== tm:integral t:x tab t:x tab t:0 tab t:3
 integral(X,X,0,3)
 == t:sin pow t:4 R t:(x)
 (sin(X))^(4)
@@ -40,3 +40,11 @@ asin(1)
 (ln(e))^(2)
 == t:sin pow t:2 R t:( t:cos pow t:2 R t:(x) t:)
 (sin((cos(X))^(2)))^(2)
+== tm:integral t:x tab t:x tab t:0 tab t:3 tab t:+ t:1
+integral(X,X,0,3)+1
+== tm:integral t:x tab t:x tab t:0 tab t:3 btab btab btab btab t:2
+2integral(X,X,0,3)
+== tm:integral t:f t:, t:g
+integral(F,G,X)
+== frac t:1 tab t:2 tab t:+ t:3
+((1)/(2))+3

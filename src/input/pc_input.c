@@ -39,7 +39,9 @@ static const shortcut_t shortcuts[] = {
     DO(PK_F1, 0, A_SOFT, 0, "F1"), DO(PK_F2, 0, A_SOFT, 1, "F2"), DO(PK_F3, 0, A_SOFT, 2, "F3"),
     DO(PK_F4, 0, A_SOFT, 3, "F4"), DO(PK_F5, 0, A_SOFT, 4, "F5"),
     DO(PK_F6, 0, A_VARS, 0, "F6"), DO(PK_F7, 0, A_SETTINGS, 0, "F7"), DO(PK_F8, 0, A_KEYPAD, 0, "F8"),
-    DO(PK_TAB, 0, A_POPUP, POPUP_MATH, "Tab"),
+    DO(PK_TAB, PM_CTRL, A_POPUP, POPUP_MATH, "Ctrl+Tab"),
+    DO(PK_TAB, PM_SHIFT, A_SLOT, -1, "Shift+Tab"),
+    DO(PK_TAB, 0, A_SLOT, 1, "Tab"),
     DO(PK_ESCAPE, 0, A_ESC, 0, "Esc"),
 
     DO('k', PM_CTRL, A_CATALOG, 0, "Ctrl+K"),

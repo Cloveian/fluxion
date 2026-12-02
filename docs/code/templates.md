@@ -16,7 +16,7 @@ a power typed right after a function name is written the textbook way, sin^4(x) 
 | var_slot, var | the slot that starts out as a letter (the `x` of dx, the `k` of a sum) |
 | call | the order the arguments of `integral(f,x,a,b)` go in, for pasting a call as the template |
 
-a comma typed in a slot goes on to the next argument of the call (`call` order: body, the letter, then the limits, the x that was there to start with is replaced), so `integral( x^2 , x , 0 , 3` works the way it does on paper and on the old demos. the slot order is also the order the right arrow walks them: integral is lower limit, upper limit, body, dx. up and down jump between the stacked ones (`tmpl_vertical`), so from the body of an integral `down` is the lower limit and `up` the upper one.
+Tab goes to the next box in the order they get filled (`call` order: body, the letter, then the limits, `ed_tab`) and out of the template after the last one, Shift+Tab goes back and out in front. the letter's box comes up selected, so typing another letter replaces the x and tabbing on keeps it. a comma is only a comma now. the boxes of the template the cursor is in are outlined (`BOX_FIELD`, the one with the cursor bright, only on the live line). the slot order is the order the right arrow walks them: integral is lower limit, upper limit, body, dx. up and down jump between the stacked ones (`tmpl_vertical`), so from the body of an integral `down` is the lower limit and `up` the upper one.
 
 ## the three places a template has to be known
 

@@ -329,25 +329,6 @@ bool ed_insert_char(editor_t *ed, char c) {
         return false;
     }
 
-    /* a comma in a template's slot goes on to the next argument of the call, body, the letter, then the limits, so integral( x^2 , x , 0 , 3 works as it does on paper */
-    if(c == ',' && !ed_has_selection(ed) && ed->row->parent != NULL && ed->row->parent->kind == ED_TMPL && !open_before(ed->row, ed->pos)) {
-        const ed_node_t *p = ed->row->parent;
-        int t = tmpl_index(p->name), k;
-
-        for(k = 0; k < 3 && tmpls[t].call[k] >= 0 && tmpls[t].call[k] != ed->row->parent_slot; k++)
-            ;
-        if(k < 3 && tmpls[t].call[k] == ed->row->parent_slot && tmpls[t].call[k + 1] >= 0) {
-            ed_row_t *to = p->slot[(int)tmpls[t].call[k + 1]];
-
-            if(tmpls[t].var_slot == tmpls[t].call[k + 1])
-                while(to->len > 0)
-                    node_free(row_remove(to, to->len - 1)); /* the x that was there to start with */
-            ed->row = to;
-            ed->pos = to->len;
-            return true;
-        }
-    }
-
     /* < then = is the one sign, like the key */
     if(c == '=' && !ed_has_selection(ed) && ed->pos > 0 && ed->row->items[ed->pos - 1]->kind == ED_CHAR
        && (ed->row->items[ed->pos - 1]->ch == '<' || ed->row->items[ed->pos - 1]->ch == '>')) {
@@ -534,6 +515,55 @@ bool ed_insert_call(editor_t *ed, const char *name, const ed_row_t *const *args,
     }
     after(ed, node);
     ed->anchor = -1;
+    return true;
+}
+
+/* a template's boxes in the order they get filled: the call order for the templates that have one (body, letter, lower, upper), else left to right */
+static int fill_order(const ed_node_t *n, int *order) {
+    int t = n->kind == ED_TMPL ? tmpl_index(n->name) : -1, k = 0, i;
+
+    if(t >= 0 && tmpls[t].call[0] >= 0) {
+        for(i = 0; i < 4 && tmpls[t].call[i] >= 0; i++)
+            order[k++] = tmpls[t].call[i];
+        for(i = 0; i < n->slots; i++) { /* a box the call order leaves out comes last */
+            int j;
+
+            for(j = 0; j < k && order[j] != i; j++)
+                ;
+            if(j == k)
+                order[k++] = i;
+        }
+        return k;
+    }
+    for(i = 0; i < n->slots; i++)
+        order[k++] = i;
+    return k;
+}
+
+bool ed_tab(editor_t *ed, int dir) {
+    ed_node_t *n = ed->row->parent;
+    int order[8], count, k, to;
+
+    if(n == NULL)
+        return false; /* not in a template */
+    ed_deselect(ed, false);
+    count = fill_order(n, order);
+    for(k = 0; k < count && order[k] != ed->row->parent_slot; k++)
+        ;
+    to = k + (dir < 0 ? -1 : 1);
+    if(to < 0) {
+        before(ed, n);
+    } else if(to >= count) {
+        after(ed, n);
+    } else {
+        ed_row_t *row = n->slot[order[to]];
+        int t = n->kind == ED_TMPL ? tmpl_index(n->name) : -1;
+
+        ed->row = row;
+        ed->pos = row->len;
+        if(t >= 0 && tmpls[t].var_slot == order[to] && row->len > 0)
+            ed->anchor = 0; /* the letter is selected, so typing another one replaces it and tabbing on keeps it */
+    }
     return true;
 }
 
@@ -2091,6 +2121,8 @@ typedef struct {
     const editor_t *ed;
     bool cursor;
     int frac_depth;
+    const ed_node_t *tmpl; /* the template the cursor is in (or inside a box of), its boxes get outlines */
+    const ed_row_t *active; /* its box with the cursor in it */
 } lay_t;
 
 static box_t *lay_row(lay_t *l, const ed_row_t *r, unsigned char level);
@@ -2439,12 +2471,30 @@ static box_t *lay_row(lay_t *l, const ed_row_t *r, unsigned char level) {
     if(r->len == 0 && r->parent != NULL)
         layout_add(row, layout_box(BOX_SLOT, level));
 
+    /* the boxes of the template you're in are outlined */
+    if(l->tmpl != NULL && r->parent == l->tmpl) {
+        box_t *field = layout_box(BOX_FIELD, level);
+
+        layout_add(field, row);
+        if(field != NULL)
+            field->style = r == l->active;
+        return field;
+    }
     return row;
 }
 
 box_t *ed_layout(const editor_t *ed, const layout_font_t *font, bool cursor) {
-    lay_t l = { ed, cursor, 0 };
-    box_t *b = lay_row(&l, ed->root, 0);
+    lay_t l = { ed, cursor, 0, NULL, NULL };
+    const ed_row_t *r;
+    box_t *b;
+
+    for(r = cursor ? ed->row : NULL; r != NULL && r->parent != NULL; r = r->parent->in) /* the nearest template round the cursor */
+        if(r->parent->kind == ED_TMPL) {
+            l.tmpl = r->parent;
+            l.active = r;
+            break;
+        }
+    b = lay_row(&l, ed->root, 0);
 
     if(b != NULL)
         layout_finish(b, font);

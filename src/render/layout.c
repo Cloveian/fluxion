@@ -117,7 +117,7 @@ static bool has_bracket(const box_t *b) {
     b = unselected(b);
     if(b->kind == BOX_PARENS || b->kind == BOX_ABS)
         return true;
-    if(b->kind != BOX_ROW)
+    if(b->kind != BOX_ROW && b->kind != BOX_FIELD)
         return false;
     for(c = b->child; c != NULL; c = c->next)
         if(has_bracket(c))
@@ -309,6 +309,17 @@ static void measure(const layout_font_t *f, box_t *b) {
         b->width = x + body->width;
         b->ascent = a + 1;
         b->descent = d + 1;
+        break;
+    }
+
+    case BOX_FIELD: {
+        box_t *content = b->child;
+
+        content->x = FIELD_PAD;
+        content->y = 0;
+        b->width = content->width + 2 * FIELD_PAD;
+        b->ascent = content->ascent + FIELD_PAD;
+        b->descent = content->descent + FIELD_PAD;
         break;
     }
 

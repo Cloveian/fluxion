@@ -54,6 +54,8 @@ static bool step(editor_t *ed, const char *s) {
     if(strcmp(s, "R") == 0)            { ed_right(ed); return true; }
     if(strcmp(s, "U") == 0)            { ed_up(ed); return true; }
     if(strcmp(s, "D") == 0)            { ed_down(ed); return true; }
+    if(strcmp(s, "tab") == 0)          { ed_tab(ed, 1); return true; }
+    if(strcmp(s, "btab") == 0)         { ed_tab(ed, -1); return true; }
     if(strcmp(s, "bs") == 0)           { ed_backspace(ed); return true; }
     if(strcmp(s, "del") == 0)          { ed_delete(ed); return true; }
     if(strcmp(s, "clear") == 0)        { ed_clear(ed); return true; }

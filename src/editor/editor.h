@@ -88,6 +88,7 @@ char ed_typed_char(editor_t *ed, char c);
    (the app goes into the history then) */
 void ed_left(editor_t *ed);
 void ed_right(editor_t *ed);
+bool ed_tab(editor_t *ed, int dir); /* next (1) or previous (-1) box of the template the cursor is in, out of it past the ends. false when it's in none */
 bool ed_up(editor_t *ed);
 bool ed_down(editor_t *ed);
 void ed_home(editor_t *ed);

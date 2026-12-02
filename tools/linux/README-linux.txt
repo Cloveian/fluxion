@@ -32,7 +32,9 @@ F1 to F5        the five folders: Algebra, Calculus, Functions, Templates, Tools
 Ctrl+K          the catalog, every function and command in one list
 F6              variables
 F7              settings (answer form, degrees / radians, themes)
-Tab             symbols (= != < > <= >= ! inf degree theta)
+Tab             next box of a template (integral, limit, sum, fraction ...), out of it after the last one
+Shift+Tab       the box before
+Ctrl+Tab        symbols (= != < > <= >= ! inf degree theta)
 Esc             back out of a menu or page
 Ctrl + / - / 0  zoom in, out, back to 100% (remembered)
 F11             fullscreen

@@ -346,6 +346,15 @@ void draw_box(const box_t *b, int x, int y) {
         integral_sign(x, top, bottom, b->size);
         break;
 
+    case BOX_FIELD: /* the outline, bright for the box the cursor is in */
+        screen_color(b->style != 0 ? COL_ACCENT : COL_DIM);
+        screen_hline(x, top, b->width);
+        screen_hline(x, bottom, b->width);
+        screen_vline(x, top, bottom - top + 1);
+        screen_vline(x + b->width - 1, top, bottom - top + 1);
+        screen_color(COL_FG);
+        break;
+
     case BOX_EVAL:
         square_bracket(x, top, bottom, true);
         square_bracket(x + PAREN_W + b->child->width, top, bottom, false);
