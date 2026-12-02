@@ -172,6 +172,8 @@ static bool starts_negative(pcas_ast_t *e) {
 /* as the base of a power or before !: anything that isn't a single symbol,
 number or function call. (X+1)^2, (2X)^2, (1/2)^2, (-3)^2 */
 static bool parens_as_base(pcas_ast_t *e) {
+    if(e == NULL)
+        return false;
     if(e->type == NODE_OPERATOR) {
         switch(optype(e)) {
         case OP_ADD: case OP_MULT: case OP_DIV: case OP_POW: case OP_ROOT: case OP_FACTORIAL: case OP_INTEGRAL:

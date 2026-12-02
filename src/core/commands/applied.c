@@ -602,6 +602,15 @@ static ans_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
     shifted = ast_Copy(f);
     level = ast_Copy(f);
     letter = ast_MakeSymbol((char)var);
+    if(at == NULL || plus == NULL || shifted == NULL || level == NULL || letter == NULL) {
+        ast_Cleanup(at);
+        ast_Cleanup(plus);
+        ast_Cleanup(shifted);
+        ast_Cleanup(level);
+        ast_Cleanup(letter);
+        *message = "no memory";
+        return NULL;
+    }
     substitute(shifted, letter, plus);
     substitute(level, letter, at);
     simplify(shifted, SIMP_ALL);

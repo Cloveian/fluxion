@@ -31,7 +31,7 @@ def resolve(here, inc):
             return os.path.relpath(path, 'src')
     return None
 
-# what the core never uses by name, boxes and drawing and the screen come in through shell/host.c. an include can bring them in sideways (editor.h has render/layout.h), so the names are checked too
+# boxes, drawing and screen names the core never uses (shell/host.c hands them in). checked by name too, cuz an include can bring them in sideways (editor.h has render/layout.h)
 NOT_IN_CORE = re.compile(r'\b(box_t|layout_\w+|draw_\w+|screen_\w+|SCREEN_[WH]|COL_[A-Z]+)\b')
 
 def code_lines(path):
