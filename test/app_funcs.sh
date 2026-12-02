@@ -8,14 +8,18 @@ trap 'rm -rf "$D"' EXIT
 cd "$D" || exit 1
 while IFS= read -r line; do
     case $line in ''|'#'*) continue ;; esac
-    echo "== $line"
+    echo "== $line" | sed 's/[{]R[}]//g'
     rm -rf build-pc
     set --
     oldifs=$IFS
     IFS=';'
+    : > args.txt
     for st in $line; do
-        set -- "$@" "type:$st" key:enter key:ctrl+a key:del
+        # {R} is a right arrow, nothing closes an exponent or a denominator on its own
+        printf '%s\n' "$st" | awk '{ n = split($0, p, "[{]R[}]"); for(i = 1; i <= n; i++) { if(i > 1) print "key:right"; if(p[i] != "") print "type:" p[i] } }' >> args.txt
+        printf 'key:enter\nkey:ctrl+a\nkey:del\n' >> args.txt
     done
     IFS=$oldifs
+    while IFS= read -r a; do set -- "$@" "$a"; done < args.txt
     FLX_ANSWER=1 "$B" --png o.png "$@" 2>&1 | grep -aE '^(answer|message)' | tr -c '[:print:]\n' '?'
 done < "$CMDS"

@@ -148,7 +148,9 @@ static const char *sqrt_forms(pcas_ast_t *b, pcas_ast_t *n, pcas_ast_t *x, pcas_
         ast_Cleanup(c);
         ast_Cleanup(k);
         if(a != NULL)
-            return "square root rule";
+            return half < 0 ? "int dx/sqrt(x^2 + a^2) = ln|x + sqrt(x^2 + a^2)|"
+                   : sg < 0 ? "int sqrt(a^2 - x^2) dx = (x sqrt(a^2 - x^2) + a^2 asin(x/a))/2"
+                   : "int sqrt(x^2 + a^2) dx = (x sqrt(x^2 + a^2) + a^2 ln|x + sqrt(x^2 + a^2)|)/2";
     }
     return NULL;
 }
@@ -582,7 +584,7 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
             replace_node(e, integral(q, u));
             ast_Cleanup(sq);
             ast_Cleanup(rt);
-            return "u-substitution";
+            return "u = g(x), du = g'(x) dx";
         }
         ast_Cleanup(q);
     }
@@ -779,7 +781,9 @@ static const char *trig_power(pcas_ast_t *e) {
                     ast_MakeInt((int)((n - 1) / 2))));
     }
     split_terms(e, g, x);
-    return n % 2 == 0 ? "power reduction" : "trig identity";
+    if(n % 2 == 0)
+        return sine ? "sin(x)^2 = (1 - cos(2x))/2" : "cos(x)^2 = (1 + cos(2x))/2";
+    return sine ? "sin(x)^2 = 1 - cos(x)^2" : "cos(x)^2 = 1 - sin(x)^2";
 }
 
 /*e^E sin(T) in one go, E = ax+c and T = bx+d: e^E (a sin T - b cos T)/(a^2+b^2), and a cos T + b sin T on top for cos(T)*/
@@ -822,7 +826,8 @@ static const char *exp_trig(pcas_ast_t *e) {
                : ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_Copy(a), co), ast_MakeBinary(OP_MULT, ast_Copy(b), s));
     den = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, a, ast_MakeInt(2)), ast_MakeBinary(OP_POW, b, ast_MakeInt(2)));
     replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER), expo), ast_MakeBinary(OP_DIV, num, den)));
-    return "exponential times trig";
+    return sine ? "int e^(ax) sin(bx) dx = e^(ax) (a sin(bx) - b cos(bx))/(a^2 + b^2)"
+                : "int e^(ax) cos(bx) dx = e^(ax) (a cos(bx) + b sin(bx))/(a^2 + b^2)";
 }
 
 /*b^k, a number for 0 and b itself for 1. b copied*/
@@ -861,7 +866,10 @@ static const char *trig_reduce(pcas_ast_t *e) {
         rest = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt((mp_small)(n - 2)), ast_MakeInt((mp_small)(n - 1))), low);
     }
     replace_node(e, ast_MakeBinary(OP_ADD, first, rest));
-    return "reduction formula";
+    if(plain)
+        return op == OP_TAN ? "int tan^n = tan^(n-1)/(n-1) - int tan^(n-2)" : "int cot^n = -cot^(n-1)/(n-1) - int cot^(n-2)";
+    return op == OP_SEC ? "int sec^n = (sec^(n-2) tan)/(n-1) + (n-2)/(n-1) int sec^(n-2)"
+                        : "int csc^n = -(csc^(n-2) cot)/(n-1) + (n-2)/(n-1) int csc^(n-2)";
 }
 
 /*sin(u)^m cos(u)^n with both even: half angles, multiplied out*/
@@ -889,12 +897,13 @@ static const char *trig_product(pcas_ast_t *e) {
     ast_Cleanup(a);
     g = ast_MakeBinary(OP_MULT, half_angle(u, -1, m / 2), half_angle(u, 1, n / 2));
     split_terms(e, g, x);
-    return "power reduction";
+    return "sin^2 = (1 - cos(2x))/2, cos^2 = (1 + cos(2x))/2";
 }
 
 /*sin(A) cos(B) and the other two pairs, both linear in x. sin(3x) cos(2x) is (sin(5x) + sin(x))/2*/
 static const char *product_to_sum(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *p, *q, *A, *B, *k, *plus, *minus, *g;
+    const char *name;
 
     if(!isoptype(f, OP_MULT) || ast_ChildLength(f) != 2)
         return NULL;
@@ -919,14 +928,18 @@ static const char *product_to_sum(pcas_ast_t *e) {
     minus = ast_MakeBinary(OP_ADD, ast_Copy(A), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(B)));
     simplify(plus, SIMP_ALL);
     simplify(minus, SIMP_ALL);
-    if(isoptype(p, OP_SIN) && isoptype(q, OP_COS))
+    if(isoptype(p, OP_SIN) && isoptype(q, OP_COS)) {
         g = ast_MakeBinary(OP_ADD, ast_MakeUnary(OP_SIN, plus), ast_MakeUnary(OP_SIN, minus));
-    else if(isoptype(p, OP_SIN))
+        name = "sin(a) cos(b) = (sin(a + b) + sin(a - b))/2";
+    } else if(isoptype(p, OP_SIN)) {
         g = ast_MakeBinary(OP_ADD, ast_MakeUnary(OP_COS, minus), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeUnary(OP_COS, plus)));
-    else
+        name = "sin(a) sin(b) = (cos(a - b) - cos(a + b))/2";
+    } else {
         g = ast_MakeBinary(OP_ADD, ast_MakeUnary(OP_COS, minus), ast_MakeUnary(OP_COS, plus));
+        name = "cos(a) cos(b) = (cos(a - b) + cos(a + b))/2";
+    }
     split_terms(e, ast_MakeBinary(OP_DIV, g, ast_MakeInt(2)), x);
-    return "product to sum";
+    return name;
 }
 
 /*1/(1 + sin u) is tan u - sec u, 1/(1 - sin u) tan u + sec u, 1/(1 + cos u) csc u - cot u, 1/(1 - cos u) -csc u - cot u. u linear*/
@@ -955,7 +968,8 @@ static const char *one_plus_trig(pcas_ast_t *e) {
         second = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), second);
     F = ast_MakeBinary(OP_ADD, first, second);
     replace_node(e, over(F, a));
-    return "half angle";
+    return sine ? (minus ? "int dx/(1 - sin(x)) = tan(x) + sec(x)" : "int dx/(1 + sin(x)) = tan(x) - sec(x)")
+                : (minus ? "int dx/(1 - cos(x)) = -csc(x) - cot(x)" : "int dx/(1 + cos(x)) = csc(x) - cot(x)");
 }
 
 /*polynomial left as a power or product of sums, (u^2-1)^2 from a substitution, multiplied out for the sum rule. so is (sin(x)+cos(x))^2, and e^x(sin(x)-cos(x)) from by parts*/
@@ -971,7 +985,7 @@ static const char *multiply_out(pcas_ast_t *e) {
     if(poly_degree(f, x->op.symbol, NULL) < 2 && !sum_power && !sum_factor)
         return NULL;
     split_terms(e, ast_Copy(f), x);
-    return "multiply out";
+    return "(a + b)(c + d) = ac + ad + bc + bd";
 }
 
 static bool is_tan_family(OperatorType op) {
@@ -1021,7 +1035,7 @@ static const char *sin_cos_form(pcas_ast_t *e) {
     to_sin_cos(g, true);
     simplify(g, SIMP_LIGHT | SIMP_LIKE_TERMS);
     replace_node(e, integral(g, x));
-    return "sin and cos";
+    return "tan(x) = sin(x)/cos(x)";
 }
 
 /*sin or cos of some w anywhere in e*/
@@ -1064,7 +1078,7 @@ static const char *double_angle(pcas_ast_t *e) {
     trig_basic(g);
     simplify(g, SIMP_LIGHT | SIMP_LIKE_TERMS);
     replace_node(e, integral(g, x));
-    return "double angle";
+    return "sin(2x) = 2 sin(x) cos(x)";
 }
 
 /*sin(u) cos(u) next to other factors is sin(2u)/2, e^x sin(x) cos(x)*/
@@ -1090,7 +1104,7 @@ static const char *sin_cos_pair(pcas_ast_t *e) {
     ast_ChildAppend(g, ast_MakeBinary(OP_DIV, ast_MakeUnary(OP_SIN, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_Copy(ast_ChildGet(s, 0)))), ast_MakeInt(2)));
     simplify(g, SIMP_LIGHT | SIMP_LIKE_TERMS);
     replace_node(e, integral(g, x));
-    return "double angle";
+    return "sin(x) cos(x) = sin(2x)/2";
 }
 
 /*top divided by Q: integral of q (or q/Q) plus integral of the remainder over rem_bottom. e is the integral node*/
@@ -1104,7 +1118,7 @@ static const char *divide_split(pcas_ast_t *e, pcas_ast_t *Q, pcas_ast_t *rem_bo
         q = ast_MakeBinary(OP_DIV, q, ast_Copy(Q));
     if(exact) {
         replace_node(e, integral(q, x));
-        return "polynomial division";
+        return "a/b = q";
     }
     r = poly_remainder(top, Q, x->op.symbol);
     if(r == NULL || (sum = ast_MakeOperator(OP_ADD)) == NULL) {
@@ -1115,7 +1129,7 @@ static const char *divide_split(pcas_ast_t *e, pcas_ast_t *Q, pcas_ast_t *rem_bo
     ast_ChildAppend(sum, integral(q, x));
     ast_ChildAppend(sum, integral(ast_MakeBinary(OP_DIV, r, ast_Copy(rem_bottom)), x));
     replace_node(e, sum);
-    return "polynomial division";
+    return "a/b = q + r/b";
 }
 
 /*P/Q with P as big as Q or bigger, long *dih*vision: the quotient plus the remainder over Q*/
@@ -1335,7 +1349,7 @@ static const char *partial_fractions(pcas_ast_t *e) {
         return NULL;
     if((sum = partial_sum(ast_ChildGet(f, 0), ast_ChildGet(f, 1), x->op.symbol)) != NULL) {
         replace_node(e, integral(sum, x));
-        return "partial fractions";
+        return "P/Q = A/(x - a) + B/(x - b)";
     }
     if((sum = partial_general(ast_ChildGet(f, 0), ast_ChildGet(f, 1), x->op.symbol)) == NULL)
         return NULL;
@@ -1347,7 +1361,7 @@ static const char *partial_fractions(pcas_ast_t *e) {
     if(each == NULL)
         return NULL;
     replace_node(e, each);
-    return "partial fractions";
+    return "P/Q = A/(x - a)^j + (Bx + C)/(x^2 + b)^j";
 }
 
 /*a coefficient poly_coefs left (NULL is 0), as its own copy*/
@@ -1412,7 +1426,7 @@ static const char *quadratic_bottom(pcas_ast_t *e) {
     ast_Cleanup(lin);
     ast_Cleanup(D);
     ast_Cleanup(r);
-    return res != NULL ? "complete the square" : NULL;
+    return res != NULL ? "x^2 + bx + c = (x + b/2)^2 + c - b^2/4" : NULL;
 }
 
 /*half-odd power of a quadratic in x, (x^2+2x+5)^(-1/2). that node, NULL if none. cq gets the coeficients, copies*/
@@ -1493,7 +1507,7 @@ static const char *shift_square(pcas_ast_t *e, subs_t *subs) {
             subs->u[subs->n] = u;
             subs->g[subs->n++] = g;
             replace_node(e, integral(q, u));
-            name = "complete the square";
+            name = "x^2 + bx + c = (x + b/2)^2 + c - b^2/4";
         } else {
             ast_Cleanup(q);
             ast_Cleanup(g);
@@ -1622,7 +1636,7 @@ static const char *trig_sub(pcas_ast_t *e, subs_t *subs) {
                     replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeUnary(OP_SIGN, ast_Copy(x)), integral(q, u)));
                 else
                     replace_node(e, integral(q, u));
-                name = "trig substitution";
+                name = kind == 1 ? "x = a sin(u)" : kind == 2 ? "x = a tan(u)" : "x = a sec(u)";
             } else {
                 ast_Cleanup(q);
                 ast_Cleanup(g);
@@ -1700,7 +1714,7 @@ static const char *pyth_rule(pcas_ast_t *e) {
             replace_node(e, integral(q, x));
             ast_Cleanup(s);
             ast_Cleanup(c);
-            return "pythagorean identity";
+            return pass == 0 ? "cos(x)^2 = 1 - sin(x)^2" : "sin(x)^2 = 1 - cos(x)^2";
         }
         ast_Cleanup(q);
     }
@@ -1713,6 +1727,7 @@ static const char *pyth_rule(pcas_ast_t *e) {
 static const char *reciprocal_trig(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *b, *t;
     double kv;
+    bool cosine;
 
     if(!isoptype(f, OP_DIV) || !is_ast_int(ast_ChildGet(f, 0), 1) || !isoptype(ast_ChildGet(f, 1), OP_POW))
         return NULL;
@@ -1720,8 +1735,9 @@ static const char *reciprocal_trig(pcas_ast_t *e) {
     t = ast_ChildGet(b, 0);
     if(!(isoptype(t, OP_COS) || isoptype(t, OP_SIN)) || !approx_double(ast_ChildGet(b, 1), &kv) || kv < 2 || kv != floor(kv))
         return NULL;
-    replace_node(e, integral(ast_MakeBinary(OP_POW, ast_MakeUnary(isoptype(t, OP_COS) ? OP_SEC : OP_CSC, ast_Copy(ast_ChildGet(t, 0))), ast_Copy(ast_ChildGet(b, 1))), x));
-    return "1/cos is sec";
+    cosine = isoptype(t, OP_COS);
+    replace_node(e, integral(ast_MakeBinary(OP_POW, ast_MakeUnary(cosine ? OP_SEC : OP_CSC, ast_Copy(ast_ChildGet(t, 0))), ast_Copy(ast_ChildGet(b, 1))), x));
+    return cosine ? "1/cos(x) = sec(x)" : "1/sin(x) = csc(x)";
 }
 
 /*(p x + q)/(A x^2 + C)^2 with A and C over 0: -p/(2(x^2+k)) and q (x/(2k(x^2+k)) + atan(x/a)/(2k a)) all over A^2, k = C/A and a = sqrt(k)*/
@@ -1754,7 +1770,7 @@ static const char *quadratic_squared(pcas_ast_t *e) {
         ast_Cleanup(cq[i]);
         ast_Cleanup(cn[i]);
     }
-    return res != NULL ? "reduction formula" : NULL;
+    return res != NULL ? "int dx/(x^2 + k)^2 = x/(2k(x^2 + k)) + atan(x/a)/(2ka)" : NULL;
 }
 
 /*1 + sign t^2*/
@@ -1865,7 +1881,7 @@ static const char *abs_times_poly(pcas_ast_t *e) {
     G = ast_MakeBinary(OP_MULT, ast_Copy(ab), h);
     simplify(G, SIMP_ALL);
     replace_node(e, G);
-    return "abs times a polynomial";
+    return "|u| = sign(u) u";
 }
 
 /*e with the trig of the angle g as t = tan(g) has it, in place: sin^2 is t^2/(1+t^2), cos^2 is 1/(1+t^2), tan is t. only even powers of sin, cos, sec and csc (no root comes in), false for anything else*/
@@ -1931,22 +1947,24 @@ static void hyper_to_exp(pcas_ast_t *e) {
 /*snh, cosh and tanh in the integrand as exponentials, what is left goes round the rules again (1/cosh(x) is 2e^x/(e^(2x)+1), u = e^x). after the rules that know them, sinh(x)/(2+cosh(x)) is a u-substitution*/
 static const char *hyperbolic_form(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *g;
-    bool has_tanh = has_operator(f, OP_TANH);
+    bool has_tanh = has_operator(f, OP_TANH), has_sinh = has_operator(f, OP_SINH); /*before replace_node takes f*/
 
-    if(!has_tanh && !has_operator(f, OP_SINH) && !has_operator(f, OP_COSH))
+    if(!has_tanh && !has_sinh && !has_operator(f, OP_COSH))
         return NULL;
     if((g = ast_Copy(f)) == NULL)
         return NULL;
     hyper_to_exp(g);
     if(!has_tanh && !has_operator(f, OP_DIV)) { /*a polynomial in e^x and e^-x, a term each, the full simplify would put it back as a square over e^(2x)*/
         split_terms(e, g, x);
-        return "hyperbolic as exponentials";
+        return has_sinh ? "sinh(x) = (e^x - e^(-x))/2" : "cosh(x) = (e^x + e^(-x))/2";
     }
     simplify(g, SIMP_LIGHT);
     comdenom(g, false); /*one fraction, 1/(e^x+1/e^x) is e^x/(e^(2x)+1)*/
     simplify(g, SIMP_ALL);
     replace_node(e, integral(g, x));
-    return "hyperbolic as exponentials";
+    if(has_tanh)
+        return "tanh(x) = (e^x - e^(-x))/(e^x + e^(-x))";
+    return has_sinh ? "sinh(x) = (e^x - e^(-x))/2" : "cosh(x) = (e^x + e^(-x))/2";
 }
 
 /*a fraction in sin and cos of one angle g as one in t = tan(g/2), 1/(2+cos(x)) is 2/(t^2+3) dt. without half it is t = tan(g) and even powers only, 1/(1+sin(x)^2) is 1/(1+2t^2) dt, tried first since the half angle bottom has degree 4 there*/
@@ -1971,7 +1989,7 @@ static const char *tangent_sub(pcas_ast_t *e, subs_t *subs, bool half) {
             subs->u[subs->n] = u;
             subs->g[subs->n++] = ast_MakeUnary(OP_TAN, half ? ast_MakeBinary(OP_DIV, tg, ast_MakeInt(2)) : tg);
             replace_node(e, integral(q, u));
-            return half ? "tangent half angle" : "tangent substitution";
+            return half ? "t = tan(x/2), dx = 2 dt/(1 + t^2)" : "t = tan(x), dx = dt/(1 + t^2)";
         }
     } else {
         ast_Cleanup(a);
@@ -2003,7 +2021,7 @@ static const char *split_numerator(pcas_ast_t *e) {
     depth--;
     if(all && !pcas_cancelled) {
         replace_node(e, sum);
-        return "numerator terms";
+        return "(a + b)/c = a/c + b/c";
     }
     ast_Cleanup(sum);
     return NULL;
@@ -2184,7 +2202,7 @@ static void parts_lines(steps_t *s, subs_t *subs, Symbol var) {
 
 /*F for the integral node I, new. NULL when some piece has no rule. the lines go in s when it isn't NULL*/
 static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
-    pcas_ast_t *cur, *found[STEPS_FOUND_MAX], *x = ast_ChildGet(I, 1), *t;
+    pcas_ast_t *cur, *found[STEPS_FOUND_MAX], *x = ast_ChildGet(I, 1), *t, *raw;
     const char *name;
     step_t *l = NULL;
     subs_t subs;
@@ -2211,10 +2229,14 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
         had = subs.n;
         parts0 = subs.parts;
         round_var = ast_ChildGet(found[0], 1)->op.symbol; /*what this round integrates in, u after a substitution*/
-        for(i = 0; i < n && (name = one_rule(found[i], &subs)) != NULL; i++)
+        for(i = 0; i < n && (name = one_rule(found[i], &subs)) != NULL; i++) {
             steps_rule(l, name);
+            if(s != NULL && l != NULL && i + 1 < n && subs.n == had && subs.parts == parts0) /*a line a piece, one move each*/
+                l = steps_expr(s, ast_Copy(cur));
+        }
         if(i < n)
             break;
+        raw = s != NULL && l != NULL && subs.n == had && subs.parts == parts0 ? ast_Copy(cur) : NULL; /*before the tidy*/
         simplify(cur, SIMP_LIGHT | SIMP_LIKE_TERMS);
         top = s != NULL ? s->n - 1 : -1; /*the line the rules wnet on*/
         if(subs.part[0] != NULL) {
@@ -2229,6 +2251,12 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
         }
         for(i = had; i < subs.n && s != NULL; i++) /*u = x^2 on its own line*/
             steps_eq(s, ast_Copy(subs.u[i]), ast_Copy(subs.g[i]));
+        if(raw != NULL && !steps_same(raw, cur)) { /*the rules' result as it is, then the tidy of it*/
+            l = steps_expr(s, raw);
+            steps_rule(l, STEPS_TIDY);
+        } else {
+            ast_Cleanup(raw);
+        }
         if(s != NULL)
             l = steps_expr(s, ast_Copy(cur));
     }
@@ -2251,7 +2279,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
         return NULL;
     }
     if(subs.n > 0) {
-        steps_rule(head >= 0 ? &s->line[head] : l, "back to x"); /*a move on the last working line would hide with it*/
+        steps_rule(head >= 0 ? &s->line[head] : l, "u = g(x)"); /*a move on the last working line would hide with it*/
         if(s != NULL)
             steps_expr(s, ast_Copy(cur));
     }

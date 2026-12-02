@@ -1137,6 +1137,10 @@ bool substitute(pcas_ast_t *e, pcas_ast_t *from, pcas_ast_t *to) {
         pcas_ast_t *child;
         bool changed = false;
 
+        /*Fluxion: deriv(f, x, a) with x the letter going in has x bound in f, only the point is free*/
+        if(optype(e) == OP_DERIV && ast_ChildLength(e) == 3 && ast_Compare(ast_ChildGet(e, 1), from))
+            return substitute(ast_ChildGet(e, 2), from, to);
+
         for(child = ast_ChildGet(e, 0); child != NULL; child = child->next)
             changed |= substitute(child, from, to);
 

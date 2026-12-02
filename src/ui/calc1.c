@@ -447,7 +447,7 @@ bool calc1_run(const char *cmd, char *src) {
 }
 
 /*STEPS_ kind of each C_ command*/
-static const int steps_kind[C_COUNT] = { STEPS_TANGENT, STEPS_CRITICAL, STEPS_EXTREMA, STEPS_INFLECT, STEPS_IMPLICIT, STEPS_INCREASING, STEPS_TAYLOR, STEPS_NORMAL, STEPS_TANGENT /*subst has none, calc1_work skips it*/ };
+static const int steps_kind[C_COUNT] = { STEPS_TANGENT, STEPS_CRITICAL, STEPS_EXTREMA, STEPS_INFLECT, STEPS_IMPLICIT, STEPS_INCREASING, STEPS_TAYLOR, STEPS_NORMAL, STEPS_SUBST };
 
 const char *calc1_work(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
@@ -459,7 +459,7 @@ const char *calc1_work(const char *cmd, char *src) {
 
     for(c = 0; c < C_COUNT && strcmp(cmd, cmds[c].name) != 0; c++)
         ;
-    if(c == C_COUNT || c == C_SUBST)
+    if(c == C_COUNT)
         return "no steps";
     n = args_split(src, piece, ARGS_MAX);
     if(n > 0 && c != C_IMPLICIT)

@@ -22,6 +22,10 @@ static int row_top[WORK_ROWS_MAX], row_bot[WORK_ROWS_MAX]; /* where the last dra
 static bool wide; /* some line is wider than the page, so there's a cursor to pan it with */
 static short pan_x[WORK_ROWS_MAX]; /* how far each too wide line is panned left, in pixels */
 static int top; /* first row showing */
+static bool aligned; /* every line showing is one expression: the = signs line up and the first line and the rules start where the expressions do */
+static bool plain[WORK_ROWS_MAX]; /* a line that is just an expression, not an equation */
+static short lead[WORK_ROWS_MAX]; /* width of the "= " in front of each line, 0 without one */
+static int lead_w, block_w; /* that "= " in pixels, the whole aligned block */
 
 static box_t *text(char c) {
     char s[2] = { c, '\0' };
@@ -334,6 +338,19 @@ static box_t *move_box(const step_t *l) {
     return row;
 }
 
+/* "= " at the front of a line that carries on from the one above */
+static int eq_lead_width(void) {
+    box_t *t = layout_box(BOX_ROW, 0);
+    int w;
+
+    layout_add(t, layout_text("=", 0));
+    layout_add(t, layout_space(LAYOUT_SPACE(0)));
+    layout_finish(t, &draw_font);
+    w = t->width;
+    layout_free(t);
+    return w;
+}
+
 static void free_rows(void) {
     int i;
 
@@ -406,15 +423,22 @@ static void ensure_built(void) {
     if(st != NULL)
         was_decimal = layout_decimal(st->decimal);
     n = work_rows();
+    lead_w = eq_lead_width();
     for(i = 0; i < n; i++) {
         const step_t *l = work_row_step(i);
 
-        if(l == NULL)
+        lead[i] = 0;
+        plain[i] = false;
+        if(l == NULL) {
             rows[i] = rule_box(work_row_text(i));
-        else if(work_row_move(i))
+        } else if(work_row_move(i)) {
             rows[i] = move_box(l);
-        else
+        } else {
             rows[i] = line_box(l, work_row_line(i) == 0);
+            plain[i] = l->eq[0].right == NULL && l->eq[0].pm == NULL;
+            if(plain[i] && work_row_line(i) != 0)
+                lead[i] = (short)lead_w;
+        }
     }
     built = n;
     if(st != NULL) {
@@ -499,11 +523,30 @@ static int visible(int upto) {
     return n;
 }
 
+/* aligned and block_w for the rows showing now */
+static void align_rows(void) {
+    int i, e;
+
+    aligned = built > 0;
+    block_w = 0;
+    for(i = 0; i < built && aligned; i++) {
+        if(rows[i] == NULL || work_hidden(i))
+            continue;
+        if(work_row_step(i) != NULL && !work_row_move(i) && !plain[i])
+            aligned = false;
+        e = rows[i]->width - lead[i];
+        block_w = e > block_w ? e : block_w;
+        aligned = aligned && rows[i]->width <= line_room();
+    }
+    block_w += lead_w;
+}
+
 void work_draw(void) {
     int x0 = areas.body.x, w = areas.body.w, y0 = areas.body.y + GAP, y = y0, bottom = areas_page_bottom(true) - GAP;
     int i, x, total, above, shown, left = x0 + (work_tree() ? 5 * GAP : GAP);
 
     ensure_built();
+    align_rows();
     wide = false;
     for(i = 0; i < built; i++)
         wide = wide || too_wide(i);
@@ -526,7 +569,12 @@ void work_draw(void) {
         if(pans && pan_x[i] > pan_max(i)) /*the window grew*/
             pan_x[i] = (short)pan_max(i);
         /* centered, a line too wide for it starts at the left edge (past the + / - on a tree page) and slides with left / right */
-        x = pans ? left + PAN_ARROW - pan_x[i] : x0 + (w - b->width) / 2;
+        if(pans)
+            x = left + PAN_ARROW - pan_x[i];
+        else if(aligned)
+            x = x0 + (w - block_w) / 2 + (lead[i] > 0 ? 0 : lead_w);
+        else
+            x = x0 + (w - b->width) / 2;
         if(has_cursor() && i == work_selected()) {
             screen_color(COL_SELECT);
             screen_fill(x0 + 1, y - 1, w - 2, h + 2);

@@ -207,14 +207,14 @@ void steps_times(steps_t *s, pcas_ast_t *d, pcas_ast_t **cancelled_left, pcas_as
     simplify_canonical_form(rc, CANONICAL_ALL);
     steps_eq_typed(s, times_of(d, lc), times_of(d, rc));
     if(isoptype(l, OP_ADD) || isoptype(r, OP_ADD)) {
-        steps_rule(&s->line[s->n - 1], "distribute");
+        steps_rule(&s->line[s->n - 1], "a(b + c) = ab + ac");
         steps_eq_typed(s, steps_spread(d, lc, false), steps_spread(d, rc, false));
     }
     ast_Cleanup(lc);
     ast_Cleanup(rc);
     a = steps_spread(d, l, true); /*each term on its own, the products simplified*/
     b = steps_spread(d, r, true);
-    steps_rule(&s->line[s->n - 1], "cancel");
+    steps_rule(&s->line[s->n - 1], "ab/(ac) = b/c");
     lc = ast_Copy(a);
     rc = ast_Copy(b);
     simplify_canonical_form(lc, CANONICAL_ALL);
@@ -571,7 +571,8 @@ static bool factoring(pcas_ast_t *left, pcas_ast_t *right, Symbol var, side_t *s
 
         mp_rat_neg(r[0], p);
         mp_rat_neg(r[1], q);
-        steps_rule(&s->line[s->n - 1], "p + q = b, pq = c");
+        steps_rule(&s->line[s->n - 1], "p + q = b");
+        steps_rule(&s->line[s->n - 1], "pq = c");
         l = steps_eq_typed(s, ast_MakeBinary(OP_ADD, steps_number(p), steps_number(q)), steps_number(c[1]));
         if(l != NULL) {
             l->list = true;
@@ -831,6 +832,17 @@ static const char *one_rule(pcas_ast_t *e, Symbol var, bool *chain) {
         replace_node(e, ast_MakeInt(0));
         return "c' = 0";
     }
+    if(isoptype(f, OP_INTEGRAL) && ast_ChildLength(f) == 4 && ast_ChildGet(f, 1)->type == NODE_SYMBOL
+       && !has_symbol(ast_ChildGet(f, 0), var)) { /*x only in the bounds*/
+        pcas_ast_t *t = ast_ChildGet(f, 1), *lo = ast_Copy(ast_ChildGet(f, 2)), *hi = ast_Copy(ast_ChildGet(f, 3));
+        pcas_ast_t *f_lo = ast_Copy(ast_ChildGet(f, 0)), *f_hi = ast_Copy(ast_ChildGet(f, 0));
+
+        substitute(f_lo, t, lo);
+        substitute(f_hi, t, hi);
+        replace_node(e, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, f_hi, deriv_of(hi, e)),
+                                       ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, f_lo, deriv_of(lo, e)))));
+        return "d/dx (int_a^x(f(t) dt)) = f(x)";
+    }
     if(isoptype(f, OP_ADD)) {
         rest = ast_MakeOperator(OP_ADD);
         for(c = ast_ChildGet(f, 0); c != NULL; c = c->next)
@@ -877,26 +889,6 @@ static const char *one_rule(pcas_ast_t *e, Symbol var, bool *chain) {
     name = table_rule(f, &arg);
     *chain = arg != NULL && arg->type != NODE_SYMBOL;
     return id_ExecuteTable(e, id_derivative, ID_NUM_DERIV, false) ? name : NULL;
-}
-
-/*d/dx(5) is 0 and d/dx(2x+1) is 2 without a line of their own, like on paper, then a light tidy: 1*2x^(2_1) is 2x*/
-static void quiet_rules(pcas_ast_t *e, Symbol var) {
-    pcas_ast_t *d[STEPS_FOUND_MAX], *c[3];
-    int n = steps_find(e, OP_DERIV, d, 0), i, k, deg;
-
-    for(i = 0; i < n; i++) {
-        deg = poly_coefs(ast_ChildGet(d[i], 0), var, c);
-        if(deg == 0) {
-            replace_node(d[i], ast_MakeInt(0));
-        } else if(deg == 1) {
-            /*any slope, pi/180 from degrees too*/
-            replace_node(d[i], c[1]);
-            c[1] = NULL;
-        }
-        for(k = 0; k < 3; k++)
-            ast_Cleanup(c[k]);
-    }
-    simplify(e, SIMP_LIGHT | SIMP_LIKE_TERMS); /*like terms takes the 1 off cos(x)*1. not SIMP_ALL, ~7 s on the CE for x^2sin(x) and it spreads (1-ln(x))/x^2 out*/
 }
 
 void steps_rule(step_t *l, const char *name) {
@@ -946,7 +938,6 @@ bool steps_derivative(pcas_ast_t *d, steps_t *out) {
         }
         if(any_chain)
             steps_rule(l, "(f(g))' = f'(g) g'");
-        quiet_rules(cur, var);
         l = steps_expr(out, ast_Copy(cur));
     }
     if(l == NULL || pcas_cancelled) { /*ran out of lines*/
@@ -955,9 +946,26 @@ bool steps_derivative(pcas_ast_t *d, steps_t *out) {
         return false;
     }
 
+    /*tidy once the rules are done, a line of its own. not SIMP_ALL, ~7 s on the CE for x^2sin(x) and it spreads (1-ln(x))/x^2 out*/
+    done = ast_Copy(cur);
+    simplify(done, SIMP_LIGHT | SIMP_LIKE_TERMS);
+    if(steps_same(done, cur)) {
+        ast_Cleanup(done);
+    } else {
+        steps_rule(l, STEPS_TIDY);
+        l = steps_expr(out, ast_Copy(done));
+        ast_Cleanup(cur);
+        cur = done;
+        if(l == NULL) {
+            ast_Cleanup(cur);
+            steps_free(out);
+            return false;
+        }
+    }
+
     /*at a value: the value in as written, then what that comes to. no x left in it is no plug in*/
     if(!ast_Compare(ast_ChildGet(d, 1), ast_ChildGet(d, 2)) && substitute(cur, ast_ChildGet(d, 1), ast_ChildGet(d, 2))) {
-        steps_rule(l, "plug in");
+        steps_rule(l, "x = a");
         steps_expr(out, ast_Copy(cur));
         done = ast_Copy(cur);
         simplify(done, SIMP_ALL);
@@ -1003,6 +1011,25 @@ void steps_shown(steps_t *s) {
         }
         if(s->line[i].by != NULL)
             simplify_canonical_form(s->line[i].by, CANONICAL_ALL);
+    }
+    for(i = 1; i < s->n; i++) { /*a tidy that changed nothing you can see*/
+        step_t *p = &s->line[i - 1];
+        char a[160] = "", b[160] = "";
+
+        if(p->eqs != 1 || s->line[i].eqs != 1 || p->eq[0].right != NULL || s->line[i].eq[0].right != NULL || p->rules[0] == NULL
+           || strcmp(p->rules[0], STEPS_TIDY) != 0 || p->rules[1] != NULL || p->level != s->line[i].level)
+            continue;
+        steps_append_tree(a, sizeof a, p->eq[0].left); /*as written, the compare sees node shaes that print the same*/
+        steps_append_tree(b, sizeof b, s->line[i].eq[0].left);
+        if(strcmp(a, b) == 0) {
+            ast_Cleanup(p->eq[0].left);
+            ast_Cleanup(p->by);
+            ast_Cleanup(p->from);
+            ast_Cleanup(p->to);
+            memmove(p, p + 1, (size_t)(s->n - i) * sizeof *p);
+            s->n--;
+            i--;
+        }
     }
 }
 
@@ -1222,7 +1249,6 @@ void steps_cut(steps_t *s, int n) {
     s->n = n;
 }
 
-#ifdef COMPILE_PC
 void steps_append_tree(char *buf, unsigned size, pcas_ast_t *e) {
     pcas_error_t err;
     unsigned len;
@@ -1238,6 +1264,7 @@ void steps_append_tree(char *buf, unsigned size, pcas_ast_t *e) {
     free(out);
 }
 
+#ifdef COMPILE_PC
 /*the sign of a steps line: = or < > <= >=*/
 static const char *rel_str(char rel) {
     return rel == '<' ? "<" : rel == '>' ? ">" : rel == 'l' ? "<=" : rel == 'g' ? ">=" : "=";

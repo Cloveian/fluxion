@@ -119,6 +119,30 @@ static bool is_fraction(const char *s, int a, int e, int f) {
     return true;
 }
 
+/* int_a^b(body) with the sign taller than the body, the index after it. NULL when s[i..] isn't one */
+static box_t *integral(const char *s, int i, int len, unsigned char level, int *end) {
+    box_t *sign;
+    int lo_end, hi_end, body_end;
+
+    if(strncmp(s + i, "int_", 4) != 0)
+        return NULL;
+    for(lo_end = i + 4; lo_end < len && run_char(s[lo_end]); lo_end++)
+        ;
+    if(lo_end == i + 4 || lo_end >= len || s[lo_end] != '^')
+        return NULL;
+    for(hi_end = lo_end + 1; hi_end < len && run_char(s[hi_end]); hi_end++)
+        ;
+    if(hi_end == lo_end + 1 || hi_end >= len || s[hi_end] != '(')
+        return NULL;
+    body_end = group_end(s, hi_end, len);
+    sign = layout_box(BOX_INTEGRAL, level);
+    layout_add(sign, part(s, hi_end, body_end, level));
+    layout_add(sign, part(s, lo_end + 1, hi_end, (unsigned char)(level + 1)));
+    layout_add(sign, part(s, i + 4, lo_end, (unsigned char)(level + 1)));
+    *end = body_end;
+    return sign;
+}
+
 static void flush(box_t *row, char *buf, int *n, unsigned char level) {
     if(*n > 0) {
         buf[*n] = '\0';
@@ -133,6 +157,14 @@ static box_t *math(const char *s, int len, unsigned char level) {
     int n = 0, i = 0, e, f;
 
     while(i < len) {
+        box_t *sign = i + 4 < len && s[i] == 'i' ? integral(s, i, len, level, &f) : NULL;
+
+        if(sign != NULL) {
+            flush(row, buf, &n, level);
+            layout_add(row, sign);
+            i = f;
+            continue;
+        }
         e = operand_end(s, i, len);
         if(e > i) {
             f = e < len && s[e] == '/' ? operand_end(s, e + 1, len) : 0;

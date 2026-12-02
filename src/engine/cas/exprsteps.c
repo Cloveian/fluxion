@@ -2,6 +2,8 @@
 
 #include "steps.h"
 
+#include <string.h>
+
 #define ROUNDS_MAX 8
 #define POWER_MAX 6 /*(x+1)^6 is 7 terms, written out as a product that's already a lot of lines*/
 
@@ -78,7 +80,7 @@ static const char *open_up(pcas_ast_t *node) {
         whole_number(ast_ChildGet(node, 1), &n);
         replace_node(node, ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(node, 0)),
                                           n == 2 ? ast_Copy(ast_ChildGet(node, 0)) : ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(node, 0)), ast_MakeInt(n - 1))));
-        return "write the power as a product";
+        return n == 2 ? "a^2 = a a" : "a^n = a a^(n-1)"; /*n is a plain number, the label doesn't touch the freed node*/
     }
     for(c = ast_ChildGet(node, 0); c != NULL && !isoptype(c, OP_ADD); c = c->next)
         ;
@@ -94,7 +96,7 @@ static const char *open_up(pcas_ast_t *node) {
         ast_ChildAppend(sum, term);
     }
     replace_node(node, sum);
-    return "distribute";
+    return "a(b + c) = ab + ac";
 }
 
 bool steps_expand(pcas_ast_t *e, steps_t *out) {
@@ -130,7 +132,7 @@ bool steps_expand(pcas_ast_t *e, steps_t *out) {
     if(steps_same(cur, done)) { /*2(x+3) was 2x+6 a line ago, nothing left to collect*/
         ast_Cleanup(done);
     } else {
-        steps_rule(&out->line[out->n - 1], "collect");
+        steps_rule(&out->line[out->n - 1], "ax + bx = (a + b)x");
         steps_expr(out, done);
     }
     ast_Cleanup(cur);
@@ -159,8 +161,9 @@ static pcas_ast_t *phase(pcas_ast_t *e, int which) {
 }
 
 bool steps_simplify(pcas_ast_t *e, steps_t *out) {
-    static const char *const names[] = { "cancel", "expand", "over one bottom", "simplify" };
+    static const char *const names[] = { "ab/(ac) = b/c", "(a + b)(c + d) = ac + ad + bc + bd", "a/b + c/d = (ad + bc)/(bd)", "simplify" };
     pcas_ast_t *cur = ast_Copy(e), *t;
+    steps_t sub;
     step_t *l;
     int which;
 
@@ -177,8 +180,13 @@ bool steps_simplify(pcas_ast_t *e, steps_t *out) {
             ast_Cleanup(t);
             continue;
         }
-        steps_rule(l, names[which - 1]);
-        l = steps_expr(out, ast_Copy(t));
+        memset(&sub, 0, sizeof sub); /*steps_free reads sum_lo and sum_hi*/
+        if(which == 2 && steps_expand(cur, &sub) && steps_append(out, &sub)) { /*its own rounds, a line each*/
+            l = &out->line[out->n - 1];
+        } else {
+            steps_rule(l, names[which - 1]);
+            l = steps_expr(out, ast_Copy(t));
+        }
         ast_Cleanup(cur);
         cur = t;
     }

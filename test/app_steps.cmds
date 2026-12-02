@@ -75,3 +75,10 @@ delta(x^2,3,0.1)
 newton(x^2-2,1,4)
 newton(cos(x)-x,1,3)
 newton(x^3-2x-5,2,6)
+# d/dx of an integral with x in a bound
+deriv(integral(7/(t^3+5),t,1,x),x,x)
+deriv(integral(sin(t),t,x,3),x,x)
+deriv(integral(t^2,t,1,x^2),x,x)
+# subst: the value in as written, then what it comes to
+subst(x^2+1,x=3)
+subst(sin(x)+x,x=pi)

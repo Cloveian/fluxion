@@ -75,7 +75,7 @@ answer: F =-X^(4)+2X^(3)_X^(2)+16X+2
 == integral(x^2,x,0,3)
 answer: 9
 == integral(x^2,x)
-answer: ((X^(3))/(3))
+answer: ((X^(3))/(3))+C
 == limit(sin(x)/x,x,0)
 answer: 1
 == sum(k^2,k,1,4)
@@ -182,3 +182,11 @@ answer: ((X^(2)+9)/(9))
 answer: 2X
 == (1+2)/3+1/2
 answer: ((3)/(2))
+== xiy
+answer: IXY
+== x*i*y
+answer: XYi
+== xe
+answer: EX
+== 2e
+answer: 2e

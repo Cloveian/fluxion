@@ -327,7 +327,7 @@ bool steps_poly(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out) {
             goto done;
         show_poly(l);
     }
-    steps_rule(l, "factor");
+    steps_rule(l, "p(x) = (x - r) q(x)");
     l = steps_eq(out, ast_Copy(g), ast_MakeInt(0));
     if(l == NULL)
         goto done;
@@ -353,7 +353,7 @@ bool steps_poly(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out) {
         roots[0] = NULL;
     }
     if(lines > 0) {
-        steps_rule(last_line(out), "solve each");
+        steps_rule(last_line(out), "x - r = 0, x = r");
         ok = roots_line(out, var, each, lines);
         for(i = 0; i < lines; i++)
             each[i] = NULL; /*taken, or freed when there was no room*/
@@ -367,7 +367,7 @@ bool steps_poly(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out) {
 
         if(factor_deg(list[i], var) != 2)
             continue;
-        steps_rule(last_line(out), lines > 0 || i > 0 ? "the next factor" : "solve each");
+        steps_rule(last_line(out), lines > 0 || i > 0 ? "b = 0" : "a = 0");
         if(steps_eq(out, ast_Copy(list[i]), ast_MakeInt(0)) == NULL)
             goto done;
         zero = ast_MakeInt(0);
@@ -385,7 +385,7 @@ bool steps_poly(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out) {
     /*all the roots togehter, when they fit a line*/
     k = solve_ex(f, var, roots, true);
     if(k >= 1 && k <= STEP_EQS_MAX) {
-        steps_rule(last_line(out), "all the roots");
+        steps_rule(last_line(out), "x = r, x = s");
         ok = roots_line(out, var, roots, k);
         for(i = 0; i < k; i++)
             roots[i] = NULL;

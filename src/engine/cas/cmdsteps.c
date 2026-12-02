@@ -46,7 +46,7 @@ static bool zeros_lines(steps_t *out, pcas_ast_t *e, Symbol var) {
 
     if(zero == NULL)
         return false;
-    steps_rule(&out->line[out->n - 1], "set it to 0");
+    steps_rule(&out->line[out->n - 1], "f' = 0");
     l = steps_eq(out, ast_Copy(e), ast_Copy(zero));
     if(l == NULL)
         goto done;
@@ -57,7 +57,7 @@ static bool zeros_lines(steps_t *out, pcas_ast_t *e, Symbol var) {
     n = solve_ex(e, var, roots, false);
     if(n < 1 || n > STEP_EQS_MAX)
         goto done;
-    steps_rule(l, "solve");
+    steps_rule(l, "f(x) = 0");
     l = steps_eq(out, ast_MakeSymbol(var), roots[0]);
     for(i = 1; l != NULL && i < n; i++) {
         l->eq[i].left = ast_MakeSymbol(var);
@@ -143,7 +143,7 @@ static bool taylor_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, int n, Symb
     }
     ok = ok && d != NULL && !pcas_cancelled;
     if(ok) {
-        steps_rule(&out->line[out->n - 1], "add");
+        steps_rule(&out->line[out->n - 1], "a + b");
         if(ast_ChildLength(sum) == 0)
             ok = steps_expr(out, ast_MakeInt(0)) != NULL;
         else
@@ -196,11 +196,11 @@ static bool tangent_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, Symbol var
         return false;
     }
     /*y - y0 = m(x - a)*/
-    steps_rule(&out->line[out->n - 1], "point-slope form");
+    steps_rule(&out->line[out->n - 1], "y - y1 = m(x - x1)");
     y = ast_MakeSymbol(ys);
     steps_eq_typed(out, ast_MakeBinary(OP_ADD, ast_Copy(y), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(y0))),
                    ast_MakeBinary(OP_MULT, ast_Copy(m), ast_MakeBinary(OP_ADD, ast_Copy(x), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a)))));
-    steps_rule(&out->line[out->n - 1], "solve for y");
+    steps_rule(&out->line[out->n - 1], "y = m(x - x1) + y1");
     line = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_Copy(m), ast_Copy(x)),
                           ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_Copy(m), ast_Copy(a))), ast_Copy(y0)));
     simplify(line, SIMP_ALL);
@@ -264,7 +264,8 @@ static bool sign_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *d1, pcas_ast_t *
     double dv, dvs[STEP_EQS_MAX] = { 0 };
     bool ok = n >= 1 && n <= STEP_EQS_MAX;
 
-    steps_rule(&out->line[out->n - 1], "f'' < 0 max, f'' > 0 min");
+    steps_rule(&out->line[out->n - 1], "f'' < 0: max");
+    steps_rule(&out->line[out->n - 1], "f'' > 0: min");
     for(i = 0; ok && i < n; i++) {
         v = ast_Copy(d2);
         substitute(v, x, roots[i]);
@@ -357,12 +358,41 @@ static bool implicit_lines(steps_t *out, pcas_ast_t *f, Symbol y, Symbol x) {
     return steps_expr(out, ans) != NULL;
 }
 
+/*f, the a in as written, what that comes to*/
+static bool subst_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, Symbol var) {
+    pcas_ast_t *raw = ast_Copy(f), *x = ast_MakeSymbol(var), *done;
+    step_t *l;
+
+    simplify(raw, SIMP_LIGHT);
+    if((l = steps_expr(out, raw)) == NULL) {
+        ast_Cleanup(x);
+        return false;
+    }
+    raw = ast_Copy(f);
+    if(!substitute(raw, x, a)) { /*no x in f, nothing goes in*/
+        ast_Cleanup(raw);
+        ast_Cleanup(x);
+        return false;
+    }
+    ast_Cleanup(x);
+    steps_rule(l, "x = a");
+    done = ast_Copy(raw);
+    if((l = steps_expr(out, raw)) == NULL) {
+        ast_Cleanup(done);
+        return false;
+    }
+    simplify(done, SIMP_ALL);
+    return steps_expr(out, done) != NULL;
+}
+
 bool steps_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var, steps_t *out) {
     pcas_ast_t *d1, *d2 = NULL;
     bool ok = false;
 
     out->n = 0;
-    if(kind == STEPS_INCREASING) {
+    if(kind == STEPS_SUBST) {
+        ok = a != NULL && subst_lines(out, f, a, var);
+    } else if(kind == STEPS_INCREASING) {
         ok = slopes_lines(out, f, var);
     } else if(kind == STEPS_TAYLOR) {
         ok = a != NULL && taylor_lines(out, f, a, n, var);

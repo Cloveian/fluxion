@@ -256,14 +256,14 @@ static bool divide_lines(steps_t *st, pcas_ast_t *p, pcas_ast_t *q, Symbol var) 
     ast_Cleanup(lr);
     if(ok) {
         simplify(quo, SIMP_ALL);
-        steps_rule(&st->line[st->n - 1], "add the terms");
+        steps_rule(&st->line[st->n - 1], "q = a + b + ...");
         ok = steps_expr(st, ast_Copy(quo)) != NULL;
         if(ok) {
-            steps_rule(&st->line[st->n - 1], "quotient");
+            steps_rule(&st->line[st->n - 1], "p = q d + r");
             ok = steps_expr(st, ast_Copy(r)) != NULL;
         }
         if(ok)
-            steps_rule(&st->line[st->n - 1], "remainder");
+            steps_rule(&st->line[st->n - 1], "r");
     }
     ast_Cleanup(r);
     ast_Cleanup(quo);
@@ -330,7 +330,7 @@ static bool apart_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
     }
 
     /* the bottom factored, and a letter over each factor */
-    steps_rule(steps_expr(st, ast_Copy(f)), "factor the bottom");
+    steps_rule(steps_expr(st, ast_Copy(f)), "x^2 - a^2 = (x - a)(x + a)");
     prod = ast_Copy(lead);
     setup = ast_MakeOperator(OP_ADD);
     for(i = 0; i < n; i++) {
@@ -340,11 +340,11 @@ static bool apart_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
     l = steps_expr(st, ast_MakeBinary(OP_DIV, ast_Copy(top), prod));
     if(l != NULL)
         l->as_is = true;
-    steps_rule(l, "a fraction for each factor");
+    steps_rule(l, "P/(a b) = A/a + B/b");
     l = steps_expr(st, setup);
     if(l != NULL)
         l->as_is = true;
-    steps_rule(l, "times the bottom");
+    steps_rule(l, "P = A b + B a");
     /* top = A lead (x - r2)... + B lead (x - r1)... */
     times = ast_MakeOperator(OP_ADD);
     for(i = 0; i < n; i++) {
@@ -354,7 +354,7 @@ static bool apart_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
                 t = ast_MakeBinary(OP_MULT, t, linear_factor(x, roots[j]));
         ast_ChildAppend(times, t);
     }
-    steps_rule(steps_eq_typed(st, ast_Copy(top), times), "x at each root");
+    steps_rule(steps_eq_typed(st, ast_Copy(top), times), "x = r");
     /* top at the root = the letter times what's left */
     sum = ast_MakeOperator(OP_ADD); /* the answer, built along the way */
     for(i = 0; i < n; i++) {
@@ -367,11 +367,11 @@ static bool apart_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
         whole = ast_MakeBinary(OP_MULT, ast_MakeSymbol(letters[i]), den);
         list_row(st, &l, i, num, whole, true);
     }
-    steps_rule(l, "solve for each letter");
+    steps_rule(l, "A = n/d");
     /* A = number */
     for(i = 0; i < n; i++)
         list_row(st, &l, i, ast_MakeSymbol(letters[i]), ast_Copy(ast_ChildGet(ast_ChildGet(sum, i), 0)), false);
-    steps_rule(l, "put them in");
+    steps_rule(l, "A/a + B/b");
     for(t = ast_ChildGet(sum, 0); t != NULL; t = t->next)
         simplify(t, SIMP_ALL);
     simplify(sum, SIMP_NORMALIZE | SIMP_COMMUTATIVE);

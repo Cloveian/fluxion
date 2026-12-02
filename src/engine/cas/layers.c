@@ -82,7 +82,7 @@ static bool check_answers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps
         ast_Cleanup(roots[i]);
     if(!ok || kept == m)
         return ok;
-    steps_rule(&s->line[s->n - 1], "check");
+    steps_rule(&s->line[s->n - 1], "f(x) = g(x)");
     ok = add_line(s, s->line[s->n - 1].eq[0].left, keep, kept) != NULL;
     return ok;
 }
@@ -153,7 +153,7 @@ static bool clear_fractions(pcas_ast_t **L, pcas_ast_t **R, Symbol var, steps_t 
         by = l2;
     }
     if(!ast_Compare(l, l2) || !ast_Compare(r, r2)) { /*nothing to open up on 1/x = 2/(x+1)*/
-        steps_rule(&out->line[out->n - 1], "expand");
+        steps_rule(&out->line[out->n - 1], "(a + b)(c + d) = ac + ad + bc + bd");
         steps_eq(out, ast_Copy(l2), ast_Copy(r2));
     }
     line = &out->line[out->n - 1];
@@ -283,7 +283,7 @@ bool steps_layers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out)
                     m2 = m * 2;
                 }
                 move = n == 2 ? 'r' : 'n';
-                rule = n == 2 ? NULL : n % 2 == 0 ? "even root of both sides" : "root of both sides";
+                rule = n == 2 ? NULL : n % 2 == 0 ? "x^n = a -> x = a^(1/n), -a^(1/n)" : "x^n = a -> x = a^(1/n)";
             } else {
                 goto done;
             }
@@ -321,7 +321,7 @@ bool steps_layers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out)
                 next[1] = ast_MakeBinary(OP_ADD, op == OP_SIN ? ast_MakeBinary(OP_ADD, ast_MakeSymbol(SYM_PI), neg) : neg, turns_of(2));
                 m2 = 2;
             }
-            rule = op == OP_SIN ? "inverse sine" : op == OP_COS ? "inverse cosine" : "inverse tangent";
+            rule = op == OP_SIN ? "sin(x) = a -> x = arcsin(a)" : op == OP_COS ? "cos(x) = a -> x = arccos(a)" : "tan(x) = a -> x = arctan(a)";
             break;
         }
         case OP_ABS:
@@ -334,7 +334,7 @@ bool steps_layers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out)
             if(!both_signs(next, m))
                 goto done;
             m2 = m * 2;
-            rule = "two cases";
+            rule = "abs(x) = a -> x = a, -a";
             break;
         default:
             goto done;

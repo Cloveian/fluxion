@@ -691,7 +691,7 @@ static bool run(editor_t *line) {
     pcas_error_t err;
     pcas_ast_t *e;
     clock_t start;
-    bool primes = false;
+    bool primes = false, indefinite;
     double number;
 
     if(ed_is_empty(line))
@@ -827,6 +827,7 @@ static bool run(editor_t *line) {
         e = degrees_in(e);
 
     start = clock();
+    indefinite = isoptype(e, OP_INTEGRAL) && ast_ChildLength(e) == 2;
 
     /* same steps PineappleCAS's own UI does for each command, no need to be clever */
     if(cmd != NULL && strcmp(cmd, "expand") == 0) {
@@ -850,6 +851,8 @@ static bool run(editor_t *line) {
         simplify_canonical_form(e, form_canon());
     if(setting_angle == ANGLE_DEGREES)
         degrees_out(e);
+    if(indefinite && !pcas_cancelled && !has_operator(e, OP_INTEGRAL)) /* an antiderivative, + C last as written */
+        e = ast_MakeBinary(OP_ADD, e, ast_MakeSymbol(SYM_C));
 #ifdef COMPILE_PC
     /* FLX_DUMP=1 prints the tree that's about to be drawn, for poking at the pipeline */
     if(getenv("FLX_DUMP") != NULL)
@@ -923,7 +926,7 @@ static void show_steps(void) {
     }
     if(cmd != NULL && (strcmp(cmd, "tangent") == 0 || strcmp(cmd, "critical") == 0 || strcmp(cmd, "extrema") == 0
                        || strcmp(cmd, "inflect") == 0 || strcmp(cmd, "implicit") == 0 || strcmp(cmd, "normal") == 0
-                       || strcmp(cmd, "taylor") == 0 || strcmp(cmd, "increasing") == 0)) {
+                       || strcmp(cmd, "taylor") == 0 || strcmp(cmd, "increasing") == 0 || strcmp(cmd, "subst") == 0)) {
         src = ed_command_arg(&view);
         status = src != NULL ? calc1_work(cmd, src) : "no steps";
         free(src);
@@ -1966,6 +1969,10 @@ static void plain_text(char *text) {
         if(*r == '_') {
             *w++ = '-';
             r++;
+        } else if(strncmp(r, "apply(", 6) == 0 && r[6] >= 'A' && r[6] <= 'Z' && r[7] == ',') { /* apply(F,x) is f(x) */
+            *w++ = (char)(r[6] - 'A' + 'a');
+            *w++ = '(';
+            r += 8;
         } else if(*r >= 'A' && *r <= 'Z') {
             *w++ = (char)(*r++ - 'A' + 'a');
         } else if(r[0] == '^' && r[1] == '(') { /* a number or a letter in the exponent needs no brackets */

@@ -6,7 +6,7 @@
 #include "cas.h"
 
 #define STEP_EQS_MAX 4  /*x_2=0 or x+3=0, a=1, b=6, c=1, and the zeros or pieces of an inequality*/
-#define STEPS_MAX 24
+#define STEPS_MAX 48 /*every in between line shows, ~100 B a line on the CE*/
 
 typedef enum {
     METHOD_OPTIMAL,
@@ -64,7 +64,7 @@ bool steps_expand(pcas_ast_t *e, steps_t *out);
 /*factor( on a polynomial in one letter: its own factoring lines up to the product, no = 0*/
 bool steps_factor(pcas_ast_t *e, steps_t *out);
 /*tangent(f, a), critical(f), extrema(f), inflect(f), normal(f, a), taylor(f, a, n) or increasing(f) worked out in var: the *dih*rivative steps, then the equation steps for where it's 0 (increasing: where it's over and under 0). a is the point for tangent, normal and taylor, NULL for the rest. implicit: f is left - right, a the y symbol, var the x*/
-enum { STEPS_TANGENT, STEPS_CRITICAL, STEPS_EXTREMA, STEPS_INFLECT, STEPS_IMPLICIT, STEPS_NORMAL, STEPS_TAYLOR, STEPS_INCREASING, STEPS_DERIV };
+enum { STEPS_TANGENT, STEPS_CRITICAL, STEPS_EXTREMA, STEPS_INFLECT, STEPS_IMPLICIT, STEPS_NORMAL, STEPS_TAYLOR, STEPS_INCREASING, STEPS_DERIV, STEPS_SUBST };
 /*n is the order for a taylor (a its point), unused for the rest*/
 bool steps_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var, steps_t *out);
 /*e with x = a put in, as it comes (sin(0), not worked out), bare x too*/
@@ -95,9 +95,9 @@ bool steps_limit(pcas_ast_t *l, steps_t *out);
 bool steps_integral(pcas_ast_t *I, steps_t *out);
 /*whichever of the three e is, deriv, limit or integral*/
 bool steps_calc(pcas_ast_t *e, steps_t *out);
-#ifdef COMPILE_PC
-/*e exported onto the end of buf, ? if it won't. what the test rows and FLX_STEPS write*/
+/*e exported onto the end of buf, ? if it won't. what the test rows and FLX_STEPS write, and steps_shown's compare*/
 void steps_append_tree(char *buf, unsigned size, pcas_ast_t *e);
+#ifdef COMPILE_PC
 /*the steps as one line the way the test file writes them: sum(k=lo..hi) first on a sum page, ~ per levle of working, no spaces in the rules*/
 void steps_text(const steps_t *s, char *got, unsigned size);
 #endif
@@ -118,6 +118,7 @@ void steps_times(steps_t *s, pcas_ast_t *d, pcas_ast_t **cancelled_left, pcas_as
 pcas_ast_t *steps_number(mp_rat r); /*3 or 3/2 as written, a fraction is top over bottom*/
 pcas_ast_t *sqrt_of(pcas_ast_t *v); /*v^(1/2) as written, takes v*/
 void steps_rule(step_t *l, const char *name); /*name on l, move n. once each, the same rule twice on a line shows once*/
-void steps_shown(steps_t *s); /*every tree in the canonical form, at the end. 3X+5 and not 5+3X*/
+void steps_shown(steps_t *s); /*every tree in the canonical form, at the end. 3X+5 and not 5+3X. a tidy line that shows the same as the one after it goes*/
+#define STEPS_TIDY "1 u = u, u + u = 2u" /*the rule on a line the light tidy follows*/
 
 #endif

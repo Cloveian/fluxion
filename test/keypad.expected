@@ -3,6 +3,6 @@ answer: 10
 == click:479,123 key:f8 click:479,123 click:619,363
 answer: 7
 == key:f8 click:479,303 click:479,243 click:619,363
-answer: ((X^(2))/(2))
+answer: ((X^(2))/(2))+C
 == key:f8 key:f8 click:479,123 type:5 key:enter
 answer: 5

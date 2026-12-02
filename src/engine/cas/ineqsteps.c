@@ -38,6 +38,26 @@ static bool wanted(int sign, char rel) {
     return rel == '<' || rel == 'l' ? sign < 0 : sign > 0;
 }
 
+/*the rule that keeps the gaps with f rel 0, on paper*/
+static const char *keep_rule(char rel) {
+    switch(rel) {
+    case '<': return "f < 0";
+    case 'l': return "f <= 0";
+    case 'g': return "f >= 0";
+    default: return "f > 0";
+    }
+}
+
+/*the rule for a test point, the sign of f(t) is what it's after*/
+static const char *test_rule(char rel) {
+    switch(rel) {
+    case '<': return "f(t) < 0";
+    case 'l': return "f(t) <= 0";
+    case 'g': return "f(t) >= 0";
+    default: return "f(t) > 0";
+    }
+}
+
 /*the lines of an equation, each with the sign. dividing by a negative turns it, and so does writing x on the other side*/
 static void sign_along(steps_t *s, char rel, Symbol var) {
     char cur = rel;
@@ -257,7 +277,9 @@ static bool chart(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, ste
     if(!isoptype(g, OP_DIV))
         factor(g, FAC_POLYNOMIAL);
     if(!steps_same(g, l->eq[0].left)) { /*what the last line shows*/
-        steps_rule(l, isoptype(g, OP_DIV) ? "one bottom, factored" : "factor");
+        if(isoptype(g, OP_DIV) && !isoptype(l->eq[0].left, OP_DIV))
+            steps_rule(l, "a/b + c/d = (ad + bc)/(bd)");
+        steps_rule(l, "p(x) = (x - r) q(x)");
         l = steps_eq(out, ast_Copy(g), ast_MakeInt(0));
         if(l == NULL)
             goto done;
@@ -275,7 +297,7 @@ static bool chart(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, ste
         if(n > STEP_EQS_MAX)
             goto done;
         qsort(edges, (size_t)n, sizeof edges[0], by_x);
-        steps_rule(l, "top = 0");
+        steps_rule(l, "f(x) = 0");
         l = zeros_line(out, var, edges, n, false);
         if(l == NULL)
             goto done;
@@ -291,7 +313,7 @@ static bool chart(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, ste
         if(holes > STEP_EQS_MAX)
             goto done;
         if(holes > 0) {
-            steps_rule(l, "bottom = 0, left out");
+            steps_rule(l, "g(x) != 0");
             l = zeros_line(out, var, edges, n, true);
             if(l == NULL)
                 goto done;
@@ -336,12 +358,12 @@ static bool chart(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, ste
         ast_Cleanup(zeros->by);
         zeros->by = NULL;
         zeros->move = 0;
-        steps_rule(zeros, "test points");
-        steps_rule(zeros, "keep the true gaps");
+        steps_rule(zeros, test_rule(rel));
+        steps_rule(zeros, keep_rule(rel));
         for(i = first_test; i < out->n; i++)
             out->line[i].level = (unsigned char)(zeros->level + 1);
     } else {
-        steps_rule(l, "keep the true gaps");
+        steps_rule(l, keep_rule(rel));
     }
     l = steps_expr(out, ast_MakeSymbol(var));
     if(l == NULL)

@@ -31,7 +31,7 @@ enum { SUM_VAR, SUM_LO, SUM_HI, SUM_BODY };
 enum { DER_BODY, DER_AT };
 enum { NCR_N, NCR_R };
 
-static const struct { const char *name; int slots, main, enter; char var_slot, var; signed char call[4]; } tmpls[] = {
+static const struct { const char *name; int slots, main, enter; signed char var_slot; char var; signed char call[4]; } tmpls[] = {
     { "integral", 4, INT_BODY, INT_BODY, INT_VAR, 'x', { INT_BODY, INT_VAR, INT_LO, INT_HI } }, /* with both limits empty it's an antiderivative */
     { "limit", 3, LIM_BODY, LIM_BODY, LIM_VAR, 'x', { LIM_BODY, LIM_VAR, LIM_TO, -1 } },
     { "sum", 4, SUM_BODY, SUM_BODY, SUM_VAR, 'k', { SUM_BODY, SUM_VAR, SUM_LO, SUM_HI } },
@@ -569,14 +569,8 @@ bool ed_tab(editor_t *ed, int dir) {
 
 char ed_typed_char(editor_t *ed, char c) {
     const ed_node_t *prev = ed->pos > 0 ? ed->row->items[ed->pos - 1] : NULL;
-    bool ends = c == ED_PLUS || c == ED_SUB || c == ED_TIMES || c == ED_DIVIDE || c == '=' || c == '<' || c == '>' || c == ',' || c == ')';
 
-    /* x^2+1 and 1/x+1: an exponent or a denominator is done with, one level at a time (x^2/3^2+1). - right after ^ or / is the negative sign */
-    while(ends && ed->row->parent != NULL && ed->row->len > 0 && !open_before(ed->row, ed->pos) && !ed_has_selection(ed)
-          && (ed->row->parent->kind == ED_POW || (ed->row->parent->kind == ED_FRAC && ed->row->parent_slot == 1))) {
-        after(ed, ed->row->parent);
-        prev = ed->pos > 0 ? ed->row->items[ed->pos - 1] : NULL;
-    }
+    /* - right after ^ or / is the negative sign */
     if(c != ED_SUB)
         return c;
     if(prev == NULL)
@@ -1342,20 +1336,22 @@ static int letter_run(const ed_row_t *r, int i, char *buf, int max) {
     return n;
 }
 
-/* the name at the start of the run. with nothing plugged in, or no match, it's one
+/* the name at letters[k] of a run of n letters. with nothing plugged in, or no match, it's one
    plain letter (len 1 and the rest zero) */
-static void next_name(const char *letters, int n, ed_name_t *nm) {
+static void next_name(const char *letters, int k, int n, ed_name_t *nm) {
     const ed_row_t *ans = ans_row();
 
     /* ans is the last answer, a stored value like any other except it moves */
-    if(ans != NULL && n >= 3 && memcmp(letters, "ans", 3) == 0) {
+    if(ans != NULL && n - k >= 3 && memcmp(letters + k, "ans", 3) == 0) {
         memset(nm, 0, sizeof *nm);
         nm->len = 3;
         nm->row = ans;
         nm->bold = true;
         return;
     }
-    if(ed_name_lookup == NULL || !ed_name_lookup(letters, n, nm) || nm->len <= 0) {
+    if(ed_name_lookup == NULL || !ed_name_lookup(letters + k, n - k, nm) || nm->len <= 0
+       /* e and i are the constants on their own, in a run of letters they're plain letters (x*i*y for the constant) */
+       || (n > 1 && nm->len == 1 && nm->engine != NULL && (nm->engine[0] == 'e' || nm->engine[0] == 'i') && nm->engine[1] == '\0')) {
         memset(nm, 0, sizeof *nm);
         nm->len = 1;
     }
@@ -1532,6 +1528,33 @@ static bool row_has_equals(const ed_row_t *r) {
     return false;
 }
 
+/* the ) that shuts the ( at items[at], the row's end when it's a ghost */
+static int group_close(const ed_row_t *r, int at) {
+    int depth = 0, j;
+
+    for(j = at; j < r->len; j++) {
+        if(r->items[j]->kind != ED_CHAR)
+            continue;
+        if(r->items[j]->ch == '(')
+            depth++;
+        else if(r->items[j]->ch == ')' && --depth == 0)
+            return j;
+    }
+    return r->len;
+}
+
+/* items [from, to) of r as engine text */
+static void put_slice(out_t *o, const ed_row_t *r, int from, int to) {
+    ed_row_t *slice = ed_row_slice(r, from, to);
+
+    if(slice == NULL) {
+        o->bad = true;
+        return;
+    }
+    put_row(o, slice);
+    row_free(slice);
+}
+
 #define FN_DEPTH_MAX 6 /* functions inside functions, a loop (f in g in f) stops here */
 static int fn_depth;
 
@@ -1599,7 +1622,7 @@ static void put_row(out_t *o, const ed_row_t *r) {
                 nm.len = 1;
                 continue;
             }
-            next_name(letters + k, n - k, &nm);
+            next_name(letters, k, n, &nm);
             if(nm.row != NULL && nm.param != 0) {
                 /* a stored function: f(arg) is its body with the parameter written as (arg) */
                 int at = i + k + nm.len, close = -1, depth = 0, j;
@@ -1625,6 +1648,22 @@ static void put_row(out_t *o, const ed_row_t *r) {
                     return;
                 }
                 put_call(o, nm, r, at + 1, close);
+                if(o->bad)
+                    return;
+                i = close + 1;
+                n = 0;
+                break;
+            }
+            if(nm.row == NULL && nm.len == 1 && (letters[k] == 'f' || letters[k] == 'g' || letters[k] == 'h') && k + 1 == n
+               && i + n < r->len && r->items[i + n]->kind == ED_CHAR && r->items[i + n]->ch == '(') {
+                /* an unknown function called, apply(F,arg) */
+                int close = group_close(r, i + n);
+
+                put(o, "apply(");
+                put_char(o, r->items[i + k]->ch);
+                put(o, ",");
+                put_slice(o, r, i + n + 1, close);
+                put(o, ")");
                 if(o->bad)
                     return;
                 i = close + 1;
@@ -1874,7 +1913,7 @@ static bool freeze(ed_row_t *dst, const ed_row_t *src, int from, int to) {
         }
 
         for(k = 0; k < n; k += nm.len) {
-            next_name(letters + k, n - k, &nm);
+            next_name(letters, k, n, &nm);
             if(nm.row != NULL && nm.row == ans_row()) {
                 ed_node_t *parens = node_new(ED_PARENS, 0, NULL);
                 int j;
@@ -2239,7 +2278,7 @@ bool ed_row_reaches(const ed_row_t *r, const ed_row_t *target) {
         for(k = 0; k < n; k += nm.len) {
             bool was = in_ans, reaches;
 
-            next_name(letters + k, n - k, &nm);
+            next_name(letters, k, n, &nm);
             if(nm.row == NULL)
                 continue;
             in_ans = in_ans || nm.row == ans_row();
@@ -2561,7 +2600,7 @@ static void lay_range(lay_t *l, const ed_row_t *r, int start, int end, box_t *ro
             box_t *b;
             bool curly;
 
-            next_name(letters + k, n - k, &nm);
+            next_name(letters, k, n, &nm);
             to = from + nm.len;
             /* an f with a bracket after it is the function, drawn curly */
             curly = nm.len == 1 && nm.shown == NULL && letters[k] == 'f' && k + 1 == n && i + n < r->len

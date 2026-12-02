@@ -731,7 +731,7 @@ static void radius_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *f
         l->eq[1].right = ast_Copy(roots[1]);
         l->eqs = 2;
     }
-    l = note_key(st, l, "centre, radius", SYM_C, ast_Copy(centre));
+    l = note_key(st, l, "(x - C)^k, R", SYM_C, ast_Copy(centre));
     l = note_key(st, l, NULL, SYM_R, ast_Copy(width));
     for(i = 0; i < 2 && l != NULL; i++) {
         steps_rule(l, ends[i][verdict[i] + 1]);
@@ -894,18 +894,18 @@ static void terms_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, mp_small lo, m
     mp_small i;
 
     if(hi - lo >= 6) {
-        note_term(st, f, product ? "multiply" : "add");
+        note_term(st, f, product ? "a1 * a2 * ..." : "a1 + a2 + ...");
         return;
     }
     list = ast_MakeOperator(product ? OP_MULT : OP_ADD);
-    note_term(st, f, "each k");
+    note_term(st, f, "k = lo, ..., hi");
     for(i = lo; i <= hi; i++) {
         at = ast_MakeInt(i);
         ast_ChildAppend(list, value_at(f, k->op.symbol, at));
         ast_Cleanup(at);
     }
     if(steps_expr(st, list) != NULL)
-        steps_rule(&st->line[st->n - 1], product ? "multiply" : "add them up");
+        steps_rule(&st->line[st->n - 1], product ? "a1 * a2 * ..." : "a1 + a2 + ...");
 }
 
 /* the value of sum( or product( from its 4 pieces, NULL and a message when it can't. st gets the steps when there is one */
@@ -945,7 +945,7 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
         if(e == NULL) {
             *message = "term: poly in k to k^3 or r^k";
         } else {
-            note_term(st, a[0], "sum formula");
+            note_term(st, a[0], isoptype(a[0], OP_POW) ? "sum r^k = (r^(n + 1) - 1)/(r - 1)" : "sum k = n(n + 1)/2, ...");
             expand(e, EXP_ALL);
             simplify(e, SIMP_ALL);
         }

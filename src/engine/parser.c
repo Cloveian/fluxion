@@ -27,7 +27,7 @@ struct Identifier ti_table[AMOUNT_TOKENS] = {
     {2, {0xBB, 0xF3}}, {2, {0xBB, 0xF4}},   /*TOK_NCR, TOK_NPR. Fluxion: made up, the TI's nCr and nPr go between the numbers*/
     {2, {0xBB, 0xF5}},          /*TOK_LIMIT. Fluxion: made up, the TI has no limit*/
     {2, {0xBB, 0xF7}},          /*TOK_INTEGRAL. Fluxion: made up too, fnInt( is numeric*/
-    {2, {0xBB, 0xE0}}, {2, {0xBB, 0xE1}}, {2, {0xBB, 0xE2}},   /*TOK_MOD, TOK_MIN, TOK_MAX. Fluxion: made up too*/
+    {2, {0xBB, 0xE0}}, {2, {0xBB, 0xE1}}, {2, {0xBB, 0xE2}}, {2, {0xBB, 0xEA}},   /*TOK_MOD, TOK_MIN, TOK_MAX, TOK_APPLY. Fluxion: made up too*/
 
     {1, {0xB1}}, {1, {0xB2}},   /*TOK_INT, TOK_ABS*/
     {2, {0xBB, 0xE3}}, {2, {0xBB, 0xE4}}, {2, {0xBB, 0xE5}}, {2, {0xBB, 0xE6}},   /*TOK_CEIL, TOK_ROUND, TOK_SIGN, TOK_CONJ. Fluxion: made up*/
@@ -78,7 +78,7 @@ struct Identifier str_table[AMOUNT_TOKENS] = {
     {4, "nCr("}, {4, "nPr("},       /*TOK_NCR, TOK_NPR*/
     {6, "limit("},                  /*TOK_LIMIT*/
     {9, "integral("},               /*TOK_INTEGRAL*/
-    {4, "mod("}, {4, "min("}, {4, "max("},   /*TOK_MOD, TOK_MIN, TOK_MAX*/
+    {4, "mod("}, {4, "min("}, {4, "max("}, {6, "apply("},   /*TOK_MOD, TOK_MIN, TOK_MAX, TOK_APPLY*/
 
     {4, "int("}, {4, "abs("},       /*TOK_INT, TOK_ABS*/
     {5, "ceil("}, {6, "round("}, {5, "sign("}, {5, "conj("},   /*TOK_CEIL, TOK_ROUND, TOK_SIGN, TOK_CONJ*/
@@ -350,7 +350,7 @@ uint8_t operand_count(TokenType type) {
     if(type == TOK_LOG_BASE)
         return 2;
 
-    if((type >= TOK_GCD && type <= TOK_NPR) || (type >= TOK_MOD && type <= TOK_MAX))
+    if((type >= TOK_GCD && type <= TOK_NPR) || (type >= TOK_MOD && type <= TOK_APPLY))
         return 2;
 
     if(type == TOK_DERIV)
@@ -425,6 +425,7 @@ void translate(pcas_ast_t *e) {
     case TOK_MOD:        optype(e) = OP_MOD; break; /*Fluxion*/
     case TOK_MIN:        optype(e) = OP_MIN; break;
     case TOK_MAX:        optype(e) = OP_MAX; break;
+    case TOK_APPLY:      optype(e) = OP_APPLY; break; /*Fluxion*/
     case TOK_INT:        optype(e) = OP_INT; break;
     case TOK_ABS:        optype(e) = OP_ABS; break;
     case TOK_CEIL:       optype(e) = OP_CEIL; break; /*Fluxion*/

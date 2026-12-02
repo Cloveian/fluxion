@@ -161,7 +161,7 @@ static void integral_setup(steps_t *st, pcas_ast_t *e) {
     n = steps_find(e, OP_INTEGRAL, found, 0);
     if(n > INTEGRALS_MAX && n <= STEPS_FOUND_MAX) {
         /* too many to work out here, just what each piece comes to */
-        steps_rule(l, "int");
+        steps_rule(l, "int_a^b(f dx)");
         steps_in(st);
         for(i = 0; i < n; i++) {
             pcas_ast_t *v = ast_Copy(found[i]);
@@ -183,7 +183,7 @@ static void integral_setup(steps_t *st, pcas_ast_t *e) {
             steps_append(st, &scratch);
         return;
     }
-    steps_rule(l, "int");
+    steps_rule(l, "int_a^b(f dx)");
     integrals_under(st, found, n);
 }
 
@@ -274,7 +274,7 @@ static void area_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *d, 
             ast_Cleanup(x);
             return;
         }
-        steps_rule(l, "solve");
+        steps_rule(l, "x = c");
     }
     if(n > 0 && edges == 2) {
         mid = midpoint(edge[0], edge[1]);
@@ -388,14 +388,14 @@ static bool riemann_note(steps_t *st, pcas_ast_t *f, Symbol var, pcas_ast_t *a, 
         x = ast_MakeSymbol((char)var);
         ok = point_lines(st, NULL, x, pts, NULL, 0, n);
         if(ok) {
-            steps_rule(&st->line[st->n - 1], "f(x)");
+            steps_rule(&st->line[st->n - 1], "y = f(x)");
             ok = point_lines(st, f, x, pts, ys, 0, n);
         }
         ast_Cleanup(x);
         if(ok)
-            steps_rule(&st->line[st->n - 1], "times h");
+            steps_rule(&st->line[st->n - 1], "h(y1 + y2 + ...)");
     } else {
-        steps_rule(l, side < 0 ? "f(left end)" : side > 0 ? "f(right end)" : "f(middle)");
+        steps_rule(l, side < 0 ? "f(a), f(a + h), ..." : side > 0 ? "f(a + h), ..., f(b)" : "f(a + h/2), ...");
     }
     l = ok ? steps_expr(st, ast_MakeBinary(OP_MULT, w, ast_Copy(heights))) : NULL;
     if(l == NULL) {
@@ -450,7 +450,7 @@ static ans_t *riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c
         width = NULL;
         simplify(sum, SIMP_ALL);
         if(noted) {
-            steps_rule(&rec->line[rec->n - 1], "add");
+            steps_rule(&rec->line[rec->n - 1], "a + b + ...");
             if(steps_expr(rec, ast_Copy(sum)) == NULL)
                 steps_cut(rec, 0);
         }
@@ -525,7 +525,7 @@ static void differential_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, pcas_as
         ast_Cleanup(x);
         return;
     }
-    steps_rule(&st->line[st->n - 1], "times dx");
+    steps_rule(&st->line[st->n - 1], "dy = f' dx");
     if((l = steps_expr(st, ast_Copy(typed))) != NULL)
         l->as_is = true;
     steps_rule(steps_expr(st, ast_Copy(dy)), "f(a+dx) - f(a)");
@@ -783,7 +783,7 @@ static void initial2_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g1, pcas_ast_t
        steps_eq(st, ast_Copy(f), ast_MakeBinary(OP_ADD, ast_Copy(both), ast_MakeSymbol(SYM_C))) == NULL) {
         steps_cut(st, 0);
     } else {
-        steps_rule(l, "int");
+        steps_rule(l, "f = int f' dx");
         initial_tail(st, both, a, y0, level2, var);
     }
     ast_Cleanup(node);
@@ -853,7 +853,8 @@ static void initial3_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g2, pcas_ast_t
         ast_Cleanup(f);
         return;
     }
-    steps_rule(l, "int, twice");
+    steps_rule(l, "f' = int f'' dx");
+    steps_rule(l, "f = int f' dx");
     l = steps_eq_typed(st, ast_Copy(f), ast_Copy(form));
     for(i = 0; l != NULL && i < 2; i++) {
         if(i == 0)
@@ -870,7 +871,7 @@ static void initial3_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g2, pcas_ast_t
         }
     }
     if(l != NULL) {
-        steps_rule(l, "solve for C and K");
+        steps_rule(l, "C = ..., K = ...");
         worked[0] = ast_Copy(slope);
         worked[1] = ast_Copy(level);
         simplify(worked[0], SIMP_ALL);
@@ -999,19 +1000,19 @@ static void absolute_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, Symbol var,
     steps_rule(&st->line[st->n - 1], "f' = 0");
     ok = steps_eq(st, ast_Copy(d), ast_MakeInt(0)) != NULL;
     if(ok && n > 2) { /* where it is, the x of each */
-        steps_rule(&st->line[st->n - 1], "solve");
+        steps_rule(&st->line[st->n - 1], "x = c");
         ok = point_lines(st, NULL, x, cand, y, 2, n);
     }
     if(ok) {
-        steps_rule(&st->line[st->n - 1], "f(x)");
+        steps_rule(&st->line[st->n - 1], "y = f(x)");
         ok = point_lines(st, f, x, cand, y, 0, n);
     }
     if(ok) {
-        steps_rule(&st->line[st->n - 1], level ? "max = min" : "max");
+        steps_rule(&st->line[st->n - 1], level ? "M = m" : "M = f(c)");
         ok = steps_eq_typed(st, steps_plug_in(f, x, cand[hi]), ast_Copy(y[hi])) != NULL;
     }
     if(ok && !level) {
-        steps_rule(&st->line[st->n - 1], "min");
+        steps_rule(&st->line[st->n - 1], "m = f(c)");
         ok = steps_eq_typed(st, steps_plug_in(f, x, cand[lo]), ast_Copy(y[lo])) != NULL;
     }
     if(!ok)
@@ -1138,12 +1139,13 @@ static void volume_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *c
         ast_Cleanup(x);
         if(l != NULL) {
             l->as_is = true;
-            steps_rule(l, "p, the radius");
+            steps_rule(l, "p = x - c");
             l = steps_expr(st, uv < 0 ? typed_minus(ast_Copy(g), ast_Copy(f)) : typed_minus(ast_Copy(f), ast_Copy(g)));
         }
         if(l != NULL) {
             l->as_is = true;
-            steps_rule(l, "h, the height. V = 2 pi int p h dx");
+            steps_rule(l, "h = f - g");
+            steps_rule(l, "V = 2 pi int p h dx");
         }
     } else {
         hi = fabs(uv) >= fabs(wv) ? 0 : 1;
@@ -1152,14 +1154,16 @@ static void volume_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *c
         if(l != NULL)
             l->as_is = true;
         if(l != NULL && uv * wv > 0 && fabs(val[lo]) > 1e-12) {
-            steps_rule(l, "R, the outer radius");
+            steps_rule(l, "R = f - c");
             l = steps_expr(st, from_axis(fn[lo], c, val[lo] < 0));
             if(l != NULL) {
                 l->as_is = true;
-                steps_rule(l, "r, the inner radius. V = pi int (R^2 - r^2) dx");
+                steps_rule(l, "r = g - c");
+                steps_rule(l, "V = pi int (R^2 - r^2) dx");
             }
         } else if(l != NULL) {
-            steps_rule(l, "R, the radius. V = pi int R^2 dx");
+            steps_rule(l, "R = f - c");
+            steps_rule(l, "V = pi int R^2 dx");
         }
     }
     rec_base = st->n;
@@ -1619,10 +1623,11 @@ static int command_index(const char *cmd) {
 static bool value_cut(char *s, char **a, char **val) {
     char *p;
     int depth = 0;
+    bool apply = strncmp(s, "apply(F,", 8) == 0; /* what the editor writes for f(a) */
 
-    if(s[0] != 'F' || s[1] != '(')
+    if(!apply && (s[0] != 'F' || s[1] != '('))
         return false;
-    for(p = s + 1; *p != '\0'; p++) {
+    for(p = s + (apply ? 5 : 1); *p != '\0'; p++) {
         if(*p == '(')
             depth++;
         else if(*p == ')' && --depth == 0)
@@ -1630,7 +1635,7 @@ static bool value_cut(char *s, char **a, char **val) {
     }
     if(*p != ')' || p[1] != '=')
         return false;
-    *a = s + 2;
+    *a = s + (apply ? 8 : 2);
     *p = '\0';
     *val = p + 2;
     return true;

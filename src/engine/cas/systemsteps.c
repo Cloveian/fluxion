@@ -222,7 +222,7 @@ static bool clear_column(steps_t *out, matrix_t a, int n, int col, const Symbol 
             a[col][j] = a[pivot][j];
             a[pivot][j] = t;
         }
-        steps_rule(&out->line[out->n - 1], "swap two equations");
+        steps_rule(&out->line[out->n - 1], "R1, R2 = R2, R1");
         if(!add_system(out, a, n, vars, false))
             return false;
     }
@@ -233,7 +233,7 @@ static bool clear_column(steps_t *out, matrix_t a, int n, int col, const Symbol 
         cleared = true;
     }
     if(cleared) {
-        steps_rule(&out->line[out->n - 1], "eliminate");
+        steps_rule(&out->line[out->n - 1], "R2 - k R1");
         return add_system(out, a, n, vars, false);
     }
     return true;
@@ -282,7 +282,7 @@ static bool substitution(pcas_ast_t **eqs, const Symbol *vars, steps_t *out) {
     simplify(rv, SIMP_ALL);
     v = ast_MakeSymbol(vars[which]);
     u = ast_MakeSymbol(vars[1 - which]);
-    steps_rule(&out->line[out->n - 1], "isolate");
+    steps_rule(&out->line[out->n - 1], "y = (c - ax)/b");
     l = put_eq(out, NULL, 0, ast_Copy(v), ast_Copy(rv));
     if(l == NULL)
         goto done;
@@ -291,7 +291,7 @@ static bool substitution(pcas_ast_t **eqs, const Symbol *vars, steps_t *out) {
     /*in the other one*/
     s = ast_Copy(e[1 - at]);
     substitute(s, v, rv);
-    steps_rule(l, "substitute");
+    steps_rule(l, "y = f(x)");
     zero = ast_MakeInt(0);
     if(steps_eq(out, ast_Copy(s), ast_Copy(zero)) == NULL || !steps_solve(s, zero, vars[1 - which], METHOD_OPTIMAL, &t) || !steps_append(out, &t)) {
         ast_Cleanup(s);
@@ -307,7 +307,7 @@ static bool substitution(pcas_ast_t **eqs, const Symbol *vars, steps_t *out) {
         rt[k] = ast_Copy(l->eq[k].right);
     }
     m = l->eqs;
-    steps_rule(l, "back in");
+    steps_rule(l, "x = r, y = f(r)");
     for(k = 0; k < m; k++) {
         pcas_ast_t *w = ast_Copy(rv);
         step_t *pair;
@@ -315,7 +315,7 @@ static bool substitution(pcas_ast_t **eqs, const Symbol *vars, steps_t *out) {
         substitute(w, u, rt[k]);
         simplify(w, SIMP_ALL);
         if(k > 0)
-            steps_rule(&out->line[out->n - 1], "and the other");
+            steps_rule(&out->line[out->n - 1], "x = s, y = f(s)");
         pair = put_eq(out, NULL, 0, ast_MakeSymbol(vars[0]), which == 0 ? w : rt[k]);
         if(pair == NULL) {
             ast_Cleanup(which == 0 ? rt[k] : w);
@@ -382,7 +382,7 @@ bool steps_system(pcas_ast_t **eqs, int n, const Symbol *vars, steps_t *out) {
         if(!add_system(out, a, n, vars, true))
             goto done;
         clear_fractions(a, n);
-        steps_rule(&out->line[out->n - 1], "cancel");
+        steps_rule(&out->line[out->n - 1], "ab/(ac) = b/c");
         if(!add_system(out, a, n, vars, false))
             goto done;
     }

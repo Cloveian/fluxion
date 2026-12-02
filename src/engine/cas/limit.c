@@ -209,7 +209,7 @@ static pcas_ast_t *plug_in(steps_t *s, step_t *l, pcas_ast_t *e, pcas_ast_t *var
     raw = ast_Copy(e);
     if(raw != NULL)
         substitute(raw, var, a);
-    l = step(s, l, "plug in", raw);
+    l = step(s, l, "x = a", raw);
     step(s, l, NULL, ast_Copy(v));
     return v;
 }
@@ -1017,7 +1017,7 @@ static step_t *over_power(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var,
        || poly_degree(ast_ChildGet(f, 0), var->op.symbol, NULL) < 0)
         return l;
     g = ast_MakeBinary(OP_DIV, spread(ast_ChildGet(f, 0), var, n), spread(ast_ChildGet(f, 1), var, n));
-    l = step(s, l, "divide by x^n", lim(g, var, a, 0));
+    l = step(s, l, "f/g = (f/x^n)/(g/x^n)", lim(g, var, a, 0));
     ast_Cleanup(g);
     return l;
 }
@@ -1092,7 +1092,7 @@ static step_t *conjugate_steps(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t 
     simplify(top, SIMP_LIGHT | SIMP_LIKE_TERMS);
     simplify(bottom, SIMP_LIGHT);
     c = ast_MakeBinary(OP_DIV, ast_Copy(top), ast_Copy(bottom));
-    l = step(s, l, "* conjugate", lim(c, var, a, 0));
+    l = step(s, l, "(a - b)(a + b) = a^2 - b^2", lim(c, var, a, 0));
     ast_Cleanup(c);
     if(isoptype(bottom, OP_ADD)) {
         for(q = ast_ChildGet(bottom, 0); q != NULL && m >= 0; q = q->next) {
@@ -1104,7 +1104,7 @@ static step_t *conjugate_steps(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t 
             for(q = ast_ChildGet(bottom, 0); q != NULL; q = q->next)
                 ast_ChildAppend(bot_over, term_over(q, var, m));
             c = ast_MakeBinary(OP_DIV, spread(top, var, m), bot_over);
-            l = step(s, l, "divide by x^n", lim(c, var, a, 0));
+            l = step(s, l, "f/g = (f/x^n)/(g/x^n)", lim(c, var, a, 0));
             ast_Cleanup(c);
         }
     }
@@ -1134,7 +1134,8 @@ static step_t *inf_lhopital(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *va
         simplify(next, SIMP_ALL);
         ast_Cleanup(g);
         g = next;
-        l = step(s, l, "inf/inf, l'Hopital", lim(g, var, a, 0));
+        steps_rule(l, "inf/inf");
+        l = step(s, l, "lim f/g = lim f'/g'", lim(g, var, a, 0));
     }
     ast_Cleanup(g);
     return l;
@@ -1175,10 +1176,10 @@ static pcas_ast_t *sides(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir,
         return NULL;
     if(dir == 0 && ((left = one_side(f, var, a, -1, root)) == NULL || !ast_Compare(r, left))) {
         if(left != NULL && root && ends_differ(r, left)) { /*not when it's a piece of something bigger, a dne can't go in a sum*/
-            l = step(s, l, "from the right", r);
-            l = step(s, l, "from the left", left);
+            l = step(s, l, "x -> a+", r);
+            l = step(s, l, "x -> a-", left);
             r = ast_MakeSymbol(SYM_DNE);
-            step(s, l, "left != right, dne", ast_Copy(r));
+            step(s, l, "L- != L+", ast_Copy(r));
             return r;
         }
         ast_Cleanup(r);
@@ -1186,7 +1187,7 @@ static pcas_ast_t *sides(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir,
         return NULL;
     }
     ast_Cleanup(left);
-    step(s, l, dir > 0 ? "from the right" : dir < 0 ? "from the left" : "both sides", ast_Copy(r));
+    step(s, l, dir > 0 ? "x -> a+" : dir < 0 ? "x -> a-" : "x -> a", ast_Copy(r));
     return r;
 }
 
@@ -1261,7 +1262,7 @@ static void squeeze_lines(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var,
     }
     n->eq[0].low = lower;
     n->eq[0].low_rel = n->eq[0].rel = 'l';
-    steps_rule(n, "limit of the ends");
+    steps_rule(n, "lim g = lim h");
     n = steps_eq(s, lim(f, var, a, dir), ast_MakeInt(0));
     if(n != NULL) {
         n->eq[0].low = ast_MakeInt(0);
@@ -1344,8 +1345,8 @@ static pcas_ast_t *sum_of_limits(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, 
         ast_ChildAppend(total, lt);
     }
     if(terms != NULL) { /*lim a + lim b, then each one worked out, 2 + 0*/
-        n = step(s, l, "split", terms);
-        *last = step(s, n, "each limit", ast_Copy(total));
+        n = step(s, l, "lim (u + v) = lim u + lim v", terms);
+        *last = step(s, n, "lim u = U, lim v = V", ast_Copy(total));
     }
     simplify(total, SIMP_ALL);
     return total;
@@ -1383,7 +1384,7 @@ static step_t *round_lines(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var
 static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps_t *s, bool root, int dir) {
     pcas_ast_t *g, *top, *bottom, *t, *b, *out = NULL;
     step_t *l = NULL, *end;
-    bool cancelled;
+    bool cancelled, tan;
     int tries;
 
     if(s != NULL && (t = lim(f, var, a, dir)) != NULL) {
@@ -1403,28 +1404,36 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
             if(l == before) {
                 l = inf_lhopital(s, l, f, var, a);
                 if(l != before)
-                    last = "plug in inf";
+                    last = "x = inf";
             }
-            step(s, l, l != before ? last : "plug in inf", ast_Copy(out));
+            step(s, l, l != before ? last : "x = inf", ast_Copy(out));
         } else if(!pcas_cancelled && (out = squeezed(f, var, a, dir, s, l, &end)) != NULL) {
-            step(s, end, "squeeze", ast_Copy(out));
+            step(s, end, "g <= f <= h, lim g = lim h = L", ast_Copy(out));
         } else if(!pcas_cancelled && (out = sum_of_limits(f, var, a, dir, s, l, &end)) != NULL) {
             step(s, end, NULL, ast_Copy(out));
         } else if(root && !pcas_cancelled && keeps_going_round(f, var)) {
             out = ast_MakeSymbol(SYM_DNE);
             end = round_lines(s, l, f, var);
-            step(s, end != NULL ? end : l, end != NULL ? "different, dne" : "oscillates, dne", ast_Copy(out));
+            step(s, end != NULL ? end : l, end != NULL ? "L1 != L2" : "-1 <= sin x <= 1", ast_Copy(out));
         }
         return out;
     }
     if(has_symbol(a, SYM_INF)) /*inf+1, 2inf*/
         return NULL;
     if((out = squeezed(f, var, a, dir, s, l, &end)) != NULL) {
-        step(s, end, "squeeze", ast_Copy(out));
+        step(s, end, "g <= f <= h, lim g = lim h = L", ast_Copy(out));
         return out;
     }
-    if((g = ast_Copy(f)) != NULL && to_sincos(g, has_operator(f, OP_TAN) && !defined_at(f, var, a)) && !pcas_cancelled) { /*cancelled leaves it unchagned, it'd go round forever*/
-        steps_rule(l, "sec, csc, cot in sin, cos"); /*the recursion starts its own line*/
+    tan = has_operator(f, OP_TAN) && !defined_at(f, var, a);
+    if((g = ast_Copy(f)) != NULL && to_sincos(g, tan) && !pcas_cancelled) { /*cancelled leaves it unchagned, it'd go round forever*/
+        if(tan)
+            steps_rule(l, "tan x = sin(x)/cos(x)");
+        if(has_operator(f, OP_SEC))
+            steps_rule(l, "sec x = 1/cos(x)");
+        if(has_operator(f, OP_CSC))
+            steps_rule(l, "csc x = 1/sin(x)");
+        if(has_operator(f, OP_COT))
+            steps_rule(l, "cot x = cos(x)/sin(x)"); /*the recursion starts its own line*/
         out = limit_of(g, var, a, s, root, dir);
         ast_Cleanup(g);
         return out;
@@ -1432,7 +1441,7 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
     ast_Cleanup(g);
     if(dir != 0 && (g = ast_Copy(f)) != NULL) { /*abs(x-3) from the right is x-3*/
         if(drop_abs(g, var, a, dir) > 0) {
-            steps_rule(l, dir > 0 ? "abs from the right" : "abs from the left");
+            steps_rule(l, dir > 0 ? "|x| = x for x > 0" : "|x| = -x for x < 0");
             out = limit_of(g, var, a, s, root, dir);
             ast_Cleanup(g);
             return out;
@@ -1458,7 +1467,7 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
         return sides(f, var, a, dir, root, s, l);
     }
     if(!ast_Compare(g, f))
-        l = step(s, l, "one fraction", lim(g, var, a, dir));
+        l = step(s, l, "a/b + c/d = (ad + bc)/(bd)",lim(g, var, a, dir));
     top = ast_Copy(ast_ChildGet(g, 0));
     bottom = ast_Copy(ast_ChildGet(g, 1));
     ast_Cleanup(g);
@@ -1494,9 +1503,30 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
         g = ast_MakeBinary(OP_DIV, ast_Copy(top), ast_Copy(bottom));
         if(g == NULL)
             break;
+        if(s != NULL && l != NULL) { /*the values in as written, then the 0/0 they make, then the factored form if it differs*/
+            pcas_ast_t *zero = ast_MakeBinary(OP_DIV, ast_MakeInt(0), ast_MakeInt(0)), *ft = ast_Copy(top), *fb = ast_Copy(bottom), *fg;
+
+            ast_Cleanup(plug_in(s, l, g, var, a, zero));
+            l = &s->line[s->n - 1];
+            factor(ft, FAC_POLYNOMIAL);
+            factor(fb, FAC_POLYNOMIAL);
+            if(!steps_same(ft, top) || !steps_same(fb, bottom)) {
+                fg = ast_MakeBinary(OP_DIV, ft, fb);
+                steps_rule(l, "p(x) = (x - r) q(x)");
+                l = step(s, l, NULL, lim(fg, var, a, dir));
+                ast_Cleanup(fg);
+            } else {
+                ast_Cleanup(ft);
+                ast_Cleanup(fb);
+            }
+            if(l == NULL) {
+                ast_Cleanup(g);
+                break;
+            }
+        }
         cancelled = cancel_fractions(g);
         if(!isoptype(g, OP_DIV)) { /*cancelled all the way down*/
-            l = step(s, l, "0/0: factor, cancel", lim(g, var, a, dir));
+            l = step(s, l, "(u v)/(u w) = v/w", lim(g, var, a, dir));
             out = defined_at(g, var, a) ? plug_in(s, l, g, var, a, value_at(g, var, a)) : NULL;
             ast_Cleanup(g);
             break;
@@ -1506,7 +1536,7 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
             ast_Cleanup(bottom);
             top = ast_Copy(ast_ChildGet(g, 0));
             bottom = ast_Copy(ast_ChildGet(g, 1));
-            l = step(s, l, "0/0: factor, cancel", lim(g, var, a, dir));
+            l = step(s, l, "(u v)/(u w) = v/w", lim(g, var, a, dir));
         } else {
             t = slope_of(top, var);
             b = slope_of(bottom, var);
@@ -1516,7 +1546,7 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
             bottom = b;
             ast_Cleanup(g);
             g = ast_MakeBinary(OP_DIV, ast_Copy(top), ast_Copy(bottom));
-            l = step(s, l, "0/0, l'Hopital", lim(g, var, a, dir));
+            l = step(s, l, "lim f/g = lim f'/g'",lim(g, var, a, dir));
         }
         ast_Cleanup(g);
     }

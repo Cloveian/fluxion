@@ -1,27 +1,27 @@
 == volume(x,0,0,1,y=0)
-answer: SeT UPpiintegral((X^(2)_0^(2)),X,0,1)
+answer: SET UPpiintegral((X^(2)_0^(2)),X,0,1)
 answer: V =((pi)/(3))
 == volume(ln(x),0,1,2,y=0)
-answer: SeT UPpiintegral((ln(X)^(2)_0^(2)),X,1,2)
+answer: SET UPpiintegral((ln(X)^(2)_0^(2)),X,1,2)
 answer: V =2piln(2)^(2)+2pi_4piln(2)
 == volume(x^2,4x,0,4,x=0)
-answer: SeT UP2piintegral((X_0)(-X^(2)+4X),X,0,4)
+answer: SET UP2piintegral((X_0)(-X^(2)+4X),X,0,4)
 answer: V =((128pi)/(3))
 == volume(x^2,sqrt(x),0,1,y=1)
-answer: SeT UPpiintegral(((X^(2)_1)^(2)_(sqrt(X)_1)^(2)),X,0,1)
+answer: SET UPpiintegral(((X^(2)_1)^(2)_(sqrt(X)_1)^(2)),X,0,1)
 answer: V =((11pi)/(30))
 == volume(x^3,1,1,2,y=-4)
-answer: SeT UPpiintegral(((X^(3)+4)^(2)_5^(2)),X,1,2)
+answer: SET UPpiintegral(((X^(3)+4)^(2)_5^(2)),X,1,2)
 answer: V =((274pi)/(7))
 == volume(2sqrt(3y),0,0,5,x=0,y)
-answer: SeT UPpiintegral(((2sqrt(3Y))^(2)_0^(2)),Y,0,5)
+answer: SET UPpiintegral(((2sqrt(3Y))^(2)_0^(2)),Y,0,5)
 answer: V =150pi
 == volume(x^3,8,0,2,x=3)
-answer: SeT UP2piintegral((-X+3)(-X^(3)+8),X,0,2)
+answer: SET UP2piintegral((-X+3)(-X^(3)+8),X,0,2)
 answer: V =((264pi)/(5))
 == volume(x^2,x^3,-1,2,y=2)
-answer: SeT UPpi(integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,sqrt(2),2)+integral((X^(3)_2)^(2),X,((((3)root(6sqrt(78)+53))+((3)root(53_6sqrt(78)))_1)/(3)),sqrt(2))+integral((X^(2)_2)^(2),X,((3)root(2)),((((3)root(6sqrt(78)+53))+((3)root(53_6sqrt(78)))_1)/(3)))+integral((-(X^(3)_2)^(2)+(X^(2)_2)^(2)),X,1,((3)root(2)))+integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,-1,0)+integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,0,1))
-answer: V =28.0592(NUMeRiC)
+answer: SET UPpi(integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,sqrt(2),2)+integral((X^(3)_2)^(2),X,((((3)root(6sqrt(78)+53))+((3)root(53_6sqrt(78)))_1)/(3)),sqrt(2))+integral((X^(2)_2)^(2),X,((3)root(2)),((((3)root(6sqrt(78)+53))+((3)root(53_6sqrt(78)))_1)/(3)))+integral((-(X^(3)_2)^(2)+(X^(2)_2)^(2)),X,1,((3)root(2)))+integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,-1,0)+integral(((X^(3)_2)^(2)_(X^(2)_2)^(2)),X,0,1))
+answer: V =28.0592(NUMERIC)
 == volume(x^2,0,-1,2,x=0)
 message: axis: in region
 == absolute(x^3-3x,-2,3)
@@ -85,20 +85,20 @@ answer: sum =((21)/(8))
 == riemann(x,0,1,100,1)
 message: args: n 1-50 and side l m r
 == linear(sqrt(1-x),0,0.1)
-answer: LiNe =((-X+2)/(2))
-answer: eSTimATe =((19)/(20))
+answer: LINE =((-X+2)/(2))
+answer: ESTimATE =((19)/(20))
 answer: ACTUAL =((3sqrt(10))/(10))
 == linear(sqrt(x),100,100.2)
-answer: LiNe =((X+100)/(20))
-answer: eSTimATe =((1001)/(100))
+answer: LINE =((X+100)/(20))
+answer: ESTimATE =((1001)/(100))
 answer: ACTUAL =((sqrt(2505))/(5))
 == linear(x^5,2,1.999)
-answer: LiNe =80X_128
-answer: eSTimATe =((798)/(25))
+answer: LINE =80X_128
+answer: ESTimATE =((798)/(25))
 answer: ACTUAL =((31920079960009999)/(1000000000000000))
 == linear(e^x,0,-0.01)
-answer: LiNe =X+1
-answer: eSTimATe =((99)/(100))
+answer: LINE =X+1
+answer: ESTimATE =((99)/(100))
 answer: ACTUAL =((e^(((99)/(100))))/(e))
 == linear(1/x,0,1)
 message: f or f': undefined
@@ -114,23 +114,23 @@ message: f'=0: no root
 == newton(x,1,1)
 message: n: 2-10
 == definition(x/(x+7),x)
-answer: F(X+H) =((H+X)/(H+X+7))
-answer: F(X+H)-F(X) =((7H)/(HX+X^(2)+7H+14X+49))
+answer: apply(F,X+H) =((H+X)/(H+X+7))
+answer: apply(F,X+H)-apply(F,X) =((7H)/(HX+X^(2)+7H+14X+49))
 answer: F'(X) =((7)/((X+7)^(2)))
 == definition(x^2,3,x)
-answer: F(A+H) =(H+3)^(2)
-answer: F(A+H)-F(A) =(H+3)^(2)_9
+answer: apply(F,A+H) =(H+3)^(2)
+answer: apply(F,A+H)-apply(F,A) =(H+3)^(2)_9
 answer: F'(A) =6
 == definition(abs(x),0,x)
-answer: F(A+H) =abs(H)
-answer: F(A+H)-F(A) =abs(H)
-answer: F'(A) =DNe
+answer: apply(F,A+H) =abs(H)
+answer: apply(F,A+H)-apply(F,A) =abs(H)
+answer: F'(A) =DNE
 == delta(x^2,3,0.1)
 answer: DY =((3)/(5))
-answer: CHANGe iN Y =((61)/(100))
+answer: CHANGE IN Y =((61)/(100))
 == delta(e^x,0,0.6)
 answer: DY =((3)/(5))
-answer: CHANGe iN Y =-1+e^(((3)/(5)))
+answer: CHANGE IN Y =-1+e^(((3)/(5)))
 == delta(1/x,1,-1)
 message: f: undefined at a+dx
 == delta(sqrt(x),0,1)
@@ -148,48 +148,48 @@ message: f or f': undefined
 == tangent(1/x,0)
 message: f or f': undefined
 == asym(9e^x/(e^x-5),x)
-answer: VeRTiCALX=ln(5)
-answer: HORiZONTALY=0,9
+answer: VERTICALX=ln(5)
+answer: HORIZONTALY=0,9
 == asym(sin(x)/x,x)
-answer: HOLeX=0
-answer: HORiZONTALY=0
+answer: HOLEX=0
+answer: HORIZONTALY=0
 == asym(tan(x),x)
-answer: VeRTiCALX=Npi+((pi)/(2))
+answer: VERTICALX=Npi+((pi)/(2))
 == asym(1/cos(x),x)
-answer: VeRTiCALX=Npi+((pi)/(2))
+answer: VERTICALX=Npi+((pi)/(2))
 == domain(x^2/sqrt(x^4+7),x)
 answer: ALL reALS
 == piecewise(1-x^2,x<=0,2x+1,x>0,x=-6)
 answer: -35
 == piecewise(x^2+3,x<1,(x-2)^2,x>=1,x=1)
-answer: FROM THe LeFT4
-answer: FROM THe RiGHT1
-answer: F(A)1
-answer: JUMP: continuous FROM RiGHT
+answer: FROM THE LEFT4
+answer: FROM THE RIGHT1
+answer: apply(F,A)1
+answer: JUMP: continuous FROM RIGHT
 == piecewise(x,x<1,2,x=1,2-x^2,1<x<=2,x-5,x>2,x=1)
-answer: FROM THe LeFT1
-answer: FROM THe RiGHT1
-answer: F(A)2
-answer: DiSCONTiNUiTY: reMOVABLe
+answer: FROM THE LEFT1
+answer: FROM THE RIGHT1
+answer: apply(F,A)2
+answer: DISCONTINUITY: reMOVABLE
 == piecewise(x,x<1,2,x=1,2-x^2,1<x<=2,x-5,x>2,x=2)
-answer: FROM THe LeFT-2
-answer: FROM THe RiGHT-3
-answer: F(A)-2
-answer: JUMP: continuous FROM LeFT
+answer: FROM THE LEFT-2
+answer: FROM THE RIGHT-3
+answer: apply(F,A)-2
+answer: JUMP: continuous FROM LEFT
 == piecewise(6x^2,x<-1,6x,-1<=x<1,6/x,x>=1,x=1)
-answer: FROM THe LeFT6
-answer: FROM THe RiGHT6
-answer: F(A)6
+answer: FROM THE LEFT6
+answer: FROM THE RIGHT6
+answer: apply(F,A)6
 answer: continuous
 == piecewise(1/x,x<0,x,x>0,x=0)
-answer: FROM THe LeFT-inf
-answer: FROM THe RiGHT0
-answer: F(A) iS UNDeFiNeD
-answer: DiSCONTiNUiTY: iNFiNiTe
+answer: FROM THE LEFT-inf
+answer: FROM THE RIGHT0
+answer: apply(F,A) IS UNDEFINED
+answer: DISCONTINUITY: INFINITE
 == critical(x(x+68),x)
 answer: X=-34
 == volume(-2x^2-4x,2x,-2,4,y=-3,x)
-answer: SeT UPpi(integral((-2X^(2)_4X+3)^(2),X,((sqrt(13)_1)/(2)),4)+integral((2X+3)^(2),X,(((sqrt(5)_sqrt(2))sqrt(2))/(2)),((sqrt(13)_1)/(2)))+integral((-(-2X^(2)_4X+3)^(2)+(2X+3)^(2)),X,0,(((sqrt(5)_sqrt(2))sqrt(2))/(2)))+integral((-2X^(2)_4X+3)^(2),X,-2,((-3)/(2)))+integral(((-2X^(2)_4X+3)^(2)_(2X+3)^(2)),X,((-3)/(2)),0))
+answer: SET UPpi(integral((-2X^(2)_4X+3)^(2),X,((sqrt(13)_1)/(2)),4)+integral((2X+3)^(2),X,(((sqrt(5)_sqrt(2))sqrt(2))/(2)),((sqrt(13)_1)/(2)))+integral((-(-2X^(2)_4X+3)^(2)+(2X+3)^(2)),X,0,(((sqrt(5)_sqrt(2))sqrt(2))/(2)))+integral((-2X^(2)_4X+3)^(2),X,-2,((-3)/(2)))+integral(((-2X^(2)_4X+3)^(2)_(2X+3)^(2)),X,((-3)/(2)),0))
 answer: V =((55525pi_200pisqrt(10)_78pisqrt(13))/(30))
 == 2*3*4
 answer: 24
@@ -228,7 +228,7 @@ message: converges: about 1.202057
 == sum(2^k,k,0,inf)
 answer: inf
 == sum((-2)^k,k,0,inf)
-answer: DNe
+answer: DNE
 == sum(1/k!,k,0,inf)
 message: converges: about 2.718282
 == sum(k^2/k!,k,0,inf)
@@ -244,62 +244,62 @@ answer: inf
 == sum(-k,k,1,inf)
 answer: -inf
 == sum((-1)^k k,k,2,inf)
-answer: DNe
+answer: DNE
 == sum((-1)^k/sqrt(k),k,1,inf)
 message: converges: about -0.604899
 == arclength(x^3/6+1/(2x),1,2)
-answer: SeT UPintegral(sqrt((((X^(4)_1)/(2X^(2))))^(2)+1),X,1,2)
+answer: SET UPintegral(sqrt((((X^(4)_1)/(2X^(2))))^(2)+1),X,1,2)
 answer: L =((17)/(12))
 == arclength((x^2+2)^(3/2)/3,0,3)
-answer: SeT UPintegral(sqrt((Xsqrt(X^(2)+2))^(2)+1),X,0,3)
+answer: SET UPintegral(sqrt((Xsqrt(X^(2)+2))^(2)+1),X,0,3)
 answer: L =12
 == arclength(1/4 x^2-1/2 ln(x),1,2)
-answer: SeT UPintegral(sqrt((((X^(2)_1)/(2X)))^(2)+1),X,1,2)
+answer: SET UPintegral(sqrt((((X^(2)_1)/(2X)))^(2)+1),X,1,2)
 answer: L =((3+ln(4))/(4))
 == arclength(2/3 x^(3/2),0,3)
-answer: SeT UPintegral(sqrt((sqrt(X))^(2)+1),X,0,3)
+answer: SET UPintegral(sqrt((sqrt(X))^(2)+1),X,0,3)
 answer: L =((14)/(3))
 == arclength(1/x,0,1)
 message: f: break in [a,b]
 == surface(x^3/6+1/(2x),1,2)
-answer: SeT UPintegral(((2pi(X^(4)+3)sqrt((((X^(4)_1)/(2X^(2))))^(2)+1))/(6X)),X,1,2)
+answer: SET UPintegral(((2pi(X^(4)+3)sqrt((((X^(4)_1)/(2X^(2))))^(2)+1))/(6X)),X,1,2)
 answer: S =((47pi)/(16))
 == surface(x-1,0,2)
 message: f: >= 0
 == arclength(cosh(x),0,1)
-answer: SeT UPintegral(sqrt(sinh(X)^(2)+1),X,0,1)
+answer: SET UPintegral(sqrt(sinh(X)^(2)+1),X,0,1)
 answer: L =sinh(1)
 == radius(x^k/(k 2^k),k,x)
 answer: radius2
-answer: CeNTre0
-answer: LeFT eND -2 CONVeRGeS
-answer: RiGHT eND 2 DiVeRGeS
-answer: inteRVAL [-2, 2)
+answer: CENTre0
+answer: LEFT END -2 CONVERGES
+answer: RIGHT END 2 DIVERGES
+answer: intERVAL [-2, 2)
 == radius((x-2)^k/(3^k k^2),k,x)
 answer: radius3
-answer: CeNTre2
-answer: LeFT eND -1 CONVeRGeS
-answer: RiGHT eND 5 CONVeRGeS
-answer: inteRVAL [-1, 5]
+answer: CENTre2
+answer: LEFT END -1 CONVERGES
+answer: RIGHT END 5 CONVERGES
+answer: intERVAL [-1, 5]
 == radius((-1)^k x^(2k)/(2k+1),k,x,0)
 answer: radius1
-answer: CeNTre0
-answer: LeFT eND -1 CONVeRGeS
-answer: RiGHT eND 1 CONVeRGeS
-answer: inteRVAL [-1, 1]
+answer: CENTre0
+answer: LEFT END -1 CONVERGES
+answer: RIGHT END 1 CONVERGES
+answer: intERVAL [-1, 1]
 == radius(2^k x^k/k!,k,x,0)
-answer: radius = inf, iT ADDS UP FOR eVeRY X
+answer: radius = inf, IT ADDS UP FOR EVERY X
 == radius(k! (x-3)^k,k,x,0)
-answer: radius = 0, iT ADDS UP ONLY AT THe CeNTre
-answer: CeNTre3
+answer: radius = 0, IT ADDS UP ONLY AT THE CENTre
+answer: CENTre3
 == radius(x^k/ln(k),k,x,2)
 answer: radius1
-answer: CeNTre0
-answer: LeFT eND -1 CONVeRGeS
-answer: RiGHT eND 1 UNDeCiDeD
+answer: CENTre0
+answer: LEFT END -1 CONVERGES
+answer: RIGHT END 1 UNDECIDED
 == radius(k^k x^k,k,x)
-answer: radius = 0, iT ADDS UP ONLY AT THe CeNTre
-answer: CeNTre0
+answer: radius = 0, IT ADDS UP ONLY AT THE CENTre
+answer: CENTre0
 == radius(5,k,x)
 message: ratio: no x
 == sum((-2)^k/(k 2^k),k,1,inf)
@@ -319,14 +319,14 @@ answer: pi
 == integral(1/sqrt(x),x,0,1)
 answer: 2
 == integral(1/x,x,-1,1)
-answer: DNe
+answer: DNE
 == integral(ln(x),x,0,1)
 answer: -1
 == limit(sin(x)/x+2,x,inf)
 answer: 2
 == toint(x*ln(2+x^2),2<=x<=3)
 answer: integral(Xln(X^(2)+2),X,2,3)
-answer: VALUe =((-5+11ln(11)_6ln(6))/(2))
+answer: VALUE =((-5+11ln(11)_6ln(6))/(2))
 == tosum(x^2,0<=x<=1)
 answer: ?
 == tosum(x*ln(2+x^2),2<=x<=3)
@@ -354,13 +354,13 @@ answer: absolute min(1,-2)
 == mvt(x^2,0<=x<=4)
 answer: C=2
 == arclength(x^2,0<=x<=1)
-answer: SeT UPintegral(sqrt((2X)^(2)+1),X,0,1)
+answer: SET UPintegral(sqrt((2X)^(2)+1),X,0,1)
 answer: L =((2sqrt(5)+ln(abs(sqrt(5)+2)))/(4))
 == volume(x,0,0<=x<=1,y=0)
-answer: SeT UPpiintegral((X^(2)_0^(2)),X,0,1)
+answer: SET UPpiintegral((X^(2)_0^(2)),X,0,1)
 answer: V =((pi)/(3))
 == volume(2sqrt(3y),0,0<=y<=5,x=0)
-answer: SeT UPpiintegral(((2sqrt(3Y))^(2)_0^(2)),Y,0,5)
+answer: SET UPpiintegral(((2sqrt(3Y))^(2)_0^(2)),Y,0,5)
 answer: V =150pi
 == tangent(x^2,x=3)
 answer: Y =6X_9
@@ -379,17 +379,17 @@ answer: ((-X^(3))/(6))+X
 == taylor(sin(t),t=0,3)
 answer: ((-T^(3))/(6))+T
 == linear(sqrt(x),x=4,4.1)
-answer: LiNe =((X+4)/(4))
-answer: eSTimATe =((81)/(40))
+answer: LINE =((X+4)/(4))
+answer: ESTimATE =((81)/(40))
 answer: ACTUAL =((sqrt(410))/(10))
 == newton(x^2-2,x=1,4)
 answer: X2 = 1.5
 answer: X3 = 1.4166667
 answer: X4 = 1.4142157
 == continuous(1/x,x=1)
-answer: FROM THe LeFT1
-answer: FROM THe RiGHT1
-answer: F(A)1
+answer: FROM THE LEFT1
+answer: FROM THE RIGHT1
+answer: apply(F,A)1
 answer: continuous
 == tangent(x^2,x=3,y=2)
 message: letters: differ
@@ -460,13 +460,13 @@ answer: 1
 == limit(sin(x)/x,x=0)
 answer: 1
 == definition(x^2,x=3)
-answer: F(A+H) =(H+3)^(2)
-answer: F(A+H)-F(A) =(H+3)^(2)_9
+answer: apply(F,A+H) =(H+3)^(2)
+answer: apply(F,A+H)-apply(F,A) =(H+3)^(2)_9
 answer: F'(A) =6
 == definition(x^2)
-answer: F(X+H) =(H+X)^(2)
-answer: F(X+H)-F(X) =(H+X)^(2)_X^(2)
+answer: apply(F,X+H) =(H+X)^(2)
+answer: apply(F,X+H)-apply(F,X) =(H+X)^(2)_X^(2)
 answer: F'(X) =2X
 == delta(x^2,x=3,.1)
 answer: DY =((3)/(5))
-answer: CHANGe iN Y =((61)/(100))
+answer: CHANGE IN Y =((61)/(100))
