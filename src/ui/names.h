@@ -39,6 +39,9 @@ const item_t *names_builtin(const char *word, int n);
    went fine, else the message to show. *deleted says which happened */
 const char *names_store_line(const ed_row_t *line, int arrow, bool *deleted);
 
+/* a line that is name(letter)=body defines a function: stored under the name, the body read live like a stored value. *handled says the line had that shape. NULL when it went fine, else the message to show */
+const char *names_define_line(const ed_row_t *line, bool *handled);
+
 /* does this one-letter variable have a value, for "x is stored" in solve */
 bool names_is_stored_letter(char c);
 

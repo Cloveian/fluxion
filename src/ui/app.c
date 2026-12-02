@@ -701,6 +701,23 @@ static bool run(editor_t *line) {
     ed_fold_command(line);  /* solve( typed out counts the same as picked */
     cmd = ed_command(line);
 
+    /* f(x)=body defines f, it isn't an equation to check */
+    {
+        bool handled;
+        const char *err = names_define_line(line->root, &handled);
+
+        if(handled) {
+            if(err != NULL) {
+                status = err;
+                return false;
+            }
+            push(NULL, "stored", 0);
+            if(!names_save())
+                status = "stored, not saved";
+            return true;
+        }
+    }
+
     /* a line with the sto arrow only stores (or deletes), nothing gets run */
     {
         int arrow = ed_row_find_char(line->root, CH_STO);

@@ -14,6 +14,7 @@ static const char SHOW_I[] = {CH_IMAG, '\0'};
 typedef struct {
   char name[NAME_LEN + 1];
   ed_row_t *row;
+  char param; /* a function: the letter it takes, row is its body */
 } var_t;
 
 static var_t vars[NAMES_MAX];
@@ -102,6 +103,7 @@ static bool lookup(const char *s, int n, ed_name_t *out) {
   if (st >= 0 && sl >= bl) {
     out->len = sl;
     out->row = vars[st].row;
+    out->param = vars[st].param;
     out->bold = true;
     return true;
   }
@@ -147,9 +149,11 @@ bool names_save(void) {
       ok = false;
       break;
     }
-    buf[at++] = (unsigned char)nl;
+    buf[at++] = (unsigned char)(nl | (vars[i].param != 0 ? 0x80 : 0)); /* bit 7: a function, its letter follows the name */
     memcpy(buf + at, vars[i].name, nl);
     at += nl;
+    if (vars[i].param != 0)
+      buf[at++] = (unsigned char)vars[i].param;
     n = ed_row_save(vars[i].row, buf + at, NAMES_SAVE_MAX - at);
     ok = n > 0;
     at += n;
@@ -176,12 +180,20 @@ static void load(void) {
   for (i = 0; i < want && i < NAMES_MAX && at < n; i++) {
     size_t nl = buf[at++], used = 0;
     ed_row_t *row;
+    char param = 0;
 
+    if (nl & 0x80) {
+      nl &= 0x7F;
+      if (at + nl + 1 > n)
+        break;
+      param = (char)buf[at + nl];
+    }
     if (nl == 0 || nl > NAME_LEN || at + nl > n)
       break;
     memcpy(vars[count].name, buf + at, nl);
     vars[count].name[nl] = '\0';
-    at += nl;
+    vars[count].param = param;
+    at += nl + (param != 0 ? 1 : 0);
     row = ed_row_load(buf + at, n - at, &used);
     if (row == NULL)
       break;
@@ -253,5 +265,48 @@ const char *names_store_line(const ed_row_t *line, int arrow, bool *deleted) {
   }
   ed_row_free(vars[i].row);
   vars[i].row = value;
+  vars[i].param = 0; /* a value now, if it was a function */
+  return NULL;
+}
+
+const char *names_define_line(const ed_row_t *line, bool *handled) {
+  char name[NAME_LEN + 1], param = 0;
+  int at, n, i;
+  ed_row_t *body;
+
+  *handled = false;
+  at = ed_row_definition(line, name, NAME_LEN, &param);
+  if (at < 0 || at >= ed_row_length(line))
+    return NULL;
+  *handled = true;
+  n = (int)strlen(name);
+  if (names_builtin(name, n) != NULL)
+    return about(name, ": built in");
+  if (n == 1 && name[0] == param)
+    return about(name, ": param");
+  body = ed_row_slice(line, at, ed_row_length(line));
+  if (body == NULL)
+    return "no memory";
+  if (ed_row_find_char(body, '=') >= 0) {
+    ed_row_free(body);
+    return "body: no =";
+  }
+  i = names_find(name, n);
+  if (i < 0 && count == NAMES_MAX) {
+    ed_row_free(body);
+    return "names: 32 max";
+  }
+  if (i >= 0 && ed_row_reaches(body, vars[i].row)) {
+    ed_row_free(body);
+    return about(name, ": loop");
+  }
+  if (i < 0) {
+    i = count++;
+    strcpy(vars[i].name, name);
+    vars[i].row = NULL;
+  }
+  ed_row_free(vars[i].row);
+  vars[i].row = body;
+  vars[i].param = param;
   return NULL;
 }

@@ -1367,11 +1367,18 @@ typedef struct {
     bool bad;       /* empty slot, exponent with no base, out of memory */
 } out_t;
 
+#define OUT_MAX 8192 /* chars of engine text. functions that use their parameter a lot, inside each other, grow like 8^6 */
+
 static void put(out_t *o, const char *text) {
     int n = (int)strlen(text);
 
     if(o->bad)
         return;
+    if(o->len + n >= OUT_MAX) {
+        ed_error = "too long";
+        o->bad = true;
+        return;
+    }
     if(o->len + n + 1 > o->cap) {
         int cap = (o->len + n + 1) * 2;
         char *s = realloc(o->s, cap);
@@ -1415,21 +1422,51 @@ static void put_char(out_t *o, char c) {
     put(o, s);
 }
 
+/* while a stored function's body goes out: its parameter letter and the argument text that stands for it. 0 outside, and inside a stored value's own row */
+static char fn_param;
+static const char *fn_arg;
+
+/* a bound variable (integral(,x), d/dx) can't also be the parameter. var NULL is the x of d/dx */
+static bool bound_var(out_t *o, const ed_row_t *var) {
+    char c = 'x';
+
+    if(fn_param == 0)
+        return false;
+    if(var != NULL) {
+        if(var->len != 1 || var->items[0]->kind != ED_CHAR || !is_letter(var->items[0]->ch))
+            return false;
+        c = (char)(var->items[0]->ch | 0x20);
+    }
+    if(c != fn_param)
+        return false;
+    error_buf[0] = c;
+    strcpy(error_buf + 1, ": bound");
+    ed_error = error_buf;
+    o->bad = true;
+    return true;
+}
+
 /* integral(f,x,a,b), integral(f,x) with no limits, limit(f,x,a), deriv(f,x,a). the sum and the product are commands, they only go out as one (see ed_command_arg) */
 static void put_tmpl(out_t *o, const ed_node_t *n) {
     if(strcmp(n->name, "integral") == 0) {
         bool none = n->slot[INT_LO]->len == 0 && n->slot[INT_HI]->len == 0;
 
+        if(bound_var(o, n->slot[INT_VAR]))
+            return;
         put(o, "integral("); put_row(o, n->slot[INT_BODY]); put(o, ","); put_row(o, n->slot[INT_VAR]);
         if(!none) {
             put(o, ","); put_row(o, n->slot[INT_LO]); put(o, ","); put_row(o, n->slot[INT_HI]);
         }
         put(o, ")");
     } else if(strcmp(n->name, "limit") == 0) {
+        if(bound_var(o, n->slot[LIM_VAR]))
+            return;
         put(o, "limit("); put_row(o, n->slot[LIM_BODY]); put(o, ","); put_row(o, n->slot[LIM_VAR]); put(o, ","); put_row(o, n->slot[LIM_TO]); put(o, ")");
     } else if(strcmp(n->name, "ncr") == 0) {
         put(o, "ncr("); put_row(o, n->slot[NCR_N]); put(o, ","); put_row(o, n->slot[NCR_R]); put(o, ")");
     } else if(strcmp(n->name, "derivat") == 0) {
+        if(bound_var(o, NULL))
+            return;
         put(o, "deriv("); put_row(o, n->slot[DER_BODY]); put(o, ",X,"); put_row(o, n->slot[DER_AT]); put(o, ")");
     } else {
         ed_error = "sum or product: own line";
@@ -1465,6 +1502,8 @@ static void put_node(out_t *o, const ed_node_t *n, bool first) {
     case ED_FUNC:
         if(strcmp(n->name, "deriv") == 0) {
             /* d/dx, with respect to x, evaluated at x */
+            if(bound_var(o, NULL))
+                return;
             put(o, "deriv("); put_row(o, n->slot[0]); put(o, ",X,X)");
         } else {
             put(o, n->name); put(o, "("); put_row(o, n->slot[0]); put(o, ")");
@@ -1489,6 +1528,38 @@ static bool row_has_equals(const ed_row_t *r) {
         if(r->items[i]->kind == ED_CHAR && r->items[i]->ch == '=')
             return true;
     return false;
+}
+
+#define FN_DEPTH_MAX 6 /* functions inside functions, a loop (f in g in f) stops here */
+static int fn_depth;
+
+/* the stored function nm called with items [from, to) of r: its body with the parameter written as (those items) */
+static void put_call(out_t *o, ed_name_t nm, const ed_row_t *r, int from, int to) {
+    out_t arg = { NULL, 0, 0, false };
+    ed_row_t *slice = ed_row_slice(r, from, to);
+    char was_param = fn_param;
+    const char *was_arg = fn_arg;
+
+    if(slice == NULL) {
+        o->bad = true;
+        return;
+    }
+    put_row(&arg, slice); /* read where the call is, so a parameter of the function around it is filled in */
+    row_free(slice);
+    if(arg.bad || arg.s == NULL) {
+        o->bad = true;
+    } else {
+        fn_param = nm.param;
+        fn_arg = arg.s;
+        fn_depth++;
+        put(o, "(");
+        put_row(o, nm.row);
+        put(o, ")");
+        fn_depth--;
+        fn_param = was_param;
+        fn_arg = was_arg;
+    }
+    free(arg.s);
 }
 
 static void put_row(out_t *o, const ed_row_t *r) {
@@ -1518,17 +1589,59 @@ static void put_row(out_t *o, const ed_row_t *r) {
 
         /* a run of letters goes out as its names, longest from the left (editor.h) */
         for(k = 0; k < n; k += nm.len) {
+            if(fn_param != 0 && letters[k] == fn_param) {
+                /* the paramater of the function being read, before any name that starts with it */
+                put(o, "(");
+                put(o, fn_arg);
+                put(o, ")");
+                nm.len = 1;
+                continue;
+            }
             next_name(letters + k, n - k, &nm);
+            if(nm.row != NULL && nm.param != 0) {
+                /* a stored function: f(arg) is its body with the parameter written as (arg) */
+                int at = i + k + nm.len, close = -1, depth = 0, j;
+                bool called = k + nm.len == n && at < r->len && r->items[at]->kind == ED_CHAR && r->items[at]->ch == '(';
+
+                for(j = at; called && j < r->len; j++) {
+                    if(r->items[j]->kind != ED_CHAR)
+                        continue;
+                    if(r->items[j]->ch == '(')
+                        depth++;
+                    else if(r->items[j]->ch == ')' && --depth == 0) {
+                        close = j;
+                        break;
+                    }
+                }
+                if(called && close < 0)
+                    close = r->len; /* a ghost bracket shuts at the end of the row, like everywhere else */
+                if(!called || fn_depth >= FN_DEPTH_MAX) {
+                    memcpy(error_buf, letters + k, (size_t)nm.len);
+                    strcpy(error_buf + nm.len, called ? ": loop" : ": function");
+                    ed_error = error_buf;
+                    o->bad = true;
+                    return;
+                }
+                put_call(o, nm, r, at + 1, close);
+                if(o->bad)
+                    return;
+                i = close + 1;
+                n = 0;
+                break;
+            }
             if(nm.row != NULL) {
                 /* a stored value in its place. read the same way, so it's live */
                 bool was = in_ans;
+                char was_param = fn_param;
 
+                fn_param = 0; /* a letter in there is its own, not the parameter */
                 if(row_has_equals(nm.row)) {
                     if(!allow_equations) {
                         memcpy(error_buf, letters + k, (size_t)nm.len);
                         strcpy(error_buf + nm.len, ": equation");
                         ed_error = error_buf;
                         o->bad = true;
+                        fn_param = was_param;
                         return;
                     }
                     in_ans = in_ans || nm.row == ans_row();
@@ -1540,6 +1653,7 @@ static void put_row(out_t *o, const ed_row_t *r) {
                     put(o, ")");
                 }
                 in_ans = was;
+                fn_param = was_param;
             } else if(nm.engine != NULL) {
                 put(o, nm.engine);
             } else {
@@ -2078,6 +2192,28 @@ int ed_row_word(const ed_row_t *r, int from, char *buf, int max) {
         return -1;
     buf[n] = '\0';
     return n;
+}
+
+int ed_row_length(const ed_row_t *r) {
+    return r->len;
+}
+
+int ed_row_definition(const ed_row_t *r, char *name, int max, char *param) {
+    int n = letter_run(r, 0, name, max), at;
+
+    if(n == 0 || n >= r->len)
+        return -1;
+    name[n] = '\0';
+    at = n;
+    if(at + 4 > r->len)
+        return -1;
+    if(!(r->items[at]->kind == ED_CHAR && r->items[at]->ch == '(')
+       || !(r->items[at + 1]->kind == ED_CHAR && is_letter(r->items[at + 1]->ch))
+       || !(r->items[at + 2]->kind == ED_CHAR && r->items[at + 2]->ch == ')')
+       || !(r->items[at + 3]->kind == ED_CHAR && r->items[at + 3]->ch == '='))
+        return -1;
+    *param = (char)(r->items[at + 1]->ch | 0x20);
+    return at + 4;
 }
 
 bool ed_row_reaches(const ed_row_t *r, const ed_row_t *target) {

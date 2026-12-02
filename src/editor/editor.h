@@ -177,6 +177,9 @@ bool ed_fold_command(editor_t *ed);
 /* the letters from item `from` to the end of the row, lowercased into buf (max + 1
    long). -1 if anything there isn't a letter or there are more than max */
 int ed_row_word(const ed_row_t *r, int from, char *buf, int max);
+/* name(letter)=body at the start of the row: the item the body starts at, name and the letter filled in (name up to max letters). -1 when the row isn't one, 0 length body counts */
+int ed_row_definition(const ed_row_t *r, char *name, int max, char *param);
+int ed_row_length(const ed_row_t *r);
 
 /* does r use the stored row target, directly or through other names. it's how
    storing catches a loop before it hangs */
@@ -196,6 +199,7 @@ typedef struct {
     const ed_row_t *row; /* a stored value, put in its place (and read the same way, so it's live) */
     const char *shown; /* drawn instead of the letters (the pi glyph), NULL = the letters */
     bool bold;
+    char param; /* a stored function: the letter of its parameter, row is its body. 0 for a value */
 } ed_name_t;
 extern bool (*ed_name_lookup)(const char *letters, int n, ed_name_t *out);
 

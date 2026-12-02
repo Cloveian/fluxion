@@ -75,6 +75,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Riemann sums (n up to 50)    | yes\* |
 | A limit of sums as an integral, and back (toint, tosum) | yes\* |
 | Integrals, limits, values and slopes of an unknown f from known ones (given) | yes\* |
+| Your own functions: f(x)=x^2+1, then f(3), f(a+1), integral(f(x),x,0,1) | yes |
 | f from f' or f''             | yes\* |
 | Mean value theorem, Rolle    | yes\* |
 | Continuity at a point        | yes\* |
