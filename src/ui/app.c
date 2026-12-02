@@ -1229,24 +1229,34 @@ static const popup_host_t popup_host = { host_will_edit, popup_insert_func, popu
 
 /* the Catalog page, [2nd][0] like the TI. everything you can type, under the
    same folders as the soft keys, then the plain keys a-z, then all of it a-z
-   again. the keys for it on the right and what it does at the bottom. enter
+   again, a page each. the keys for it on the right and what it does at the bottom. enter
    types it */
 
 /* catalog indexes, plus 200+k for folder k's header, 255 for the keys one and
-   254 for All. ~190 rows today, All has everything a second time */
+   254 for All. All has everything a second time */
 #define CAT_FOLDER  200
 #define CAT_ALL     254
 #define CAT_KEYS    255
 
-static unsigned char cat_order[224];
+#define CAT_ROWS_MAX 460 /* every item once in its folders, once in Keys at most and once in All, and the headers */
+static unsigned char cat_order[CAT_ROWS_MAX];
 static int cat_count;
 
 static bool cat_header(int i) {
     return cat_order[i] >= CAT_FOLDER;
 }
 
+/* the pages: cat_order is a header then its items for each, a page lists one of them. cat_cur is the one showing */
+#define CAT_PAGES_MAX 8
+static int cat_from[CAT_PAGES_MAX], cat_rows[CAT_PAGES_MAX], cat_pages, cat_cur;
+
+/* where row i of the open page sits in cat_order */
+static int cat_at(int i) {
+    return cat_order[cat_from[cat_cur] + i];
+}
+
 static const item_t *cat_item(int i) {
-    return catalog[cat_order[i]];
+    return catalog[cat_at(i)];
 }
 
 /* case doesn't matter, symbols end up first */
@@ -1261,16 +1271,14 @@ static int cat_cmp(const char *a, const char *b) {
     return *a - *b;
 }
 
-static const char *cat_label(int i) {
-    if(cat_order[i] == CAT_KEYS)
-        return "Keys";
-    if(cat_order[i] == CAT_ALL)
-        return "All";
-    if(cat_header(i))
-        return folders[cat_order[i] - CAT_FOLDER].name;
-    return cat_item(i)->label;
+static const char *cat_name(int page) {
+    unsigned char h = cat_order[cat_from[page] - 1];
+
+    return h == CAT_KEYS ? "Keys" : h == CAT_ALL ? "All" : folders[h - CAT_FOLDER].name;
 }
-static const char *cat_help(int i)  { return cat_header(i) ? NULL : cat_item(i)->help; }
+
+static const char *cat_label(int i) { return cat_item(i)->label; }
+static const char *cat_help(int i)  { return cat_item(i)->help; }
 
 /* the key column. which row of the keypad's table types what picking the item
    would, both typed on a scratch line and compaired. found on the first open,
@@ -1337,14 +1345,12 @@ static const char *cat_keys(int i) {
     const char *engine;
     unsigned b;
 
-    if(cat_header(i))
-        return NULL;
     engine = cat_item(i)->engine;
     if(engine != NULL && strcmp(engine, "0-9") == 0)
         return input_digit_keys();
     if(engine != NULL && strcmp(engine, "A-Z") == 0)
         return input_letter_keys();
-    if((b = cat_key[cat_order[i]]) == NO_KEY)
+    if((b = cat_key[cat_at(i)]) == NO_KEY)
         return NULL;
     return input_binding_text(b, text, sizeof text) ? text : NULL;
 }
@@ -1352,8 +1358,6 @@ static const char *cat_keys(int i) {
 static bool cat_pick(int i) {
     const item_t *it;
 
-    if(cat_header(i))
-        return false;   /* page.c doesnt send these, but still */
     it = cat_item(i);
     if(!pick(it, true)) {
         status = it->have == HAVE_NO ? "unsupported" : "keypad only";
@@ -1364,31 +1368,47 @@ static bool cat_pick(int i) {
     return true;
 }
 
-/* the soft keys jump to a section. Keys gets no key, five's all there is, and
-   it's the one you'd scroll through anyway */
+/* the soft keys are pages of their own: Keys gets no key, five's all there is. left and right go round all of them */
 static const char *const cat_softkeys[5] = { "Algebra", "Calculus", "Functions", "Templates", "All" };
 
-/* first row of the k-th section, Keys not counted */
-static int cat_jump(int k) {
-    int i, seen = 0;
+static char cat_title[24];
+static page_t catalog_page; /* below */
 
-    for(i = 0; i < cat_count; i++) {
-        if(!cat_header(i) || cat_order[i] == CAT_KEYS)
+/* page p on show, its name and place in the title, cursor on top */
+static void cat_goto(int p) {
+    cat_cur = p;
+    catalog_page.count = cat_rows[p];
+    snprintf(cat_title, sizeof cat_title, "%s %d/%d", cat_name(p), p + 1, cat_pages);
+    catalog_page.title = cat_title;
+    page_reset();
+}
+
+/* the k-th soft key's page, Keys not counted */
+static int cat_jump(int k) {
+    int p, seen = 0;
+
+    for(p = 0; p < cat_pages; p++) {
+        if(cat_order[cat_from[p] - 1] == CAT_KEYS)
             continue;
-        if(seen++ == k)
-            return i + 1 < cat_count && !cat_header(i + 1) ? i + 1 : -1;
+        if(seen++ == k) {
+            cat_goto(p);
+            break;
+        }
     }
     return -1;
 }
 
-/* right on a row opens its usage page */
-static bool cat_usage(int i, int dir) {
+static bool cat_turn(int dir) {
+    cat_goto((cat_cur + dir + cat_pages) % cat_pages);
+    return true;
+}
+
+/* shift / alpha right on a row opens its usage page */
+static bool cat_more(int i) {
     const char *lines[12], *two[2];
     const item_t *it;
     int n;
 
-    if(dir < 0 || cat_header(i))
-        return false;
     it = cat_item(i);
     n = usage_lines(it->word, lines, 12);
     if(n == 0 && it->help != NULL) { /* no page of its own, what the row says */
@@ -1400,7 +1420,7 @@ static bool cat_usage(int i, int dir) {
 }
 
 static page_t catalog_page = {
-    "Catalog", 0, cat_label, cat_keys, cat_help, cat_pick, cat_header, cat_softkeys, cat_jump, cat_usage
+    "Catalog", 0, cat_label, cat_keys, cat_help, cat_pick, NULL, cat_softkeys, cat_jump, NULL, cat_turn, cat_more
 };
 
 /* where an item sits in catalog[], folders only have the pointers */
@@ -1489,9 +1509,20 @@ static void catalog_open(void) {
 
         cat_sorted(CAT_KEYS, false);
         cat_sorted(CAT_ALL, true);
-        catalog_page.count = cat_count;
+        cat_pages = 0;
+        for(f = 0; f < (unsigned)cat_count; f++) {
+            if(cat_header((int)f)) {
+                if(cat_pages == CAT_PAGES_MAX)
+                    break;
+                cat_from[cat_pages] = (int)f + 1;
+                cat_rows[cat_pages++] = 0;
+            } else if(cat_pages > 0) {
+                cat_rows[cat_pages - 1]++;
+            }
+        }
         cat_find_keys();
     }
+    cat_goto(cat_cur); /* the page it was on last time */
     page_open(&catalog_page);
 }
 

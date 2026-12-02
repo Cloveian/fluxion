@@ -157,7 +157,8 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | ---------------- | --- |
 | Soft key folders | yes |
 | Catalog          | yes |
-| Usage page (right on a catalog row) | yes |
+| Usage page (shift or alpha + right on a catalog row) | yes |
+| Catalog as separate pages, soft keys and left / right switch | yes |
 | Button panel on the desktop (F8)    | yes |
 | Sticky modifiers | yes |
 

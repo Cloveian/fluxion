@@ -21,7 +21,7 @@ the `=` is let through for the commands that take it (`takes_equals` in app.c), 
 
 a command's usage line is one form, short, in one notation: `[,x]` optional with its comma inside, `a|b` a choice, `...` repeats. it's in the command's own table (`cmds[]` in applied.c, calc1.c and so on). a command with nothing in its brackets says it (`bare_usage` in app.c for the ones whose files don't).
 
-the catalog's right arrow opens a usage page: `usage.c` has a table of them by catalog word, a line of the usage, blue lines (`!`) for the other ways, what it does and an example, each typeset by `mathtext.c` (powers, fractions, `int`, `<=` and `->` signs) and shown by the steps page's scrolling (`work_open_doc`). a command with no table row shows its catalog help.
+the catalog's shift / alpha + right opens a usage page (left and right switch the catalog's pages): `usage.c` has a table of them by catalog word, a line of the usage, blue lines (`!`) for the other ways, what it does and an example, each typeset by `mathtext.c` (powers, fractions, `int`, `<=` and `->` signs) and shown by the steps page's scrolling (`work_open_doc`). a command with no table row shows its catalog help.
 
 plain text on screen (messages, the status line, the catalog help) goes through `mathtext_glyphs` so `<=`, `>=`, `!=`, `->`, `pi` and `inf` are the real signs.
 

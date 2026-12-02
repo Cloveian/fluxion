@@ -22,7 +22,7 @@
 (sorry for the massive block of text, I'm too lazy to make it look nice rn ( • ᴗ - ) ✧)
 
 - enter simplifies, cancels stuff in fractions, pulls square factors out of roots ($\sqrt{35\cdot108} \to 6\sqrt{105}$), keeps everything as exact fractions. By hand, it comes out as one fraction: $\frac{6x}{x+1}-\frac{5}{x+1} \to \frac{6x-5}{x+1}$
-- commands take the way you'd write it: `riemann(f, 2 <= x <= 14, 6, left)`, `tangent(f, x = 3)`, `slope((1,2),(4,8))`, `initial(2x, f(1) = 3)`. right on a row in the catalog opens a page with how to use it and an example
+- commands take the way you'd write it: `riemann(f, 2 <= x <= 14, 6, left)`, `tangent(f, x = 3)`, `slope((1,2),(4,8))`, `initial(2x, f(1) = 3)`. the catalog is a page per section (Algebra, Calculus, Functions, Templates, Keys, All: the soft keys or left and right switch), and shift (alpha on the CE) + right on a row opens a page with how to use it and an example
 - other answer forms one key away: expanded, factored, decimal (`[2nd][enter]` cycles them, `[alpha][enter]` is a decimal just once)
 - `factor(` and `expand(`, more than one letter too, $x^2-y^2 \to (x-y)(x+y)$
 - `solve(` polynomials (cubics with no nice root too), with letters in it ($\frac{3x-y}{x+y}=\frac{5}{8} \to x = \frac{13y}{19}$), trig equations, complex roots, and inequalities with a sign chart ($x^2-4<0 \to -2<x<2$)

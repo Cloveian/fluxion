@@ -60,6 +60,13 @@ void page_close(void) {
         depth--;
 }
 
+void page_reset(void) {
+    if(depth == 0)
+        return;
+    stack[depth - 1].sel = settle(stack[depth - 1].page, 0, 1);
+    stack[depth - 1].top = 0;
+}
+
 bool page_is_open(void) {
     return depth > 0;
 }
@@ -97,14 +104,24 @@ bool page_act(action_t a) {
     case A_UP:    o->sel = step(o->page, o->sel, -1); break;
     case A_DOWN:  o->sel = step(o->page, o->sel, 1); break;
     case A_LEFT:  /* a page at a time */
+        if(o->page->turn != NULL && o->page->turn(-1))
+            break;
         if(o->page->adjust != NULL && !is_header(o->page, o->sel) && o->page->adjust(o->sel, -1))
             break;
         o->sel = settle(o->page, o->sel > shown_rows ? o->sel - shown_rows : 0, -1);
         break;
     case A_RIGHT:
+        if(o->page->turn != NULL && o->page->turn(1))
+            break;
         if(o->page->adjust != NULL && !is_header(o->page, o->sel) && o->page->adjust(o->sel, 1))
             break;
         o->sel = settle(o->page, o->sel + shown_rows < n - 1 ? o->sel + shown_rows : n - 1, 1);
+        break;
+    case A_SELECT_RIGHT:
+        if(o->page->more == NULL)
+            return false;   /* plain right instead */
+        if(n > 0 && !is_header(o->page, o->sel))
+            o->page->more(o->sel);  /* a refusal stays put, not a page turn */
         break;
     case A_ENTER:
         if(is_header(o->page, o->sel))

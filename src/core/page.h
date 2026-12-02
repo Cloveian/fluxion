@@ -25,10 +25,13 @@ typedef struct {
     const char *const *softkeys; /* five names for a bar along the bottom, NULL for no bar */
     int (*jump)(int k); /* soft key k (0-4) pressed, the row to go to or -1 */
     bool (*adjust)(int i, int dir); /* left / right (-1, 1) on a row, true when it took it. NULL pages page a screen at a time */
+    bool (*turn)(int dir); /* left / right (-1, 1) at page level, true when it moved to another page of its own (it calls page_reset) */
+    bool (*more)(int i); /* shift / alpha right on a row, true when it took it */
 } page_t;
 
 void page_open(const page_t *page);
 void page_close(void);
+void page_reset(void); /* cursor and scroll back to the top, for a page that changed what it lists */
 bool page_is_open(void);
 
 /* a letter jumps to the next row starting with it. false if it means nothing here */
