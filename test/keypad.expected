@@ -1,8 +1,8 @@
-== key:f8 click:479,123 click:584,183 click:549,183 click:619,363
+== click:537,316 click:33,335 click:222,335 click:159,373 click:600,373
 answer: 10
-== click:479,123 key:f8 click:479,123 click:619,363
+== key:f8 click:33,335 key:f8 click:537,316 click:33,335 click:600,373
 answer: 7
-== key:f8 click:479,303 click:479,243 click:619,363
+== click:474,354 click:537,316 click:474,335 click:600,373
 answer: ((X^(2))/(2))+C
-== key:f8 key:f8 click:479,123 type:5 key:enter
+== key:f8 click:33,335 type:5 key:enter
 answer: 5

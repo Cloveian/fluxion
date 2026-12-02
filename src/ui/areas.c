@@ -16,15 +16,18 @@ void areas_init(void) {
     areas.body = (rect_t){ 0, top_h, SCREEN_W, areas.keys.y - top_h };
     areas.pad = (rect_t){ 0, 0, 0, 0 };
 #ifdef SCREEN_RESIZABLE
-    if(keypad_wanted() && SCREEN_W >= KEYPAD_W + 240) { /* 240 is what the history needs */
-        areas.pad = (rect_t){ SCREEN_W - KEYPAD_W, top_h, KEYPAD_W, areas.keys.y - top_h };
-        areas.body.w = areas.pad.x;
-        areas.keys.w = areas.pad.x;
+    if(keypad_wanted() && SCREEN_W >= KEYPAD_MIN_W && areas.body.h >= keypad_height() + 150) { /* 150 is what the history needs */
+        int h = keypad_height();
+
+        areas.pad = (rect_t){ 0, areas.keys.y - h, SCREEN_W, h };
+        areas.body.h -= h;
     }
 #endif
 }
 
 int areas_page_bottom(bool keys) {
+    if(areas.pad.w != 0)
+        return areas.pad.y;
     return keys ? areas.keys.y : areas.keys.y + areas.keys.h;
 }
 

@@ -9,7 +9,7 @@ typedef struct {
     rect_t top; /* modifiers, form, battery */
     rect_t body; /* history and the input line, or a page */
     rect_t keys; /* soft-key names */
-    rect_t pad; /* the desktop's button panel on the right, w is 0 when it's off or doesn't fit */
+    rect_t pad; /* the desktop's button panel under the body, w is 0 when it's off or doesn't fit */
 } areas_t;
 
 extern areas_t areas;
