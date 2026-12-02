@@ -839,6 +839,43 @@ static void max_to_apply(pcas_ast_t *e) {
         max_to_apply(k);
 }
 
+/*f(x) with x the integration letter (the textbook form) as plain f, everywhere under e*/
+static bool is_f_of(pcas_ast_t *k, pcas_ast_t *var) {
+    return k->type == NODE_OPERATOR && optype(k) == OP_APPLY && ast_ChildLength(k) == 2 && fn_letter(ast_ChildGet(k, 0))
+           && ast_ChildGet(k, 1)->type == NODE_SYMBOL && ast_ChildGet(k, 1)->op.symbol == var->op.symbol;
+}
+
+static void plain_f(pcas_ast_t *parent, pcas_ast_t *var) {
+    LSIZE i, n = ast_ChildLength(parent);
+
+    for(i = 0; i < n; i++) {
+        pcas_ast_t *k = ast_ChildGet(parent, i);
+
+        if(is_f_of(k, var)) {
+            pcas_ast_t *letter = ast_Copy(ast_ChildGet(k, 0));
+
+            if(letter == NULL)
+                return;
+            ast_ChildRemoveIndex(parent, i);
+            ast_Cleanup(k);
+            ast_ChildInsert(parent, letter, i);
+        } else if(k->type == NODE_OPERATOR) {
+            plain_f(k, var);
+        }
+    }
+}
+
+static void plain_f_all(pcas_ast_t *e) {
+    pcas_ast_t *k;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    if((optype(e) == OP_INTEGRAL || optype(e) == OP_LIMIT) && ast_ChildLength(e) >= 2 && ast_ChildGet(e, 1)->type == NODE_SYMBOL)
+        plain_f(e, ast_ChildGet(e, 1));
+    for(k = e->op.operator.base; k != NULL; k = k->next)
+        plain_f_all(k);
+}
+
 static bool varies(pcas_ast_t *e, pcas_ast_t *var) {
     pcas_ast_t *k;
 
@@ -1195,6 +1232,11 @@ pcas_ast_t *given_solve(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_ast_t *t
         max_to_apply(rhs[i]);
     }
     max_to_apply(target);
+    for(i = 0; i < n; i++) {
+        plain_f_all(lhs[i]);
+        plain_f_all(rhs[i]);
+    }
+    plain_f_all(target);
     ders = has_operator(target, OP_DERIV) || has_operator(target, OP_APPLY);
     for(i = 0; i < n; i++) {
         ints = ints || has_integral(lhs[i]);
