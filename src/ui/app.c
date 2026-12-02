@@ -1765,7 +1765,7 @@ static bool edit_act(action_t a) {
         will_edit(runs(a.n));
         if(a.n == ED_PLUS || a.n == ED_SUB || a.n == ED_TIMES || a.n == ED_DIVIDE)
             ans_first();
-        if(a.n == ED_DIVIDE && ed_has_selection(&ed))   /* on top of a fraction (nspire) */
+        if(a.n == ED_DIVIDE && (ed_has_selection(&ed) || a.m != 0))   /* fraction template, typed / on the desktop too */
             ed_insert(&ed, ED_FRAC, NULL);
         else
             type_action(&ed, a);     /* sto-> is value -> name, see names.c */

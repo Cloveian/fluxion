@@ -168,3 +168,11 @@ answer: 5
 answer: 3X+6
 == given(f(2)=3,deriv(f,x,2)=1,g(2)=4,deriv(g,x,2)=5,h(2)=2,deriv(h,x,2)=7,deriv(f*g*h,x,2))
 answer: 122
+== 1/2/2
+answer: ((1)/(4))
+== x^2/3^2+1
+answer: ((X^(2)+9)/(9))
+== 2x/3*3
+answer: 2X
+== (1+2)/3+1/2
+answer: ((3)/(2))

@@ -32,7 +32,7 @@ a comma typed in a slot goes on to the next argument of the call (`call` order: 
 
 ## what a text keyboard does
 
-`ed_typed_char` is only used when a character came from typing (the action's `m` is 1, set in `pc_input.c`, no calculator key ever sets it). a `-` after an operator, `(`, a comma, `=` or at the start is a negate, and an operator, comma or `)` typed in a finished exponent steps out of it first, so `x^2+1` and `2^-1+1` do what they say. `<` then `=` is one `<=` sign.
+`ed_typed_char` is only used when a character came from typing (the action's `m` is 1, set in `pc_input.c`, no calculator key ever sets it). a `-` after an operator, `(`, a comma, `=` or at the start is a negate, and an operator, comma or `)` typed in a finished exponent or a fraction's denominator steps out of it first (one level at a time, so `x^2/3^2+1` and `2^-1+1` do what they say). a typed `/` is the fraction template too (`A_CHAR` in `app.c`, the keypad's divide key has `m` 0 and stays a plain `/`), and `1/-2` keeps its negative sign. `<` then `=` is one `<=` sign.
 
 ## adding one
 

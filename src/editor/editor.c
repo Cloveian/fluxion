@@ -539,13 +539,13 @@ bool ed_insert_call(editor_t *ed, const char *name, const ed_row_t *const *args,
 
 char ed_typed_char(editor_t *ed, char c) {
     const ed_node_t *prev = ed->pos > 0 ? ed->row->items[ed->pos - 1] : NULL;
-    bool exponent = ed->row->parent != NULL && ed->row->parent->kind == ED_POW;
+    bool ends = c == ED_PLUS || c == ED_SUB || c == ED_TIMES || c == ED_DIVIDE || c == '=' || c == '<' || c == '>' || c == ',' || c == ')';
 
-    /* x^2+1: the exponent is done with. - right after ^ is the negative sign */
-    if(exponent && ed->row->len > 0 && !open_before(ed->row, ed->pos) && !ed_has_selection(ed)
-       && (c == ED_PLUS || c == ED_SUB || c == ED_TIMES || c == ED_DIVIDE || c == '=' || c == '<' || c == '>' || c == ',' || c == ')')) {
+    /* x^2+1 and 1/x+1: an exponent or a denominator is done with, one level at a time (x^2/3^2+1). - right after ^ or / is the negative sign */
+    while(ends && ed->row->parent != NULL && ed->row->len > 0 && !open_before(ed->row, ed->pos) && !ed_has_selection(ed)
+          && (ed->row->parent->kind == ED_POW || (ed->row->parent->kind == ED_FRAC && ed->row->parent_slot == 1))) {
         after(ed, ed->row->parent);
-        prev = ed->row->items[ed->pos - 1];
+        prev = ed->pos > 0 ? ed->row->items[ed->pos - 1] : NULL;
     }
     if(c != ED_SUB)
         return c;
