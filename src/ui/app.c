@@ -19,6 +19,7 @@
 #include "calc1.h"
 #include "applied.h"
 #include "series.h"
+#include "given.h"
 #include "platform/clipboard.h"
 #include "tri.h"
 #include "ineq.h"
@@ -673,7 +674,7 @@ static bool has_equals(const char *s) {
 
 /* commands that let an = through: conics (the equation), piecewise (x=v and conditions), implicit, volume (y=c), and the ones that take x = a for a point */
 static bool takes_equals(const char *cmd) {
-    static const char *const names[] = { "ellipse", "hyperbola", "piecewise", "implicit", "volume", "tangent", "normal", "subst", "taylor", "linear", "newton", "continuous", "delta", "definition", "sum", "product", "initial" };
+    static const char *const names[] = { "ellipse", "hyperbola", "piecewise", "implicit", "volume", "tangent", "normal", "subst", "taylor", "linear", "newton", "continuous", "delta", "definition", "sum", "product", "initial", "given" };
     int i;
 
     for(i = 0; i < (int)(sizeof names / sizeof names[0]); i++)
@@ -793,7 +794,7 @@ static bool run(editor_t *line) {
     }
     if(geom_run(cmd, src) || polyfn_run(cmd, src) || tri_run(cmd, src)
        || conic_run(cmd, src) || piece_run(cmd, src) || shapes_run(cmd, src)
-       || range_run(cmd, src) || calc1_run(cmd, src) || applied_run(cmd, src) || series_run(cmd, src)) {
+       || range_run(cmd, src) || calc1_run(cmd, src) || applied_run(cmd, src) || series_run(cmd, src) || given_run(cmd, src)) {
         free(src);
         return true;
     }
@@ -878,7 +879,7 @@ static bool is_action(const item_t *it) {
     return strcmp(it->label, "clear history") == 0 || strcmp(it->label, "show steps") == 0;
 }
 
-/* the steps page for the answer highlighted when the menu opened, or the last one. solve(, system(, expand(, factor(, tangent( and its kin, sum(, average( and the other applied ones, d/dx, limit( and integral( */
+/* the steps page for the answer highlighted when the menu opened, or the last one. solve(, system(, expand(, factor(, tangent( and its kin, sum(, average( and the other applied ones, given(, d/dx, limit( and integral( */
 static void show_steps(void) {
     int at = menu_from >= 0 ? menu_from : history_len - 1;
     const char *cmd;
@@ -920,6 +921,12 @@ static void show_steps(void) {
     if(cmd != NULL && (strcmp(cmd, "divide") == 0 || strcmp(cmd, "apart") == 0)) {
         src = ed_command_arg(&view);
         status = src != NULL ? polyfn_work(cmd, src) : "no steps";
+        free(src);
+        return;
+    }
+    if(cmd != NULL && strcmp(cmd, "given") == 0) {
+        src = ed_command_arg(&view);
+        status = src != NULL ? given_work(cmd, src) : "no steps";
         free(src);
         return;
     }
