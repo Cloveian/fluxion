@@ -30,3 +30,13 @@ arg: K,K,1,5
 (unfinished)
 == tm:integral t:x t:, t:x t:, t:0 t:, t:3
 integral(X,X,0,3)
+== t:sin pow t:4 R t:(x)
+(sin(X))^(4)
+== t:2 t:sin pow t:2 R t:(x) t:+ t:cos pow t:2 R t:(x)
+2(sin(X))^(2)+(cos(X))^(2)
+== t:sin pow t:- t:1 R t:(1)
+asin(1)
+== t:ln pow t:2 R t:(e)
+(ln(e))^(2)
+== t:sin pow t:2 R t:( t:cos pow t:2 R t:(x) t:)
+(sin((cos(X))^(2)))^(2)

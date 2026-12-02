@@ -16,3 +16,9 @@ run tm:sum t:k t:, t:k t:, t:1 t:, t:4 fold arg
 run tm:sum t:k U t:4 D t:1 fold arg
 run tm:product t:k t:, t:k t:, t:1 t:, t:5 fold arg
 run tm:integral t:x t:, t:x t:, t:0 t:, t:3
+# sin^4(x) as a textbook writes it, the parser gets (sin(x))^4. sin^-1(x) is asin(x)
+run t:sin pow t:4 R t:'(x)'
+run t:2 t:sin pow t:2 R t:'(x)' t:+ t:cos pow t:2 R t:'(x)'
+run t:sin pow t:- t:1 R t:'(1)'
+run t:ln pow t:2 R t:'(e)'
+run t:sin pow t:2 R t:'(' t:cos pow t:2 R t:'(x)' t:')'

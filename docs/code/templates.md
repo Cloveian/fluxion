@@ -2,6 +2,8 @@
 
 the input line is a tree: a row is a list of items, an item is a character or a template, and a template has slots that are rows again (`src/editor/editor.c`). fraction, power, root and brackets have one or two slots and are plain enum kinds. everything with more than two slots is one kind, `ED_TMPL`, and the name says which: **integral**, **limit**, **sum**, **product**, **derivat** (d/dx at a point) and **ncr** (the binomial).
 
+a power typed right after a function name is written the textbook way, sin^4(x) is (sin(x))^4 and sin^-1(x) is asin(x) (`fn_powers` in editor.c rewrites the engine text, ln and log keep their -1). the rows themselves stay as typed, only what the parser gets changes.
+
 ## the table
 
 `tmpls[]` in editor.c is the whole definition of a template, one row each:

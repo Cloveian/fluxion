@@ -1525,6 +1525,89 @@ static void put_row(out_t *o, const ed_row_t *r) {
         put(o, ")");
 }
 
+/* the end of the bracket group that opens at s[i], -1 when it doesn't close */
+static int group_end(const char *s, int i) {
+    int depth = 0;
+
+    for(; s[i] != '\0'; i++) {
+        if(s[i] == '(')
+            depth++;
+        else if(s[i] == ')' && --depth == 0)
+            return i;
+    }
+    return -1;
+}
+
+/* sin^4(x) is how a textbook writes sin(x)^4, the editor gives sin^(4)(X). written as (sin(X))^(4) for the parser.
+   sin^-1(x) is asin(x). takes s and gives back the new text (or s when nothing needed it). arguments are copied as they are, fn_powers goes again for the ones inside */
+static char *fn_powers_once(char *s) {
+    static const char *const names[] = { "sinh", "cosh", "tanh", "sin", "cos", "tan", "cot", "sec", "csc", "ln", "log" };
+    char *out;
+    int i, o = 0, n, k, e, a, len;
+    bool any = false;
+
+    if(s == NULL)
+        return NULL;
+    len = (int)strlen(s);
+    out = malloc(2 * (size_t)len + 1);
+    if(out == NULL)
+        return s;
+    for(i = 0; i < len; ) {
+        for(k = 0; k < (int)(sizeof names / sizeof names[0]); k++) {
+            n = (int)strlen(names[k]);
+            if(strncmp(s + i, names[k], (size_t)n) != 0 || (i > 0 && s[i - 1] >= 'a' && s[i - 1] <= 'z') || s[i + n] != '^' || s[i + n + 1] != '(')
+                continue;
+            e = group_end(s, i + n + 1);
+            if(e < 0 || s[e + 1] != '(')
+                continue;
+            a = group_end(s, e + 1);
+            if(a < 0)
+                continue;
+            if(e - (i + n + 2) == 2 && (s[i + n + 2] == '_' || s[i + n + 2] == '-') && s[i + n + 3] == '1') { /* sin^-1(x) is asin(x) */
+                if(k >= 9) /* not ln, log */
+                    continue;
+                out[o++] = 'a';
+                memcpy(out + o, names[k], (size_t)n);
+                o += n;
+                memcpy(out + o, s + e + 1, (size_t)(a - e));
+                o += a - e;
+                i = a + 1;
+                any = true;
+                break;
+            }
+            out[o++] = '(';
+            memcpy(out + o, names[k], (size_t)n);
+            o += n;
+            memcpy(out + o, s + e + 1, (size_t)(a - e)); /* (arg) */
+            o += a - e;
+            out[o++] = ')';
+            out[o++] = '^';
+            memcpy(out + o, s + i + n + 1, (size_t)(e - (i + n))); /* (exponent) */
+            o += e - (i + n);
+            i = a + 1;
+            any = true;
+            break;
+        }
+        if(k == (int)(sizeof names / sizeof names[0]))
+            out[o++] = s[i++];
+    }
+    out[o] = '\0';
+    if(!any) {
+        free(out);
+        return s;
+    }
+    free(s);
+    return out;
+}
+
+static char *fn_powers(char *s) {
+    char *t;
+
+    while((t = fn_powers_once(s)) != s)
+        s = t;
+    return s;
+}
+
 char *ed_to_engine(const editor_t *ed) {
     out_t o = { NULL, 0, 0, false };
 
@@ -1534,7 +1617,7 @@ char *ed_to_engine(const editor_t *ed) {
         free(o.s);
         return NULL;
     }
-    return o.s;
+    return fn_powers(o.s);
 }
 
 char *ed_row_to_engine(const ed_row_t *r) {
@@ -1546,7 +1629,7 @@ char *ed_row_to_engine(const ed_row_t *r) {
         free(o.s);
         return NULL;
     }
-    return o.s;
+    return fn_powers(o.s);
 }
 
 static const char *const commands[] = { "expand", "factor", "eval", "solve", "asym", "domain", "range", "system",
@@ -1618,7 +1701,7 @@ char *ed_command_arg(const editor_t *ed) {
         free(o.s);
         return NULL;
     }
-    return o.s;
+    return fn_powers(o.s);
 }
 
 /* copies items [from, to) of src onto the end of dst, with ans swapped for the
