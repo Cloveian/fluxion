@@ -37,7 +37,7 @@ static const struct { const char *word, *text; } pages[] = {
     { "arclength", "arclength(f, a<=x<=b)\n!also arclength(f, a, b [,x])\nthe length of the curve, set up shown\narclength(x^2, 0<=x<=1) -> sqrt(5)/2 + ln(sqrt(5)+2)/4" },
     { "surface", "surface(f, a<=x<=b)\n!also surface(f, a, b [,x])\nthe area turned about the x axis, f >= 0" },
     { "toint", "toint(f, a<=x<=b)\nthe limit of a Riemann sum as the integral\ntoint(x ln(2+x^2), 2<=x<=3)" },
-    { "given", "given(fact, ..., target)\nintegrals of an unknown f, each fact integral(f,x,a,b) = value\n!f is any letter, the integration letter doesn't matter\ngiven(integral(f,x,1,5)=9.2, integral(f,x,4,5)=3.8, integral(f,x,1,4)) -> 27/5" },
+    { "given", "given(fact, ..., target)\nanswers from facts about an unknown f: integral(f,x,a,b) = value, or limit(f,x,a) = value\n!f is any letter, the integration letter doesn't matter\ngiven(integral(f,x,1,5)=9.2, integral(f,x,4,5)=3.8, integral(f,x,1,4)) -> 5.4\ngiven(limit(f,x,2)=3, limit(g,x,2)=4, limit(f*g+x,x,2)) -> 14" },
     { "tosum", "tosum(f, a<=x<=b)\nthe integral as the limit of right-end sums\ntosum(x^2, 0<=x<=1)" },
     { "continuous", "continuous(f, x=a)\n!also continuous(f, a [,x])\nthe limits from each side against f(a)\ncontinuous(abs(x)/x, x=0) -> a jump" },
     { "sum", "sum(f, a<=k<=b)\n!also sum(f, k, a, b) and sum(f, k=a, b)\nb can be inf for a series\nsum(k^2, 1<=k<=4) -> 30\nsum(1/k^2, 1<=k<=inf) -> pi^2/6" },

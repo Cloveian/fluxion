@@ -251,7 +251,7 @@ ITEM(it_toint, "toint", "toint", ITEM_COMMAND, "toint($)", HAVE_YES,
      "limit of a Riemann sum as an integral, worked",
      "toint(f, a<=x<=b). lim of the sum as an integral")
 ITEM(it_given, "given", "given", ITEM_COMMAND, "given($)", HAVE_YES,
-     "answers from known integrals of an unknown f",
+     "answers from known integrals or limits of an unknown f",
      "given(integral(f,x,1,5)=9.2, integral(f,x,4,5)=3.8, integral(f,x,1,4)) -> 27/5")
 ITEM(it_tosum, "tosum", "tosum", ITEM_COMMAND, "tosum($)", HAVE_YES,
      "the integral as the limit of right-end sums",

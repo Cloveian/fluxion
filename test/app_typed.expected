@@ -112,3 +112,29 @@ message: given(fact, ..., target)
 message: facts: integral = value
 == given(integral(f,x,1,5)=9,integral(f,x,1,5)*integral(f,x,1,5))
 message: given: linear in integrals
+== given(limit(f,x,2)=3,limit(g,x,2)=4,limit(2f+g,x,2))
+answer: 10
+== given(limit(f,x,2)=3,limit(g,x,2)=4,limit(f*g,x,2))
+answer: 12
+== given(limit(f,x,2)=3,limit(g,x,2)=4,limit(f/g,x,2))
+answer: ((3)/(4))
+== given(limit(f,x,2)=3,limit(g,x,2)=0,limit(f/g,x,2))
+message: quotient: bottom 0
+== given(limit(f,x,2)=9,limit(sqrt(f)+x,x,2))
+answer: 5
+== given(limit(f,x,2)=3,limit(f,x,5))
+message: given: limit at another point
+== given(limit(f,x,2)=3,integral(f,x,1,2))
+message: given: one kind of fact
+== given(limit(f,x,0+)=3,limit(f*2,x,0+))
+answer: 6
+== given(limit(f,x,2)=0.5,limit(4f+1,x,2))
+answer: 3
+== given(limit(f,x,2)=3,limit(sin(f),x,2))
+message: given: limit laws only
+== given(limit(f,x,2)=3,limit(f,x,2)*limit(f,x,2))
+answer: 9
+== given(limit(f,x,2)=3,limit(f,x,2)=4,limit(f,x,2))
+message: facts: two values, one limit
+== given(limit(pi,x,2)=3,limit(pi,x,2))
+message: facts: limit = value

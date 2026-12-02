@@ -405,7 +405,7 @@ static const char *rule_for(const frac *lam, int nf) {
     return "known integrals";
 }
 
-pcas_ast_t *given_integrals(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_ast_t *target, steps_t *st, const char **why) {
+static pcas_ast_t *given_integrals(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_ast_t *target, steps_t *st, const char **why) {
     ctx_t c;
     lin_t R[GIVEN_FACTS], T;
     frac lam[GIVEN_FACTS];
@@ -483,4 +483,334 @@ pcas_ast_t *given_integrals(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_ast_
     if(why != NULL)
         *why = answer == NULL && pcas_oom ? "no memory" : c.why;
     return answer;
+}
+
+/*limit laws: facts limit(f,x,a) = value about letters, a target made of them with sum, constant multiple, product, quotient, power and root*/
+
+typedef struct {
+    char sym[GIVEN_FACTS];
+    pcas_ast_t *at[GIVEN_FACTS], *value[GIVEN_FACTS];
+    int side[GIVEN_FACTS], n;
+    const char *why;
+    unsigned laws;
+} lim_t;
+
+enum { LAW_SUM = 1, LAW_MULTIPLE = 2, LAW_PRODUCT = 4, LAW_QUOTIENT = 8, LAW_POWER = 16, LAW_ROOT = 32 };
+
+/*the fact for letter s at a from side*/
+static int fact_of(const lim_t *c, char s, pcas_ast_t *at, int side) {
+    int i;
+
+    for(i = 0; i < c->n; i++)
+        if(c->sym[i] == s && c->side[i] == side && steps_same(at, c->at[i]))
+            return i;
+    return -1;
+}
+
+static bool has_fact_letter(const lim_t *c, pcas_ast_t *e, pcas_ast_t *var) {
+    pcas_ast_t *k;
+    int i;
+
+    if(e->type == NODE_SYMBOL) {
+        if(e->op.symbol == var->op.symbol)
+            return true;
+        for(i = 0; i < c->n; i++)
+            if(c->sym[i] == e->op.symbol)
+                return true;
+        return false;
+    }
+    if(e->type != NODE_OPERATOR)
+        return false;
+    for(k = e->op.operator.base; k != NULL; k = k->next)
+        if(has_fact_letter(c, k, var))
+            return true;
+    return false;
+}
+
+/*which laws e needs, c->why set when it needs something else. only the parts that change with x or a known letter count*/
+static void laws_in(lim_t *c, pcas_ast_t *e, pcas_ast_t *var) {
+    pcas_ast_t *k;
+    int varying = 0;
+
+    if(c->why != NULL || !has_fact_letter(c, e, var) || e->type != NODE_OPERATOR)
+        return;
+    for(k = e->op.operator.base; k != NULL; k = k->next) {
+        if(has_fact_letter(c, k, var))
+            varying++;
+    }
+    switch(optype(e)) {
+    case OP_ADD:
+        c->laws |= LAW_SUM;
+        break;
+    case OP_MULT:
+        c->laws |= varying > 1 ? LAW_PRODUCT : LAW_MULTIPLE;
+        break;
+    case OP_DIV:
+        c->laws |= has_fact_letter(c, ast_ChildGet(e, 1), var) ? LAW_QUOTIENT : LAW_MULTIPLE;
+        break;
+    case OP_POW:
+        if(has_fact_letter(c, ast_ChildGet(e, 1), var))
+            c->why = "given: limit laws only";
+        c->laws |= LAW_POWER;
+        break;
+    case OP_ROOT:
+        if(has_fact_letter(c, ast_ChildGet(e, 0), var))
+            c->why = "given: limit laws only";
+        c->laws |= LAW_ROOT;
+        break;
+    default:
+        c->why = "given: limit laws only";
+        break;
+    }
+    for(k = e->op.operator.base; k != NULL && c->why == NULL; k = k->next)
+        laws_in(c, k, var);
+}
+
+/*e with x written as the point and each letter that has a fact as limit(letter, x, at [,side])*/
+static pcas_ast_t *as_limits(lim_t *c, pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t *at, int side) {
+    pcas_ast_t *out, *k, *copy;
+    pcas_ast_t *child;
+    int i;
+
+    if(c->why != NULL)
+        return NULL;
+    if(e->type == NODE_SYMBOL) {
+        if(e->op.symbol == var->op.symbol)
+            return ast_Copy(at);
+        for(i = 0; i < c->n; i++)
+            if(c->sym[i] == e->op.symbol)
+                break;
+        if(i == c->n)
+            return ast_Copy(e);
+        if(fact_of(c, e->op.symbol, at, side) < 0) {
+            c->why = "given: limit at another point";
+            return NULL;
+        }
+        out = ast_MakeOperator(OP_LIMIT);
+        if(out == NULL)
+            return NULL;
+        copy = ast_MakeSymbol(e->op.symbol);
+        ast_ChildAppend(out, copy);
+        ast_ChildAppend(out, ast_Copy(var));
+        ast_ChildAppend(out, ast_Copy(at));
+        if(side != 0)
+            ast_ChildAppend(out, ast_MakeInt(side));
+        if(ast_ChildGet(out, side != 0 ? 3 : 2) == NULL) { /*an append skipped on oom*/
+            ast_Cleanup(out);
+            return NULL;
+        }
+        return out;
+    }
+    if(e->type != NODE_OPERATOR)
+        return ast_Copy(e);
+    out = ast_MakeOperator(optype(e));
+    if(out == NULL)
+        return NULL;
+    for(child = e->op.operator.base; child != NULL; child = child->next) {
+        k = as_limits(c, child, var, at, side);
+        if(k == NULL) {
+            ast_Cleanup(out);
+            return NULL;
+        }
+        ast_ChildAppend(out, k);
+    }
+    return out;
+}
+
+/*the target with every limit( of an expression written out by the laws*/
+static pcas_ast_t *expand_target(lim_t *c, pcas_ast_t *e) {
+    pcas_ast_t *out, *k;
+    pcas_ast_t *child;
+    int side;
+
+    if(c->why != NULL)
+        return NULL;
+    if(isoptype(e, OP_LIMIT)) {
+        pcas_ast_t *x = ast_ChildGet(e, 1);
+
+        if(x == NULL || x->type != NODE_SYMBOL || ast_ChildGet(e, 2) == NULL) {
+            c->why = "given: limit(f, x, a)";
+            return NULL;
+        }
+        side = limit_side(e);
+        if(side == 2) {
+            c->why = "given: limit(f, x, a)";
+            return NULL;
+        }
+        laws_in(c, ast_ChildGet(e, 0), x);
+        return as_limits(c, ast_ChildGet(e, 0), x, ast_ChildGet(e, 2), side);
+    }
+    if(e->type != NODE_OPERATOR)
+        return ast_Copy(e);
+    out = ast_MakeOperator(optype(e));
+    if(out == NULL)
+        return NULL;
+    for(child = e->op.operator.base; child != NULL; child = child->next) {
+        k = expand_target(c, child);
+        if(k == NULL) {
+            ast_Cleanup(out);
+            return NULL;
+        }
+        ast_ChildAppend(out, k);
+    }
+    return out;
+}
+
+/*e with each limit( of a letter replaced by its value*/
+static pcas_ast_t *put_values(lim_t *c, pcas_ast_t *e) {
+    pcas_ast_t *out, *k;
+    pcas_ast_t *child;
+    int i;
+
+    if(c->why != NULL)
+        return NULL;
+    if(isoptype(e, OP_LIMIT)) {
+        pcas_ast_t *f = ast_ChildGet(e, 0), *at = ast_ChildGet(e, 2);
+
+        i = f != NULL && at != NULL && f->type == NODE_SYMBOL ? fact_of(c, f->op.symbol, at, limit_side(e)) : -1;
+        if(i < 0) {
+            c->why = "undetermined";
+            return NULL;
+        }
+        return ast_Copy(c->value[i]);
+    }
+    if(e->type != NODE_OPERATOR)
+        return ast_Copy(e);
+    out = ast_MakeOperator(optype(e));
+    if(out == NULL)
+        return NULL;
+    for(child = e->op.operator.base; child != NULL; child = child->next) {
+        k = put_values(c, child);
+        if(k == NULL) {
+            ast_Cleanup(out);
+            return NULL;
+        }
+        ast_ChildAppend(out, k);
+    }
+    return out;
+}
+
+/*a division by 0 or 0 to a negative power in e once worked out: no limit law holds there*/
+static void check_bottoms(lim_t *c, pcas_ast_t *e) {
+    pcas_ast_t *b = NULL, *x;
+    pcas_ast_t *k;
+    bool bottom = false;
+
+    if(c->why != NULL || e->type != NODE_OPERATOR)
+        return;
+    if(optype(e) == OP_DIV) {
+        b = ast_Copy(ast_ChildGet(e, 1));
+        bottom = true;
+    } else if(optype(e) == OP_POW) {
+        x = ast_Copy(ast_ChildGet(e, 1)); /*-1 can come as a product till it's worked out*/
+        if(x != NULL) {
+            simplify(x, SIMP_ALL);
+            if(x->type == NODE_NUMBER && mp_rat_compare_zero(x->op.num) < 0) {
+                b = ast_Copy(ast_ChildGet(e, 0));
+                bottom = true;
+            }
+            ast_Cleanup(x);
+        }
+    }
+    if(bottom && b != NULL) {
+        simplify(b, SIMP_ALL);
+        if(is_ast_int(b, 0))
+            c->why = optype(e) == OP_DIV ? "quotient: bottom 0" : "power: base 0";
+    }
+    ast_Cleanup(b);
+    for(k = e->op.operator.base; k != NULL && c->why == NULL; k = k->next)
+        check_bottoms(c, k);
+}
+
+static const struct { unsigned bit; const char *name; } law_names[] = {
+    { LAW_SUM, "sum" }, { LAW_MULTIPLE, "constant multiple" }, { LAW_PRODUCT, "product" }, { LAW_QUOTIENT, "quotient" },
+    { LAW_POWER, "power" }, { LAW_ROOT, "root" }
+};
+
+static pcas_ast_t *given_limits(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_ast_t *target, steps_t *st, const char **why) {
+    lim_t c;
+    pcas_ast_t *t1 = NULL, *t2 = NULL, *answer = NULL, *f;
+    step_t *l;
+    int i, j;
+
+    c.n = 0;
+    c.why = NULL;
+    c.laws = 0;
+    if(n > GIVEN_FACTS)
+        c.why = "given: 6 facts";
+    for(i = 0; i < n && c.why == NULL; i++) {
+        f = isoptype(lhs[i], OP_LIMIT) ? ast_ChildGet(lhs[i], 0) : NULL;
+        if(f == NULL || f->type != NODE_SYMBOL || ast_ChildGet(lhs[i], 2) == NULL || ast_ChildGet(lhs[i], 1)->type != NODE_SYMBOL || has_operator(rhs[i], OP_LIMIT)
+           || limit_side(lhs[i]) == 2 || f->op.symbol == ast_ChildGet(lhs[i], 1)->op.symbol
+           || f->op.symbol == SYM_PI || f->op.symbol == SYM_EULER || f->op.symbol == SYM_IMAG || f->op.symbol == SYM_INF || f->op.symbol == SYM_DNE) {
+            c.why = "facts: limit = value";
+        } else if(inf_sign(rhs[i]) != 0 || has_symbol(rhs[i], SYM_DNE)) {
+            c.why = "given: finite limits";
+        } else if((j = fact_of(&c, f->op.symbol, ast_ChildGet(lhs[i], 2), limit_side(lhs[i]))) >= 0) {
+            if(!steps_same(rhs[i], c.value[j]))
+                c.why = "facts: two values, one limit";
+        } else {
+            c.sym[c.n] = f->op.symbol;
+            c.at[c.n] = ast_ChildGet(lhs[i], 2);
+            c.side[c.n] = limit_side(lhs[i]);
+            c.value[c.n] = rhs[i];
+            c.n++;
+        }
+    }
+    if(c.why == NULL)
+        t1 = expand_target(&c, target);
+    if(c.why == NULL && t1 != NULL)
+        t2 = put_values(&c, t1);
+    if(c.why == NULL && t2 != NULL)
+        check_bottoms(&c, t2);
+    if(c.why == NULL && t2 != NULL) {
+        answer = ast_Copy(t2);
+        if(answer != NULL)
+            simplify(answer, SIMP_ALL);
+        if(answer == NULL || pcas_cancelled) {
+            ast_Cleanup(answer);
+            answer = NULL;
+            c.why = pcas_oom ? "no memory" : "break";
+        } else if(st != NULL) {
+            if((l = steps_expr(st, ast_Copy(target))) != NULL) {
+                l->as_is = true;
+                for(i = 0; i < (int)(sizeof law_names / sizeof law_names[0]); i++)
+                    if(c.laws & law_names[i].bit)
+                        steps_rule(l, law_names[i].name);
+            }
+            if(!steps_same(target, t1) && (l = steps_expr(st, ast_Copy(t1))) != NULL)
+                l->as_is = true;
+            if(!steps_same(t1, t2) && (l = steps_expr(st, ast_Copy(t2))) != NULL)
+                l->as_is = true;
+            if(!steps_same(t2, answer))
+                steps_expr(st, ast_Copy(answer));
+        }
+    } else if(c.why == NULL) {
+        c.why = pcas_oom ? "no memory" : "undetermined";
+    }
+    ast_Cleanup(t1);
+    ast_Cleanup(t2);
+    if(why != NULL)
+        *why = c.why;
+    return answer;
+}
+
+pcas_ast_t *given_solve(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_ast_t *target, steps_t *st, const char **why) {
+    bool ints = has_integral(target), lims = has_operator(target, OP_LIMIT);
+    int i;
+
+    for(i = 0; i < n; i++) {
+        ints = ints || has_integral(lhs[i]);
+        lims = lims || has_operator(lhs[i], OP_LIMIT);
+    }
+    if(ints && lims) {
+        *why = "given: one kind of fact";
+        return NULL;
+    }
+    if(lims)
+        return given_limits(lhs, rhs, n, target, st, why);
+    if(ints)
+        return given_integrals(lhs, rhs, n, target, st, why);
+    *why = "given: integral or limit facts";
+    return NULL;
 }

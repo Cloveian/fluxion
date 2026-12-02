@@ -92,7 +92,7 @@ static pcas_ast_t *solve_given(char *src, steps_t *st, const char **why, bool *d
         *why = error_text[err == E_SUCCESS ? E_GENERIC : err];
         goto done;
     }
-    answer = given_integrals(lhs, rhs, n - 1, target, st, why);
+    answer = given_solve(lhs, rhs, n - 1, target, st, why);
     if(st != NULL && *decimal)
         st->decimal = true;
 done:

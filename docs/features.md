@@ -74,7 +74,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Arc length, surface area     | yes\* |
 | Riemann sums (n up to 50)    | yes\* |
 | A limit of sums as an integral, and back (toint, tosum) | yes\* |
-| Integrals of an unknown f from known ones (given) | yes\* |
+| Integrals and limits of an unknown f from known ones (given) | yes\* |
 | f from f' or f''             | yes\* |
 | Mean value theorem, Rolle    | yes\* |
 | Continuity at a point        | yes\* |
