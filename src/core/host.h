@@ -3,6 +3,9 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include "editor/editor.h"
+#include "core/answer.h"
+#include "core/history.h"
 
 /* what the core needs from the machine it runs on. defined once by whoever links the core (ui/host.c), the core includes no platform header */
 
@@ -14,5 +17,12 @@ size_t host_store_load(const char *slot, void *buf, size_t max);
 /* the system clipboard as text. get returns a copy the caller frees, NULL when there's none */
 void host_clipboard_put(const char *text);
 char *host_clipboard_get(void);
+
+/* lays the answer out in the shell, keeps what it draws for the next entry. *row is its editor row, NULL for a stacked one. false if it couldn't lay it out (out of memory) */
+bool host_answer(const ans_t *a, ed_row_t **row);
+/* e is in the history now. line is the editor it was run from, NULL for one loaded from the store */
+void host_entry_added(const entry_t *e, const editor_t *line);
+/* the entry with that id left the history */
+void host_entry_gone(unsigned id);
 
 #endif

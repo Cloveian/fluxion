@@ -2,7 +2,6 @@
 #define FLUXION_APP_H
 
 #include <stdbool.h>
-#include "render/layout.h"
 #include "engine/ast.h"
 #include "core/answer.h"
 #include "core/values.h"

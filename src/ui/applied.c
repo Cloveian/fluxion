@@ -12,6 +12,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "render/layout.h"
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
 

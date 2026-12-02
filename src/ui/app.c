@@ -1,4 +1,7 @@
 #include "app.h"
+#include "core/core.h"
+#include "core/history.h"
+#include "history_view.h"
 #include "areas.h"
 #include "hover.h"
 #include "core/args.h"
@@ -60,258 +63,13 @@
 */
 
 #define GAP         4
-#define HISTORY_MAX 16          /* enough for now, old ones just scroll off the top */
 
-typedef struct {
-    box_t *in, *out;    /* out == NULL means a message instead */
-    const char *message;
-    unsigned long ms;
-    ed_row_t *row, *out_row;    /* both again as editor rows, for pasting back */
-} entry_t;
-
-static entry_t history[HISTORY_MAX];
-static int history_len;
-
-/*
-    the history works like the nspire's. up from the line highlights the last answer, up
-    again its input, up again the answer before... enter pastes it, [on]+2
-    copies it. left/right goes inside it (browsing) to select just a part.
-*/
-static int hist = -1; /* entry highlighted, -1 = typing in the input line */
-static int cleared; /* [on][clear] on an empty line scrolls everything below this up out of view */
-static bool hist_out; /* its answer instead of its input */
-static bool browsing; /* moving around inside it, with view */
-static editor_t view;
-
-static editor_t ed;
-static editor_t *running = &ed; /* the editor whose line is being run, for push(). the form keys run from view */
-static const char *status;     /* one-line message above the input, or NULL */
 static int cur_x, cur_top; /* where the cursor was last drawn, for the popup */
 
 #define HITS_MAX 24 /* history halves on screen at once, for clicks */
 static struct { int y0, y1, id; } hits[HITS_MAX];
 static int hit_n;
 static int in_left, in_base, in_top; /* where draw_screen put the input line (left edge, baseline) and the band it's in, for mouse clicks */
-static int menu_from = -1;      /* the answer highlighted when it opened, for show steps */
-
-
-/* history */
-
-/* the next free entry, the oldest one goes when it's full */
-static entry_t *push_slot(void) {
-    if(history_len == HISTORY_MAX) {
-        layout_free(history[0].in);
-        layout_free(history[0].out);
-        ed_row_free(history[0].row);
-        ed_row_free(history[0].out_row);
-        memmove(&history[0], &history[1], (HISTORY_MAX - 1) * sizeof(entry_t));
-        history_len--;
-        if(cleared > 0)
-            cleared--;
-    }
-    return &history[history_len++];
-}
-
-#ifdef COMPILE_PC
-static void print_line(const box_t *b) {
-    ed_row_t *r = ed_from_box(b);
-    char *s = r != NULL ? ed_row_to_engine(r) : NULL;
-
-    printf("answer: %s\n", s != NULL ? s : "?");
-    free(s);
-    ed_row_free(r);
-}
-
-static void print_answer(const box_t *out, const char *message) {
-    const box_t *c;
-
-    if(out == NULL)
-        printf("message: %s\n", message != NULL ? message : "");
-    else if(out->kind == BOX_COL)
-        for(c = out->child; c != NULL; c = c->next)
-            print_line(c);
-    else
-        print_line(out);
-}
-#endif
-
-/* always called while the editor in running still has the line that was run */
-static void push(box_t *out, const char *message, unsigned long ms) {
-    entry_t *h = push_slot();
-
-#ifdef COMPILE_PC
-    if(getenv("FLX_WORK") != NULL) /* for fitting the cost estimate */
-        fprintf(stderr, "work %lu ms %lu\n", pcas_work, ms);
-#endif
-    h->in = ed_layout(running, &draw_font, false);
-    h->out = out;
-    h->message = message;
-    h->ms = ms;
-    h->row = ed_copy_line(running);
-    /* a stacked answer (asym) has no one-line editor form, so it can't be
-       browsed into or saved. it just goes when the app does */
-    h->out_row = out != NULL && out->kind != BOX_COL ? ed_from_box(out) : NULL;
-#ifdef COMPILE_PC
-    if(getenv("FLX_ANSWER") != NULL) /* the answer as engine text, a line each, for tools/fuzz.py */
-        print_answer(out, message);
-#endif
-}
-
-/* the same with an answer model, laid out here. takes a */
-void push_ans(ans_t *a, const char *message, unsigned long ms) {
-    box_t *out = ans_boxes(a);
-
-    ans_free(a);
-    if(out == NULL && message == NULL)
-        message = "no memory"; /* laying it out failed, an entry needs one or the other */
-    push(out, message, ms);
-}
-
-/* an entry back from the store, just the two rows. the boxes get drawn from them
-   the way browsing does it. takes the rows */
-static void push_loaded(ed_row_t *row, ed_row_t *out_row) {
-    entry_t *h = push_slot();
-
-    h->in = ed_load(&view, row, true) ? ed_layout(&view, &draw_font, false) : NULL;
-    h->out = ed_load(&view, out_row, true) ? ed_layout(&view, &draw_font, false) : NULL;
-    h->message = h->out == NULL ? "(lost)" : NULL;
-    h->ms = 0;
-    h->row = row;
-    h->out_row = out_row;
-}
-
-/*
-    the history between runs (platform/store.h): a format byte, then for every
-    entry that has an answer its input row and answer row. capped, the oldest go
-    first. saved on the way out, so a crash loses the session, which is fine
-*/
-#define HISTORY_SLOT "FLXHIST"
-#define HISTORY_SAVE_MAX (12 * 1024)
-#define ENTRY_MAX 1024  /* one entry, bigger ones just don't get kept */
-
-static void history_save(void) {
-    unsigned char *buf = malloc(HISTORY_SAVE_MAX), *tmp = malloc(ENTRY_MAX);
-    size_t size[HISTORY_MAX], total = 1, at = 1;
-    int i, first = 0;
-
-    if(buf == NULL || tmp == NULL) {
-        free(buf);
-        free(tmp);
-        return;
-    }
-    /* sizes first so the cut comes off the old end, not the new */
-    for(i = 0; i < history_len; i++) {
-        size_t a = 0, b = 0;
-
-        if(history[i].row != NULL && history[i].out_row != NULL) {
-            a = ed_row_save(history[i].row, tmp, ENTRY_MAX);
-            b = a > 0 ? ed_row_save(history[i].out_row, tmp, ENTRY_MAX - a) : 0;
-        }
-        size[i] = a > 0 && b > 0 ? a + b : 0;
-    }
-    for(i = history_len - 1; i >= 0; i--) {
-        if(total + size[i] > HISTORY_SAVE_MAX)
-            break;
-        total += size[i];
-        first = i;
-    }
-    buf[0] = ED_FORMAT;
-    for(i = first; i < history_len; i++) {
-        if(size[i] == 0)
-            continue;
-        at += ed_row_save(history[i].row, buf + at, HISTORY_SAVE_MAX - at);
-        at += ed_row_save(history[i].out_row, buf + at, HISTORY_SAVE_MAX - at);
-    }
-    store_save(HISTORY_SLOT, buf, at);
-    free(buf);
-    free(tmp);
-}
-
-static void history_load(void) {
-    unsigned char *buf = malloc(HISTORY_SAVE_MAX);
-    size_t n, at = 1;
-
-    if(buf == NULL)
-        return;
-    n = store_load(HISTORY_SLOT, buf, HISTORY_SAVE_MAX);
-    if(n < 1 || n > HISTORY_SAVE_MAX || buf[0] != ED_FORMAT) {
-        free(buf);
-        return;
-    }
-    while(at < n) {
-        size_t used = 0;
-        ed_row_t *row = ed_row_load(buf + at, n - at, &used), *out;
-
-        if(row == NULL)
-            break;
-        at += used;
-        out = ed_row_load(buf + at, n - at, &used);
-        if(out == NULL) {
-            ed_row_free(row);
-            break;
-        }
-        at += used;
-        push_loaded(row, out);
-    }
-    free(buf);
-}
-
-static void clear_history(void) {
-    while(history_len > 0) {
-        history_len--;
-        layout_free(history[history_len].in);
-        layout_free(history[history_len].out);
-        ed_row_free(history[history_len].row);
-        ed_row_free(history[history_len].out_row);
-    }
-    hist = -1;
-    cleared = 0;
-    browsing = false;
-}
-
-/* the row that's highlighted */
-static const ed_row_t *hist_row(void) {
-    return hist_out ? history[hist].out_row : history[hist].row;
-}
-
-/* ans, for the editor. the newest answer there is, an error or a "stored"
-   doesn't wipe it (the TI's Ans doesn't either) */
-static const ed_row_t *last_answer(void) {
-    int i;
-
-    for(i = history_len - 1; i >= 0; i--)
-        if(history[i].out_row != NULL)
-            return history[i].out_row;
-    return NULL;
-}
-
-/* up off the top of the input line */
-static void history_open(void) {
-    if(history_len == 0)
-        return;
-    hist = history_len - 1;
-    hist_out = history[hist].out_row != NULL;
-    browsing = false;
-}
-
-/* -- undo -- */
-
-/* the last key typed a plain character. a run of those is one undo step, else
-   undoing "sin(x)+12" would take forever */
-static bool typing_run;
-
-/* call before a key changes the line */
-static void will_edit(bool typing) {
-    if(!(typing && typing_run))
-        ed_checkpoint(&ed);
-    typing_run = typing;
-}
-
-/* the line's been run, clear it (undo brings it back) */
-static void line_done(void) {
-    will_edit(false);
-    ed_clear(&ed);
-}
 
 /* running the engine */
 
@@ -339,7 +97,7 @@ static void run_solve(char *src) {
     int n, i, found = 0;
 
     if(why != NULL) {
-        push(NULL, why, 0);
+        push_message(why, 0);
         return;
     }
 
@@ -370,11 +128,11 @@ static void run_solve(char *src) {
     ast_Cleanup(e);
 
     if(pcas_cancelled)
-        push(NULL, pcas_oom ? "no memory" : "break", ms);
+        push_message(pcas_oom ? "no memory" : "break", ms);
     else if(n == SOLVE_UNKNOWN && found > 0)
         push_ans(numeric_ans(shown, num, found), NULL, ms);
     else if(n == SOLVE_UNKNOWN)
-        push(NULL, "no solution", ms);
+        push_message("no solution", ms);
     else if(n == SOLVE_ALL)
         push_ans(ans_text("true", 0), NULL, ms);
     else if(n == 0)
@@ -418,12 +176,12 @@ static void run_asym(char *src) {
     ast_Cleanup(e);
 
     if(pcas_cancelled) {
-        push(NULL, pcas_oom ? "no memory" : "break", ms);
+        push_message(pcas_oom ? "no memory" : "break", ms);
         asym_free(&a);
         return;
     }
     if(!ok) {
-        push(NULL, "bottom=0: no solution", ms);
+        push_message("bottom=0: no solution", ms);
         return;
     }
     ne = asym_ends(&a, ends);
@@ -484,12 +242,12 @@ static void run_domain(char *src) {
     ast_Cleanup(e);
 
     if(pcas_cancelled) {
-        push(NULL, pcas_oom ? "no memory" : "break", ms);
+        push_message(pcas_oom ? "no memory" : "break", ms);
         domain_free(&d);
         return;
     }
     if(!ok) {
-        push(NULL, "bottom: always 0", ms);
+        push_message("bottom: always 0", ms);
         return;
     }
     if(d.empty) {
@@ -503,7 +261,7 @@ static void run_domain(char *src) {
     if(d.lower == NULL && d.upper == NULL && d.nholes == 0) {
         /* "all reals (and maybe more)" would be a lie the other way round */
         if(d.partial)
-            push(NULL, "no solution", ms);
+            push_message("no solution", ms);
         else
             push_ans(ans_text("all reals", 0), NULL, ms);
         return;
@@ -540,7 +298,7 @@ static void run_truth(char *src) {
 
     if(why != NULL || r == NULL) {
         ast_Cleanup(l);
-        push(NULL, why != NULL ? why : "no = here", 0);
+        push_message(why != NULL ? why : "no = here", 0);
         return;
     }
     if(setting_angle == ANGLE_DEGREES) {
@@ -553,7 +311,7 @@ static void run_truth(char *src) {
     ast_Cleanup(l);
     ast_Cleanup(r);
     if(pcas_cancelled) {
-        push(NULL, pcas_oom ? "no memory" : "break", 0);
+        push_message(pcas_oom ? "no memory" : "break", 0);
         return;
     }
     if(res == TRUTH_FALSE && t.nvars > 0) { /* x = 1, y = 1/2 */
@@ -581,7 +339,7 @@ static void run_system(char *src) {
     const char *why = read_system(src, eqs, vars, shown, &n);
 
     if(why != NULL) {
-        push(NULL, why, 0);
+        push_message(why, 0);
         return;
     }
 
@@ -592,11 +350,11 @@ static void run_system(char *src) {
         ast_Cleanup(eqs[i]);
 
     if(pcas_cancelled)
-        push(NULL, pcas_oom ? "no memory" : "break", ms);
+        push_message(pcas_oom ? "no memory" : "break", ms);
     else if(got == SOLVE_UNKNOWN)
-        push(NULL, "no solution", ms);
+        push_message("no solution", ms);
     else if(got == SOLVE_ALL)
-        push(NULL, "system: same equation", ms);
+        push_message("system: same equation", ms);
     else if(got == 0)
         push_ans(ans_text("false", 0), NULL, ms);
     else {
@@ -696,7 +454,7 @@ static bool run(editor_t *line) {
 
     if(ed_is_empty(line))
         return false;
-    running = line;
+    core.running = line;
     layout_decimal(form_get() == FORM_DECIMAL);
     ed_fold_command(line);  /* solve( typed out counts the same as picked */
     cmd = ed_command(line);
@@ -708,12 +466,12 @@ static bool run(editor_t *line) {
 
         if(handled) {
             if(err != NULL) {
-                status = err;
+                core.status = err;
                 return false;
             }
-            push(NULL, "stored", 0);
+            push_message("stored", 0);
             if(!names_save())
-                status = "stored, not saved";
+                core.status = "stored, not saved";
             return true;
         }
     }
@@ -727,12 +485,12 @@ static bool run(editor_t *line) {
             const char *err = names_store_line(line->root, arrow, &deleted);
 
             if(err != NULL) {
-                status = err;
+                core.status = err;
                 return false;
             }
-            push(NULL, deleted ? "deleted" : "stored", 0);
+            push_message(deleted ? "deleted" : "stored", 0);
             if(!names_save())
-                status = "store: not saved";
+                core.status = "store: not saved";
             return true;
         }
     }
@@ -749,7 +507,7 @@ static bool run(editor_t *line) {
 
             strcpy(msg, "x: stored");
             msg[0] = var[0];
-            status = msg;
+            core.status = msg;
             return false;
         }
     }
@@ -759,13 +517,13 @@ static bool run(editor_t *line) {
         const char *usage = bare_usage(cmd);
 
         if(usage != NULL) {
-            push(NULL, usage, 0);
+            push_message(usage, 0);
             return true;
         }
         src = calloc(1, 1);
     }
     if(src == NULL) {
-        status = ed_error != NULL ? ed_error : "empty box";
+        core.status = ed_error != NULL ? ed_error : "empty box";
         return false;
     }
     if(cmd == NULL)
@@ -774,7 +532,7 @@ static bool run(editor_t *line) {
     /* no nesting commands yet, expand(...) has to be the whole line (todo, ugh) */
     if(ed_has_command(src)) {
         free(src);
-        status = "command: whole line";
+        core.status = "command: whole line";
         return false;
     }
 
@@ -806,7 +564,7 @@ static bool run(editor_t *line) {
     }
     if(has_equals(src) && !takes_equals(cmd)) {
         free(src);
-        status = "no = here";
+        core.status = "no = here";
         return false;
     }
     if(geom_run(cmd, src) || polyfn_run(cmd, src) || tri_run(cmd, src)
@@ -820,7 +578,7 @@ static bool run(editor_t *line) {
     free(src);
 
     if(err != E_SUCCESS || e == NULL) {
-        push(NULL, error_text[err], 0);
+        push_message(error_text[err], 0);
         return true;
     }
     if(setting_angle == ANGLE_DEGREES)
@@ -878,20 +636,8 @@ static bool run(editor_t *line) {
 }
 
 static void evaluate(void) {
-    if(run(&ed))
+    if(run(&core.ed))
         line_done();
-}
-
-/* so a form switch swaps the last answer out instead of stacking a second copy */
-static void pop_last(void) {
-    entry_t *h = &history[--history_len];
-
-    layout_free(h->in);
-    layout_free(h->out);
-    ed_row_free(h->row);
-    ed_row_free(h->out_row);
-    if(cleared > history_len)
-        cleared = history_len;
 }
 
 /* the Tools rows that do something, no [x] in front */
@@ -901,58 +647,58 @@ static bool is_action(const item_t *it) {
 
 /* the steps page for the answer highlighted when the menu opened, or the last one. solve(, system(, expand(, factor(, tangent( and its kin, sum(, average( and the other applied ones, given(, d/dx, limit( and integral( */
 static void show_steps(void) {
-    int at = menu_from >= 0 ? menu_from : history_len - 1;
+    int at = core.menu_from >= 0 ? core.menu_from : history_len - 1;
     const char *cmd;
     char *src;
 
-    if(at < 0 || !ed_load(&view, history[at].row, true)) {
-        status = "no steps";
+    if(at < 0 || !ed_load(&core.view, history[at].row, true)) {
+        core.status = "no steps";
         return;
     }
-    cmd = ed_command(&view);
+    cmd = ed_command(&core.view);
     if(cmd != NULL && (strcmp(cmd, "expand") == 0 || strcmp(cmd, "factor") == 0)) {
         pcas_error_t err;
         pcas_ast_t *e;
 
-        src = ed_command_arg(&view);
+        src = ed_command_arg(&core.view);
         e = src != NULL ? args_parse_deg(src, &err) : NULL;
         free(src);
         if(e == NULL) {
-            status = "no steps";
+            core.status = "no steps";
             return;
         }
-        status = work_open_expr(strcmp(cmd, "expand") == 0 ? 'e' : 'f', e);
+        core.status = work_open_expr(strcmp(cmd, "expand") == 0 ? 'e' : 'f', e);
         return;
     }
     if(cmd != NULL && (strcmp(cmd, "tangent") == 0 || strcmp(cmd, "critical") == 0 || strcmp(cmd, "extrema") == 0
                        || strcmp(cmd, "inflect") == 0 || strcmp(cmd, "implicit") == 0 || strcmp(cmd, "normal") == 0
                        || strcmp(cmd, "taylor") == 0 || strcmp(cmd, "increasing") == 0 || strcmp(cmd, "subst") == 0)) {
-        src = ed_command_arg(&view);
-        status = src != NULL ? calc1_work(cmd, src) : "no steps";
+        src = ed_command_arg(&core.view);
+        core.status = src != NULL ? calc1_work(cmd, src) : "no steps";
         free(src);
         return;
     }
     if(cmd != NULL && (strcmp(cmd, "sum") == 0 || strcmp(cmd, "product") == 0 || strcmp(cmd, "radius") == 0)) {
-        src = ed_command_arg(&view);
-        status = src != NULL ? series_work(cmd, src) : "no steps";
+        src = ed_command_arg(&core.view);
+        core.status = src != NULL ? series_work(cmd, src) : "no steps";
         free(src);
         return;
     }
     if(cmd != NULL && (strcmp(cmd, "divide") == 0 || strcmp(cmd, "apart") == 0)) {
-        src = ed_command_arg(&view);
-        status = src != NULL ? polyfn_work(cmd, src) : "no steps";
+        src = ed_command_arg(&core.view);
+        core.status = src != NULL ? polyfn_work(cmd, src) : "no steps";
         free(src);
         return;
     }
     if(cmd != NULL && strcmp(cmd, "given") == 0) {
-        src = ed_command_arg(&view);
-        status = src != NULL ? given_work(cmd, src) : "no steps";
+        src = ed_command_arg(&core.view);
+        core.status = src != NULL ? given_work(cmd, src) : "no steps";
         free(src);
         return;
     }
     if(applied_has(cmd)) {
-        src = ed_command_arg(&view);
-        status = src != NULL ? applied_work(cmd, src) : "no steps";
+        src = ed_command_arg(&core.view);
+        core.status = src != NULL ? applied_work(cmd, src) : "no steps";
         free(src);
         return;
     }
@@ -961,25 +707,25 @@ static void show_steps(void) {
         pcas_error_t err;
         pcas_ast_t *e;
 
-        src = ed_to_engine(&view);
+        src = ed_to_engine(&core.view);
         src = src != NULL ? calls_forms(src) : NULL;
         e = src != NULL ? args_parse_deg(src, &err) : NULL; /* like run(), so the steps end at its answer */
         free(src);
         if(e != NULL) { /* anything but those 3 gets simplified a phase at a time */
-            status = isoptype(e, OP_DERIV) || isoptype(e, OP_LIMIT) || isoptype(e, OP_INTEGRAL) ? work_open_calc(e) : work_open_expr('s', e);
+            core.status = isoptype(e, OP_DERIV) || isoptype(e, OP_LIMIT) || isoptype(e, OP_INTEGRAL) ? work_open_calc(e) : work_open_expr('s', e);
             return;
         }
     }
     if(cmd == NULL || (strcmp(cmd, "solve") != 0 && strcmp(cmd, "roots") != 0 && strcmp(cmd, "system") != 0)) {
-        status = "no steps";
+        core.status = "no steps";
         return;
     }
-    src = ed_command_arg(&view);
+    src = ed_command_arg(&core.view);
     if(src == NULL) {
-        status = "no steps";
+        core.status = "no steps";
         return;
     }
-    status = strcmp(cmd, "system") == 0 ? work_open_system(src) : work_open(src);
+    core.status = strcmp(cmd, "system") == 0 ? work_open_system(src) : work_open(src);
     free(src);
 }
 
@@ -988,12 +734,12 @@ static void show_steps(void) {
    left alone */
 static void form_set(form_t f) {
     form_put(f);
-    if(history_len == 0 || hist >= 0)
+    if(history_len == 0 || core.hist >= 0)
         return;
-    if(ed_load(&view, history[history_len - 1].row, true)) {
-        pop_last();
+    if(ed_load(&core.view, history[history_len - 1].row, true)) {
+        history_pop();
         busy_start();
-        run(&view);
+        run(&core.view);
     }
 }
 
@@ -1084,7 +830,7 @@ static bool pick_into(editor_t *into, const item_t *it, bool dry) {
 
         if(strcmp(it->label, "clear history") == 0) {
             if(!dry)
-                clear_history();
+                history_clear();
             return true;
         }
         if(strcmp(it->label, "show steps") == 0) {
@@ -1204,7 +950,7 @@ static bool pick_into(editor_t *into, const item_t *it, bool dry) {
 }
 
 static bool pick(const item_t *it, bool dry) {
-    return pick_into(&ed, it, dry);
+    return pick_into(&core.ed, it, dry);
 }
 
 /* the rows drawn as whatever picking them would put in the line. goes through
@@ -1224,11 +970,11 @@ static void host_will_edit(void) {
 }
 
 static void menu_say(const char *message) {
-    status = message;
+    core.status = message;
 }
 
 static bool menu_said(void) {
-    return status != NULL;
+    return core.status != NULL;
 }
 
 static int menu_checked(const item_t *it) {
@@ -1238,11 +984,11 @@ static int menu_checked(const item_t *it) {
 static const menu_host_t menu_host = { pick, menu_preview, host_will_edit, menu_say, menu_said, menu_checked };
 
 static void popup_insert_func(const char *name) {
-    ed_insert(&ed, ED_FUNC, name);
+    ed_insert(&core.ed, ED_FUNC, name);
 }
 
 static void popup_insert_char(char c) {
-    ed_insert_char(&ed, c);
+    ed_insert_char(&core.ed, c);
 }
 
 static const popup_host_t popup_host = { host_will_edit, popup_insert_func, popup_insert_char };
@@ -1380,7 +1126,7 @@ static bool cat_pick(int i) {
 
     it = cat_item(i);
     if(!pick(it, true)) {
-        status = it->have == HAVE_NO ? "unsupported" : "keypad only";
+        core.status = it->have == HAVE_NO ? "unsupported" : "keypad only";
         return true;
     }
     will_edit(false);
@@ -1557,12 +1303,9 @@ static bool runs(int c) {
 /* an operator first thing on an empty line works on the last answer, like the
    TI. not (-), that's starting a new number */
 static void ans_first(void) {
-    if(ed_is_empty(&ed) && last_answer() != NULL)
-        type_text(&ed, "ans");
+    if(ed_is_empty(&core.ed) && last_answer() != NULL)
+        type_text(&core.ed, "ans");
 }
-
-static ed_row_t *clipboard;
-static char *shared; /* last copy as the system clipboard has it, pasting the same keeps the editor's rows */
 
 /* system clipboard text as a row, NULL when it isn't math. other programs write - as a minus after something, a negative before it */
 static ed_row_t *row_from_text(const char *text) {
@@ -1756,22 +1499,22 @@ static bool paste_command(const char *text) {
             args[k / 2] = items[k].row;
         if(plain) {
             will_edit(false);
-            if(ed_insert_call(&ed, name, args, n / 2 + 1)) {
+            if(ed_insert_call(&core.ed, name, args, n / 2 + 1)) {
                 ok = true;
                 goto done;
             }
         }
     }
     will_edit(false);
-    type_text(&ed, name);
-    ed_insert_char(&ed, '(');
+    type_text(&core.ed, name);
+    ed_insert_char(&core.ed, '(');
     for(i = 0; i < n; i++) {
         if(items[i].row != NULL)
-            ed_paste(&ed, items[i].row);
+            ed_paste(&core.ed, items[i].row);
         else
-            ed_insert_char(&ed, items[i].ch);
+            ed_insert_char(&core.ed, items[i].ch);
     }
-    ed_insert_char(&ed, ')');
+    ed_insert_char(&core.ed, ')');
     ok = true;
 done:
     for(i = 0; i < PASTE_ITEMS_MAX; i++)
@@ -1924,7 +1667,7 @@ static bool paste_plain(const char *s, size_t n) {
             i++;
         } else if(c == '^') {
             i++;
-            ed_insert(&ed, ED_POW, NULL);
+            ed_insert(&core.ed, ED_POW, NULL);
             if(i < n && s[i] == '(') { /* the bracket group is the exponent */
                 for(j = i, depth = 0; j < n; j++) {
                     if(s[j] == '(')
@@ -1947,12 +1690,12 @@ static bool paste_plain(const char *s, size_t n) {
                     return false;
                 i = j;
             }
-            ed_right(&ed); /* out of the exponent */
+            ed_right(&core.ed); /* out of the exponent */
         } else if(c == '-' || c == '_') {
-            ed_insert_char(&ed, ed_typed_char(&ed, ED_SUB));
+            ed_insert_char(&core.ed, ed_typed_char(&core.ed, ED_SUB));
             i++;
         } else if(isalnum((unsigned char)c) || strchr(".,()=<>!%+*/", c) != NULL) {
-            ed_insert_char(&ed, isupper((unsigned char)c) ? (char)tolower((unsigned char)c) : c); /* the engine writes a variable as a capital */
+            ed_insert_char(&core.ed, isupper((unsigned char)c) ? (char)tolower((unsigned char)c) : c); /* the engine writes a variable as a capital */
             i++;
         } else {
             return false;
@@ -2021,8 +1764,8 @@ static void plain_text(char *text) {
 static void clipboard_share(const ed_row_t *row) {
     char *text = ed_row_to_engine(row);
 
-    free(shared);
-    shared = text;
+    free(core.shared);
+    core.shared = text;
     if(text == NULL)
         return;
     plain_text(text);
@@ -2040,7 +1783,7 @@ static bool edit_act(action_t a) {
         will_edit(false);
         break;
     default:
-        typing_run = false;     /* not an edit (enter saves its own step) */
+        core.typing_run = false;     /* not an edit (enter saves its own step) */
         break;
     }
 
@@ -2048,22 +1791,22 @@ static bool edit_act(action_t a) {
     case A_QUIT:   return false;
     case A_CHAR:
         if(a.m != 0)
-            a.n = ed_typed_char(&ed, (char)a.n); /* a text keyboard's - and what ends an exponent */
+            a.n = ed_typed_char(&core.ed, (char)a.n); /* a text keyboard's - and what ends an exponent */
         will_edit(runs(a.n));
         if(a.n == ED_PLUS || a.n == ED_SUB || a.n == ED_TIMES || a.n == ED_DIVIDE)
             ans_first();
-        if(a.n == ED_DIVIDE && (ed_has_selection(&ed) || a.m != 0))   /* fraction template, typed / on the desktop too */
-            ed_insert(&ed, ED_FRAC, NULL);
+        if(a.n == ED_DIVIDE && (ed_has_selection(&core.ed) || a.m != 0))   /* fraction template, typed / on the desktop too */
+            ed_insert(&core.ed, ED_FRAC, NULL);
         else
-            type_action(&ed, a);     /* sto-> is value -> name, see names.c */
+            type_action(&core.ed, a);     /* sto-> is value -> name, see names.c */
         break;
     case A_TEMPLATE:
         if(a.n == ED_POW)
             ans_first();
-        type_action(&ed, a);
+        type_action(&core.ed, a);
         break;
     case A_FUNC: case A_POWER: case A_TYPE:
-        type_action(&ed, a);
+        type_action(&core.ed, a);
         break;
     case A_ITEM: {
         const item_t *it = names_builtin(a.s, (int)strlen(a.s));
@@ -2078,60 +1821,60 @@ static bool edit_act(action_t a) {
     /* with something selected, left/right just drop it on that side (like any
        text box) */
     case A_LEFT:
-        if(ed_has_selection(&ed))
-            ed_deselect(&ed, true);
+        if(ed_has_selection(&core.ed))
+            ed_deselect(&core.ed, true);
         else
-            ed_left(&ed);
+            ed_left(&core.ed);
         break;
     case A_RIGHT:
-        if(ed_has_selection(&ed))
-            ed_deselect(&ed, false);
+        if(ed_has_selection(&core.ed))
+            ed_deselect(&core.ed, false);
         else
-            ed_right(&ed);
+            ed_right(&core.ed);
         break;
     case A_UP:
-        if(!ed_up(&ed))
+        if(!ed_up(&core.ed))
             history_open();
         break;
-    case A_DOWN:   ed_down(&ed); break;
-    case A_SLOT:   ed_tab(&ed, a.n); break;
-    case A_SELECT_LEFT:  typing_run = false; ed_select_left(&ed); break;
-    case A_SELECT_RIGHT: typing_run = false; ed_select_right(&ed); break;
-    case A_LINE_START:   ed_home(&ed); break;
-    case A_LINE_END:     ed_end(&ed); break;
+    case A_DOWN:   ed_down(&core.ed); break;
+    case A_SLOT:   ed_tab(&core.ed, a.n); break;
+    case A_SELECT_LEFT:  core.typing_run = false; ed_select_left(&core.ed); break;
+    case A_SELECT_RIGHT: core.typing_run = false; ed_select_right(&core.ed); break;
+    case A_LINE_START:   ed_home(&core.ed); break;
+    case A_LINE_END:     ed_end(&core.ed); break;
 
-    case A_BACKSPACE: case A_CLEAR: ed_backspace(&ed); break;
-    case A_DELETE: ed_delete(&ed); break;
+    case A_BACKSPACE: case A_CLEAR: ed_backspace(&core.ed); break;
+    case A_DELETE: ed_delete(&core.ed); break;
     case A_CLEAR_LINE:
         /* on an empty line it clears the screen instead. nothing gets deleted,
            the history just scrolls up out of view and up brings it back */
-        if(a.n && ed_is_empty(&ed)) {
-            cleared = history_len;
+        if(a.n && ed_is_empty(&core.ed)) {
+            core.cleared = history_len;
             break;
         }
         will_edit(false);
-        ed_clear(&ed);
+        ed_clear(&core.ed);
         break;
     case A_CUT:
     case A_COPY: {
-        ed_row_t *copy = ed_copy(&ed);
+        ed_row_t *copy = ed_copy(&core.ed);
 
         if(copy == NULL) {
-            status = ed_has_selection(&ed) ? "no memory" : "no selection";
+            core.status = ed_has_selection(&core.ed) ? "no memory" : "no selection";
             break;
         }
-        ed_row_free(clipboard);
-        clipboard = copy;
+        ed_row_free(core.clipboard);
+        core.clipboard = copy;
         clipboard_share(copy);
         if(a.op == A_CUT) {
             will_edit(false);
-            ed_erase_selection(&ed);
+            ed_erase_selection(&core.ed);
         }
         break;
     }
     case A_PASTE: {
         char *raw = clipboard_get(), *outside = raw;
-        bool theirs = raw != NULL && (shared == NULL || strcmp(raw, shared) != 0); /* copied somewhere else since */
+        bool theirs = raw != NULL && (core.shared == NULL || strcmp(raw, core.shared) != 0); /* copied somewhere else since */
         ed_row_t *row;
 
         if(theirs) {
@@ -2142,34 +1885,34 @@ static bool edit_act(action_t a) {
         row = theirs && outside != NULL ? row_from_text(outside) : NULL;
         if(theirs && row == NULL) {
             if(outside == NULL) {
-                status = "paste: not math";
+                core.status = "paste: not math";
             } else if(!paste_command(outside)) {
                 will_edit(false);
                 if(!paste_plain(outside, strlen(outside)))
-                    status = "paste: not math"; /* what went in before it stopped stays */
+                    core.status = "paste: not math"; /* what went in before it stopped stays */
             }
-        } else if(row == NULL && clipboard == NULL) {
-            status = "no copy";
+        } else if(row == NULL && core.clipboard == NULL) {
+            core.status = "no copy";
         } else {
             will_edit(false);
-            ed_paste(&ed, row != NULL ? row : clipboard);
+            ed_paste(&core.ed, row != NULL ? row : core.clipboard);
         }
         ed_row_free(row);
         free(outside);
         break;
     }
     case A_UNDO:
-        typing_run = false;
-        if(!ed_undo(&ed))
-            status = "no undo";
+        core.typing_run = false;
+        if(!ed_undo(&core.ed))
+            core.status = "no undo";
         break;
     case A_SELECT_ALL:
-        typing_run = false;
-        ed_select_all(&ed);
+        core.typing_run = false;
+        ed_select_all(&core.ed);
         break;
     case A_POINT: case A_POINT_DRAG:
-        typing_run = false;
-        ed_click(&ed, &draw_font, a.n - in_left, a.m - in_base, a.op == A_POINT_DRAG);
+        core.typing_run = false;
+        ed_click(&core.ed, &draw_font, a.n - in_left, a.m - in_base, a.op == A_POINT_DRAG);
         break;
 
     case A_ENTER:  evaluate(); break;
@@ -2185,128 +1928,13 @@ static bool edit_act(action_t a) {
     case A_KEYPAD:
         keypad_toggle();
         if(keypad_wanted() && areas.pad.w == 0)
-            status = "window too narrow";
+            core.status = "window too narrow";
         break;
 
     default:
         break;
     }
     return true;
-}
-
-/* one step up / down through answer, input, answer before... */
-static void hist_up(void) {
-    if(hist_out) {
-        hist_out = false;
-    } else if(hist > 0) {
-        hist--;
-        hist_out = history[hist].out_row != NULL;
-    }
-}
-
-static void hist_down(void) {
-    if(!hist_out && history[hist].out_row != NULL) {
-        hist_out = true;
-    } else if(hist < history_len - 1) {
-        hist++;
-        hist_out = false;
-    } else {
-        hist = -1;  /* past the newest, back to typing */
-    }
-}
-
-/* what enter and copy take, just the selected part when browsing, else the whole thing */
-static ed_row_t *hist_take(void) {
-    if(browsing)
-        return ed_has_selection(&view) ? ed_copy(&view) : ed_copy_line(&view);
-    return ed_row_copy(hist_row());
-}
-
-/* keys while the history's highlighted. true if the key was used up, else it
-   goes back to the input line and gets handled there like normal */
-static bool history_act(action_t a) {
-    if(a.op == A_COPY) {
-        ed_row_t *copy = hist_take();
-
-        if(copy != NULL) {
-            ed_row_free(clipboard);
-            clipboard = copy;
-        }
-        return true;
-    }
-
-    if(browsing) {
-        switch(a.op) {
-        case A_SELECT_LEFT:  ed_select_left(&view); return true;
-        case A_SELECT_RIGHT: ed_select_right(&view); return true;
-        case A_LEFT:
-            if(ed_has_selection(&view))
-                ed_deselect(&view, true);
-            else
-                ed_left(&view);
-            return true;
-        case A_RIGHT:
-            if(ed_has_selection(&view))
-                ed_deselect(&view, false);
-            else
-                ed_right(&view);
-            return true;
-        case A_UP:
-            if(!ed_up(&view)) {
-                browsing = false;
-                hist_up();
-            }
-            return true;
-        case A_DOWN:
-            if(!ed_down(&view)) {
-                browsing = false;
-                hist_down();
-            }
-            return true;
-        case A_CLEAR: case A_ESC:
-            browsing = false;   /* back to the whole thing highlighted */
-            return true;
-        default:
-            break;
-        }
-    } else {
-        bool left = a.op == A_LEFT || a.op == A_SELECT_LEFT;
-
-        switch(a.op) {
-        case A_UP:    hist_up(); return true;
-        case A_DOWN:  hist_down(); return true;
-        case A_LEFT: case A_SELECT_LEFT:
-        case A_RIGHT: case A_SELECT_RIGHT:
-            /* inside it, the cursor coming in from that side */
-            if(hist_row() != NULL && ed_load(&view, hist_row(), left))
-                browsing = true;
-            return true;
-        case A_CLEAR: case A_ESC:
-            hist = -1;
-            return true;
-        default:
-            break;
-        }
-    }
-
-    if(a.op == A_ENTER) {
-        ed_row_t *row = hist_take();
-
-        /* into the line at the cursor, like the nspire */
-        if(row != NULL) {
-            will_edit(false);
-            ed_paste(&ed, row);
-            ed_row_free(row);
-        }
-        hist = -1;
-        browsing = false;
-        return true;
-    }
-
-    menu_from = a.op == A_SOFT || a.op == A_MENU ? hist : -1;
-    hist = -1;
-    browsing = false;
-    return false;
 }
 
 /* the mouse as an action: soft keys, an open menu's or popup's items, the input line. nothing for the rest yet */
@@ -2354,9 +1982,9 @@ static action_t pointer_action(const input_t *p) {
 static bool handle(const input_t *in) {
     action_t a = in->a, plain = in->plain;
 
-    status = NULL;
+    core.status = NULL;
     if(!menu_is_open())
-        menu_from = -1; /* [2nd][y=] and such open nothing */
+        core.menu_from = -1; /* [2nd][y=] and such open nothing */
 
     if(in->quit)
         return false;
@@ -2414,17 +2042,17 @@ static bool handle(const input_t *in) {
         if(id < 0 || id >= history_len)
             return true;
         want_out = a.n % 2 == 1 && history[id].out_row != NULL;
-        if(hist == id && hist_out == want_out && !browsing) {
+        if(core.hist == id && core.hist_out == want_out && !core.browsing) {
             a.op = A_ENTER; /* the one that's lit goes in the line */
             return history_act(a);
         }
-        hist = id;
-        hist_out = want_out;
-        browsing = false;
+        core.hist = id;
+        core.hist_out = want_out;
+        core.browsing = false;
         return true;
     }
 
-    if(hist >= 0 && history_act(a))
+    if(core.hist >= 0 && history_act(a))
         return true;
     return edit_act(a);
 }
@@ -2464,7 +2092,7 @@ static int keep_cursor(const box_t *b, int x, int left, int right) {
 static void highlight(int x, int base, const box_t *b) {
     int top = base - b->ascent - 1, h = b->ascent + b->descent + 2;
 
-    if(browsing) {
+    if(core.browsing) {
         screen_color(COL_DIM);
         screen_hline(x - 2, top, b->width + 4);
         screen_hline(x - 2, top + h - 1, b->width + 4);
@@ -2516,10 +2144,11 @@ static int message_lines(const char *text, const font_t *f, const char **from, i
 }
 
 /* how far up one history entry goes, the same steps draw_screen takes */
-static int entry_h(const entry_t *h) {
+static int entry_h(int i) {
     const font_t *small = draw_label_font();
-    box_t *lines = fit(h->out);
-    const box_t *shown = lines != NULL ? lines : h->out;
+    const entry_t *h = &history[i];
+    box_t *own = entry_out(i), *in = entry_in(i), *lines = fit(own);
+    const box_t *shown = lines != NULL ? lines : own;
     const char *from[MSG_LINES];
     int len[MSG_LINES];
     int n = shown != NULL ? shown->ascent + shown->descent + 2
@@ -2527,8 +2156,8 @@ static int entry_h(const entry_t *h) {
 
     layout_free(lines);
 
-    if(h->in != NULL)
-        n += h->in->ascent + h->in->descent + GAP;
+    if(in != NULL)
+        n += in->ascent + in->descent + GAP;
     return n + GAP;
 }
 
@@ -2542,7 +2171,7 @@ static void add_hit(int y0, int y1, int id) {
 
 static void draw_screen(void) {
     const font_t *small = draw_label_font();
-    box_t *in = ed_layout(&ed, &draw_font, true);
+    box_t *in = ed_layout(&core.ed, &draw_font, true);
     int left = areas.body.x + MARGIN, right = areas.body.x + areas.body.w - MARGIN;
     int line_y, y, i, avail = right - left, first;
     int top = areas.body.y, bottom = areas_body_bottom();
@@ -2596,10 +2225,10 @@ static void draw_screen(void) {
     in_top = line_y;
 
     /* messages at the right of the line */
-    if(status != NULL) {
+    if(core.status != NULL) {
         char shown[100];
 
-        mathtext_glyphs(shown, sizeof shown, status);
+        mathtext_glyphs(shown, sizeof shown, core.status);
         screen_color(COL_DIM);
         draw_text(right - draw_text_width(shown, small),
                   line_y - small->ascent - small->descent - 1, shown, small);
@@ -2609,39 +2238,39 @@ static void draw_screen(void) {
     /* history, newest at the bottom, going up to the status bar (drawn over
        the top of the last one). scrolled so the highlighted one fits */
     i = history_len - 1;
-    if(hist >= 0) {
+    if(core.hist >= 0) {
         int below = 0, k;
 
-        for(k = hist; k <= i; k++)
-            below += entry_h(&history[k]);
-        for(; i > hist && below > line_y - GAP - top; i--)
-            below -= entry_h(&history[i]);
+        for(k = core.hist; k <= i; k++)
+            below += entry_h(k);
+        for(; i > core.hist && below > line_y - GAP - top; i--)
+            below -= entry_h(i);
     }
     /* the status line takes the bottom row, else it lands on the last message */
-    y = line_y - GAP - (status != NULL ? small->ascent + small->descent + 2 : 0);
+    y = line_y - GAP - (core.status != NULL ? small->ascent + small->descent + 2 : 0);
     /* the cleared ones stay hidden unless you've gone up into them */
-    first = hist >= 0 && hist < cleared ? 0 : cleared;
+    first = core.hist >= 0 && core.hist < core.cleared ? 0 : core.cleared;
     for(; i >= first && y > top; i--) {
         entry_t *h = &history[i];
-        box_t *out = h->out, *inb = h->in, *browse = NULL, *lines = NULL;
+        box_t *own = entry_out(i), *out = own, *inb = entry_in(i), *browse = NULL, *lines = NULL;
 
         /* when browsing, the editor's version (cursor, selection and all) goes in
            place of the highlighted half */
-        if(i == hist && browsing && (browse = ed_layout(&view, &draw_font, true)) != NULL) {
-            if(hist_out)
+        if(i == core.hist && core.browsing && (browse = ed_layout(&core.view, &draw_font, true)) != NULL) {
+            if(core.hist_out)
                 out = browse;
             else
                 inb = browse;
         }
 
-        if(out == h->out && (lines = fit(out)) != NULL)
+        if(out == own && (lines = fit(out)) != NULL)
             out = lines;
         if(out != NULL) {
             int base = y - out->descent, x = right - out->width;
 
             if(out == browse)
                 x = keep_cursor(out, x, left, right);
-            if(i == hist && hist_out)
+            if(i == core.hist && core.hist_out)
                 highlight(x, base, out);
             screen_color(COL_FG);
             draw_box(out, x, base);
@@ -2673,7 +2302,7 @@ static void draw_screen(void) {
         if(inb != NULL) {
             int x = inb == browse ? keep_cursor(inb, left, left, right) : left;
 
-            if(i == hist && !hist_out)
+            if(i == core.hist && !core.hist_out)
                 highlight(x, y - inb->descent, inb);
             screen_color(COL_FG);
             draw_box(inb, x, y - inb->descent);
@@ -2754,7 +2383,7 @@ static void on_sleep(bool asleep) {
 /* main loop */
 
 void app_run(void) {
-    if(!ed_init(&ed))
+    if(!ed_init(&core.ed))
         return;
 
     names_init();
@@ -2780,7 +2409,7 @@ void app_run(void) {
                 draw_screen();
             continue;
         }
-        if(in.a.op == A_ENTER && !menu_is_open() && !ed_is_empty(&ed))
+        if(in.a.op == A_ENTER && !menu_is_open() && !ed_is_empty(&core.ed))
             busy_start(); /* the form keys start it themselves */
         if(!handle(&in))
             break;
@@ -2792,9 +2421,9 @@ void app_run(void) {
     history_save();
     names_save();
     settings_save();
-    clear_history();
+    history_clear();
     menu_free();
-    ed_free(&ed);
+    ed_free(&core.ed);
     if(preview.root != NULL)
         ed_free(&preview);
     id_UnloadAll();
