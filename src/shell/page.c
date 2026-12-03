@@ -13,7 +13,7 @@
 /* word wraps text into w pixels, at most lines lines. returns how many it used */
 static int wrapped(int x, int y, int w, const char *raw, const font_t *font, int lines) {
     int line_h = font->ascent + font->descent + 1, used = 0;
-    char buf[64], signs[200];
+    char signs[200], buf[sizeof signs]; /* wide window, more than 63 chars a line */
     const char *text = signs;
 
     mathtext_glyphs(signs, sizeof signs, raw);
