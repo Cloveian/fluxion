@@ -35,6 +35,7 @@
 - gcd, lcm, prime factors, nCr / nPr, and probability of independent events
 - an actual 2D editor with templates for fractions, roots, exponents, $\lvert x\rvert$, integrals, limits, sums, products and $\binom{n}{r}$, ghost close parens, select / cut / copy / paste, and the cursor moves through all of it
 - Nspire-style layout: history on top (arrow up into it to reuse an answer), input on the bottom, the five keys under the screen open folders of commands
+- on a PC (`make run`) it's a resizable window with a menu bar, a Ctrl + K command palette, right click, a panel of buttons for what a keyboard hasn't got, and the steps can sit right under an answer in the history
 - variables you can store and look through, degrees / radians, a few colour themes, and the screen goes off by itself when you leave it
 
 It's still a work in progress: no graphs yet, and some answers are slow on the calculator ┐(￣ヘ￣)┌ Everything it does right now is in [docs/features.md](docs/features.md), and the [docs](https://cloveian.github.io/fluxion/docs/) have how I designed it and what's planned.
