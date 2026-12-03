@@ -16,7 +16,7 @@ fluxion/
 │   ├── device/  the machine under it all. screen.h / keys.h / store.h / power.h / clipboard.h are the interfaces (the only thing the layers above include), a folder each for what implements them
 │   │   ├── ce/  the calculator: graphx + keypadc + appvars (screen_ti.c, keys_ti.c, store_ti.c, power_ti.c)
 │   │   ├── nspire/  the Ndless bits: keys_nspire.c, window_nspire.c, clock_nspire.c. the screen, store and power are the pc/ ones (a framebuffer and files)
-│   │   ├── pc/  framebuffer + SDL + files in build-pc/store. window_pc.c is the SDL window (resizable, Ctrl + / - / 0 zoom it in steps from 0.5 to 4, remembered in the FLXZOOM store slot), events_pc.c is what the window sends as plain data (no SDL types), keys_pc.c turns that into presses and `src/input/pc_input.c` into actions (keys_pc_script.c is the scripted ones the tests and renders use), clipboard.c is the system clipboard
+│   │   ├── pc/  framebuffer + SDL + files in build-pc/store. window_pc.c is the SDL window (resizable, Ctrl + / - / 0 zoom it in steps from 0.5 to 4, remembered in the FLXZOOM store slot, and the window's size in FLXWIN), events_pc.c is what the window sends as plain data (no SDL types), keys_pc.c turns that into presses and `src/input/pc_input.c` into actions (keys_pc_script.c is the scripted ones the tests and renders use), clipboard.c is the system clipboard
 │   │   └── web/  web.c, the browser build's keys and mouse
 │   ├── render/
 │   │   ├── layout.c    boxes: sizes + positions (no drawing, no engine)

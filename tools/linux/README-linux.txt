@@ -39,7 +39,7 @@ Shift+Tab       the box before
 Ctrl+Tab        symbols (= != < > <= >= ! inf degree theta)
 Esc             back out of a menu or page
 Ctrl + / - / 0  zoom in, out, back to 100% (remembered)
-F11             fullscreen
+F11             fullscreen (the window's size is remembered too)
 Ctrl+Q          quit
 mouse           click the menu bar, the buttons, history entries, a line on a steps page
 

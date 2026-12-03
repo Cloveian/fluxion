@@ -14,6 +14,9 @@ static const float zooms[] = { 0.5f, 0.67f, 0.8f, 0.9f, 1.0f, 1.1f, 1.25f, 1.5f,
 #define ZOOM_ONE 4 /* index of the 1.0 */
 #define ZOOMS (int)(sizeof zooms / sizeof zooms[0])
 #define ZOOM_SLOT "FLXZOOM" /* one byte, the index into zooms */
+#define SIZE_SLOT "FLXWIN" /* window width and height in points, two 16-bit numbers */
+#define WIN_MIN   200
+#define WIN_MAX   8000
 
 static SDL_Window *window;
 static SDL_Renderer *renderer;
@@ -94,8 +97,39 @@ void window_zoom(int step) {
     store_save(ZOOM_SLOT, &keep, 1);
 }
 
+/* the size the last run closed at, the start size when there's none */
+static void saved_size(int *w, int *h) {
+    unsigned char b[4];
+
+    *w = SCREEN_W * SCALE_START;
+    *h = SCREEN_H * SCALE_START;
+    if(store_load(SIZE_SLOT, b, sizeof b) == sizeof b) {
+        int sw = b[0] | b[1] << 8, sh = b[2] | b[3] << 8;
+
+        if(sw >= WIN_MIN && sw <= WIN_MAX && sh >= WIN_MIN && sh <= WIN_MAX) {
+            *w = sw;
+            *h = sh;
+        }
+    }
+}
+
+static void save_size(void) {
+    unsigned char b[4];
+    int w, h;
+
+    if(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN)
+        return; /* keep the windowed size */
+    SDL_GetWindowSize(window, &w, &h);
+    b[0] = (unsigned char)(w & 0xFF);
+    b[1] = (unsigned char)(w >> 8);
+    b[2] = (unsigned char)(h & 0xFF);
+    b[3] = (unsigned char)(h >> 8);
+    store_save(SIZE_SLOT, b, sizeof b);
+}
+
 bool window_open(const char *title) {
     unsigned char saved;
+    int w, h;
 
     if(window != NULL)
         return true;
@@ -106,7 +140,8 @@ bool window_open(const char *title) {
     }
 
     /* without the density flag a fractional display scale gets a 1x buffer the compositor stretches */
-    if(!SDL_CreateWindowAndRenderer(title, SCREEN_W * SCALE_START, SCREEN_H * SCALE_START, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, &window, &renderer)) {
+    saved_size(&w, &h);
+    if(!SDL_CreateWindowAndRenderer(title, w, h, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, &window, &renderer)) {
         SDL_Log("window: %s", SDL_GetError());
         SDL_Quit();
         return false;
@@ -145,6 +180,7 @@ void window_close(void) {
     if(window == NULL)
         return;
 
+    save_size();
     SDL_StopTextInput(window);
     SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
