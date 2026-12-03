@@ -5,7 +5,8 @@ B=$(realpath "$1")
 D=$(mktemp -d) || exit 1
 trap 'rm -rf "$D"' EXIT
 cd "$D" || exit 1
-run() { echo "== $*"; FLX_ANSWER=1 "$B" --png o.png --size 640x400 "$@" 2>&1 | grep -aE '^(answer|message)'; }
+# fresh dir each, tab and switch are kept where it runs
+run() { echo "== $*"; (cd "$(mktemp -d -p "$D")" && FLX_ANSWER=1 "$B" --png o.png --size 640x400 "$@" 2>&1) | grep -aE '^(answer|message)'; }
 
 # it's on from the start, under the input line: the digits tab, 7 + 3 enter
 run click:537,316 click:33,335 click:222,335 click:159,373 click:600,373

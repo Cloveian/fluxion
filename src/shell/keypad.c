@@ -7,6 +7,7 @@
 #include "mathtext.h"
 #include "page.h"
 #include "work.h"
+#include "device/store.h"
 #include "editor/editor.h"
 #include "render/draw.h"
 
@@ -68,13 +69,42 @@ static const button_t pad[TABS][ROWS][COLS] = {
     }
 };
 
+#define PAD_SLOT "FLXPAD" /* two bytes, on or off and the tab */
+
 static bool wanted = true;
 static int tab;
+static bool loaded;
 
-bool keypad_wanted(void) { return wanted; }
+/* what the last run left, on the first ask */
+static void load(void) {
+    unsigned char b[2];
+
+    if(loaded)
+        return;
+    loaded = true;
+    if(store_load(PAD_SLOT, b, sizeof b) == sizeof b && b[1] < TABS) {
+        wanted = b[0] != 0;
+        tab = b[1];
+    }
+}
+
+static void save(void) {
+    unsigned char b[2];
+
+    b[0] = wanted;
+    b[1] = (unsigned char)tab;
+    store_save(PAD_SLOT, b, sizeof b);
+}
+
+bool keypad_wanted(void) {
+    load();
+    return wanted;
+}
 
 void keypad_toggle(void) {
+    load();
     wanted = !wanted;
+    save();
     areas_init();
 }
 
@@ -160,6 +190,7 @@ bool keypad_click(int x, int y, action_t *a) {
         return false;
     if(r == 0) { /* a tab */
         tab = c * TABS / COLS;
+        save();
         a->op = A_NONE;
         return true;
     }

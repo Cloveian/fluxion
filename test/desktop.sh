@@ -6,7 +6,8 @@ D=$(mktemp -d) || exit 1
 trap 'rm -rf "$D"' EXIT
 cd "$D" || exit 1
 SIZE=640x400
-run() { echo "== $*"; FLX_ANSWER=1 "$B" --png o.png --size $SIZE "$@" 2>&1 | grep -aE '^(answer|message)'; }
+# fresh dir each, history and the panel's state are kept where it runs
+run() { echo "== $*"; (cd "$(mktemp -d -p "$D")" && FLX_ANSWER=1 "$B" --png o.png --size $SIZE "$@" 2>&1) | grep -aE '^(answer|message)'; }
 
 # Edit by keys: select all, cut, paste, enter (Undo is the first row, the line under it is skipped)
 run type:2+3 key:alt+e key:down key:down key:down key:down key:enter key:alt+e key:down key:enter key:alt+e key:down key:down key:down key:enter key:enter
@@ -57,6 +58,9 @@ run 'type:2π' key:enter
 run 'type:3²' key:enter
 run 'type:√' 'type:16' key:right key:enter
 run 'type:1≤2' key:enter
+# the panel's switch is kept for the next run in that folder: off in one, the click that would hit a button hits nothing in the next
+echo "== kept"
+(cd "$(mktemp -d -p "$D")" && "$B" --png o.png --size 640x400 key:f8 >/dev/null 2>&1; FLX_ANSWER=1 "$B" --png o.png --size 640x400 click:33,335 type:5 key:enter 2>&1) | grep -aE '^(answer|message)'
 # a narrow window folds the five folders into one Menu name that lists them: Algebra, its first row (expand)
 SIZE=320x240
 run click:165,9 type:1 key:enter 'type:(x+1)*(x+2)' key:right key:enter
