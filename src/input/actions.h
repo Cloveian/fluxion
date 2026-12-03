@@ -12,6 +12,7 @@ typedef enum {
     A_TEMPLATE,     /* n an ED_ kind, fraction, sqrt ... */
     A_POWER,        /* s in an exponent and back out, x^2 x^-1 */
     A_TYPE,         /* s typed out, then template n if it isn't 0. e^, 10^, ans */
+    A_TEXT,         /* s as plain math text into the line, the way a paste of it goes in (x^2+1, 3-4) */
     A_ITEM,         /* s, the catalog word, picked like from a menu */
 
     /* the line */

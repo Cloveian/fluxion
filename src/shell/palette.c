@@ -11,10 +11,11 @@
 #include "menu.h"
 #include "mathtext.h"
 #include "menubar.h"
+#include "editor/editor.h"
 #include "render/draw.h"
 #include "core/catalog.h"
 
-#define QUERY_MAX   32
+#define QUERY_MAX   60
 #define RES_MAX     64
 #define SHOWN_MAX   8   /* rows at once */
 #define BOX_W_MAX   460
@@ -31,6 +32,7 @@ static char query[QUERY_MAX + 1];
 static int qlen;
 static res_t res[RES_MAX];
 static int nres, sel, top;
+static const char *args; /* into query, text after a command's word */
 
 static void lowercase(char *s) {
     for(; *s != '\0'; s++)
@@ -81,12 +83,42 @@ static void add(const item_t *it, int entry, int score) {
     nres++;
 }
 
+/* "expand (x+1)^2", first word a command and the rest goes in it. sets args */
+static bool command_with_args(void) {
+    const char *sp = strchr(query, ' ');
+    size_t n;
+    int i;
+
+    args = NULL;
+    if(sp == NULL || sp[1] == '\0')
+        return false;
+    n = (size_t)(sp - query);
+    for(i = 0; i < (int)catalog_count; i++) {
+        const item_t *it = catalog[i];
+        size_t k;
+
+        if(it->word == NULL || strlen(it->word) != n || it->kind == ITEM_FOLDER || it->kind == ITEM_SOFTKEY || it->kind == ITEM_SETTING || it->kind == ITEM_CHAR)
+            continue;
+        for(k = 0; k < n && tolower((unsigned char)query[k]) == it->word[k]; k++)
+            ;
+        if(k == n) {
+            add(it, -1, 0);
+            args = sp + 1;
+        }
+    }
+    return args != NULL;
+}
+
 static void search(void) {
     char label[48], keys[24];
     action_t a;
     int i;
 
     nres = 0;
+    if(command_with_args()) {
+        sel = top = 0;
+        return;
+    }
     for(i = 0; i < menubar_entry_count(); i++)
         if(menubar_entry(i, label, sizeof label, &a, keys, sizeof keys))
             add(NULL, i, rank(label, NULL, NULL));
@@ -125,21 +157,47 @@ static bool pick(int n, action_t *run) {
         return false;
     open = false;
     if(res[n].item != NULL) {
-        menu_pick(res[n].item);
-        return false;
+        if(!menu_pick(res[n].item) || args == NULL)
+            return false;
+        run->op = A_TEXT;
+        run->n = 0;
+        run->s = args;
+        run->m = 0;
+        return true;
     }
     return menubar_entry(res[n].entry, label, sizeof label, run, keys, sizeof keys);
 }
 
+/* key as the plain char it types into the search, 0 for none. signs only after a space (arguments) */
+static char typed_char(action_t a) {
+    bool in_args = strchr(query, ' ') != NULL;
+    int c = a.n;
+
+    if(a.op == A_TEMPLATE)
+        return in_args && a.n == ED_POW ? '^' : '\0';
+    if(c == ED_PLUS) c = '+';
+    else if(c == ED_SUB || c == ED_NEG) c = '-';
+    else if(c == ED_TIMES) c = '*';
+    else if(c == ED_DIVIDE) c = '/';
+    if(c <= 0 || c >= 0x80)
+        return '\0';
+    if(isalnum(c) || c == ' ' || c == '.')
+        return (char)c;
+    return in_args && strchr("+-*/(),=<>!%", c) != NULL ? (char)c : '\0';
+}
+
 bool palette_act(action_t a, action_t *run) {
     switch(a.op) {
-    case A_CHAR:
-        if(qlen < QUERY_MAX && (isalnum(a.n) || a.n == ' ' || a.n == '.') && a.n < 0x80) {
-            query[qlen++] = (char)a.n;
+    case A_CHAR: case A_TEMPLATE: {
+        char c = typed_char(a);
+
+        if(c != '\0' && qlen < QUERY_MAX) {
+            query[qlen++] = c;
             query[qlen] = '\0';
             search();
         }
         break;
+    }
     case A_BACKSPACE: case A_CLEAR:
         if(qlen > 0) {
             query[--qlen] = '\0';

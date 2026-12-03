@@ -31,6 +31,9 @@ run key:ctrl+k type:expand key:enter 'type:(x+1)*(x+2)' key:right key:enter
 run key:ctrl+k key:esc type:3+5 key:enter
 run type:7+8 key:ctrl+k 'type:edit: sel' key:enter key:ctrl+k 'type:edit: cut' key:enter key:ctrl+k 'type:edit: paste' key:enter key:enter
 run type:2+2 key:ctrl+k click:400,300 key:enter
+# a command's word then what goes in it: the command and the text land in the line together
+run key:ctrl+k 'type:expand (x+1)*(x+2)' key:enter key:right key:enter
+run key:ctrl+k 'type:factor x^2+3*x+2' key:enter key:right key:enter
 # a click on a row of a list page lights it, the second one does it (factor in the catalog)
 run key:ctrl+shift+k click:60,60 click:60,60 'type:(x+1)*(x+2)' key:right key:enter
 # right click on the input line: select all, cut, paste (the line under Paste is skipped), then the line runs

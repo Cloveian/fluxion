@@ -27,6 +27,10 @@ answer: 8
 answer: 15
 == type:2+2 key:ctrl+k click:400,300 key:enter
 answer: 4
+== key:ctrl+k type:expand (x+1)*(x+2) key:enter key:right key:enter
+answer: X^(2)+3X+2
+== key:ctrl+k type:factor x^2+3*x+2 key:enter key:right key:enter
+answer: (X+1)(X+2)
 == key:ctrl+shift+k click:60,60 click:60,60 type:(x+1)*(x+2) key:right key:enter
 answer: (X+1)(X+2)
 == type:7+8 rclick:100,285 key:down key:down key:down key:enter rclick:100,285 key:enter rclick:100,285 key:down key:down key:enter key:enter
