@@ -448,6 +448,7 @@ static void ensure_built(void) {
     fold_to_fit();
 }
 
+#ifdef SCREEN_RESIZABLE
 int work_take(work_line_t *out, int max) {
     int i, n = 0;
 
@@ -465,6 +466,7 @@ int work_take(work_line_t *out, int max) {
     ensure_built(); /* lets go of the hidden ones */
     return n;
 }
+#endif
 
 /* slides the cursor line half a view, false at either end so left / right go on to close and open working */
 static bool pan(int dir) {

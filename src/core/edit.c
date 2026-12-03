@@ -30,7 +30,7 @@ static void ans_first(void) {
 static core_result_t edit_act(action_t a) {
     switch(a.op) {
     case A_CHAR: case A_SELECT_LEFT: case A_SELECT_RIGHT: case A_NEXT_FORM: case A_DECIMAL:
-    case A_CUT: case A_COPY: case A_PASTE: case A_UNDO: case A_CLEAR_LINE: case A_ITEM: case A_TEXT: case A_SELECT_ALL: case A_POINT: case A_POINT_DRAG:
+    case A_CUT: case A_COPY: case A_PASTE: case A_UNDO: case A_CLEAR_LINE: case A_ITEM: case A_SELECT_ALL: case A_POINT: case A_POINT_DRAG:
         break;  /* they do their own */
     case A_FUNC: case A_TEMPLATE: case A_POWER: case A_TYPE:
     case A_BACKSPACE: case A_DELETE: case A_CLEAR:
@@ -61,11 +61,6 @@ static core_result_t edit_act(action_t a) {
         break;
     case A_FUNC: case A_POWER: case A_TYPE:
         type_action(&core.ed, a);
-        break;
-    case A_TEXT:
-        will_edit(false);
-        if(!paste_plain(a.s, strlen(a.s)))
-            core.status = "not math";
         break;
     case A_ITEM: {
         const item_t *it = names_builtin(a.s, (int)strlen(a.s));
@@ -177,7 +172,7 @@ static core_result_t edit_act(action_t a) {
     case A_NEXT_FORM: form_set((form_t)((form_get() + 1) % FORM_COUNT)); break;
     case A_DECIMAL: decimal_once(); break;
 
-    case A_SOFT: case A_MENU: case A_POPUP: case A_KEYPAD: case A_SETTINGS: case A_MENUBAR: case A_ZOOM: case A_FULLSCREEN: case A_PALETTE: case A_STEPS_VIEW:
+    case A_SOFT: case A_MENU: case A_POPUP: case A_KEYPAD: case A_SETTINGS: case A_MENUBAR: case A_ZOOM: case A_FULLSCREEN: case A_PALETTE: case A_STEPS_VIEW: case A_TEXT:
         return CORE_SHELL;
     case A_CATALOG: catalog_open(); break;
     case A_VARS:   vars_open(); break;  /* the stored names, like the TI's vars */

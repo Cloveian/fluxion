@@ -4,6 +4,7 @@
 #include "core/run.h"
 #include "core/edit.h"
 #include "core/pick.h"
+#include "core/paste.h"
 #include "history_view.h"
 #include "areas.h"
 #include "hover.h"
@@ -266,6 +267,11 @@ static bool handle(const input_t *in) {
         case A_ZOOM:       window_zoom(a.n); break;
         case A_FULLSCREEN: window_fullscreen_toggle(); break;
         case A_STEPS_VIEW: stepsview_toggle(); break;
+        case A_TEXT: /* the palette's arguments, in like a paste */
+            will_edit(false);
+            if(!paste_plain(a.s, strlen(a.s)))
+                core.status = "not math";
+            break;
 #endif
         case A_POINT: case A_POINT_DRAG:
             core.typing_run = false;
