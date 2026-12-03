@@ -4,6 +4,7 @@
 #include "steps.h"
 
 #include <math.h>
+#include <string.h>
 
 #define SUBS_MAX 4 /*u-substitutions in one integral*/
 #define CANDS_MAX 8 /*pieces tried as u, each one a d/dx and a full simplify*/
@@ -729,6 +730,8 @@ static const char *by_parts(pcas_ast_t *e, subs_t *subs) {
 
 /*e becomes the integrals of the terms of g multiplied out. g taken*/
 static void split_terms(pcas_ast_t *e, pcas_ast_t *g, pcas_ast_t *x) {
+    if(g == NULL) /*oom upstream*/
+        return;
     expand(g, EXP_ALL);
     simplify(g, SIMP_LIGHT);
     if(isoptype(g, OP_ADD)) { /*a term each, the like terms pass would factor 1/4+cos/2+cos^2/4 back into a square*/
@@ -935,6 +938,8 @@ static const char *exp_trig_odd(pcas_ast_t *e) {
     }
     q = ast_MakeBinary(OP_DIV, sum, ast_MakeInt((mp_small)(sine && (n / 2) % 2 == 1 ? -(1L << (n - 1)) : (1L << (n - 1)))));
     g = over ? ast_MakeBinary(OP_DIV, q, ast_Copy(ex)) : ast_MakeBinary(OP_MULT, ast_Copy(ex), q);
+    if(g == NULL) /*oom*/
+        return NULL;
     split_terms(e, g, x);
     return sine ? "sin(x)^3 = (3 sin(x) - sin(3x))/4" : "cos(x)^3 = (3 cos(x) + cos(3x))/4";
 }
@@ -2795,6 +2800,103 @@ static pcas_ast_t *improper(pcas_ast_t *I) {
     return total;
 }
 
+/*integral(f, x, lo, hi) with f taken, the rest copied*/
+static pcas_ast_t *integral_between(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *lo, pcas_ast_t *hi) {
+    pcas_ast_t *I = ast_MakeOperator(OP_INTEGRAL);
+
+    if(I == NULL) {
+        ast_Cleanup(f);
+        return NULL;
+    }
+    ast_ChildAppend(I, f);
+    ast_ChildAppend(I, ast_Copy(x));
+    ast_ChildAppend(I, ast_Copy(lo));
+    ast_ChildAppend(I, ast_Copy(hi));
+    return I;
+}
+
+/*an integral from a to b with an |u| in it, a term or a constant multiple at a time, and a from b to a the other way round. true when e became that*/
+static bool abs_linear(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *lo = ast_ChildGet(e, 2), *hi = ast_ChildGet(e, 3), *sum, *c, *rest, *t;
+    double a, b;
+
+    if(!has_operator(f, OP_ABS) || x->type != NODE_SYMBOL)
+        return false;
+    if(isoptype(f, OP_ADD)) {
+        if((sum = ast_MakeOperator(OP_ADD)) == NULL)
+            return false;
+        for(t = ast_ChildGet(f, 0); t != NULL; t = t->next)
+            ast_ChildAppend(sum, integral_between(ast_Copy(t), x, lo, hi));
+        replace_node(e, sum);
+        return true;
+    }
+    if(isoptype(f, OP_MULT) && (c = constant_part(f, x, &rest)) != NULL) {
+        replace_node(e, ast_MakeBinary(OP_MULT, c, integral_between(rest, x, lo, hi)));
+        return true;
+    }
+    if(approx_double(lo, &a) && approx_double(hi, &b) && a > b) {
+        replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), integral_between(ast_Copy(f), x, hi, lo)));
+        return true;
+    }
+    return false;
+}
+
+/*integral(|q|, x, a, b), q a polynomial of degree 2 up with numbers for a and b: cut at the roots of q inside (a, b), a piece each of q or -q by the sign in the middle of it. true when e became that sum*/
+static bool abs_pieces(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *q, *qs, *roots[SOLVE_MAX], *cut[SOLVE_MAX + 2], *sum, *piece, *g;
+    double a, b, r, mid, v, last;
+    int n, k, cuts = 0, i;
+
+    if(!isoptype(f, OP_ABS) || x->type != NODE_SYMBOL)
+        return false;
+    q = ast_ChildGet(f, 0);
+    if(poly_degree(q, x->op.symbol, NULL) < 2 || !approx_double(ast_ChildGet(e, 2), &a) || !approx_double(ast_ChildGet(e, 3), &b) || !(a < b))
+        return false;
+    memset(roots, 0, sizeof roots);
+    if((qs = ast_Copy(q)) == NULL)
+        return false;
+    n = solve(qs, x->op.symbol, roots);
+    ast_Cleanup(qs);
+    if(n < 0) /*every value is a root, or it can't tell*/
+        return false;
+    cut[cuts++] = ast_Copy(ast_ChildGet(e, 2));
+    last = a;
+    for(k = 0; k < n; k++) { /*smallest first*/
+        if(approx_double(roots[k], &r) && r > last && r < b) {
+            cut[cuts++] = roots[k];
+            last = r;
+        } else {
+            ast_Cleanup(roots[k]);
+        }
+    }
+    cut[cuts++] = ast_Copy(ast_ChildGet(e, 3));
+    sum = ast_MakeOperator(OP_ADD);
+    for(i = 0; sum != NULL && i + 1 < cuts; i++) {
+        approx_double(cut[i], &mid);
+        approx_double(cut[i + 1], &v);
+        mid = (mid + v) / 2;
+        if(!number_at(q, x, mid, &v)) {
+            ast_Cleanup(sum);
+            sum = NULL;
+            break;
+        }
+        g = ast_Copy(q);
+        if(g == NULL) {
+            ast_Cleanup(sum);
+            sum = NULL;
+            break;
+        }
+        piece = integral_between(v < 0 ? ast_MakeBinary(OP_MULT, ast_MakeInt(-1), g) : g, x, cut[i], cut[i + 1]);
+        ast_ChildAppend(sum, piece);
+    }
+    for(i = 0; i < cuts; i++)
+        ast_Cleanup(cut[i]);
+    if(sum == NULL)
+        return false;
+    replace_node(e, sum);
+    return true;
+}
+
 bool eval_integral_nodes(pcas_ast_t *e) {
     pcas_ast_t *c, *F, *G;
     bool changed = false;
@@ -2823,6 +2925,10 @@ bool eval_integral_nodes(pcas_ast_t *e) {
         }
         replace_node(ast_ChildGet(e, 0), G);
         changed = true;
+    }
+    if(ast_ChildLength(e) == 4 && (abs_linear(e) || abs_pieces(e))) {
+        eval_integral_nodes(e); /*each piece on its own*/
+        return true;
     }
     if((F = integral_of(e, NULL)) == NULL)
         return changed;

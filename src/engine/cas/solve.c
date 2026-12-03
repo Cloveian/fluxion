@@ -141,7 +141,7 @@ static void coefs_free(coefs_t *p) {
 }
 
 static bool read_term(pcas_ast_t *term, Symbol var, coefs_t *p) {
-    pcas_ast_t *coef = ast_MakeOperator(OP_MULT);
+    pcas_ast_t *coef = ast_MakeOperator(OP_MULT), *copy;
     int k = 0;
 
     if(pcas_cancelled || coef == NULL) { /*oom, or already unwinding*/
@@ -161,8 +161,8 @@ static bool read_term(pcas_ast_t *term, Symbol var, coefs_t *p) {
         ast_Cleanup(p->lead);
         p->lead = ast_MakeOperator(OP_ADD);
     }
-    if(k == p->deg)
-        ast_ChildAppend(p->lead, ast_Copy(coef));
+    if(k == p->deg && ast_ChildAppend(p->lead, copy = ast_Copy(coef)) != E_SUCCESS)
+        ast_Cleanup(copy); /*oom, no lead to hang it on*/
     if(coef->type != NODE_NUMBER)
         p->numeric = false;
 
@@ -171,7 +171,8 @@ static bool read_term(pcas_ast_t *term, Symbol var, coefs_t *p) {
     } else {
         if(p->c[k] == NULL)
             p->c[k] = ast_MakeOperator(OP_ADD);
-        ast_ChildAppend(p->c[k], coef);
+        if(ast_ChildAppend(p->c[k], coef) != E_SUCCESS)
+            ast_Cleanup(coef);
     }
     return true;
 }

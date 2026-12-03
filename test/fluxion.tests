@@ -1279,6 +1279,16 @@ simplify; integral(sqrt(4_X^2),X); 2asin(X/2)+(Xsqrt((-X^2+4)))/2
 simplify; integral(sqrt(X^2+3),X); (Xsqrt((X^2+3)))/2+(3ln(abs(X+sqrt((X^2+3)))))/2
 simplify; integral(1/sqrt(X^2+3),X); ln(abs(X+sqrt((X^2+3))))
 simplify; integral(abs(X),X); (Xabs(X))/2
+#|q| for a quadratic or more from a to b: cut at the roots inside, a piece each with its sign. a sum, a constant multiple and a to b backwards go a term at a time
+simplify; integral(abs(X^2_1),X,0,2); 2
+simplify; integral(abs(X^2_4),X,0,3); 23/3
+simplify; integral(abs(X^2_2),X,-3,3); (16sqrt(2))/3+6
+simplify; integral(abs(X^3_X),X,-2,2); 5
+simplify; integral(abs(X^2+1),X,0,2); 14/3
+simplify; integral(abs(X^4_1),X,0,2); 6
+simplify; integral(abs(X^2_1)+X,X,0,2); 4
+simplify; integral(3*abs(X^2_1),X,0,2); 6
+simplify; integral(abs(X^2_1),X,3,0); -22/3
 simplify; integral(abs(2X_1),X); (Xabs(2X_1))/2_(abs(2X_1))/4
 simplify; integral(sec(X),X); ln(abs(tan(X)+sec(X)))
 simplify; integral(csc(2X),X); ln(abs(csc(2X)_cot(2X)))/2
