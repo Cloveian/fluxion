@@ -6,6 +6,7 @@
 #   make bundle        bin-bundle/, the installer files as one .b84 (TI Connect CE) and one .tig (TiLP)
 #   make release       tests, both calculators, the bundles, and everything to send in release/Fluxion-<version>/
 #   make pc            build-pc/fluxion (PineappleCAS's command line) + build-pc/fluxion-app (keyboard as the keypad) + build-pc/fluxion-desktop (the desktop's own input)
+#   make run           builds and opens build-pc/fluxion-desktop, the window to use on a PC
 #   make test          PC build + the engine's tests + the identity mask check
 #   make budget        what each test line costs, the CE guess too
 #   make web           web/build/, the app for a browser (needs emscripten)
@@ -15,7 +16,7 @@
 #
 # CE, PC and nspire goals don't mix in one call, the CE toolchain has its own test and clean
 
-PC_PHONY = pc test budget web clean-pc
+PC_PHONY = pc run test budget web clean-pc
 PC_GOALS = $(PC_PHONY) build-pc/% build-web/% build-web-nspire/% web/%
 NSPIRE_GOALS = nspire clean-nspire build-nspire/% bin-nspire/%
 
@@ -50,6 +51,9 @@ SOURCES := $(wildcard $(SRCDIR)/*.c) $(wildcard $(SRCDIR)/*/*.c)
 OBJECTS := $(SOURCES:$(SRCDIR)/%.c=$(OBJDIR)/%.o)
 
 pc: $(TARGET) build-pc/fluxion-app build-pc/fluxion-desktop
+
+run: build-pc/fluxion-desktop
+	./build-pc/fluxion-desktop
 
 $(TARGET): $(OBJECTS)
 	@mkdir -p $(@D)

@@ -109,8 +109,9 @@ make installer                # bin-installer/, the app + its installer (see ins
 make bundle                   # bin-bundle/, the installer as one .b84 (TI Connect CE) and one .tig (TiLP)
 make release                  # tests, both calculators, the bundles, and all the files to send in release/Fluxion-<version>/
 make test                     # PC build + engine tests
-./build-pc/fluxion-app        # run it in a window on the PC, the keyboard standing in for the calculator's keys
-./build-pc/fluxion-desktop    # the same window with a desktop keyboard: what you type is what goes in, Esc just backs out (Ctrl+Q quits)
+make run                      # build and open the desktop window: what you type is what goes in, Esc just backs out (Ctrl+Q quits)
+./build-pc/fluxion-desktop    # the same without the build
+./build-pc/fluxion-app        # the window with the keyboard standing in for the calculator's keys
 make web                      # web/build/, the same thing for a browser (needs emscripten)
 make nspire                   # bin-nspire/Fluxion.tns, for Ndless on the TI-Nspire CX / CX II (needs the Ndless SDK, runs on a CX II, keys like its own OS)
 ```
