@@ -786,30 +786,36 @@ static const char *trig_power(pcas_ast_t *e) {
     return sine ? "sin(x)^2 = 1 - cos(x)^2" : "cos(x)^2 = 1 - sin(x)^2";
 }
 
+/*f is e^E times something or something/e^E (the simplifier writes e^(-x) that way). the e power and the something, over set for the *dih*vision*/
+static bool exp_split(pcas_ast_t *f, pcas_ast_t **ex, pcas_ast_t **tr, bool *over) {
+    pcas_ast_t *c;
+
+    *ex = *tr = NULL;
+    *over = isoptype(f, OP_DIV);
+    if(*over) {
+        *tr = ast_ChildGet(f, 0);
+        *ex = ast_ChildGet(f, 1);
+        return is_e_power(*ex);
+    }
+    if(!isoptype(f, OP_MULT) || ast_ChildLength(f) != 2)
+        return false;
+    for(c = ast_ChildGet(f, 0); c != NULL; c = c->next) {
+        if(is_e_power(c))
+            *ex = c;
+        else
+            *tr = c;
+    }
+    return *ex != NULL && *tr != NULL;
+}
+
 /*e^E sin(T) in one go, E = ax+c and T = bx+d: e^E (a sin T - b cos T)/(a^2+b^2), and a cos T + b sin T on top for cos(T)*/
 static const char *exp_trig(pcas_ast_t *e) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *ex = NULL, *tr = NULL, *c, *a, *b, *num, *den, *s, *co, *expo = NULL;
-    bool sine;
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *ex, *tr, *a, *b, *num, *den, *s, *co, *expo;
+    bool sine, over;
 
-    if(isoptype(f, OP_DIV)) { /*sin(x)/e^(2x), the simplifier writes e^(-2x) that way*/
-        tr = ast_ChildGet(f, 0);
-        ex = ast_ChildGet(f, 1);
-        if((!isoptype(tr, OP_SIN) && !isoptype(tr, OP_COS)) || !is_e_power(ex))
-            return NULL;
-        expo = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(ast_ChildGet(ex, 1)));
-    } else {
-        if(!isoptype(f, OP_MULT) || ast_ChildLength(f) != 2)
-            return NULL;
-        for(c = ast_ChildGet(f, 0); c != NULL; c = c->next) {
-            if(is_e_power(c))
-                ex = c;
-            else if(isoptype(c, OP_SIN) || isoptype(c, OP_COS))
-                tr = c;
-        }
-        if(ex == NULL || tr == NULL)
-            return NULL;
-        expo = ast_Copy(ast_ChildGet(ex, 1));
-    }
+    if(!exp_split(f, &ex, &tr, &over) || (!isoptype(tr, OP_SIN) && !isoptype(tr, OP_COS)))
+        return NULL;
+    expo = over ? ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(ast_ChildGet(ex, 1))) : ast_Copy(ast_ChildGet(ex, 1));
     a = linear(expo, x);
     b = linear(ast_ChildGet(tr, 0), x);
     if(a == NULL || b == NULL) {
@@ -898,6 +904,39 @@ static const char *trig_product(pcas_ast_t *e) {
     g = ast_MakeBinary(OP_MULT, half_angle(u, -1, m / 2), half_angle(u, 1, n / 2));
     split_terms(e, g, x);
     return "sin^2 = (1 - cos(2x))/2, cos^2 = (1 + cos(2x))/2";
+}
+
+/*e^E sin(u)^n or cos(u)^n, n odd 3 to 7: power as multiples of u, 4 sin(u)^3 = 3 sin(u) - sin(3u), each term an exp_trig one*/
+static const char *exp_trig_odd(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *ex, *tp, *b, *u, *a, *sum, *q, *g;
+    mp_small n;
+    bool sine, over;
+    long choose = 1;
+    int k;
+
+    if(!exp_split(f, &ex, &tp, &over) || !isoptype(tp, OP_POW) || !whole_number(ast_ChildGet(tp, 1), &n) || n < 3 || n > 7 || n % 2 == 0)
+        return NULL;
+    b = ast_ChildGet(tp, 0);
+    if(!isoptype(b, OP_SIN) && !isoptype(b, OP_COS))
+        return NULL;
+    u = ast_ChildGet(b, 0);
+    if((a = linear(u, x)) == NULL)
+        return NULL;
+    ast_Cleanup(a);
+    sine = isoptype(b, OP_SIN);
+    if((sum = ast_MakeOperator(OP_ADD)) == NULL)
+        return NULL;
+    for(k = 0; k <= (int)n / 2; k++) { /*C(n,k) trig((n-2k)u), alternating for the sine*/
+        long sign = sine && k % 2 == 1 ? -1 : 1;
+
+        ast_ChildAppend(sum, ast_MakeBinary(OP_MULT, ast_MakeInt((mp_small)(sign * choose)),
+            ast_MakeUnary(sine ? OP_SIN : OP_COS, ast_MakeBinary(OP_MULT, ast_MakeInt((mp_small)(n - 2 * k)), ast_Copy(u)))));
+        choose = choose * (long)(n - k) / (k + 1);
+    }
+    q = ast_MakeBinary(OP_DIV, sum, ast_MakeInt((mp_small)(sine && (n / 2) % 2 == 1 ? -(1L << (n - 1)) : (1L << (n - 1)))));
+    g = over ? ast_MakeBinary(OP_DIV, q, ast_Copy(ex)) : ast_MakeBinary(OP_MULT, ast_Copy(ex), q);
+    split_terms(e, g, x);
+    return sine ? "sin(x)^3 = (3 sin(x) - sin(3x))/4" : "cos(x)^3 = (3 cos(x) + cos(3x))/4";
 }
 
 /*sin(A) cos(B) and the other two pairs, both linear in x. sin(3x) cos(2x) is (sin(5x) + sin(x))/2*/
@@ -2075,6 +2114,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     if((name = trig_reduce(e)) != NULL)
         return name;
     if((name = trig_product(e)) != NULL)
+        return name;
+    if((name = exp_trig_odd(e)) != NULL)
         return name;
     if((name = product_to_sum(e)) != NULL)
         return name;

@@ -1499,6 +1499,14 @@ antideriv; X*cos(2X)/e^X; X
 antideriv; X*sin(3X)/e^(2X); X
 antideriv; X^2*cos(X)*e^(-X); X
 antideriv; 2*sin(X)/e^X; X
+#an odd power of sin or cos next to e^(ax) goes to multiples of the angle first
+antideriv; e^X*sin(X)^3; X
+antideriv; e^X*cos(X)^3; X
+antideriv; e^(2X)*sin(X)^3; X
+antideriv; e^X*sin(X)^5; X
+antideriv; e^X*sin(2X+1)^3; X
+antideriv; cos(X)^3/e^X; X
+antideriv; sin(3X)^3/e^(2X); X
 simplify; integral(U+2Xcos(X^2),X); UX+sin(X^2)
 decimal; 3root(-8); -2
 
