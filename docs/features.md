@@ -161,7 +161,12 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Catalog          | yes |
 | Usage page (shift or alpha + right on a catalog row) | yes |
 | Catalog as separate pages, soft keys and left / right switch | yes |
-| Button panel on the desktop (F8)    | yes |
+| Button panel on the desktop (F8, remembers its tab)    | yes |
+| Menu bar on the desktop (File, Edit, View, the five folders, Help), Alt + F / E / V / H or F10, underlined letters pick a row | yes |
+| Command palette on the desktop (Ctrl + K), a command word then what goes in it (`expand (x+1)^2`) | yes |
+| Right click on the input line or a history entry (cut, copy, paste, use in line, steps) | yes |
+| Steps under an answer in the history (View, or the right click) | yes |
+| Typed `π`, `×`, `≤` and friends go in as the keys that make them | yes |
 | Sticky modifiers | yes |
 
 ### Modes and settings
