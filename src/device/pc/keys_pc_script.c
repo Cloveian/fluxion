@@ -189,6 +189,7 @@ void pc_script_event(pc_event_t *ev) {
     memset(ev, 0, sizeof *ev);
     for(;;) {
         const char *s;
+        size_t i;
 
         while(script_hold())
             SDL_Delay(10);
@@ -207,6 +208,8 @@ void pc_script_event(pc_event_t *ev) {
             }
             ev->kind = EV_TEXT;
             ev->text[0] = s[5 + type_at++];
+            for(i = 1; i < sizeof ev->text - 1 && (s[5 + type_at] & 0xC0) == 0x80; i++) /* the rest of a utf-8 character, same event */
+                ev->text[i] = s[5 + type_at++];
             return;
         } else {
             script_pos++;

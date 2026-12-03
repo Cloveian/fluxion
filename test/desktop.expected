@@ -41,5 +41,15 @@ answer: 15
 answer: 4
 == type:3+3 rclick:100,285 key:esc key:enter
 answer: 6
+== type:2×(7−4) key:enter
+answer: 6
+== type:2π key:enter
+answer: 2pi
+== type:3² key:enter
+answer: 9
+== type:√ type:16 key:right key:enter
+answer: 4
+== type:1≤2 key:enter
+answer: TRUE
 == click:165,9 type:1 key:enter type:(x+1)*(x+2) key:right key:enter
 answer: X^(2)+3X+2

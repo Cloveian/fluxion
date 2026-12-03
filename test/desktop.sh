@@ -42,6 +42,12 @@ run type:7+8 key:enter rclick:30,245 key:enter rclick:100,285 key:down key:down 
 # a left click elsewhere closes it, Esc too
 run type:2+2 rclick:100,285 click:300,100 key:enter
 run type:3+3 rclick:100,285 key:esc key:enter
+# typed signs past ASCII: times, minus, pi, a square, a root, less or equal
+run 'type:2×(7−4)' key:enter
+run 'type:2π' key:enter
+run 'type:3²' key:enter
+run 'type:√' 'type:16' key:right key:enter
+run 'type:1≤2' key:enter
 # a narrow window folds the five folders into one Menu name that lists them: Algebra, its first row (expand)
 SIZE=320x240
 run click:165,9 type:1 key:enter 'type:(x+1)*(x+2)' key:right key:enter

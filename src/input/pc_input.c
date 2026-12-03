@@ -74,6 +74,33 @@ static action_t char_action(int c) {
     return a;
 }
 
+/* a typed non-ASCII sign (compose key, a layout with them) as the key that makes it. A_NONE for the rest */
+static action_t sign_action(const unsigned char *t) {
+    static const struct { unsigned cp; act_t op; int n; const char *s; } map[] = {
+        { 0x3C0, A_CHAR, CH_PI, NULL }, { 0x3B8, A_CHAR, CH_THETA, NULL }, { 0x221E, A_CHAR, CH_INF, NULL },
+        { 0x2264, A_CHAR, CH_LE, NULL }, { 0x2265, A_CHAR, CH_GE, NULL }, { 0x2260, A_CHAR, CH_NE, NULL },
+        { 0xD7, A_CHAR, ED_TIMES, NULL }, { 0xB7, A_CHAR, ED_TIMES, NULL }, { 0xF7, A_CHAR, ED_DIVIDE, NULL },
+        { 0x2212, A_CHAR, ED_SUB, NULL }, { 0xB1, A_CHAR, CH_PM, NULL }, { 0xB0, A_CHAR, CH_DEG, NULL },
+        { 0x221A, A_TEMPLATE, ED_SQRT, NULL }, { 0xB2, A_POWER, 0, "2" }, { 0xB3, A_POWER, 0, "3" }
+    };
+    action_t a = { A_NONE, 0, NULL, 0 };
+    unsigned cp, i;
+
+    if(t[0] >= 0xE0 && t[0] < 0xF0 && (t[1] & 0xC0) == 0x80 && (t[2] & 0xC0) == 0x80)
+        cp = (unsigned)(t[0] & 0x0F) << 12 | (unsigned)(t[1] & 0x3F) << 6 | (t[2] & 0x3Fu);
+    else if(t[0] >= 0xC2 && t[0] < 0xE0 && (t[1] & 0xC0) == 0x80)
+        cp = (unsigned)(t[0] & 0x1F) << 6 | (t[1] & 0x3Fu);
+    else
+        return a;
+    for(i = 0; i < sizeof map / sizeof map[0]; i++)
+        if(map[i].cp == cp) {
+            a.op = map[i].op;
+            a.n = map[i].n;
+            a.s = map[i].s;
+        }
+    return a;
+}
+
 static bool skip_text; /* the key already did it, its text would do it twice */
 
 /* a key down. A_NONE for a typed key, its character comes as text */
@@ -150,7 +177,7 @@ input_t input_wait(in_ctx_t ctx) {
 
         case EV_TEXT:
             if(!skip_text) {
-                in.a = in.plain = char_action(ev.text[0]);
+                in.a = in.plain = ev.text[0] & 0x80 ? sign_action((const unsigned char *)ev.text) : char_action(ev.text[0]);
                 if(ctx == IN_PALETTE && ev.text[0] == ' ') { /* the editor never gets one, the search does */
                     in.a.op = in.plain.op = A_CHAR;
                     in.a.n = in.plain.n = ' ';
