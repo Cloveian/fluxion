@@ -2,7 +2,7 @@
 
 #ifndef HOVER_NONE
 
-#define HOT_MAX 64 /* menu rows, popup cells and the soft keys of one frame */
+#define HOT_MAX 160 /* menu rows, popup cells, the soft keys and the desktop's panel buttons of one frame */
 
 typedef struct { short x, y, w, h, n; } hot_t; /* n 0 is one rect, over 0 a bar of n cells */
 

@@ -7,7 +7,9 @@
 
 #include "areas.h"
 #include "hover.h"
+#include "menubar.h"
 #include "page.h"
+#include "statusbar.h"
 #include "work.h"
 #include "device/screen.h"
 #include "render/draw.h"
@@ -30,6 +32,10 @@ void menu_init(const menu_host_t *h) {
 
 bool menu_is_open(void) {
     return menu >= 0;
+}
+
+int menu_folder(void) {
+    return menu;
 }
 
 static const item_t *menu_item(int i) {
@@ -131,6 +137,20 @@ static bool menu_up(void) {
     return true;
 }
 
+bool menu_can(const item_t *it) {
+    return host->pick(it, true);
+}
+
+bool menu_pick(const item_t *it) {
+    if(it->kind != ITEM_SETTING && host->pick(it, true))
+        host->will_edit();
+    if(!host->pick(it, false)) {
+        host->say("unsupported");
+        return false;
+    }
+    return true;
+}
+
 static void menu_choose(int i) {
     const item_t *it = menu_item(i);
 
@@ -152,12 +172,8 @@ static void menu_choose(int i) {
             work_act(a);
         return;
     }
-    if(it->kind != ITEM_SETTING && host->pick(it, true))
-        host->will_edit();
-    if(!host->pick(it, false)) {
-        host->say("unsupported");
+    if(!menu_pick(it))
         return;
-    }
     /* settings stay open so several can be toggled. show steps opened its page, hidden under it the menu ate the keys */
     if(it->kind != ITEM_SETTING || work_is_open() || host->said()) /* the menu sits over the status message */
         menu_close();
@@ -176,14 +192,22 @@ bool menu_act(action_t a) {
     case A_UP:    menu_sel = (menu_sel + count - 1) % count; break;
     case A_DOWN:  menu_sel = (menu_sel + 1) % count; break;
     case A_LEFT:
-        if(!menu_up() && round_five())
-            menu_open((menu + FOLDER_COUNT - 1) % FOLDER_COUNT);
+        if(!menu_up() && round_five()) {
+            if(on_desktop) /* on along the whole bar */
+                menubar_open((BAR_FOLDER0 + menu + BAR_HEADERS - 1) % BAR_HEADERS);
+            else
+                menu_open((menu + FOLDER_COUNT - 1) % FOLDER_COUNT);
+        }
         break;
     case A_RIGHT:
         if(menu_item(menu_sel)->kind == ITEM_FOLDER)
             menu_choose(menu_sel);
-        else if(round_five())
-            menu_open((menu + 1) % FOLDER_COUNT);
+        else if(round_five()) {
+            if(on_desktop)
+                menubar_open((BAR_FOLDER0 + menu + 1) % BAR_HEADERS);
+            else
+                menu_open((menu + 1) % FOLDER_COUNT);
+        }
         break;
     case A_ENTER: menu_choose(menu_sel); break;
     case A_CLEAR: case A_MENU: menu_close(); break;
@@ -229,11 +253,13 @@ bool menu_click(int x, int y, action_t *a) {
 }
 
 bool menu_on_bar(int y) {
-    return y >= areas.keys.y && y < areas.keys.y + areas.keys.h;
+    return !on_desktop && y >= areas.keys.y && y < areas.keys.y + areas.keys.h;
 }
 
 bool menu_bar_click(int x, int y, action_t *a) {
-    if(NSPIRE || !menu_on_bar(y))
+    bool keys_row = y >= areas.keys.y && y < areas.keys.y + areas.keys.h;
+
+    if(NSPIRE || !keys_row || (on_desktop && !page_is_open() && !work_is_open())) /* the desktop's strip is only keys under a page */
         return false;
     a->op = A_SOFT;
     a->n = x * FOLDER_COUNT / (areas.keys.w > 0 ? areas.keys.w : 1);
@@ -243,6 +269,10 @@ bool menu_bar_click(int x, int y, action_t *a) {
 }
 
 void menu_draw_keys(const char *const names[5], int lit, unsigned off) {
+    if(on_desktop) {
+        statusbar_keys(names, lit, off);
+        return;
+    }
     draw_softkeys(&areas.keys, names, lit, off, hover_cell(&areas.keys, 5));
 }
 
@@ -291,6 +321,10 @@ void menu_draw(void) {
         x = areas.body.x + 2 + menu_depth * 14;
         top = areas.body.y + 1;
         bottom = top + rows * row_h + 2;
+    } else if(on_desktop) { /* hanging from its name on the menu bar */
+        x = menubar_x(BAR_FOLDER0 + menu);
+        top = areas.top.y + areas.top.h;
+        bottom = top + rows * row_h + 2;
     } else {
         x = areas.keys.x + menu * (areas.keys.w / FOLDER_COUNT); /* over its key */
         top = bottom - rows * row_h - 2;
@@ -307,7 +341,7 @@ void menu_draw(void) {
     screen_fill(x, top, width, bottom - top + 1);
     screen_color(COL_DIM);
     screen_hline(x, top, width);
-    if(NSPIRE) /* nothing under it to close it off */
+    if(NSPIRE || on_desktop) /* nothing under it to close it off */
         screen_hline(x, bottom, width);
     screen_vline(x, top, bottom - top + 1);
     screen_vline(x + width - 1, top, bottom - top + 1);

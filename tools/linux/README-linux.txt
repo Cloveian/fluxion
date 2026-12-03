@@ -29,7 +29,9 @@ Left Right Up Down, Home, End, Ctrl+Left / Right (line ends), Shift+Left / Right
 Ctrl+C X V Z A  copy, cut, paste, undo, select all (copy and paste are plain text, so other programs and other Fluxions work, x^2 and 3×4 and sin^2(x) too)
 F1 to F5        the five folders: Algebra, Calculus, Functions, Templates, Tools
                 (Tools has show steps: pick an answer with Up, F5, Enter)
-Ctrl+K          the catalog, every function and command in one list
+Ctrl+K          the command palette: type a few letters, Enter does the match (a command, a menu entry)
+Ctrl+Shift+K    the catalog, every function and command in one list
+Alt+F E V H, F10  the menu bar along the top (File, Edit, View, Help), Left / Right move along it
 F6              variables
 F7              settings (answer form, degrees / radians, themes)
 Tab             next box of a template (integral, limit, sum, fraction ...), out of it after the last one
@@ -39,7 +41,7 @@ Esc             back out of a menu or page
 Ctrl + / - / 0  zoom in, out, back to 100% (remembered)
 F11             fullscreen
 Ctrl+Q          quit
-mouse           click the soft keys, history entries, a line on a steps page
+mouse           click the menu bar, the buttons, history entries, a line on a steps page
 
 on a steps page: Up / Down moves along the lines, Right or Enter opens a line's
 working, Left closes it. a line wider than the window slides with Left / Right.

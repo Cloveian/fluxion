@@ -3,6 +3,7 @@
 
 #include "layout.h"
 #include "fonts.h"
+#include "device/screen.h"
 
 /*
     the font ladder (see layout.h): smallest first, and which one is normal math.
@@ -45,5 +46,10 @@ typedef struct {
    pressed, -1 for none. off has a bit per key that does nothing right now, drawn
    faint (the steps methods that don't fit). hot is the one the mouse is over, -1 for none. here so the pages get the same bar */
 void draw_softkeys(const rect_t *bar, const char *const names[5], int lit, unsigned off, int hot);
+
+#ifdef SCREEN_RESIZABLE
+/* a 1 pixel outline with the corners left off, the desktop's buttons */
+void draw_frame(int x, int y, int w, int h);
+#endif
 
 #endif

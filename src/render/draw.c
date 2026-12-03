@@ -162,6 +162,15 @@ void draw_softkeys(const rect_t *bar, const char *const names[5], int lit, unsig
     }
 }
 
+#ifdef SCREEN_RESIZABLE
+void draw_frame(int x, int y, int w, int h) {
+    screen_hline(x + 1, y, w - 2);
+    screen_hline(x + 1, y + h - 1, w - 2);
+    screen_vline(x, y + 1, h - 2);
+    screen_vline(x + w - 1, y + 1, h - 2);
+}
+#endif
+
 /* the shapes (brackets, root and integral signs) */
 
 #ifdef SCREEN_RESIZABLE

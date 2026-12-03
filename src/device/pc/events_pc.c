@@ -75,6 +75,7 @@ static int raw_key(SDL_Scancode sc, SDL_Keycode k) {
     case SDLK_F6:        return PK_F6;
     case SDLK_F7:        return PK_F7;
     case SDLK_F8:        return PK_F8;
+    case SDLK_F10:       return PK_F10;
     case SDLK_F11:       return PK_F11;
     case SDLK_LSHIFT:
     case SDLK_RSHIFT:    return PK_SHIFT;

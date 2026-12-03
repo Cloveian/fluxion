@@ -17,7 +17,11 @@ desktop_toks = ['key:f8', 'type:x', 'type:2', 'type:+', 'type:-', 'type:*', 'typ
                 'key:shift+left', 'key:shift+right', 'key:ctrl+left', 'key:ctrl+right', 'key:ctrl+enter', 'key:shift+enter', 'key:ctrl+bs',
                 'key:f1', 'key:f2', 'key:f3', 'key:f4', 'key:f5', 'key:f6', 'key:f7', 'key:ctrl+k', 'key:ctrl+a', 'key:ctrl+c', 'key:ctrl+x', 'key:ctrl+z',
                 'key:ctrl+v', 'wheel:1', 'wheel:-1', 'hover:20,150', 'hover:160,230', 'click:20,150', 'click:100,100', 'click:35,172', 'click:10,230',
-                'click:160,230', 'click:300,220', 'click:5,5', 'shift+click:20,150', 'drag:50,200', 'drag:200,200']
+                'click:160,230', 'click:300,220', 'click:5,5', 'shift+click:20,150', 'drag:50,200', 'drag:200,200',
+                # the menu bar, its names along the top and what drops from them
+                'key:ctrl+k', 'key:ctrl+k', 'type:so', 'type:e', 'type:edit: ', 'key:ctrl+shift+k', 'click:160,60', 'click:160,40',
+                'key:alt+f', 'key:alt+e', 'key:alt+v', 'key:alt+h', 'key:f10', 'key:f10', 'click:22,9', 'click:60,9', 'click:100,9', 'click:150,9',
+                'click:200,9', 'click:260,9', 'click:300,9', 'hover:60,9', 'hover:150,9', 'hover:260,9', 'click:40,30', 'click:40,50', 'click:40,70', 'click:120,40']
 
 # lo to hi tokens, a pasted command (clip: then ctrl+v) with this chance in place of one
 def script(lo, hi, paste, desktop=False):

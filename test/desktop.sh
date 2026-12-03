@@ -1,0 +1,38 @@
+#!/bin/sh
+# the desktop's menu bar (Alt+F E V H and F10 open it, clicks on its names and rows too) and what its entries do, 640x400 layout pixels so the rows land where the clicks say
+# usage: sh test/desktop.sh build-pc/fluxion-desktop > out, make test diffs it with test/desktop.expected
+B=$(realpath "$1")
+D=$(mktemp -d) || exit 1
+trap 'rm -rf "$D"' EXIT
+cd "$D" || exit 1
+SIZE=640x400
+run() { echo "== $*"; FLX_ANSWER=1 "$B" --png o.png --size $SIZE "$@" 2>&1 | grep -aE '^(answer|message)'; }
+
+# Edit by keys: select all, cut, paste, enter (Undo is the first row, the line under it is skipped)
+run type:2+3 key:alt+e key:down key:down key:down key:down key:enter key:alt+e key:down key:enter key:alt+e key:down key:down key:down key:enter key:enter
+# the same by clicks on the name and the rows
+run type:4*5 click:63,9 click:60,115 click:63,9 click:60,58 click:63,9 click:60,96 key:enter
+# Esc shuts the menu, so enter runs the line instead of picking Undo
+run type:2+3 key:alt+e key:esc key:enter
+# F10 opens the first menu, again shuts it
+run key:f10 key:f10 type:6*7 key:enter
+# Decimal answer in the View menu
+run type:1/3 key:enter key:alt+v key:down key:down key:down key:down key:down key:down key:enter
+# the keypad switch in View: off, a click where the panel was hits nothing, on again
+run key:alt+v key:enter click:33,335 type:5 key:enter
+# Quit in File, nothing after it runs
+run type:1+1 key:enter key:alt+f key:down key:down key:enter type:2+2 key:enter
+# Right goes along the bar into the folders, a click on a name opens it and a click elsewhere shuts it
+run key:alt+e key:right key:right key:esc type:8-3 key:enter
+run click:190,9 click:320,200 type:9-3 key:enter
+# the palette (Ctrl+K): a constant, a command, Esc, a menu entry by its name with a space in the search, a click outside it
+run key:ctrl+k type:pi key:enter type:*2 key:enter
+run key:ctrl+k type:expand key:enter 'type:(x+1)*(x+2)' key:right key:enter
+run key:ctrl+k key:esc type:3+5 key:enter
+run type:7+8 key:ctrl+k 'type:edit: sel' key:enter key:ctrl+k 'type:edit: cut' key:enter key:ctrl+k 'type:edit: paste' key:enter key:enter
+run type:2+2 key:ctrl+k click:400,300 key:enter
+# a click on a row of a list page lights it, the second one does it (factor in the catalog)
+run key:ctrl+shift+k click:60,60 click:60,60 'type:(x+1)*(x+2)' key:right key:enter
+# a narrow window folds the five folders into one Menu name that lists them: Algebra, its first row (expand)
+SIZE=320x240
+run click:165,9 type:1 key:enter 'type:(x+1)*(x+2)' key:right key:enter

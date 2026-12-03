@@ -22,12 +22,18 @@ void menu_init(const menu_host_t *host);
 void menu_free(void);
 
 bool menu_is_open(void);
+/* the open folder, 0 to 4 */
+int menu_folder(void);
 void menu_open(int folder);
 void menu_open_top(void); /* nspire [menu] */
 void menu_open_soft(const char *const *names);
 void menu_close(void);
 /* false if it means nothing in a menu */
 bool menu_act(action_t a);
+/* what picking an item does to the line, "unsupported" on the status line and false when it can't. the palette picks through it too */
+bool menu_pick(const item_t *it);
+/* whether picking it would work now */
+bool menu_can(const item_t *it);
 
 /* the pointer: a click on a row of the open menu as the action for its key, a click on the bar as A_SOFT */
 bool menu_click(int x, int y, action_t *a);

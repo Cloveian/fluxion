@@ -123,6 +123,15 @@ bool page_act(action_t a) {
         if(n > 0 && !is_header(o->page, o->sel))
             o->page->more(o->sel);  /* a refusal stays put, not a page turn */
         break;
+    case A_PICK:
+        if(a.n < 0 || a.n >= n || is_header(o->page, a.n))
+            break;
+        if(o->sel != a.n) {
+            o->sel = a.n;
+            break;
+        }
+        a.op = A_ENTER;
+        return page_act(a);
     case A_ENTER:
         if(is_header(o->page, o->sel))
             break;

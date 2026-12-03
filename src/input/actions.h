@@ -25,6 +25,7 @@ typedef enum {
     A_CUT, A_COPY, A_PASTE, A_UNDO, A_SELECT_ALL,
     A_POINT, A_POINT_DRAG, /* n x and m y on the screen, drag and shift-click select */
     A_POPUP_PICK,   /* n the item, a click on it in an open popup */
+    A_PICK,         /* n the row of the open list page, a click: lights it, on the lit one it does it */
     A_HIST_POINT,   /* n entry * 2, + 1 for its answer. highlights it, again enters it */
     A_ENTER, A_NEXT_FORM, A_DECIMAL,
 
@@ -34,6 +35,10 @@ typedef enum {
     A_POPUP,        /* n, POPUP_ */
     A_CATALOG, A_VARS, A_SETTINGS,
     A_KEYPAD,       /* the desktop's button panel on or off */
+    A_MENUBAR,      /* n the header of the desktop's menu bar to open (File Edit View, the five folders, Help), -1 the first */
+    A_ZOOM,         /* n 1 / -1, 0 for back to normal */
+    A_FULLSCREEN,
+    A_PALETTE,      /* the desktop's type-to-search list of commands */
     A_ESC,          /* out of what's open, a level at a time */
     A_QUIT,
     A_BRIGHTNESS,   /* n +1 / -1 */

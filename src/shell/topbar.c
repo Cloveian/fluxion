@@ -101,12 +101,11 @@ void topbar_draw(const char *form) {
 /* a dot going round in the status bar (left of the battery) while the engine
    runs, so a slow simplify doesn't look frozen. drawn straight onto the screen,
    swapping buffers made the cursor flash */
-void topbar_working(unsigned frame) {
+void topbar_dot(int x, int y, unsigned frame) {
     /* 2x2 dots round an 8x8 box, clockwise from the top */
     static const unsigned char dots[8][2] = {
         { 3, 0 }, { 5, 1 }, { 6, 3 }, { 5, 5 }, { 3, 6 }, { 1, 5 }, { 0, 3 }, { 1, 1 }
     };
-    int x = BAR_BEFORE_BATTERY - 8, y = areas.top.y + (areas.top.h - 1 - 8) / 2;
     unsigned i;
 
     /* a head and two dimmer dots behind it, going round */
@@ -118,6 +117,10 @@ void topbar_working(unsigned frame) {
         screen_fill(x + dots[i][0], y + dots[i][1], 2, 2);
     }
     screen_direct(false);
+}
+
+void topbar_working(unsigned frame) {
+    topbar_dot(BAR_BEFORE_BATTERY - 8, areas.top.y + (areas.top.h - 1 - 8) / 2, frame);
 }
 
 /* "12s, [on]+[mode] stops it" after the padlocks. no guess at the total, 1/x+1/(x+1)=1 is one short line and ~17 s on the calc */

@@ -3,14 +3,22 @@
 
 #include <stdbool.h>
 #include "render/draw.h"
+#include "device/screen.h"
 
 /* the bands down the screen, where everything in shell/ gets its edges */
 typedef struct {
-    rect_t top; /* modifiirs, form, battery */
+    rect_t top; /* modifiirs, form, battery. the desktop's menu bar */
     rect_t body; /* history and the input line, or a page */
-    rect_t keys; /* soft-key names */
+    rect_t keys; /* soft-key names. the desktop's status strip, a page's keys go in it */
     rect_t pad; /* the desktop's button panel under the body, w is 0 when it's off or doesn't fit */
 } areas_t;
+
+/* the desktop's input is linked: menu bar on top, status strip at the bottom, none of the calculator's bars. always false on the calculators */
+#ifdef SCREEN_RESIZABLE
+extern bool on_desktop;
+#else
+#define on_desktop false
+#endif
 
 extern areas_t areas;
 

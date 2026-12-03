@@ -19,7 +19,7 @@ typedef struct {
 } input_t;
 
 /* what the app has open, the keypad binds a little differently in each */
-typedef enum { IN_TYPING, IN_MENU, IN_POPUP } in_ctx_t;
+typedef enum { IN_TYPING, IN_MENU, IN_POPUP, IN_PALETTE } in_ctx_t; /* the palette takes a typed space */
 
 /* start / stop the keys. on_sleep(true) when the screen should go dark, (false) once it's awake */
 void input_begin(void (*on_sleep)(bool asleep));
@@ -34,6 +34,9 @@ typedef struct {
     bool locked;
 } input_mod_t;
 void input_mods(input_mod_t out[3]);
+
+/* the desktop's keyboard and mouse, so the shell lays out a menu bar and a status strip instead of the calculator's soft keys */
+bool input_desktop(void);
 
 /* what stops a long one, "[on]+[mode]" */
 const char *input_cancel_hint(void);

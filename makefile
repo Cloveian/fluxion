@@ -170,6 +170,7 @@ test: $(TARGET) build-pc/identity-masks build-pc/layout-dump build-pc/view build
 	sh test/app_funcs.sh build-pc/fluxion-desktop 2>&1 | diff - test/app_funcs.expected
 	sh test/editor_tmpl.sh build-pc/editor-test 2>&1 | diff - test/editor_tmpl.expected
 	sh test/keypad.sh build-pc/fluxion-desktop 2>&1 | diff - test/keypad.expected
+	sh test/desktop.sh build-pc/fluxion-desktop 2>&1 | diff - test/desktop.expected
 
 budget: $(TARGET)
 	./$(TARGET) budget test/fluxion.tests

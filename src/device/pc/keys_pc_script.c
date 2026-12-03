@@ -124,7 +124,7 @@ keypress_t pc_script_peek(void) {
 
 /*
     the desktop input's tokens, as events. wait: png: clip: busy: work the same
-      key:ctrl+c    a key down. ctrl+ alt+ shift+ in front, then a name (enter bs del esc tab left right up down home end f1-f7 f11 kpenter) or one character
+      key:ctrl+c    a key down. ctrl+ alt+ shift+ in front, then a name (enter bs del esc tab left right up down home end f1-f8 f10 f11 kpenter) or one character
       type:3x+2     typed text, a character at a time
       click:x,y     drag:x,y and hover:x,y too, shift+ in front is a shift-click
       wheel:-1      1 up, -1 down
@@ -133,7 +133,7 @@ static const struct { const char *name; int key; } key_names[] = {
     { "enter", PK_ENTER }, { "kpenter", PK_KP_ENTER }, { "bs", PK_BACKSPACE }, { "del", PK_DELETE },
     { "esc", PK_ESCAPE }, { "tab", PK_TAB }, { "left", PK_LEFT }, { "right", PK_RIGHT },
     { "up", PK_UP }, { "down", PK_DOWN }, { "home", PK_HOME }, { "end", PK_END },
-    { "f1", PK_F1 }, { "f2", PK_F2 }, { "f3", PK_F3 }, { "f4", PK_F4 }, { "f5", PK_F5 }, { "f6", PK_F6 }, { "f7", PK_F7 }, { "f8", PK_F8 }, { "f11", PK_F11 },
+    { "f1", PK_F1 }, { "f2", PK_F2 }, { "f3", PK_F3 }, { "f4", PK_F4 }, { "f5", PK_F5 }, { "f6", PK_F6 }, { "f7", PK_F7 }, { "f8", PK_F8 }, { "f10", PK_F10 }, { "f11", PK_F11 },
 };
 
 static unsigned strip_mods(const char **s) {

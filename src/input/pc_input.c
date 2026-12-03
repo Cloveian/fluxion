@@ -44,7 +44,12 @@ static const shortcut_t shortcuts[] = {
     DO(PK_TAB, 0, A_SLOT, 1, "Tab"),
     DO(PK_ESCAPE, 0, A_ESC, 0, "Esc"),
 
-    DO('k', PM_CTRL, A_CATALOG, 0, "Ctrl+K"),
+    /* the menu bar's File Edit View Help (0 1 2 8), F10 the first */
+    DO('f', PM_ALT, A_MENUBAR, 0, "Alt+F"), DO('e', PM_ALT, A_MENUBAR, 1, "Alt+E"), DO('v', PM_ALT, A_MENUBAR, 2, "Alt+V"),
+    DO('h', PM_ALT, A_MENUBAR, 8, "Alt+H"), DO(PK_F10, 0, A_MENUBAR, -1, "F10"),
+
+    DO('k', PM_CTRL | PM_SHIFT, A_CATALOG, 0, "Ctrl+Shift+K"),
+    DO('k', PM_CTRL, A_PALETTE, 0, "Ctrl+K"),
     DO('q', PM_CTRL, A_QUIT, 0, "Ctrl+Q"),
     DO('x', PM_CTRL, A_CUT, 0, "Ctrl+X"), DO('c', PM_CTRL, A_COPY, 0, "Ctrl+C"), DO('v', PM_CTRL, A_PASTE, 0, "Ctrl+V"),
     DO('z', PM_CTRL, A_UNDO, 0, "Ctrl+Z"), DO('a', PM_CTRL, A_SELECT_ALL, 0, "Ctrl+A"),
@@ -94,8 +99,10 @@ static action_t key_action(const pc_event_t *ev) {
         const shortcut_t *s = &shortcuts[i];
         bool shift_ok = (s->mods & PM_SHIFT) == 0 || (ev->mods & PM_SHIFT) != 0;
 
-        if(s->key == ev->key && shift_ok && (s->mods & ~PM_SHIFT) == (ev->mods & ~PM_SHIFT))
+        if(s->key == ev->key && shift_ok && (s->mods & ~PM_SHIFT) == (ev->mods & ~PM_SHIFT)) {
+            skip_text = (s->mods & PM_ALT) != 0; /* alt+f can send an f as text too */
             return s->a;
+        }
     }
     return none;
 }
@@ -117,8 +124,7 @@ input_t input_wait(in_ctx_t ctx) {
     input_t in;
     pc_event_t ev;
 
-    (void)ctx; /* every context binds the same here */
-    memset(&in, 0, sizeof in);
+    memset(&in, 0, sizeof in); /* every context binds the same here, bar a space in the palette */
     for(;;) {
         next_event(&ev);
         switch(ev.kind) {
@@ -145,6 +151,10 @@ input_t input_wait(in_ctx_t ctx) {
         case EV_TEXT:
             if(!skip_text) {
                 in.a = in.plain = char_action(ev.text[0]);
+                if(ctx == IN_PALETTE && ev.text[0] == ' ') { /* the editor never gets one, the search does */
+                    in.a.op = in.plain.op = A_CHAR;
+                    in.a.n = in.plain.n = ' ';
+                }
                 if(in.a.op != A_NONE)
                     return in;
             }
@@ -196,6 +206,10 @@ action_t input_binding(unsigned i, bool *plain) {
 bool input_binding_text(unsigned i, char *buf, int n) {
     strncpy(buf, shortcuts[i].text, (size_t)n - 1);
     buf[n - 1] = '\0';
+    return true;
+}
+
+bool input_desktop(void) {
     return true;
 }
 

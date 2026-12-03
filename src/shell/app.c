@@ -11,6 +11,9 @@
 #include "keypad.h"
 #include "mathtext.h"
 #include "menu.h"
+#include "menubar.h"
+#include "palette.h"
+#include "statusbar.h"
 #include "topbar.h"
 #include "popup.h"
 #include "settings.h"
@@ -27,6 +30,9 @@
 #include "render/draw.h"
 #include "device/screen.h"
 #include "shell/page.h"
+#ifdef SCREEN_RESIZABLE
+#include "device/pc/window_pc.h"
+#endif
 
 /*
     screen, top to bottom:
@@ -94,6 +100,10 @@ static action_t pointer_action(const input_t *p) {
     bool down = !p->drag;
     int row;
 
+    if(palette_is_open() && down && palette_click(p->x, p->y, &a))
+        return a;
+    if(on_desktop && down && menubar_click(p->x, p->y, &a))
+        return a;
     if(menu_is_open() && down) {
         if(menu_click(p->x, p->y, &a))
             return a;
@@ -113,6 +123,11 @@ static action_t pointer_action(const input_t *p) {
         a.op = A_POINT;
         a.n = p->x;
         a.m = p->y;
+        return a;
+    }
+    if(down && page_is_open() && page_row_at(p->x, p->y, &row)) { /* a row of a list page */
+        a.op = A_PICK;
+        a.n = row;
         return a;
     }
     if(down && p->y < in_top) {
@@ -152,6 +167,28 @@ static bool handle(const input_t *in) {
     if(in->eaten)
         return true;
 
+    if(palette_is_open()) { /* a menu entry it picked runs as if it was pressed */
+        action_t run;
+
+        if(!palette_act(a, &run))
+            return true;
+        a = plain = run;
+    } else if(on_desktop && a.op == A_PALETTE) {
+        if(!page_is_open() && !work_is_open())
+            palette_open();
+        return true;
+    }
+    if(on_desktop && a.op == A_MENUBAR) { /* over a folder's menu too */
+        menubar_toggle(a.n);
+        return true;
+    }
+    if(menubar_is_open()) { /* a File, Edit, View or Help entry runs as if it was pressed */
+        action_t run;
+
+        if(!menubar_act(a, &run))
+            return true;
+        a = plain = run;
+    }
     if(menu_is_open()) {
         if(!menu_act(a))
             menu_act(plain);
@@ -200,6 +237,10 @@ static bool handle(const input_t *in) {
             if(keypad_wanted() && areas.pad.w == 0)
                 core.status = "window too narrow";
             break;
+#ifdef SCREEN_RESIZABLE
+        case A_ZOOM:       window_zoom(a.n); break;
+        case A_FULLSCREEN: window_fullscreen_toggle(); break;
+#endif
         case A_POINT: case A_POINT_DRAG:
             core.typing_run = false;
             ed_click(&core.ed, &draw_font, a.n - in_left, a.m - in_base, a.op == A_POINT_DRAG);
@@ -326,6 +367,18 @@ static void add_hit(int y0, int y1, int id) {
     }
 }
 
+/* what's around the body: the calculator's padlock bar, or the desktop's menu bar and status strip (a page's keys take the strip) */
+static void chrome_draw(void) {
+    keypad_draw();
+    if(!on_desktop) {
+        topbar_draw(form_name(form_get()));
+        return;
+    }
+    menubar_draw();
+    if(!page_is_open() && !work_is_open())
+        statusbar_draw(core.status, form_name(form_get()));
+}
+
 static void draw_screen(void) {
     const font_t *small = draw_label_font();
     box_t *in = ed_layout(&core.ed, &draw_font, true);
@@ -344,13 +397,12 @@ static void draw_screen(void) {
             page_draw();
         if(menu_is_open())
             menu_draw();
-        keypad_draw();
-        topbar_draw(form_name(form_get()));
+        chrome_draw();
         screen_show();
         return;
     }
 
-    if(!NSPIRE)
+    if(!NSPIRE && !on_desktop)
         menu_draw_bar();
 
     /* input line, just above the soft keys. scrolls sideways to keep the cursor in view. */
@@ -381,8 +433,8 @@ static void draw_screen(void) {
     screen_hline(left, line_y, right - left);
     in_top = line_y;
 
-    /* messages at the right of the line */
-    if(core.status != NULL) {
+    /* messages at the right of the line, the desktop has its strip for them */
+    if(core.status != NULL && !on_desktop) {
         char shown[100];
 
         mathtext_glyphs(shown, sizeof shown, core.status);
@@ -404,7 +456,7 @@ static void draw_screen(void) {
             below -= entry_h(i);
     }
     /* the status line takes the bottom row, else it lands on the last message */
-    y = line_y - GAP - (core.status != NULL ? small->ascent + small->descent + 2 : 0);
+    y = line_y - GAP - (core.status != NULL && !on_desktop ? small->ascent + small->descent + 2 : 0);
     /* the cleared ones stay hidden unless you've gone up into them */
     first = core.hist >= 0 && core.hist < core.cleared ? 0 : core.cleared;
     for(; i >= first && y > top; i--) {
@@ -473,11 +525,12 @@ static void draw_screen(void) {
         screen_hline(left + 20, y + 1, right - left - 40);
         y -= GAP;
     }
-    keypad_draw();
-    topbar_draw(form_name(form_get()));
+    chrome_draw();
 
     if(menu_is_open())
         menu_draw();
+    menubar_draw_menu();
+    palette_draw();
     if(popup_is_open())
         popup_draw(cur_x, cur_top);
 
@@ -493,6 +546,20 @@ static unsigned long busy_shown; /* seconds the hint says, 0 = not up yet */
 
 static clock_t busy_keys_next;
 
+static void working(unsigned frame) {
+    if(on_desktop)
+        statusbar_working(frame);
+    else
+        topbar_working(frame);
+}
+
+static void working_hint(unsigned long seconds) {
+    if(on_desktop)
+        statusbar_hint(seconds);
+    else
+        topbar_hint(seconds);
+}
+
 /* pcas_poll, the engine calls this constantly, so check the clock and only read
    the keys 40 times a second and draw a frame 10 times a second. 40 Hz so a quick
    tap doesn't fall between two polls */
@@ -505,11 +572,11 @@ static bool busy_poll(void) {
     if(clock() >= busy_next) {
         busy_next = clock() + CLOCKS_PER_SEC / 10;
         busy_frame++;
-        topbar_working(busy_frame);
+        working(busy_frame);
         s = (unsigned long)((clock() - busy_started) / CLOCKS_PER_SEC);
         if(s >= BUSY_HINT && s != busy_shown) {
             busy_shown = s;
-            topbar_hint(s);
+            working_hint(s);
         }
     }
 
@@ -526,7 +593,7 @@ void busy_start(void) {
     busy_next = busy_started + CLOCKS_PER_SEC / 10;
     busy_keys_next = busy_next;
     input_poll_reset();
-    topbar_working(busy_frame);
+    working(busy_frame);
 }
 
 /* keys_wait calls this when it goes dark or wakes up. the waking key already got
@@ -556,10 +623,14 @@ void app_run(void) {
     pcas_poll = busy_poll;
 
     for(;;) {
-        input_t in = input_wait(popup_is_open() ? IN_POPUP : menu_is_open() ? IN_MENU : IN_TYPING);
+        input_t in = input_wait(palette_is_open() ? IN_PALETTE : popup_is_open() ? IN_POPUP : menu_is_open() ? IN_MENU : IN_TYPING);
 
         if(in.pointer && in.hover) { /* the status and the modifiers stay, and so does the screen unless something under the mouse lit up or went out */
-            if(hover_set(in.x, in.y))
+            bool lit = hover_set(in.x, in.y);
+
+            if(on_desktop && menubar_hover(in.x, in.y)) /* over another header with a menu open */
+                lit = true;
+            if(lit)
                 draw_screen();
             continue;
         }

@@ -86,8 +86,8 @@ void window_zoom(int step) {
     int to = step == 0 ? ZOOM_ONE : zoom + step;
     unsigned char keep;
 
-    if(to < 0 || to >= ZOOMS)
-        return;
+    if(window == NULL || to < 0 || to >= ZOOMS)
+        return; /* no window in a PNG run */
     zoom = to;
     apply_view();
     keep = (unsigned char)zoom;

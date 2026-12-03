@@ -3,7 +3,10 @@
 #ifdef SCREEN_RESIZABLE
 
 #include "areas.h"
+#include "hover.h"
 #include "mathtext.h"
+#include "page.h"
+#include "work.h"
 #include "editor/editor.h"
 #include "render/draw.h"
 
@@ -85,22 +88,20 @@ int keypad_height(void) { return (ROWS + 1) * cell_h() + 4; }
 
 static int cell_w(void) { return (areas.pad.w - 4) / COLS; }
 
+/* a page or the steps cover the body, the panel goes with the history */
+static bool shown(void) {
+    return areas.pad.w != 0 && !page_is_open() && !work_is_open();
+}
+
 /* the cell at (x, y), row 0 is the tabs. false outside the buttons */
 static bool cell_at(int x, int y, int *row, int *col) {
     int gx = x - areas.pad.x - 2, gy = y - areas.pad.y - 2, cw = cell_w(), ch = cell_h();
 
-    if(areas.pad.w == 0 || gx < 0 || gy < 0 || cw < 1)
+    if(!shown() || gx < 0 || gy < 0 || cw < 1)
         return false;
     *col = gx / cw;
     *row = gy / ch;
     return *col < COLS && *row <= ROWS;
-}
-
-static void box(int x, int y, int w, int h) {
-    screen_hline(x + 1, y, w - 2);
-    screen_hline(x + 1, y + h - 1, w - 2);
-    screen_vline(x, y + 1, h - 2);
-    screen_vline(x + w - 1, y + 1, h - 2);
 }
 
 static void label(const char *text, int x, int y, int w, int h) {
@@ -116,7 +117,7 @@ static void label(const char *text, int x, int y, int w, int h) {
 void keypad_draw(void) {
     int cw = cell_w(), ch = cell_h(), tw = cw * COLS / TABS, r, c, t;
 
-    if(areas.pad.w == 0)
+    if(!shown())
         return;
     screen_color(COL_BG);
     screen_fill(areas.pad.x, areas.pad.y, areas.pad.w, areas.pad.h);
@@ -125,12 +126,12 @@ void keypad_draw(void) {
     for(t = 0; t < TABS; t++) {
         int x = areas.pad.x + 2 + t * tw, y = areas.pad.y + 2;
 
-        if(t == tab) {
+        if(t == tab || hover_in(x + 1, y + 1, tw - 2, ch - 2)) {
             screen_color(COL_SELECT);
             screen_fill(x + 1, y + 1, tw - 2, ch - 2);
         }
         screen_color(COL_DIM);
-        box(x, y, tw, ch);
+        draw_frame(x, y, tw, ch);
         screen_color(COL_FG);
         label(tab_name[t], x, y, tw, ch);
     }
@@ -140,8 +141,12 @@ void keypad_draw(void) {
 
             if(pad[tab][r][c].label == NULL)
                 continue;
+            if(hover_in(x + 1, y + 1, cw - 2, ch - 2)) {
+                screen_color(COL_SELECT);
+                screen_fill(x + 1, y + 1, cw - 2, ch - 2);
+            }
             screen_color(COL_DIM);
-            box(x, y, cw, ch);
+            draw_frame(x, y, cw, ch);
             screen_color(COL_FG);
             label(pad[tab][r][c].label, x, y, cw, ch);
         }

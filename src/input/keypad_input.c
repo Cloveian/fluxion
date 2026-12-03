@@ -86,6 +86,10 @@ bool input_binding_text(unsigned i, char *buf, int n) {
     return bind_text(keypad.binds[i].key, keypad.binds[i].mods, buf, n);
 }
 
+bool input_desktop(void) {
+    return false;
+}
+
 const char *input_digit_keys(void) {
     return keypad.digits;
 }

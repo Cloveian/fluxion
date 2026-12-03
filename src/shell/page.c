@@ -46,6 +46,17 @@ static int wrapped(int x, int y, int w, const char *raw, const font_t *font, int
     return used;
 }
 
+static int hit_top, hit_row_h, hit_first, hit_rows; /* the rows of the last draw, for clicks */
+
+bool page_row_at(int x, int y, int *row) {
+    int r = hit_row_h > 0 ? (y - hit_top) / hit_row_h : -1;
+
+    if(!page_is_open() || y < hit_top || r >= hit_rows || x < areas.body.x || x >= areas.body.x + areas.body.w)
+        return false;
+    *row = hit_first + r;
+    return *row < page_current()->count;
+}
+
 void page_draw(void) {
     const page_t *pg = page_current();
     int sel = page_sel(), first = page_top();
@@ -80,6 +91,10 @@ void page_draw(void) {
     if(rows > 1 && sel > 0 && sel - 1 < first && page_is_header(sel - 1))
         first = sel - 1;
     page_set_top(first);
+    hit_top = list_top;
+    hit_row_h = row_h;
+    hit_first = first;
+    hit_rows = rows;
 
     for(i = 0; i < rows && first + i < pg->count; i++) {
         int n = first + i, y = list_top + i * row_h;
