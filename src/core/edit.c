@@ -192,7 +192,7 @@ core_result_t core_act(action_t a) {
         if(id < 0 || id >= history_len)
             return CORE_DONE;
         want_out = a.n % 2 == 1 && history[id].out_row != NULL;
-        if(core.hist == id && core.hist_out == want_out && !core.browsing) {
+        if(core.hist == id && core.hist_out == want_out && !core.browsing && a.m == 0) {
             a.op = A_ENTER; /* the one that's lit goes in the line */
             history_act(a); /* always takes it */
             return CORE_DONE;

@@ -26,7 +26,7 @@ typedef enum {
     A_POINT, A_POINT_DRAG, /* n x and m y on the screen, drag and shift-click select */
     A_POPUP_PICK,   /* n the item, a click on it in an open popup */
     A_PICK,         /* n the row of the open list page, a click: lights it, on the lit one it does it */
-    A_HIST_POINT,   /* n entry * 2, + 1 for its answer. highlights it, again enters it */
+    A_HIST_POINT,   /* n entry * 2, + 1 for its answer. highlights it, again enters it (m 1 never enters) */
     A_ENTER, A_NEXT_FORM, A_DECIMAL,
 
     /* the rest of the app */

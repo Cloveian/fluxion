@@ -64,24 +64,45 @@ static const entry_t help_menu[] = {
     ROW("Command catalog", A_CATALOG, 0),
 };
 
-static const struct { const entry_t *rows; int n; } own[OWN_COUNT] = {
+/* the right click's, over the input line and over a history entry */
+static const entry_t line_menu[] = {
+    ROW("Cut", A_CUT, 0),
+    ROW("Copy", A_COPY, 0),
+    ROW("Paste", A_PASTE, 0),
+    LINE,
+    ROW("Select all", A_SELECT_ALL, 0),
+};
+
+static const entry_t hist_menu[] = {
+    ROW("Copy", A_COPY, 0),
+    ROW("Use in line", A_ENTER, 0),
+};
+
+#define CTX_LINE    OWN_COUNT     /* dropdowns after the bar's own four */
+#define CTX_HIST    (OWN_COUNT + 1)
+
+static const struct { const entry_t *rows; int n; } own[OWN_COUNT + 2] = {
     { file_menu, (int)(sizeof file_menu / sizeof file_menu[0]) },
     { edit_menu, (int)(sizeof edit_menu / sizeof edit_menu[0]) },
     { view_menu, (int)(sizeof view_menu / sizeof view_menu[0]) },
     { help_menu, (int)(sizeof help_menu / sizeof help_menu[0]) },
+    { line_menu, (int)(sizeof line_menu / sizeof line_menu[0]) },
+    { hist_menu, (int)(sizeof hist_menu / sizeof hist_menu[0]) },
 };
 
 static const char *const own_name[OWN_COUNT] = { "File", "Edit", "View", "Help" };
 
 static int open_own = -1; /* the dropdown showing, an index into own[] */
 static int sel;           /* its highligted row */
+static int ctx_x, ctx_y;  /* where the right click was */
 
 static int own_of(int header) {
     return header == BAR_HELP ? 3 : header < BAR_FOLDER0 ? header : -1;
 }
 
+/* -1 for a right click's */
 static int header_of(int o) {
-    return o == 3 ? BAR_HELP : o;
+    return o == 3 ? BAR_HELP : o < OWN_COUNT ? o : -1;
 }
 
 static const char *plain_name(int h) {
@@ -185,6 +206,14 @@ void menubar_close(void) {
     open_own = -1;
 }
 
+void menubar_context(int x, int y, bool on_history) {
+    menu_close();
+    open_own = on_history ? CTX_HIST : CTX_LINE;
+    ctx_x = x;
+    ctx_y = y;
+    first_row();
+}
+
 void menubar_toggle(int header) {
     if(!live())
         return;
@@ -211,8 +240,8 @@ bool menubar_act(action_t a, action_t *run) {
     switch(a.op) {
     case A_UP:    step(-1); break;
     case A_DOWN:  step(1); break;
-    case A_LEFT:  menubar_open(next_header(header_of(open_own), -1)); break;
-    case A_RIGHT: menubar_open(next_header(header_of(open_own), 1)); break;
+    case A_LEFT:  if(open_own < OWN_COUNT) menubar_open(next_header(header_of(open_own), -1)); break;
+    case A_RIGHT: if(open_own < OWN_COUNT) menubar_open(next_header(header_of(open_own), 1)); break;
     case A_MENUBAR: menubar_toggle(a.n); break;
     case A_ESC: case A_CLEAR: case A_MENU:
         menubar_close();
@@ -304,10 +333,17 @@ static void drop_box(int *x, int *y, int *w, int *h) {
         *h += entry_h(&rows[i]);
     }
     *w = 14 + label_w + 24 + keys_w + 10; /* a switch's mark, the gap before the keys */
-    *x = menubar_x(header_of(open_own));
+    if(open_own < OWN_COUNT) {
+        *x = menubar_x(header_of(open_own));
+        *y = areas.top.y + areas.top.h;
+    } else {
+        *x = ctx_x;
+        *y = ctx_y;
+        if(*y + *h > areas.keys.y + areas.keys.h) /* up from the click when it'd run off the bottm */
+            *y = ctx_y - *h > 0 ? ctx_y - *h : 0;
+    }
     if(*x + *w > areas.top.x + areas.top.w)
         *x = areas.top.x + areas.top.w - *w;
-    *y = areas.top.y + areas.top.h;
 }
 
 bool menubar_click(int x, int y, action_t *a) {
@@ -350,7 +386,7 @@ bool menubar_click(int x, int y, action_t *a) {
 bool menubar_hover(int x, int y) {
     int h = header_at(x, y);
 
-    if(h < 0 || !live() || h == lit_header() || (open_own < 0 && !menu_is_open()))
+    if(h < 0 || !live() || h == lit_header() || (open_own < 0 && !menu_is_open()) || open_own >= OWN_COUNT)
         return false;
     menubar_open(h);
     return true;

@@ -28,6 +28,7 @@ typedef enum {
     EV_KEY_DOWN, EV_KEY_UP,
     EV_TEXT,
     EV_MOUSE_DOWN, EV_MOUSE_DRAG, EV_MOUSE_MOVE,    /* x y in layout pixels */
+    EV_MOUSE_RIGHT, /* right button down, x y too */
     EV_MOUSE_LEAVE, /* out of the window */
     EV_WHEEL        /* 1 up, -1 down */
 } pc_ev_kind_t;

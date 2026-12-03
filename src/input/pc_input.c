@@ -161,9 +161,11 @@ input_t input_wait(in_ctx_t ctx) {
             break;
 
         case EV_MOUSE_DOWN:
+        case EV_MOUSE_RIGHT:
         case EV_MOUSE_DRAG:
         case EV_MOUSE_MOVE:
             in.pointer = true;
+            in.right = ev.kind == EV_MOUSE_RIGHT;
             in.drag = ev.kind == EV_MOUSE_DRAG;
             in.hover = ev.kind == EV_MOUSE_MOVE;
             in.shift = (ev.mods & PM_SHIFT) != 0;

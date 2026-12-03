@@ -13,6 +13,7 @@ typedef struct {
     bool drag; /* button still down */
     bool hover; /* no button, x below 0 once the mouse left */
     bool shift; /* shift-click extends the selection */
+    bool right; /* the right button, a click at x y (desktop) */
     int x, y;
     bool quit; /* window closed */
     bool eaten; /* modifier tap or screen off, already dealt with */

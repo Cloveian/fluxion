@@ -168,8 +168,8 @@ bool pc_event_wait(pc_event_t *out, int ms) {
         break;
 
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        if(ev.button.button == SDL_BUTTON_LEFT) {
-            out->kind = EV_MOUSE_DOWN;
+        if(ev.button.button == SDL_BUTTON_LEFT || ev.button.button == SDL_BUTTON_RIGHT) {
+            out->kind = ev.button.button == SDL_BUTTON_LEFT ? EV_MOUSE_DOWN : EV_MOUSE_RIGHT;
             window_point(ev.button.x, ev.button.y, &out->x, &out->y);
             out->mods = pc_mods_now();
         }

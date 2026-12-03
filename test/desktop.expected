@@ -29,5 +29,17 @@ answer: 15
 answer: 4
 == key:ctrl+shift+k click:60,60 click:60,60 type:(x+1)*(x+2) key:right key:enter
 answer: (X+1)(X+2)
+== type:7+8 rclick:100,285 key:down key:down key:down key:enter rclick:100,285 key:enter rclick:100,285 key:down key:down key:enter key:enter
+answer: 15
+== type:7+8 key:enter rclick:30,245 key:down key:enter key:enter
+answer: 15
+answer: 15
+== type:7+8 key:enter rclick:30,245 key:enter rclick:100,285 key:down key:down key:enter key:enter
+answer: 15
+answer: 15
+== type:2+2 rclick:100,285 click:300,100 key:enter
+answer: 4
+== type:3+3 rclick:100,285 key:esc key:enter
+answer: 6
 == click:165,9 type:1 key:enter type:(x+1)*(x+2) key:right key:enter
 answer: X^(2)+3X+2

@@ -145,6 +145,26 @@ static action_t pointer_action(const input_t *p) {
     return a;
 }
 
+/* a right click: Cut Copy Paste over the input line, Copy and Use over a history entry (lit first) */
+static void right_click(const input_t *p) {
+    int row;
+
+    if(!on_desktop || popup_is_open() || palette_is_open() || menu_is_open() || page_is_open() || work_is_open())
+        return;
+    if(p->y >= in_top && p->y < areas.body.y + areas.body.h) {
+        menubar_context(p->x, p->y, false);
+        return;
+    }
+    for(row = 0; row < hit_n; row++)
+        if(p->y >= hits[row].y0 && p->y < hits[row].y1 && p->y < in_top) {
+            action_t a = { A_HIST_POINT, hits[row].id, NULL, 1 };
+
+            core_act(a);
+            menubar_context(p->x, p->y, true);
+            return;
+        }
+}
+
 static bool handle(const input_t *in) {
     action_t a = in->a, plain = in->plain;
 
@@ -155,6 +175,10 @@ static bool handle(const input_t *in) {
     if(in->quit)
         return false;
 
+    if(in->pointer && in->right) {
+        right_click(in);
+        return true;
+    }
     /* pointer clicks have no modifiers, so a and plain are the same */
     if(in->pointer)
         a = plain = pointer_action(in);

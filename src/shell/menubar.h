@@ -18,6 +18,8 @@ void menubar_open(int header);
 /* the same, or shut when that one's already open. nothing while a page is up */
 void menubar_toggle(int header);
 void menubar_close(void);
+/* the right click's dropdown at x y, on_history for the one over a history entry */
+void menubar_context(int x, int y, bool on_history);
 /* a key in an open dropdown, true when it picked something and run is what it does (closed already) */
 bool menubar_act(action_t a, action_t *run);
 /* a click on a header or in a dropdown. a is the action for it, A_NONE when it only closed one */
@@ -36,6 +38,7 @@ static inline bool menubar_is_open(void) { return false; }
 static inline void menubar_open(int header) { (void)header; }
 static inline void menubar_toggle(int header) { (void)header; }
 static inline void menubar_close(void) {}
+static inline void menubar_context(int x, int y, bool on_history) { (void)x; (void)y; (void)on_history; }
 static inline bool menubar_act(action_t a, action_t *run) { (void)a; (void)run; return false; }
 static inline bool menubar_click(int x, int y, action_t *a) { (void)x; (void)y; (void)a; return false; }
 static inline bool menubar_hover(int x, int y) { (void)x; (void)y; return false; }

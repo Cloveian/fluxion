@@ -29,7 +29,7 @@ bool pc_script_on(void) {
       wait:6        the next press waits 6 s
       png:out.png   the screen right then, at 2x
       clip:3x+2     puts that on the clipboard, for a paste to find
-      click:x,y     mouse click at a framebuffer pixel (alpha+click: selects), drag:x,y is the button held, hover:x,y no button
+      click:x,y     mouse click at a framebuffer pixel (alpha+click: selects), drag:x,y is the button held, hover:x,y no button, rclick:x,y the right one (desktop only)
       busy:on+mode  held down while the engine runs, skipped if it's done by then
 */
 static Uint64 wait_until; /* SDL ms, clock() is CPU time and stands still in a wait */
@@ -172,7 +172,9 @@ static void parse_event(const char *s, pc_event_t *ev) {
     }
 
     ev->mods = strip_mods(&s); /* shift+click:x,y */
-    if(parse_point(s, &ev->x, &ev->y)) {
+    if(strncmp(s, "rclick:", 7) == 0 && parse_point(s + 1, &ev->x, &ev->y)) {
+        ev->kind = EV_MOUSE_RIGHT;
+    } else if(parse_point(s, &ev->x, &ev->y)) {
         ev->kind = s[0] == 'c' ? EV_MOUSE_DOWN : s[0] == 'd' ? EV_MOUSE_DRAG : EV_MOUSE_MOVE;
     } else if(strncmp(s, "wheel:", 6) == 0) {
         ev->kind = EV_WHEEL;
