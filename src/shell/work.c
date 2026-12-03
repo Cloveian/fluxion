@@ -448,6 +448,24 @@ static void ensure_built(void) {
     fold_to_fit();
 }
 
+int work_take(work_line_t *out, int max) {
+    int i, n = 0;
+
+    ensure_built();
+    for(i = 0; i < built && n < max; i++) {
+        if(rows[i] == NULL || work_hidden(i))
+            continue;
+        out[n].b = rows[i];
+        out[n].move = work_row_move(i);
+        out[n].level = work_row_level(i);
+        rows[i] = NULL;
+        n++;
+    }
+    work_close();
+    ensure_built(); /* lets go of the hidden ones */
+    return n;
+}
+
 /* slides the cursor line half a view, false at either end so left / right go on to close and open working */
 static bool pan(int dir) {
     int to, sel = work_selected();

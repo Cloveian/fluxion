@@ -177,7 +177,7 @@ static core_result_t edit_act(action_t a) {
     case A_NEXT_FORM: form_set((form_t)((form_get() + 1) % FORM_COUNT)); break;
     case A_DECIMAL: decimal_once(); break;
 
-    case A_SOFT: case A_MENU: case A_POPUP: case A_KEYPAD: case A_SETTINGS: case A_MENUBAR: case A_ZOOM: case A_FULLSCREEN: case A_PALETTE:
+    case A_SOFT: case A_MENU: case A_POPUP: case A_KEYPAD: case A_SETTINGS: case A_MENUBAR: case A_ZOOM: case A_FULLSCREEN: case A_PALETTE: case A_STEPS_VIEW:
         return CORE_SHELL;
     case A_CATALOG: catalog_open(); break;
     case A_VARS:   vars_open(); break;  /* the stored names, like the TI's vars */

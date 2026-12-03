@@ -48,7 +48,7 @@ fluxion/
 │       ├── popup.c  the little grids that open at the cursor: [math]'s symbols, the nspire's [trig], pi and ?!> keys. app.c lends it the line to type into and where the cursor is
 │       ├── mathtext.c  a formula written as plain text (x^2, a/b, int, <=) as boxes, and the same signs for plain strings, no engine include
 │       ├── answer_boxes.c  an answer model laid out as boxes
-│       ├── menubar.c / statusbar.c / palette.c  the desktop's own chrome (only when pc_input.c is linked, `on_desktop`): the menu bar along the top (File, Edit, View, Help as action lists, the five folders hang from it through menu.c), the status strip along the bottom (message, form, angle, working dot, a page's five keys as buttons) and Ctrl+K, a type-to-search list over the catalog and the menu entries
+│       ├── menubar.c / statusbar.c / palette.c  the desktop's own chrome (only when pc_input.c is linked, `on_desktop`): the menu bar along the top (File, Edit, View, Help as action lists, the five folders hang from it through menu.c), the status strip along the bottom (message, form, angle, working dot, a page's five keys as buttons) and Ctrl+K, a type-to-search list over the catalog and the menu entries (a command's word then what goes in it works too). stepsview.c keeps the steps page's lines (taken from work.c) and draws them under an answer in the history
 │       ├── keypad.c  the desktop's button panel under the input line (F8), the extras a keyboard hasn't got and tabs for the rest, each button is an action
 │       ├── page.c / work.c  draw the core's pages: lists, and the steps with their rules typeset
 │       ├── mode.c  the [mode] page

@@ -40,6 +40,7 @@ typedef enum {
     A_ZOOM,         /* n 1 / -1, 0 for back to normal */
     A_FULLSCREEN,
     A_PALETTE,      /* the desktop's type-to-search list of commands */
+    A_STEPS_VIEW,   /* the steps under the highlighted (last) answer in the history, again takes them away */
     A_ESC,          /* out of what's open, a level at a time */
     A_QUIT,
     A_BRIGHTNESS,   /* n +1 / -1 */

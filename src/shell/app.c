@@ -14,6 +14,7 @@
 #include "menubar.h"
 #include "palette.h"
 #include "statusbar.h"
+#include "stepsview.h"
 #include "topbar.h"
 #include "popup.h"
 #include "settings.h"
@@ -264,6 +265,7 @@ static bool handle(const input_t *in) {
 #ifdef SCREEN_RESIZABLE
         case A_ZOOM:       window_zoom(a.n); break;
         case A_FULLSCREEN: window_fullscreen_toggle(); break;
+        case A_STEPS_VIEW: stepsview_toggle(); break;
 #endif
         case A_POINT: case A_POINT_DRAG:
             core.typing_run = false;
@@ -380,7 +382,7 @@ static int entry_h(int i) {
 
     if(in != NULL)
         n += in->ascent + in->descent + GAP;
-    return n + GAP;
+    return n + GAP + stepsview_height(i);
 }
 
 static void add_hit(int y0, int y1, int id) {
@@ -412,6 +414,7 @@ static void draw_screen(void) {
 
     hover_frame();
     screen_clear();
+    stepsview_check();
 
     if(page_is_open() || work_is_open()) {
         layout_free(in);
@@ -498,6 +501,8 @@ static void draw_screen(void) {
 
         if(out == own && (lines = fit(out)) != NULL)
             out = lines;
+        if(stepsview_on(i))
+            y = stepsview_draw(left, y, right);
         if(out != NULL) {
             int base = y - out->descent, x = right - out->width;
 

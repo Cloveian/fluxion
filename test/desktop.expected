@@ -50,6 +50,12 @@ answer: 5
 == type:1/4 key:enter key:alt+v key:up type:d
 answer: ((1)/(4))
 answer: 0.25
+== key:ctrl+k type:factor x^2+5*x+6 key:enter key:right key:enter key:alt+v key:up type:s key:alt+v key:up type:s type:1+1 key:enter
+answer: (X+2)(X+3)
+answer: 2
+== type:2+3 key:enter rclick:30,245 type:s type:4+4 key:enter
+answer: 5
+answer: 8
 == type:2×(7−4) key:enter
 answer: 6
 == type:2π key:enter

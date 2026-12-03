@@ -59,6 +59,7 @@ static const entry_t view_menu[] = {
     LINE,
     ROW("Answer form", A_NEXT_FORM, 0),
     ROW("Decimal answer", A_DECIMAL, 0),
+    ROW("Steps under answer", A_STEPS_VIEW, 0),
 };
 
 static const entry_t help_menu[] = {
@@ -78,6 +79,7 @@ static const entry_t line_menu[] = {
 static const entry_t hist_menu[] = {
     ROW("Copy", A_COPY, 0),
     ROW("Use in line", A_ENTER, 0),
+    ROW("Steps", A_STEPS_VIEW, 0),
 };
 
 #define CTX_LINE    OWN_COUNT     /* dropdowns after the bar's own four */
