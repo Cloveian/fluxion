@@ -42,6 +42,9 @@ run type:7+8 key:enter rclick:30,245 key:enter rclick:100,285 key:down key:down 
 # a left click elsewhere closes it, Esc too
 run type:2+2 rclick:100,285 click:300,100 key:enter
 run type:3+3 rclick:100,285 key:esc key:enter
+# the underlined letter picks a row: select all, cut, paste in Edit (and Copy is O, C went to Cut), Decimal answer in View. key:up between cuz alt+letter makes the script skip the text after it
+run type:2+3 key:alt+e key:up type:s key:alt+e key:up type:c key:alt+e key:up type:p key:enter
+run type:1/4 key:enter key:alt+v key:up type:d
 # typed signs past ASCII: times, minus, pi, a square, a root, less or equal
 run 'type:2×(7−4)' key:enter
 run 'type:2π' key:enter

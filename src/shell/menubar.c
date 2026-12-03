@@ -2,7 +2,9 @@
 
 #ifdef SCREEN_RESIZABLE
 
+#include <ctype.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "areas.h"
 #include "hover.h"
@@ -225,6 +227,29 @@ void menubar_toggle(int header) {
     }
 }
 
+/* the letter of row i's label that picks it, first one no row above took. -1 for a line */
+static int mnemonic(int menu, int i) {
+    const entry_t *rows = own[menu].rows;
+    unsigned taken = 0; /* a bit per letter */
+    int r, c;
+
+    for(r = 0; r <= i; r++) {
+        if(rows[r].label == NULL)
+            continue;
+        for(c = 0; rows[r].label[c] != '\0'; c++) {
+            int l = tolower((unsigned char)rows[r].label[c]) - 'a';
+
+            if(l < 0 || l >= 26 || (taken & 1u << l) != 0)
+                continue;
+            taken |= 1u << l;
+            if(r == i)
+                return c;
+            break;
+        }
+    }
+    return -1;
+}
+
 /* up or down one row, over the lines */
 static void step(int dir) {
     int n = own[open_own].n;
@@ -250,8 +275,21 @@ bool menubar_act(action_t a, action_t *run) {
         menubar_close();
         *run = e->a;
         return true;
+    case A_CHAR: {
+        int i, c;
+
+        for(i = 0; i < own[open_own].n; i++) { /* a row's underlined letter */
+            c = mnemonic(open_own, i);
+            if(c >= 0 && tolower(own[open_own].rows[i].label[c]) == tolower(a.n)) {
+                *run = own[open_own].rows[i].a;
+                menubar_close();
+                return true;
+            }
+        }
+        break;
+    }
     default:
-        break; /* a typed key means nothing in a menu */
+        break;
     }
     return false;
 }
@@ -392,6 +430,21 @@ bool menubar_hover(int x, int y) {
     return true;
 }
 
+/* a line under letter c of text drawn at x y */
+static void underline(const char *text, int c, int x, int y) {
+    const font_t *font = draw_label_font();
+    char before[32];
+
+    if(c < 0 || c >= (int)sizeof before)
+        return;
+    memcpy(before, text, (size_t)c);
+    before[c] = '\0';
+    x += draw_text_width(before, font);
+    before[0] = text[c];
+    before[1] = '\0';
+    screen_hline(x, y + font->ascent + 1, draw_text_width(before, font));
+}
+
 void menubar_draw(void) {
     const font_t *font = draw_label_font();
     int h, hit = lit_header(), top = areas.top.y;
@@ -403,6 +456,7 @@ void menubar_draw(void) {
     screen_hline(areas.top.x, top + areas.top.h - 1, areas.top.w);
     for(h = 0; h < BAR_HEADERS; h++) {
         int x = menubar_x(h), w = header_w(h);
+        int text_y = top + (areas.top.h - 1 - font->ascent - font->descent) / 2;
 
         if(hidden(h))
             continue;
@@ -417,7 +471,9 @@ void menubar_draw(void) {
         } else {
             screen_color(on ? COL_FG : COL_DIM);
         }
-        draw_text(x + PAD, top + (areas.top.h - 1 - font->ascent - font->descent) / 2, header_name(h), font);
+        draw_text(x + PAD, text_y, header_name(h), font);
+        if(own_of(h) >= 0)
+            underline(header_name(h), 0, x + PAD, text_y);
     }
 }
 
@@ -464,6 +520,7 @@ void menubar_draw_menu(void) {
         if(e->on != NULL && e->on())
             screen_fill(x + 5, row_y + eh / 2 - 2, 5, 5);
         draw_text(x + 14, text_y, e->label, font);
+        underline(e->label, mnemonic(open_own, i), x + 14, text_y);
         keys = keys_text(e, buf, sizeof buf);
         if(i != sel)
             screen_color(COL_DIM);

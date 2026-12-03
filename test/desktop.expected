@@ -41,6 +41,11 @@ answer: 15
 answer: 4
 == type:3+3 rclick:100,285 key:esc key:enter
 answer: 6
+== type:2+3 key:alt+e key:up type:s key:alt+e key:up type:c key:alt+e key:up type:p key:enter
+answer: 5
+== type:1/4 key:enter key:alt+v key:up type:d
+answer: ((1)/(4))
+answer: 0.25
 == type:2×(7−4) key:enter
 answer: 6
 == type:2π key:enter
