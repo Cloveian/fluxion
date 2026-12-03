@@ -1509,6 +1509,12 @@ antideriv; X*cos(2X)/e^X; X
 antideriv; X*sin(3X)/e^(2X); X
 antideriv; X^2*cos(X)*e^(-X); X
 antideriv; 2*sin(X)/e^X; X
+#x^4 + 1 as two quadratics with sqrt(2) in them, ln and atan of the roots
+antideriv; 1/(X^4+1); X
+antideriv; X^2/(X^4+1); X
+antideriv; (X^2_1)/(X^4+1); X
+antideriv; (X^2+1)/(X^4+1); X
+antideriv; 3/(X^4+1); X
 #an odd power of sin or cos next to e^(ax) goes to multiples of the angle first
 antideriv; e^X*sin(X)^3; X
 antideriv; e^X*cos(X)^3; X

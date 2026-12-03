@@ -1408,6 +1408,38 @@ static const char *partial_fractions(pcas_ast_t *e) {
     return "P/Q = A/(x - a)^j + (Bx + C)/(x^2 + b)^j";
 }
 
+/*1/(x^4 + 1) and x^2/(x^4 + 1) through (x^2 + sqrt(2)x + 1)(x^2 - sqrt(2)x + 1), P and M below. the atan part is shared, the ln flips sign*/
+static const char *quartic_one(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *top, *bot, *want, *P, *M, *r2, *lnpart, *atans;
+    bool plain;
+
+    if(!isoptype(f, OP_DIV) || x->type != NODE_SYMBOL)
+        return NULL;
+    top = ast_ChildGet(f, 0);
+    bot = ast_ChildGet(f, 1);
+    plain = is_ast_int(top, 1);
+    if(!plain && !(isoptype(top, OP_POW) && ast_Compare(ast_ChildGet(top, 0), x) && is_ast_int(ast_ChildGet(top, 1), 2)))
+        return NULL;
+    want = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(4)), ast_MakeInt(1));
+    if(want == NULL || !ast_Compare(bot, want)) {
+        ast_Cleanup(want);
+        return NULL;
+    }
+    ast_Cleanup(want);
+    r2 = sqrt_of(ast_MakeInt(2));
+    P = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(2)), ast_MakeBinary(OP_MULT, ast_Copy(r2), ast_Copy(x))), ast_MakeInt(1));
+    M = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(2)), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_Copy(r2), ast_Copy(x)))), ast_MakeInt(1));
+    lnpart = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), plain ? P : M), /*a ln of P/M would get split into fractions*/
+                ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), plain ? M : P)));
+    atans = ast_MakeBinary(OP_ADD,
+        ast_MakeUnary(OP_TAN_INV, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_Copy(r2), ast_Copy(x)), ast_MakeInt(1))),
+        ast_MakeUnary(OP_TAN_INV, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_Copy(r2), ast_Copy(x)), ast_MakeInt(-1))));
+    replace_node(e, ast_MakeBinary(OP_ADD,
+        ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeBinary(OP_MULT, ast_MakeInt(4), ast_Copy(r2))), lnpart),
+        ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeBinary(OP_MULT, ast_MakeInt(2), r2)), atans)));
+    return "x^4 + 1 = (x^2 + sqrt(2)x + 1)(x^2 - sqrt(2)x + 1)";
+}
+
 /*a coefficient poly_coefs left (NULL is 0), as its own copy*/
 static pcas_ast_t *coef_copy(pcas_ast_t *c) {
     return c != NULL ? ast_Copy(c) : ast_MakeInt(0);
@@ -2163,6 +2195,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     if((name = partial_fractions(e)) != NULL)
         return name;
     if((name = quadratic_bottom(e)) != NULL)
+        return name;
+    if((name = quartic_one(e)) != NULL)
         return name;
     if(has_e_power(f) && (name = hyperbolic_form(e)) != NULL) /*e^x sinh(2x) goes round in circles by parts*/
         return name;
