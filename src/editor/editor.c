@@ -812,6 +812,14 @@ void ed_select_all(editor_t *ed) {
     ed->pos = ed->row->len;
 }
 
+void ed_select_to(editor_t *ed, bool end) {
+    if(ed->anchor < 0)
+        ed->anchor = ed->pos;
+    ed->pos = end ? ed->row->len : 0;
+    if(ed->anchor == ed->pos)
+        ed->anchor = -1;
+}
+
 void ed_select_left(editor_t *ed) {
     if(ed->anchor < 0)
         ed->anchor = ed->pos;

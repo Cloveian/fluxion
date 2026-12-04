@@ -94,6 +94,8 @@ static core_result_t edit_act(action_t a) {
     case A_SLOT:   ed_tab(&core.ed, a.n); break;
     case A_SELECT_LEFT:  core.typing_run = false; ed_select_left(&core.ed); break;
     case A_SELECT_RIGHT: core.typing_run = false; ed_select_right(&core.ed); break;
+    case A_SELECT_HOME:  ed_select_to(&core.ed, false); break;
+    case A_SELECT_END:   ed_select_to(&core.ed, true); break;
     case A_LINE_START:   ed_home(&core.ed); break;
     case A_LINE_END:     ed_end(&core.ed); break;
 

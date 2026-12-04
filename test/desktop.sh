@@ -42,6 +42,10 @@ run type:2+3 key:ctrl+z key:ctrl+y key:enter
 run type:2+3 key:ctrl+z key:ctrl+shift+z key:ctrl+shift+z key:enter
 run type:2+3 key:ctrl+z type:7 key:ctrl+y key:enter
 run type:2+3 key:ctrl+z key:alt+e key:down key:enter key:enter
+# Shift+Home and Shift+End select to the ends of the row, from where the cursor was
+run type:2+3 key:shift+home key:bs type:7 key:enter
+run type:2+3 key:home key:shift+end key:bs type:5 key:enter
+run type:2+3 key:left key:shift+home key:bs type:9 key:enter
 # right click on the input line: select all, cut, paste (the line under Paste is skipped), then the line runs
 run type:7+8 rclick:100,285 key:down key:down key:down key:enter rclick:100,285 key:enter rclick:100,285 key:down key:down key:enter key:enter
 # right click on a history entry lights it, Use in line brings it back and enter runs it again

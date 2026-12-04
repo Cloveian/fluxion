@@ -106,6 +106,7 @@ void ed_end(editor_t *ed);
 */
 void ed_select_left(editor_t *ed);
 void ed_select_right(editor_t *ed);
+void ed_select_to(editor_t *ed, bool end); /* start or end of the row the cursor is in */
 void ed_select_all(editor_t *ed); /* the whole row the cursor is in */
 /* cursor to the spot nearest a click at (x, y) from the line's left edge and baseline. extend selects from where it was, same row only */
 void ed_click(editor_t *ed, const layout_font_t *font, int x, int y, bool extend);

@@ -41,6 +41,12 @@ answer: 5
 answer: 7
 == type:2+3 key:ctrl+z key:alt+e key:down key:enter key:enter
 answer: 5
+== type:2+3 key:shift+home key:bs type:7 key:enter
+answer: 7
+== type:2+3 key:home key:shift+end key:bs type:5 key:enter
+answer: 5
+== type:2+3 key:left key:shift+home key:bs type:9 key:enter
+answer: 93
 == type:7+8 rclick:100,285 key:down key:down key:down key:enter rclick:100,285 key:enter rclick:100,285 key:down key:down key:enter key:enter
 answer: 15
 == type:7+8 key:enter rclick:30,245 key:down key:enter key:enter

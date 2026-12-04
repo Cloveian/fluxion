@@ -34,6 +34,7 @@ static const shortcut_t shortcuts[] = {
     DO(PK_RIGHT, PM_SHIFT, A_SELECT_RIGHT, 0, "Shift+Right"),
     DO(PK_LEFT, 0, A_LEFT, 0, "Left"), DO(PK_RIGHT, 0, A_RIGHT, 0, "Right"),
     DO(PK_UP, 0, A_UP, 0, "Up"), DO(PK_DOWN, 0, A_DOWN, 0, "Down"),
+    DO(PK_HOME, PM_SHIFT, A_SELECT_HOME, 0, "Shift+Home"), DO(PK_END, PM_SHIFT, A_SELECT_END, 0, "Shift+End"),
     DO(PK_HOME, 0, A_LINE_START, 0, "Home"), DO(PK_END, 0, A_LINE_END, 0, "End"),
 
     DO(PK_F1, 0, A_SOFT, 0, "F1"), DO(PK_F2, 0, A_SOFT, 1, "F2"), DO(PK_F3, 0, A_SOFT, 2, "F3"),

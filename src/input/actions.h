@@ -41,6 +41,7 @@ typedef enum {
     A_FULLSCREEN,
     A_PALETTE,      /* the desktop's type-to-search list of commands */
     A_REDO,         /* the desktop's, what the last undo took back */
+    A_SELECT_HOME, A_SELECT_END, /* the desktop's Shift+Home / End */
     A_STEPS_VIEW,   /* the steps under the highlighted (last) answer in the history, again takes them away */
     A_ESC,          /* out of what's open, a level at a time */
     A_QUIT,

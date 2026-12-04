@@ -28,6 +28,7 @@ Backspace       delete. Ctrl+Backspace clears the line
 Left Right Up Down, Home, End, Ctrl+Left / Right (line ends), Shift+Left / Right (select)
 Ctrl+C X V Z A  copy, cut, paste, undo, select all (copy and paste are plain text, so other programs and other Fluxions work, x^2 and 3×4 and sin^2(x) too)
 Ctrl+Y          redo (Ctrl+Shift+Z too), what the last undo took back
+Shift+Home/End  select to the start / end of the row the cursor is in
 F1 to F5        the five folders: Algebra, Calculus, Functions, Templates, Tools
                 (Tools has show steps: pick an answer with Up, F5, Enter)
 Ctrl+K          the command palette: type a few letters, Enter does the match (a command, a menu entry)
