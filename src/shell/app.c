@@ -214,6 +214,10 @@ static bool handle(const input_t *in) {
         if(!menubar_act(a, &run))
             return true;
         a = plain = run;
+        if(page_is_open())
+            page_close(); /* the entry works on the line, or opens a page of its own */
+        if(work_is_open())
+            work_close();
     }
     if(menu_is_open()) {
         if(!menu_act(a))
@@ -431,6 +435,7 @@ static void draw_screen(void) {
         if(menu_is_open())
             menu_draw();
         chrome_draw();
+        menubar_draw_menu();
         screen_show();
         return;
     }

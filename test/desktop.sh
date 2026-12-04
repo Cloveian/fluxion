@@ -52,6 +52,10 @@ run type:1/4 key:enter key:alt+v key:up type:d
 # steps under an answer, from View and from the right click on an entry, shown and taken away again, and a line after them still works. the lines themselves are checked in a render
 run key:ctrl+k 'type:factor x^2+5*x+6' key:enter key:right key:enter key:alt+v key:up type:s key:alt+v key:up type:s type:1+1 key:enter
 run type:2+3 key:enter rclick:30,245 type:s type:4+4 key:enter
+# the bar under a page: File, Edit, View and Help work and an entry shuts the page first, the folders don't (Alt+E then Right skips them)
+run key:ctrl+shift+k key:alt+e key:up type:s type:3+3 key:enter
+run key:f6 key:alt+f key:down key:enter key:esc type:2+2 key:enter
+run key:ctrl+shift+k key:alt+v key:right key:right key:esc key:esc type:4+4 key:enter
 # typed signs past ASCII: times, minus, pi, a square, a root, less or equal
 run 'type:2×(7−4)' key:enter
 run 'type:2π' key:enter

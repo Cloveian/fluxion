@@ -56,6 +56,12 @@ answer: 2
 == type:2+3 key:enter rclick:30,245 type:s type:4+4 key:enter
 answer: 5
 answer: 8
+== key:ctrl+shift+k key:alt+e key:up type:s type:3+3 key:enter
+answer: 6
+== key:f6 key:alt+f key:down key:enter key:esc type:2+2 key:enter
+answer: 4
+== key:ctrl+shift+k key:alt+v key:right key:right key:esc key:esc type:4+4 key:enter
+answer: 8
 == type:2×(7−4) key:enter
 answer: 6
 == type:2π key:enter

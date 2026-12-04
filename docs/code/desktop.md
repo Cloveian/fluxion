@@ -13,7 +13,7 @@ Top to bottom: menu bar, history, input line, the button panel, status strip. `a
 | `areas.pad` | `keypad.c` | tabs and buttons for what a keyboard hasn't got (π, templates, the digits tab for the mouse), hidden under a page |
 | `areas.keys` | `statusbar.c` | the message or a hint, the answer form, the angle, the working dot. under a page it is the page's F1 to F5 as buttons |
 
-Pages (catalog, variables, settings, the steps page) cover the history, the panel goes with it and the menu bar waits (dimmed, a click does nothing). a page's rows take clicks: the first lights a row, the second does it (`A_PICK`).
+Pages (catalog, variables, settings, the steps page) cover the history, the panel goes with it and only File, Edit, View and Help stay on the bar (the five folders are dimmed, they would type into a line that isn't showing). picking an entry closes the page first and then does what it does. a page's rows take clicks: the first lights a row, the second does it (`A_PICK`).
 
 ## From a click to an action
 

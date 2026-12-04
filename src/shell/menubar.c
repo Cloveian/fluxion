@@ -136,11 +136,21 @@ static int header_w(int h) {
     return hidden(h) ? 0 : draw_text_width(header_name(h), draw_label_font()) + 2 * PAD;
 }
 
-/* the header after h in a direction, over the hidden ones */
+/* a page or the steps own the screen */
+static bool live(void) {
+    return !page_is_open() && !work_is_open();
+}
+
+/* under a page File, Edit, View and Help still work (an entry closes the page first), the folders type into a line that isn't showing */
+static bool usable(int h) {
+    return live() || own_of(h) >= 0;
+}
+
+/* the header after h in a direction, over the hidden ones and the ones a page switches off */
 static int next_header(int h, int dir) {
     do
         h = (h + dir + BAR_HEADERS) % BAR_HEADERS;
-    while(hidden(h));
+    while(hidden(h) || !usable(h));
     return h;
 }
 
@@ -166,11 +176,6 @@ static int header_at(int x, int y) {
         if(!hidden(h) && x >= menubar_x(h) && x < menubar_x(h) + header_w(h))
             return h;
     return -1;
-}
-
-/* a page or the steps own the screen, the bar waits */
-static bool live(void) {
-    return !page_is_open() && !work_is_open();
 }
 
 /* the header drawn pressed: the open dropdown's or the folder menu's */
@@ -219,7 +224,7 @@ void menubar_context(int x, int y, bool on_history) {
 }
 
 void menubar_toggle(int header) {
-    if(!live())
+    if(!usable(header < 0 ? BAR_FILE : header))
         return;
     if(header < 0 ? lit_header() >= 0 : lit_header() == header) {
         menubar_close();
@@ -393,9 +398,9 @@ bool menubar_click(int x, int y, action_t *a) {
     a->n = 0;
     a->s = NULL;
     a->m = 0;
-    if(!live())
-        return false;
     if(h >= 0) {
+        if(!usable(h))
+            return false;
         a->op = A_MENUBAR;
         a->n = h;
         return true;
@@ -426,7 +431,7 @@ bool menubar_click(int x, int y, action_t *a) {
 bool menubar_hover(int x, int y) {
     int h = header_at(x, y);
 
-    if(h < 0 || !live() || h == lit_header() || (open_own < 0 && !menu_is_open()) || open_own >= OWN_COUNT)
+    if(h < 0 || !usable(h) || h == lit_header() || (open_own < 0 && !menu_is_open()) || open_own >= OWN_COUNT)
         return false;
     menubar_open(h);
     return true;
@@ -450,7 +455,6 @@ static void underline(const char *text, int c, int x, int y) {
 void menubar_draw(void) {
     const font_t *font = draw_label_font();
     int h, hit = lit_header(), top = areas.top.y;
-    bool on = live();
 
     screen_color(COL_BG);
     screen_fill(areas.top.x, top, areas.top.w, areas.top.h);
@@ -459,6 +463,7 @@ void menubar_draw(void) {
     for(h = 0; h < BAR_HEADERS; h++) {
         int x = menubar_x(h), w = header_w(h);
         int text_y = top + (areas.top.h - 1 - font->ascent - font->descent) / 2;
+        bool on = usable(h);
 
         if(hidden(h))
             continue;
