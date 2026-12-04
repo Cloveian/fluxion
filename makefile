@@ -100,6 +100,14 @@ build-pc/view: test/view.c $(FLUX_KEYPAD_OBJECTS) $(ENGINE_OBJECTS)
 build-pc/fluxion-app: src/main_pc.c $(FLUX_KEYPAD_OBJECTS) $(ENGINE_OBJECTS)
 	$(CC) $(FLUX_CFLAGS) $^ $(LDLIBS) $(SDL_LIBS) -o $@
 
+# the app with the nspire's keys, headless, so the page's nspire demos play on the pc: python3 tools/check_demos.py nspire
+NSPIRE_PC_OBJECTS := $(patsubst build-pc/obj-flux/%,build-pc/obj-nspire/%,$(filter-out %/pc_input.o %/window_pc.o build-pc/obj-flux/device/nspire/%,$(FLUX_OBJECTS)))
+build-pc/obj-nspire/%.o: src/%.c
+	@mkdir -p $(@D)
+	$(CC) $(FLUX_CFLAGS) -D_TINSPIRE -c $< -o $@
+build-pc/fluxion-app-nspire: src/main_pc.c test/window_stub.c $(NSPIRE_PC_OBJECTS) $(ENGINE_OBJECTS)
+	$(CC) $(FLUX_CFLAGS) -D_TINSPIRE $^ $(LDLIBS) $(SDL_LIBS) -o $@
+
 # the same app with the desktop's input: any typed character, Shift / Ctrl as they are, Esc doesn't quit. ./build-pc/fluxion-desktop
 build-pc/fluxion-desktop: src/main_pc.c $(FLUX_DESKTOP_OBJECTS) $(ENGINE_OBJECTS)
 	$(CC) $(FLUX_CFLAGS) $^ $(LDLIBS) $(SDL_LIBS) -o $@
