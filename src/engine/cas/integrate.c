@@ -1176,6 +1176,33 @@ static const char *divide_split(pcas_ast_t *e, pcas_ast_t *Q, pcas_ast_t *rem_bo
     return "a/b = q + r/b";
 }
 
+/*a sum with a fraction as one of its terms*/
+static bool sum_with_fraction(pcas_ast_t *s) {
+    pcas_ast_t *c;
+
+    if(!isoptype(s, OP_ADD))
+        return false;
+    for(c = ast_ChildGet(s, 0); c != NULL; c = c->next)
+        if(isoptype(c, OP_DIV))
+            return true;
+    return false;
+}
+
+/*1/(15x + 2/x + 13) over one bottom*/
+static const char *fraction_bottom(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *g;
+
+    if(!isoptype(f, OP_DIV) || !sum_with_fraction(ast_ChildGet(f, 1)) || (g = ast_Copy(f)) == NULL)
+        return NULL;
+    comdenom(g, false);
+    if(!isoptype(g, OP_DIV) || sum_with_fraction(ast_ChildGet(g, 1))) {
+        ast_Cleanup(g);
+        return NULL;
+    }
+    replace_node(e, integral(g, x));
+    return "one fraction on the bottom, 1/X + 1 = (X + 1)/X";
+}
+
 /*P/Q with P as big as Q or bigger, long *dih*vision: the quotient plus the remainder over Q*/
 static const char *long_division(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1);
@@ -2191,6 +2218,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     if((name = trig_sub(e, subs)) != NULL)
         return name;
     if((name = exp_trig(e)) != NULL)
+        return name;
+    if((name = fraction_bottom(e)) != NULL)
         return name;
     if((name = long_division(e)) != NULL)
         return name;

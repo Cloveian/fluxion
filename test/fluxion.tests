@@ -1473,6 +1473,9 @@ simplify; integral(X/sqrt(1_X^4),X); asin(X^2)/2
 #(px+q)/(Ax^2+C)^2 by the reduction formula, partial fraction terms get their top and bottom simplified apart (a whole term came back over its bottom squared)
 simplify; integral(1/(X^2+1)^2,X); X/(2+2X^2)+atan(X)/2
 simplify; integral(X/(X^2+1)^2,X); -1/(2+2X^2)
+#a fraction inside the bottom goes over one denominator first
+simplify; integral(1/(13+2/X+15X),X); (2ln(abs(X+2/3)))/21_(ln(abs(X+1/5)))/35
+simplify; integral(X^2/(13+2/X+15X),X); X^2/30_(13X)/225+(8ln(abs(X+2/3)))/189_(ln(abs(X+1/5)))/875
 #k under 0 (roots that aren't rational) keeps a ln of the roots in place of the atan, values checked with mpmath
 simplify; integral(1/(X^2_3)^2,X); X/(18_6X^2)_(ln(abs(-3^(1/2)+X)/abs(3^(1/2)+X)))/(12*3^(1/2))
 simplify; integral(1/(X^2_3)^2,X,2,3); (-ln(abs(3_3^(1/2))/abs(3+3^(1/2))))/(4*3^(3/2))+1/4+ln(abs(2_3^(1/2))/abs(2+3^(1/2)))/(4*3^(3/2))
