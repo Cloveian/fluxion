@@ -1625,6 +1625,10 @@ steps; limit(ln(X)/sqrt(X),X,inf); X; limit((sqrt(X)ln(X))/X,X,inf)|inf/inf,limf
 #integrals: a rule on every integral a line, u = on its own line, + C at the end. a definite one ends on F(b) - F(a)
 steps; integral(3X^2+2X,X); X;integral(3X^2+2X,X)|int(u+v)dx=intudx+intvdx|integral(3X^2,X)+integral(2X,X)|intcudx=cintudx|3integral(X^2,X)+integral(2X,X)|intcudx=cintudx|3integral(X^2,X)+2integral(X,X)|intx^ndx=x^(n+1)/(n+1)|3X^(1+2)/(1+2)+2integral(X,X)|intx^ndx=x^(n+1)/(n+1)|2X^2/2+3X^(1+2)/(1+2)|1u=u,u+u=2u|X^3+X^2|+C|X^3+X^2+C
 steps; integral(2Xcos(X^2),X); X;integral(2Xcos(X^2),X)|intcudx=cintudx|2integral(Xcos(X^2),X)|u=g(x),du=g'(x)dx,u=g(x)|~U=X^2|~2integral(cos(U)/2,U)|intcudx=cintudx|~2integral(cos(U),U)/2|1u=u,u+u=2u|~integral(cos(U),U)|intcosxdx=sinx|~sin(U)|sin(X^2)|+C|sin(X^2)+C
+#improper, one infinite end: the integral up to t, F(t) - F(a), the limit
+steps; integral(1/X^2,X,1,inf); X; integral(1/X^2,X,1,inf)|improper,alimitattheend|limit(integral(1/X^2,X,1,T),T,inf)|intfdx=F(t)-F(a)|~integral(1/X^2,X)|intx^ndx=x^(n+1)/(n+1)|~X^(1_2)/(1_2)|1u=u,u+u=2u|~-1/X|limit(-1/T_-1/1,T,inf)|thelimitattheend|1
+steps; integral(e^X,X,-inf,0); X; integral(e^X,X,-inf,0)|improper,alimitattheend|limit(integral(e^X,X,T,0),T,-inf)|intfdx=F(b)-F(t)|~integral(e^X,X)|inte^xdx=e^x|~e^X|limit(e^0_e^T,T,-inf)|thelimitattheend|1
+steps; integral(1/X,X,1,inf); X; integral(1/X,X,1,inf)|improper,alimitattheend|limit(integral(1/X,X,1,T),T,inf)|intfdx=F(t)-F(a)|~integral(1/X,X)|int1/xdx=ln|x||~ln(abs(X))|limit(ln(abs(T))_ln(abs(1)),T,inf)|thelimitattheend|inf
 steps; integral(X^2,X,0,3); X;integral(X^2,X,0,3)|intx^ndx=x^(n+1)/(n+1)|X^(1+2)/(1+2)|1u=u,u+u=2u|[X^3/3]0..3|F(b)-F(a)|3^3/3_0^3/3|9_0|9
 steps; integral(ln(X),X); X;integral(ln(X),X)|intlnxdx=xlnx-x|Xln(X)_X|+C|Xln(X)_X+C
 steps; integral(log(X),X); X;integral(log(X),X)|intlog_ax dx=(xlnx-x)/ln(a)|(Xln(X)_X)/ln(10)|(Xln(X))/ln(10)_(X)/ln(10)|+C|(Xln(X))/ln(10)_(X)/ln(10)+C

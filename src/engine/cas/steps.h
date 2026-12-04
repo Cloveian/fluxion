@@ -108,6 +108,7 @@ void steps_cut(steps_t *s, int n); /*frees the lines from n on, n lines left*/
 #define STEPS_FOUND_MAX 16
 #define SIMP_LIGHT (SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL)
 int steps_find(pcas_ast_t *e, OperatorType op, pcas_ast_t **d, int n); /*the outermost op nodes in e into d, n so far*/
+pcas_ast_t *lim(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir); /*the limit node of f as var -> a (dir 1 or -1 from a side, 0 both), the copies are new*/
 step_t *steps_expr(steps_t *s, pcas_ast_t *e); /*a line that's just e, = the one above. takes e*/
 step_t *steps_eq(steps_t *s, pcas_ast_t *left, pcas_ast_t *right); /*left = right, takes both. u = x^2*/
 step_t *steps_eq_typed(steps_t *s, pcas_ast_t *left, pcas_ast_t *right); /*the same, shown as built: 6(x/2) = ... stays unworked*/

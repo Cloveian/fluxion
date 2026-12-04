@@ -2977,14 +2977,77 @@ bool eval_integral_nodes(pcas_ast_t *e) {
     return true;
 }
 
+/*one infinite end, f defined all the way: integral up to t, F(t) - F(a), the limit. false for two infinite ends and holes*/
+static bool improper_steps(pcas_ast_t *I, steps_t *out) {
+    pcas_ast_t *f = ast_ChildGet(I, 0), *x = ast_ChildGet(I, 1), *pa = ast_ChildGet(I, 2), *pb = ast_ChildGet(I, 3);
+    pcas_ast_t *t, *J, *F, *Ft, *Fc, *res, *bounded, *diff, *far;
+    int up = inf_sign(pb) != 0, head, i;
+    double c, h, a_eff, b_eff;
+    domain_t d;
+    bool ok;
+
+    if((inf_sign(pa) != 0) == up || x->type != NODE_SYMBOL || !approx_double(up ? pa : pb, &c) || !domain(f, x->op.symbol, &d))
+        return false;
+    a_eff = up ? c : -1e300;
+    b_eff = up ? 1e300 : c;
+    ok = !d.empty && !d.partial && (d.lower == NULL || (approx_double(d.lower, &h) && h <= a_eff + 1e-9)) && (d.upper == NULL || (approx_double(d.upper, &h) && h >= b_eff - 1e-9));
+    for(i = 0; ok && i < d.nholes; i++) /*a hole on the way, the integral comes in pieces*/
+        ok = !has_symbol(d.holes[i], SYM_N) && approx_double(d.holes[i], &h) && (h < a_eff - 1e-9 || h > b_eff + 1e-9);
+    domain_free(&d);
+    if(!ok || (res = improper(I)) == NULL)
+        return false;
+    far = up ? pb : pa;
+    t = ast_MakeSymbol(x->op.symbol == SYM_T ? SYM_U : SYM_T);
+    J = integral(ast_Copy(f), x);
+    bounded = up ? integral_between(ast_Copy(f), x, pa, t) : integral_between(ast_Copy(f), x, t, pb);
+    steps_rule(steps_expr(out, ast_Copy(I)), "improper, a limit at the end");
+    steps_expr(out, lim(bounded, t, far, 0));
+    ast_Cleanup(bounded);
+    head = out->n - 1; /*its rule goes on this line, the working goes under it*/
+    steps_in(out);
+    F = J != NULL ? integral_of(J, out) : NULL;
+    steps_out(out);
+    ast_Cleanup(J);
+    if(F == NULL || pcas_cancelled || out->n >= STEPS_MAX - 3) {
+        ast_Cleanup(F);
+        ast_Cleanup(res);
+        ast_Cleanup(t);
+        return false;
+    }
+    steps_rule(&out->line[head], up ? "int f dx = F(t) - F(a)" : "int f dx = F(b) - F(t)");
+    Ft = ast_Copy(F);
+    Fc = ast_Copy(F);
+    if(Ft != NULL && Fc != NULL) {
+        substitute(Ft, x, t);
+        substitute(Fc, x, up ? pa : pb);
+    }
+    diff = up ? ast_MakeBinary(OP_ADD, Ft, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), Fc)) : ast_MakeBinary(OP_ADD, Fc, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), Ft));
+    ast_Cleanup(F);
+    steps_expr(out, lim(diff, t, far, 0));
+    ast_Cleanup(diff);
+    ast_Cleanup(t);
+    steps_rule(&out->line[out->n - 1], "the limit at the end");
+    if(steps_expr(out, res) == NULL || pcas_cancelled) /*page full, it would end without the answer*/
+        return false;
+    steps_shown(out);
+    return true;
+}
+
 bool steps_integral(pcas_ast_t *I, steps_t *out) {
     pcas_ast_t *F, *done;
     int k = ast_ChildLength(I);
     step_t *l;
+    bool ok;
 
     out->n = 0;
+    if(isoptype(I, OP_INTEGRAL) && k == 4 && ast_ChildGet(I, 1)->type == NODE_SYMBOL && !defined_between(I)) { /*improper*/
+        ok = improper_steps(I, out);
+        if(!ok)
+            steps_free(out); /*improper_steps leaves its lines to this*/
+        return ok;
+    }
     if(!isoptype(I, OP_INTEGRAL) || ast_ChildGet(I, 1)->type != NODE_SYMBOL || (k != 2 && k != 4)
-       || (k == 4 && !defined_between(I)) || (F = integral_of(I, out)) == NULL) {
+       || (F = integral_of(I, out)) == NULL) {
         steps_free(out);
         return false;
     }

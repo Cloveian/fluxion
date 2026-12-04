@@ -176,7 +176,7 @@ static bool defined_at(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t *a) {
 }
 
 /*lim of f as var -> a, a line for the steps. new*/
-static pcas_ast_t *lim(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir) {
+pcas_ast_t *lim(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir) {
     pcas_ast_t *l = ast_MakeOperator(OP_LIMIT);
 
     if(l == NULL)
