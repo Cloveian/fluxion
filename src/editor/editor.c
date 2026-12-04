@@ -235,6 +235,9 @@ bool ed_init(editor_t *ed) {
     ed->pos = 0;
     ed->anchor = -1;
     ed->undo_len = 0;
+#ifdef ED_REDO
+    ed->redo_len = 0;
+#endif
     return ed->root != NULL;
 }
 
@@ -243,6 +246,10 @@ void ed_free(editor_t *ed) {
     ed->root = ed->row = NULL;
     while(ed->undo_len > 0)
         row_free(ed->undo[--ed->undo_len].root);
+#ifdef ED_REDO
+    while(ed->redo_len > 0)
+        row_free(ed->redo[--ed->redo_len].root);
+#endif
 }
 
 void ed_clear(editor_t *ed) {
@@ -1156,7 +1163,8 @@ ed_row_t *ed_from_tree(pcas_ast_t *e) {
 
 /* undo */
 
-void ed_checkpoint(editor_t *ed) {
+/* the line as it is now onto a stack of steps, the oldest dropped when it's full */
+static void push_state(editor_t *ed, ed_state_t *stack, int *len) {
     ed_state_t s;
 
     s.row = NULL;
@@ -1164,13 +1172,20 @@ void ed_checkpoint(editor_t *ed) {
     s.pos = ed->pos;
     if(s.root == NULL)
         return;     /* no memory, that step just can't be undone */
-
-    if(ed->undo_len == ED_UNDO_MAX) {
-        row_free(ed->undo[0].root);
-        memmove(&ed->undo[0], &ed->undo[1], (ED_UNDO_MAX - 1) * sizeof(ed_state_t));
-        ed->undo_len--;
+    if(*len == ED_UNDO_MAX) {
+        row_free(stack[0].root);
+        memmove(&stack[0], &stack[1], (ED_UNDO_MAX - 1) * sizeof(ed_state_t));
+        (*len)--;
     }
-    ed->undo[ed->undo_len++] = s;
+    stack[(*len)++] = s;
+}
+
+void ed_checkpoint(editor_t *ed) {
+#ifdef ED_REDO
+    while(ed->redo_len > 0) /* a new edit ends what could be redone */
+        row_free(ed->redo[--ed->redo_len].root);
+#endif
+    push_state(ed, ed->undo, &ed->undo_len);
 }
 
 bool ed_undo(editor_t *ed) {
@@ -1178,6 +1193,9 @@ bool ed_undo(editor_t *ed) {
 
     if(ed->undo_len == 0)
         return false;
+#ifdef ED_REDO
+    push_state(ed, ed->redo, &ed->redo_len);
+#endif
     s = &ed->undo[--ed->undo_len];
     row_free(ed->root);
     ed->root = s->root;
@@ -1186,6 +1204,23 @@ bool ed_undo(editor_t *ed) {
     ed->anchor = -1;
     return true;
 }
+
+#ifdef ED_REDO
+bool ed_redo(editor_t *ed) {
+    ed_state_t *s;
+
+    if(ed->redo_len == 0)
+        return false;
+    push_state(ed, ed->undo, &ed->undo_len);
+    s = &ed->redo[--ed->redo_len];
+    row_free(ed->root);
+    ed->root = s->root;
+    ed->row = s->row;
+    ed->pos = s->pos;
+    ed->anchor = -1;
+    return true;
+}
+#endif
 
 /* deleting (the fiddly bit) */
 

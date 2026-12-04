@@ -271,6 +271,11 @@ static bool handle(const input_t *in) {
         case A_ZOOM:       window_zoom(a.n); break;
         case A_FULLSCREEN: window_fullscreen_toggle(); break;
         case A_STEPS_VIEW: stepsview_toggle(); break;
+        case A_REDO:
+            core.typing_run = false;
+            if(!ed_redo(&core.ed))
+                core.status = "no redo";
+            break;
         case A_TEXT: /* the palette's arguments, in like a paste */
             will_edit(false);
             if(!paste_plain(a.s, strlen(a.s)))

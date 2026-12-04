@@ -66,7 +66,7 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.c
 # Fluxion's own code (render, device): C99, more warnings, SDL3 for the window
 SDL_CFLAGS := $(shell pkg-config --cflags sdl3)
 SDL_LIBS   := $(shell pkg-config --libs sdl3)
-FLUX_CFLAGS = -std=c99 -g -DCOMPILE_PC -Wall -Wextra -Wno-missing-field-initializers \
+FLUX_CFLAGS = -std=c99 -g -DCOMPILE_PC -DED_REDO -Wall -Wextra -Wno-missing-field-initializers \
               -Isrc/engine -Isrc -MMD -MP $(SDL_CFLAGS)
 
 FLUX_SOURCES := $(wildcard src/render/*.c) $(wildcard src/device/*/*.c) $(wildcard src/input/*.c) \

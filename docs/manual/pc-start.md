@@ -77,7 +77,7 @@ View > Steps under answer, or right click an entry in the history and pick Steps
 | Alt + F / E / V / H, F10 | open a menu of the bar, Left / Right move along it, the underlined letter picks a row |
 | Ctrl + K | the command palette |
 | Right click | cut, copy, paste on the line, copy or reuse an entry of the history |
-| Ctrl + Z | undo |
+| Ctrl + Z, Ctrl + Y | undo and redo |
 | Ctrl + + / - / 0, F11 | zoom the window, full screen (both are remembered) |
 | F8 | the panel of buttons under the input (π, templates, the digits for the mouse) on or off |
 

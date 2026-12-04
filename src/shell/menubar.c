@@ -40,6 +40,7 @@ static const entry_t file_menu[] = {
 
 static const entry_t edit_menu[] = {
     ROW("Undo", A_UNDO, 0),
+    ROW("Redo", A_REDO, 0),
     LINE,
     ROW("Cut", A_CUT, 0),
     ROW("Copy", A_COPY, 0),

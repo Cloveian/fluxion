@@ -10,9 +10,9 @@ SIZE=640x400
 run() { echo "== $*"; (cd "$(mktemp -d -p "$D")" && FLX_ANSWER=1 "$B" --png o.png --size $SIZE "$@" 2>&1) | grep -aE '^(answer|message)'; }
 
 # Edit by keys: select all, cut, paste, enter (Undo is the first row, the line under it is skipped)
-run type:2+3 key:alt+e key:down key:down key:down key:down key:enter key:alt+e key:down key:enter key:alt+e key:down key:down key:down key:enter key:enter
+run type:2+3 key:alt+e key:down key:down key:down key:down key:down key:enter key:alt+e key:down key:down key:enter key:alt+e key:down key:down key:down key:down key:enter key:enter
 # the same by clicks on the name and the rows
-run type:4*5 click:63,9 click:60,115 click:63,9 click:60,58 click:63,9 click:60,96 key:enter
+run type:4*5 click:63,9 click:60,134 click:63,9 click:60,77 click:63,9 click:60,115 key:enter
 # Esc shuts the menu, so enter runs the line instead of picking Undo
 run type:2+3 key:alt+e key:esc key:enter
 # F10 opens the first menu, again shuts it
@@ -37,6 +37,11 @@ run key:ctrl+k 'type:expand (x+1)*(x+2)' key:enter key:right key:enter
 run key:ctrl+k 'type:factor x^2+3*x+2' key:enter key:right key:enter
 # a click on a row of a list page lights it, the second one does it (factor in the catalog)
 run key:ctrl+shift+k click:60,60 click:60,60 'type:(x+1)*(x+2)' key:right key:enter
+# undo and redo (Ctrl+Y, Ctrl+Shift+Z, and Redo under Edit): a redo with nothing to redo does nothing, a new edit ends what could be redone
+run type:2+3 key:ctrl+z key:ctrl+y key:enter
+run type:2+3 key:ctrl+z key:ctrl+shift+z key:ctrl+shift+z key:enter
+run type:2+3 key:ctrl+z type:7 key:ctrl+y key:enter
+run type:2+3 key:ctrl+z key:alt+e key:down key:enter key:enter
 # right click on the input line: select all, cut, paste (the line under Paste is skipped), then the line runs
 run type:7+8 rclick:100,285 key:down key:down key:down key:enter rclick:100,285 key:enter rclick:100,285 key:down key:down key:enter key:enter
 # right click on a history entry lights it, Use in line brings it back and enter runs it again

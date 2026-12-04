@@ -66,6 +66,10 @@ typedef struct {
 
     ed_state_t undo[ED_UNDO_MAX];
     int undo_len;
+#ifdef ED_REDO /* pc build only (makefile), the calculators lack the RAM for another stack */
+    ed_state_t redo[ED_UNDO_MAX];
+    int redo_len;
+#endif
 } editor_t;
 
 bool ed_init(editor_t *ed);
@@ -127,6 +131,10 @@ bool ed_load(editor_t *ed, const ed_row_t *row, bool at_end);
 /* undo. the app saves a step before a key changes the line */
 void ed_checkpoint(editor_t *ed);
 bool ed_undo(editor_t *ed);
+#ifdef ED_REDO
+/* what the last undo took back, until the next edit */
+bool ed_redo(editor_t *ed);
+#endif
 
 /*
     deleting, with rules that are always the same (MathPrint's aren't):

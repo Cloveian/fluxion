@@ -152,6 +152,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Copy is plain text, paste takes plain text (`x^2`, `sin^2(x)`, `×`, `π`, nested `given(...)`) | yes |
 | Long answers wrap              | yes\* |
 | Undo                           | yes   |
+| Redo on the desktop (Ctrl + Y) | yes   |
 
 ### Menus and keys
 

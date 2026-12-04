@@ -52,6 +52,7 @@ static const shortcut_t shortcuts[] = {
     DO('k', PM_CTRL, A_PALETTE, 0, "Ctrl+K"),
     DO('q', PM_CTRL, A_QUIT, 0, "Ctrl+Q"),
     DO('x', PM_CTRL, A_CUT, 0, "Ctrl+X"), DO('c', PM_CTRL, A_COPY, 0, "Ctrl+C"), DO('v', PM_CTRL, A_PASTE, 0, "Ctrl+V"),
+    DO('z', PM_CTRL | PM_SHIFT, A_REDO, 0, "Ctrl+Shift+Z"), DO('y', PM_CTRL, A_REDO, 0, "Ctrl+Y"),
     DO('z', PM_CTRL, A_UNDO, 0, "Ctrl+Z"), DO('a', PM_CTRL, A_SELECT_ALL, 0, "Ctrl+A"),
 };
 
