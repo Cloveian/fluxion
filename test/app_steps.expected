@@ -19,7 +19,9 @@ steps: sum(K=1..inf)|X^K/K|lim|a(k+1)/a(k)||R=abs(X)|r<1|abs(X)<1|r=1|X=-1,X=1|(
 == radius(x^k/k^2,k,x)
 steps: sum(K=1..inf)|X^K/K^2|lim|a(k+1)/a(k)||R=abs(X)|r<1|abs(X)<1|r=1|X=-1,X=1|(x-C)^k,R|C=0|R=1|leftend:converges|X=-1|rightend:converges|X=1|interval[-1,1]
 == radius(x^k/k!,k,x)
+steps: sum(K=1..inf)|X^K/K!|lim|a(k+1)/a(k)||R=0|r<1foreveryx|R=inf
 == radius(k^k*x^k,k,x)
+steps: sum(K=1..inf)|K^KX^K|lim|a(k+1)/a(k)||R=inf|r<1onlyatthecentre|C=0|R=0
 == normal(x^2,3)
 steps: deriv(X^2,X,3)|(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_)|(x^n)'=nx^(n-1)|~2X^(2_)|1u=u,u+u=2u|~2X|x=a|~2*3|6|-1/m|-1/6|f(a)|3^2|9|y-y1=m(x-x1)|Y_9=-1/6(X_3)|y=m(x-x1)+y1|Y=(-X)/6+19/2
 == taylor(sin(x),0,3)

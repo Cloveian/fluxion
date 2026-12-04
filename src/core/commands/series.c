@@ -689,8 +689,28 @@ static pcas_ast_t *abs_limit_inf(pcas_ast_t *f, pcas_ast_t *k) {
     return l;
 }
 
+/* steps page for radius inf (centre NULL) and 0: the ratio's limit, then r < 1 for every x, or only at the centre. head_k, head_lo and head_hi are set */
+static void radius_edge_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, pcas_ast_t *lim, pcas_ast_t *centre) {
+    pcas_ast_t *inf = ast_MakeSymbol(SYM_INF);
+    step_t *l;
+
+    if(st == NULL)
+        return;
+    head_k = k->op.symbol;
+    head_lo = first;
+    head_hi = inf;
+    l = note_key(st, note_term(st, f, "lim |a(k+1)/a(k)|"), NULL, SYM_R, ast_Copy(lim));
+    if(centre == NULL) {
+        note_key(st, l, "r < 1 for every x", SYM_R, ast_MakeSymbol(SYM_INF));
+    } else {
+        l = note_key(st, l, "r < 1 only at the centre", SYM_C, ast_Copy(centre));
+        note_key(st, l, NULL, SYM_R, ast_MakeInt(0));
+    }
+    ast_Cleanup(inf);
+}
+
 /* a ratio that grows like k (k! x^k, (k+1) x): radius 0, the centre where abs(ratio / k) has gone to 0 */
-static ans_t *radius_zero(pcas_ast_t *r, pcas_ast_t *k, pcas_ast_t *x, const char **message) {
+static ans_t *radius_zero(pcas_ast_t *r, pcas_ast_t *k, pcas_ast_t *x, const char **message, steps_t *st, pcas_ast_t *f, pcas_ast_t *first) {
     pcas_ast_t *v = ast_MakeBinary(OP_DIV, ast_Copy(r), ast_Copy(k)), *l, *roots[SOLVE_MAX] = { NULL };
     ans_t *col = NULL;
     int n, i;
@@ -700,6 +720,10 @@ static ans_t *radius_zero(pcas_ast_t *r, pcas_ast_t *k, pcas_ast_t *x, const cha
     n = l != NULL && !has_operator(l, OP_LIMIT) && has_symbol(l, x->op.symbol) ? solve_ex(l, x->op.symbol, roots, false) : 0;
     ast_Cleanup(l);
     if(n == 1) {
+        pcas_ast_t *grows = ast_MakeSymbol(SYM_INF);
+
+        radius_edge_note(st, f, k, first, grows, roots[0]);
+        ast_Cleanup(grows);
         col = ans_col(0);
         ans_add(col, ans_text("radius = 0, it adds up only at the centre", 0));
         ans_add(col, labelled_ans("centre", value_ans(roots[0])));
@@ -758,13 +782,14 @@ static ans_t *radius_ans(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
     l = abs_limit_inf(r, k);
     if(l == NULL || has_operator(l, OP_LIMIT) || inf_sign(l) != 0) {
         ast_Cleanup(l);
-        col = radius_zero(r, k, x, message);
+        col = radius_zero(r, k, x, message, st, f, first);
         ast_Cleanup(r);
         return col;
     }
     ast_Cleanup(r);
     if(!has_symbol(l, x->op.symbol)) { /* 0 settles it for every x, anything else is no x at all */
         if(is_ast_int(l, 0)) {
+            radius_edge_note(st, f, k, first, l, NULL);
             col = ans_col(0);
             ans_add(col, ans_text("radius = inf, it adds up for every x", 0));
         } else {
