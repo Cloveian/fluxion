@@ -123,7 +123,7 @@ The PC build needs SDL3. In `fluxion-app`, Shift is `[alpha]`, Alt is `[2nd]`, a
 
 i did (and still do) the design and the core of it myself, the engine work, editor, layout, platform code n' stuff. agents did the 'busywork', and in the grand scheme of things it's small stuff: a function or a file each, sitting on top of all that, written from a spec i gave it, then merged by me.
 
-- **simple (for a calculator) features**: the triangle solver, amplitude, probability of independent events, ellipses and hyperbolas, piecewise, roots / fromroots and inverse, the shape formulas, 2x2 nonlinear systems, and the editor's ghost brackets, the fraction grabbing the last term and `ans` autofill
+- **simple (for a calculator) features**: the triangle solver, amplitude, probability of independent events, ellipses and hyperbolas, piecewise, roots / fromroots, discriminant, parabola and inverse, the shape formulas, 2x2 nonlinear systems, and the editor's ghost brackets, the fraction grabbing the last term and `ans` autofill
 - **a few more of those**: complex roots in solve, slant asymptotes, cubics with no rational root, factoring with two letters, domain, gcd / lcm / nCr / nPr, and slope / dist / mid / par / perp
 - **ui bits**: brightness and the light theme, the catalog's categories, the padlock icons
 - **the grind**: timing every test line, and a couple of speedups that came out of that

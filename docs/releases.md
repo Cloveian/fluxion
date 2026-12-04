@@ -1,5 +1,16 @@
 # Releases
 
+## Next, not out yet
+
+### New toys
+
+- **`discriminant(` and `parabola(`.** `discriminant(f [,x])` gives b^2 - 4ac, letters allowed. `parabola(r1, r2, vy)` and `parabola((h,k), (x1,y1))` give the quadratic from its roots and a vertex height, or from a vertex and a point on it.
+- **The page's demos** play the new calculus templates and the catalog pages again.
+
+### Unbroke
+
+- The CE said `no memory` on almost everything after the layers work. The heap is 16 KB now (history boxes drawn from the rows, undo 4 deep, 6 history entries) and the steps page gave back 9.9 KB of bss.
+
 ## v0.2.0 - 2026-11-29
 
 Calc 1 is in, answers can show their work, and Fluxion has a desktop version (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧

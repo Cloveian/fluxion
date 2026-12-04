@@ -119,19 +119,19 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 
 ### Functions
 
-| Feature               |       |
-| --------------------- | ----- |
-| Domain                | yes\* |
-| Range                 | yes\* |
-| Asymptotes and holes  | yes\* |
-| Inverse functions     | yes   |
-| Amplitude             | yes\* |
-| Piecewise             | yes\* |
-| Polynomial from roots | yes   |
-| Discriminant          | yes   |
-| Parabola from roots / vertex | yes |
-| Defining f(x)         | no    |
-| Graphs                | no    |
+| Feature                      |       |
+| ---------------------------- | ----- |
+| Domain                       | yes\* |
+| Range                        | yes\* |
+| Asymptotes and holes         | yes\* |
+| Inverse functions            | yes   |
+| Amplitude                    | yes\* |
+| Piecewise                    | yes\* |
+| Polynomial from roots        | yes   |
+| Discriminant                 | yes   |
+| Parabola from roots / vertex | yes   |
+| Defining f(x)                | no    |
+| Graphs                       | no    |
 
 ### The 2D editor
 
