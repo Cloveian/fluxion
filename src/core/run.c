@@ -732,7 +732,7 @@ void show_steps(void) {
         free(src);
         return;
     }
-    if(cmd != NULL && (strcmp(cmd, "divide") == 0 || strcmp(cmd, "apart") == 0 || strcmp(cmd, "inverse") == 0)) {
+    if(cmd != NULL && (strcmp(cmd, "divide") == 0 || strcmp(cmd, "apart") == 0 || strcmp(cmd, "inverse") == 0 || strcmp(cmd, "fromroots") == 0)) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? polyfn_work(cmd, src) : "no steps";
         free(src);

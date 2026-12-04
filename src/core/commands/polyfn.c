@@ -36,11 +36,10 @@ static pcas_ast_t *factor_of(Symbol var, pcas_ast_t *r) {
                           ast_MakeBinary(OP_MULT, ast_MakeInt(-1), r));
 }
 
-/* (x - r1)(x - r2)... multiplied out the way expand( does it */
-static ans_t *from_roots(pcas_ast_t **a, int n) {
-    pcas_ast_t *e;
+/* (x - r1)(x - r2)... as typed, a trailing letter is the variable */
+static pcas_ast_t *roots_product(pcas_ast_t **a, int n) {
     Symbol var = SYM_X;
-    ans_t *out;
+    pcas_ast_t *e;
     int i;
 
     /* a letter at the end is the variable, unless it's the only thing there */
@@ -50,6 +49,13 @@ static ans_t *from_roots(pcas_ast_t **a, int n) {
     e = factor_of(var, ast_Copy(a[0]));
     for(i = 1; i < n; i++)
         e = ast_MakeBinary(OP_MULT, e, factor_of(var, ast_Copy(a[i])));
+    return e;
+}
+
+/* roots_product multiplied out the way expand( does it */
+static ans_t *from_roots(pcas_ast_t **a, int n) {
+    pcas_ast_t *e = roots_product(a, n);
+    ans_t *out;
 
     simplify(e, SIMP_BASIC);
     expand(e, EXP_ALL);
@@ -312,6 +318,16 @@ static void list_row(steps_t *st, step_t **l, int i, pcas_ast_t *left, pcas_ast_
     }
 }
 
+/* roots_product, then the expand( steps of it up to the polynomial */
+static bool fromroots_lines(steps_t *st, pcas_ast_t **a, int n) {
+    steps_t *scratch = work_scratch();
+    pcas_ast_t *e = roots_product(a, n);
+    bool ok = steps_expr(st, ast_Copy(e)) != NULL && steps_expand(e, scratch) && steps_append(st, scratch) && !pcas_cancelled;
+
+    ast_Cleanup(e);
+    return ok;
+}
+
 /* y = f(x), x and y swapped, then x = f(y) solved for y by the equation's own steps. false when those can't (a shape steps_solve doesn't take) */
 static bool inverse_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
     steps_t *scratch = work_scratch();
@@ -420,15 +436,15 @@ const char *polyfn_work(const char *cmd, char *src) {
     steps_t *st;
     int n, i;
 
-    bool division = strcmp(cmd, "divide") == 0, inverse = strcmp(cmd, "inverse") == 0;
+    bool division = strcmp(cmd, "divide") == 0, inverse = strcmp(cmd, "inverse") == 0, roots = strcmp(cmd, "fromroots") == 0;
 
-    if(!division && !inverse && strcmp(cmd, "apart") != 0)
+    if(!division && !inverse && !roots && strcmp(cmd, "apart") != 0)
         return why;
     n = args_read(src, a, ARGS_MAX, &err);
-    if(division ? n < 2 || n > 3 || (n == 3 && !is_var(a[2])) : n < 1 || n > 2 || (n == 2 && !is_var(a[1]))) {
+    if(roots ? n < 1 : division ? n < 2 || n > 3 || (n == 3 && !is_var(a[2])) : n < 1 || n > 2 || (n == 2 && !is_var(a[1]))) {
         for(i = 0; i < n; i++)
             ast_Cleanup(a[i]);
-        return n < 0 ? error_text[err] : division ? "divide(p, q [,x])" : inverse ? "inverse(f [,x])" : "apart(f [,x])";
+        return n < 0 ? error_text[err] : roots ? "fromroots(r1, r2, ... [,x])" : division ? "divide(p, q [,x])" : inverse ? "inverse(f [,x])" : "apart(f [,x])";
     }
     if(division) {
         simplify(a[0], SIMP_ALL);
@@ -436,6 +452,7 @@ const char *polyfn_work(const char *cmd, char *src) {
     }
     st = work_prepare();
     if((division ? divide_lines(st, a[0], a[1], n == 3 ? a[2]->op.symbol : SYM_X)
+        : roots ? fromroots_lines(st, a, n)
         : inverse ? inverse_lines(st, a[0], n == 2 ? a[1]->op.symbol : SYM_X)
         : apart_lines(st, a[0], n == 2 ? a[1]->op.symbol : SYM_X)) && st->n > 1) {
         steps_shown(st);

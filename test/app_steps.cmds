@@ -88,6 +88,8 @@ domain(ln(3-x))
 # asym of a fraction with vertical lines and a horizontal one: the bottom = 0, then the limit at infinity
 asym(1/(x-1))
 asym((x^2+1)/(x^2-4))
+# fromroots: the product of the factors, then expand's own steps
+fromroots(2,-3)
 # subst: the value in as written, then what it comes to
 subst(x^2+1,x=3)
 subst(sin(x)+x,x=pi)
