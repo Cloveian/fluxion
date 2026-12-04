@@ -22,6 +22,8 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Steps for expand, factor, simplify       | yes\*  |
 | Steps for derivatives, limits, integrals | yes\*  |
 | Steps for tangent, taylor, sums, area... | yes\*  |
+| Steps for improper integrals             | yes\*  |
+| Steps for inverse, domain of root / log  | yes\*  |
 | Working folds away on long step pages    | yes\*  |
 | A long steps line slides left / right    | yes\*  |
 
