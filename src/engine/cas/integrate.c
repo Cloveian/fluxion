@@ -1816,25 +1816,31 @@ static const char *reciprocal_trig(pcas_ast_t *e) {
     return cosine ? "1/cos(x) = sec(x)" : "1/sin(x) = csc(x)";
 }
 
-/*(p x + q)/(A x^2 + C)^2 with A and C over 0: -p/(2(x^2+k)) and q (x/(2k(x^2+k)) + atan(x/a)/(2k a)) all over A^2, k = C/A and a = sqrt(k)*/
+/*(p x + q)/(A x^2 + C)^2 with A and C not 0: -p/(2(x^2+k)) and q (x/(2k(x^2+k)) + atan(x/a)/(2k a)) all over A^2, k = C/A and a = sqrt(k)*/
 static const char *quadratic_squared(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cq[3] = { NULL }, *cn[3] = { NULL };
     pcas_ast_t *k, *a, *Qk, *res = NULL, *px, *qq;
+    const char *name = NULL;
     double av, cv;
     int i;
 
     if(!squared_bottom(f, x, cq))
         return NULL;
     poly_coefs(ast_ChildGet(f, 0), x->op.symbol, cn);
-    if(cq[2] != NULL && cq[0] != NULL && (cq[1] == NULL || is_ast_int(cq[1], 0)) && approx_double(cq[2], &av) && approx_double(cq[0], &cv) && av > 0 && cv > 0) {
+    if(cq[2] != NULL && cq[0] != NULL && (cq[1] == NULL || is_ast_int(cq[1], 0)) && approx_double(cq[2], &av) && approx_double(cq[0], &cv) && av != 0 && cv != 0) {
+        bool neg = (cv < 0) != (av < 0); /*k under 0, the 1/(x^2 + k) left is a ln and the integrator has it*/
+
+        name = neg ? "int dx/(x^2 + k)^2 = x/(2k(x^2 + k)) + 1/(2k) int dx/(x^2 + k)" : "int dx/(x^2 + k)^2 = x/(2k(x^2 + k)) + atan(x/a)/(2ka)";
+
         k = ast_MakeBinary(OP_DIV, ast_Copy(cq[0]), ast_Copy(cq[2]));
         simplify(k, SIMP_ALL);
-        a = sqrt_of(ast_Copy(k));
+        a = neg ? NULL : sqrt_of(ast_Copy(k));
         Qk = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(2)), ast_Copy(k));
         px = ast_MakeBinary(OP_MULT, coef_copy(cn[1]), ast_MakeBinary(OP_DIV, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_Copy(Qk))));
         qq = ast_MakeBinary(OP_MULT, coef_copy(cn[0]), ast_MakeBinary(OP_ADD,
                 ast_MakeBinary(OP_DIV, ast_Copy(x), ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeBinary(OP_MULT, ast_Copy(k), ast_Copy(Qk)))),
-                ast_MakeBinary(OP_DIV, ast_MakeUnary(OP_TAN_INV, ast_MakeBinary(OP_DIV, ast_Copy(x), ast_Copy(a))),
+                neg ? ast_MakeBinary(OP_DIV, integral(ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_Copy(Qk)), x), ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_Copy(k)))
+                    : ast_MakeBinary(OP_DIV, ast_MakeUnary(OP_TAN_INV, ast_MakeBinary(OP_DIV, ast_Copy(x), ast_Copy(a))),
                                ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeBinary(OP_MULT, ast_Copy(k), ast_Copy(a))))));
         res = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, px, qq), ast_MakeBinary(OP_POW, ast_Copy(cq[2]), ast_MakeInt(2)));
         replace_node(e, res);
@@ -1846,7 +1852,7 @@ static const char *quadratic_squared(pcas_ast_t *e) {
         ast_Cleanup(cq[i]);
         ast_Cleanup(cn[i]);
     }
-    return res != NULL ? "int dx/(x^2 + k)^2 = x/(2k(x^2 + k)) + atan(x/a)/(2ka)" : NULL;
+    return res != NULL ? name : NULL;
 }
 
 /*1 + sign t^2*/
