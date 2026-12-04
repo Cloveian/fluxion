@@ -440,8 +440,9 @@ SUBFOLDER(it_prob, prob_folder, "Probability", prob)
 SUBFOLDER(it_applied, applied_folder, "Applications", applied)
 
 static const item_t *const algebra[] = {
-    &it_expand, &it_factor, &it_solve, &it_system, &it_roots, &it_fromroots, &it_inverse, &it_discr, &it_parabola, &it_apart, &it_polydiv, &it_sum, &it_product, &it_radius, &it_subst, &it_evaluate,
-    &it_fn_info, &it_lines, &it_shapes, &it_solids, &it_conics, &it_prob
+    &it_expand, &it_factor, &it_solve, &it_system, &it_roots, &it_fromroots, &it_inverse, &it_apart, &it_polydiv, &it_sum, &it_product, &it_radius, &it_subst, &it_evaluate,
+    &it_fn_info, &it_lines, &it_shapes, &it_solids, &it_conics, &it_prob,
+    &it_discr, &it_parabola /* last so the letters of the rows above stay put */
 };
 static const item_t *const calculus[] = {
     &it_deriv, &it_deriv_at, &it_integral, &it_limit, &it_tangent, &it_normal, &it_critical, &it_extrema, &it_inflect, &it_implicit, &it_increasing, &it_taylor,
