@@ -91,6 +91,7 @@ nav:
   - Code:
       - code/index.md
       - Structure: code/structure.md
+      - Adding a command: code/adding-a-command.md
       - Desktop: code/desktop.md
       - Templates: code/templates.md
       - Commands: code/commands.md

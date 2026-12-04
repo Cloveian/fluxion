@@ -5,6 +5,7 @@
 /* a command's page: its usage first, blue lines (!) for the other ways to write it, then what it does and an example */
 static const struct { const char *word, *text; } pages[] = {
     { "subst", "subst(f, x=a)\n!also subst(f, a [,x])\nf with x put in as a, worked out\nsubst(x^2+1, x=3) -> 10" },
+    { "inverse", "inverse(f [,x])\nx and y swapped, then solved for y\ninverse(2x+3) -> (x-3)/2" },
     { "expand", "expand(f)\nmultiplies it out\nexpand((x+2)^3) -> x^3+6x^2+12x+8" },
     { "factor", "factor(f)\npolynomials over the rationals, whole numbers to primes\nfactor(x^2-5x+6) -> (x-3)(x-2)\nfactor(360) -> 2^3 3^2 5" },
     { "solve", "solve(eq [,x])\nequations and inequalities\nsolve(x^2-4=0) -> x = -2, 2\nsolve(x^2-4<0) -> -2 < x < 2\n!the steps: Tools, show steps" },
