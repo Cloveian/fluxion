@@ -62,18 +62,25 @@ static ans_t *from_roots(pcas_ast_t **a, int n) {
     return out;
 }
 
-/* solve y = f(x) for x, then call y x again. y is just the usual letter, if f
-   already has one some other letter stands in. not n, that's the trig n */
-static ans_t *inverse_of(pcas_ast_t *f, Symbol var, const char **message) {
-    pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *e, *t, *x;
+/* the letter that stands for y in an inverse: y, or another one when f or the varaible has it. not n, that's the trig n. SYM_Z + 1 when there is none */
+static Symbol free_letter(pcas_ast_t *f, Symbol var) {
     Symbol tmp = SYM_Y;
-    ans_t *out = NULL;
-    int n, i;
 
     if(var == SYM_Y || has_symbol(f, SYM_Y))
         for(tmp = SYM_A; tmp <= SYM_Z; tmp++)
             if(tmp != var && tmp != SYM_N && !has_symbol(f, tmp))
                 break;
+    return tmp;
+}
+
+/* solve y = f(x) for x, then call y x again. y is just the usual letter, if f
+   already has one some other letter stands in */
+static ans_t *inverse_of(pcas_ast_t *f, Symbol var, const char **message) {
+    pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *e, *t, *x;
+    Symbol tmp = free_letter(f, var);
+    ans_t *out = NULL;
+    int n, i;
+
     if(tmp > SYM_Z) {
         *message = "no free letter";
         return NULL;
@@ -305,6 +312,26 @@ static void list_row(steps_t *st, step_t **l, int i, pcas_ast_t *left, pcas_ast_
     }
 }
 
+/* y = f(x), x and y swapped, then x = f(y) solved for y by the equation's own steps. false when those can't (a shape steps_solve doesn't take) */
+static bool inverse_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
+    static steps_t scratch; /* off the stack */
+    Symbol tmp = free_letter(f, var);
+    pcas_ast_t *x = ast_MakeSymbol((char)var), *y = tmp <= SYM_Z ? ast_MakeSymbol((char)tmp) : NULL, *swapped = ast_Copy(f);
+    bool ok = x != NULL && y != NULL && swapped != NULL;
+
+    if(ok) {
+        substitute(swapped, x, y);
+        steps_eq(st, ast_Copy(y), ast_Copy(f));
+        steps_rule(&st->line[st->n - 1], "swap x and y");
+        steps_eq(st, ast_Copy(x), ast_Copy(swapped));
+        ok = steps_solve(x, swapped, tmp, METHOD_OPTIMAL, &scratch) && steps_append(st, &scratch) && !pcas_cancelled;
+    }
+    ast_Cleanup(x);
+    ast_Cleanup(y);
+    ast_Cleanup(swapped);
+    return ok;
+}
+
 /* the cover-up way of apart: factor the bottom, a letter over each factor, multiply by the bottom, x at each root, solve, put them in. proper fractions with 2 to 4 rational roots, like partial_sum. false when it isn't one */
 static bool apart_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
     static const Symbol letters[4] = { SYM_A, SYM_B, SYM_C, SYM_D };
@@ -393,22 +420,24 @@ const char *polyfn_work(const char *cmd, char *src) {
     steps_t *st;
     int n, i;
 
-    bool division = strcmp(cmd, "divide") == 0;
+    bool division = strcmp(cmd, "divide") == 0, inverse = strcmp(cmd, "inverse") == 0;
 
-    if(!division && strcmp(cmd, "apart") != 0)
+    if(!division && !inverse && strcmp(cmd, "apart") != 0)
         return why;
     n = args_read(src, a, ARGS_MAX, &err);
     if(division ? n < 2 || n > 3 || (n == 3 && !is_var(a[2])) : n < 1 || n > 2 || (n == 2 && !is_var(a[1]))) {
         for(i = 0; i < n; i++)
             ast_Cleanup(a[i]);
-        return n < 0 ? error_text[err] : division ? "divide(p, q [,x])" : "apart(f [,x])";
+        return n < 0 ? error_text[err] : division ? "divide(p, q [,x])" : inverse ? "inverse(f [,x])" : "apart(f [,x])";
     }
     if(division) {
         simplify(a[0], SIMP_ALL);
         simplify(a[1], SIMP_ALL);
     }
     st = work_prepare();
-    if((division ? divide_lines(st, a[0], a[1], n == 3 ? a[2]->op.symbol : SYM_X) : apart_lines(st, a[0], n == 2 ? a[1]->op.symbol : SYM_X)) && st->n > 1) {
+    if((division ? divide_lines(st, a[0], a[1], n == 3 ? a[2]->op.symbol : SYM_X)
+        : inverse ? inverse_lines(st, a[0], n == 2 ? a[1]->op.symbol : SYM_X)
+        : apart_lines(st, a[0], n == 2 ? a[1]->op.symbol : SYM_X)) && st->n > 1) {
         steps_shown(st);
         why = work_open_prepared();
     } else {

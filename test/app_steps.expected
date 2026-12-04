@@ -144,6 +144,10 @@ steps: deriv(integral(7/(T^3+5),T,1,X),X,X)|d/dx(int_a^x(f(t)dt))=f(x)|7/(X^3+5)
 steps: deriv(integral(sin(T),T,X,3),X,X)|d/dx(int_a^x(f(t)dt))=f(x)|deriv(3,X,X)sin(3)_deriv(X,X,X)sin(X)|c'=0,(x^n)'=nx^(n-1)|0sin(3)_sin(X)|1u=u,u+u=2u|-sin(X)
 == deriv(integral(t^2,t,1,x^2),x,x)
 steps: deriv(integral(T^2,T,1,X^2),X,X)|d/dx(int_a^x(f(t)dt))=f(x)|(X^2)^2deriv(X^2,X,X)_1^2deriv(1,X,X)|(x^n)'=nx^(n-1),c'=0|2X^(2_)deriv(X,X,X)(X^2)^2+0*1^2|(x^n)'=nx^(n-1)|2X^(2_)(X^2)^2+0*1^2|1u=u,u+u=2u|2X^5
+== inverse(2x+3)
+steps: Y=2X+3|swapxandy|X=2Y+3|_3|2Y=X_3|/2|Y=(X_3)/2
+== inverse(x^2+1)
+steps: Y=X^2+1|swapxandy|X=Y^2+1|_1|Y^2=X_1|r|Y=sqrt((X_1))orY=-sqrt((X_1))
 == subst(x^2+1,x=3)
 steps: X^2+1|x=a|3^2+1|10
 == subst(sin(x)+x,x=pi)

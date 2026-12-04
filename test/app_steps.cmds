@@ -79,6 +79,9 @@ newton(x^3-2x-5,2,6)
 deriv(integral(7/(t^3+5),t,1,x),x,x)
 deriv(integral(sin(t),t,x,3),x,x)
 deriv(integral(t^2,t,1,x^2),x,x)
+# inverse: y = f(x), swapped, then solved for y by the equation's own steps
+inverse(2x+3)
+inverse(x^2+1)
 # subst: the value in as written, then what it comes to
 subst(x^2+1,x=3)
 subst(sin(x)+x,x=pi)
