@@ -1,4 +1,5 @@
 #include "core/commands/polyfn.h"
+#include "core/commands/geom.h"
 #include "core/form.h"
 #include "core/work.h"
 
@@ -52,14 +53,18 @@ static pcas_ast_t *roots_product(pcas_ast_t **a, int n) {
     return e;
 }
 
-/* roots_product multiplied out the way expand( does it */
+/* e multiplied out the way expand( does it */
+static void multiply_out(pcas_ast_t *e) {
+    simplify(e, SIMP_BASIC);
+    expand(e, EXP_ALL);
+    simplify(e, SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);
+}
+
 static ans_t *from_roots(pcas_ast_t **a, int n) {
     pcas_ast_t *e = roots_product(a, n);
     ans_t *out;
 
-    simplify(e, SIMP_BASIC);
-    expand(e, EXP_ALL);
-    simplify(e, SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);
+    multiply_out(e);
     /* not value_ans, that puts it over one denominator and (2x^2-7x+3)/2 isn't
        what expand( would say. rationalize is the only canon bit the app flips */
     simplify_canonical_form(e, form_rationalize() ? CANONICAL_ALL : CANONICAL_ALL & ~CANONICAL_RATIONALIZE);
@@ -488,9 +493,66 @@ const char *polyfn_work(const char *cmd, char *src) {
     return why;
 }
 
-enum { K_FROMROOTS, K_INVERSE, K_APART, K_DIVIDE, K_DISCRIMINANT, K_COUNT };
-static const char *const names[] = { "fromroots", "inverse", "apart", "divide", "discriminant" };
-static const char *const usages[] = { "fromroots(r1, r2, ... [,x])", "inverse(f [,x])", "apart(f [,x])", "divide(p, q [,x])", "discriminant(f [,x])" };
+/* a(x-r1)(x-r2) from two roots + vertex y (vertex is halfway between), or a(x-h)^2 + k from vertex and a point. expanded */
+static void parabola_run(char *src) {
+    pcas_ast_t *a[4] = { NULL }, *h, *den, *e = NULL, *x;
+    pcas_error_t err = E_SUCCESS;
+    const char *message = NULL;
+    ans_t *out = NULL;
+    clock_t start;
+    int n, i;
+
+    n = args_read_forms(src, a, 4, -1, FORM_TUPLES, &message, &err);
+    if(n != 3 && n != 4) {
+        for(i = 0; i < n; i++)
+            ast_Cleanup(a[i]);
+        push_ans(NULL, n < 0 ? (message != NULL ? message : error_text[err]) : "parabola(r1, r2, vy)", 0);
+        return;
+    }
+    start = clock();
+    x = ast_MakeSymbol(SYM_X);
+    if(n == 3) {
+        h = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, ast_Copy(a[0]), ast_Copy(a[1])), ast_MakeInt(2));
+        den = ast_MakeBinary(OP_MULT, minus(ast_Copy(h), ast_Copy(a[0])), minus(h, ast_Copy(a[1])));
+    } else {
+        h = ast_Copy(a[0]);
+        den = ast_MakeBinary(OP_POW, minus(ast_Copy(a[2]), ast_Copy(h)), ast_MakeInt(2));
+    }
+    simplify(den, SIMP_ALL);
+    if(is_ast_int(den, 0)) {
+        message = n == 3 ? "roots: need two" : "point: on the axis";
+    } else if(n == 3) {
+        /* k / ((h - r1)(h - r2)) in front of the two factors */
+        e = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_Copy(a[2]), ast_Copy(den)),
+                           ast_MakeBinary(OP_MULT, minus(ast_Copy(x), ast_Copy(a[0])), minus(ast_Copy(x), ast_Copy(a[1]))));
+    } else {
+        /* (py - k) / (px - h)^2 in front of (x - h)^2, then + k */
+        e = ast_MakeBinary(OP_ADD,
+                           ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, minus(ast_Copy(a[3]), ast_Copy(a[1])), ast_Copy(den)),
+                                          ast_MakeBinary(OP_POW, minus(ast_Copy(x), ast_Copy(h)), ast_MakeInt(2))),
+                           ast_Copy(a[1]));
+    }
+    if(e != NULL) {
+        multiply_out(e);
+        if(!pcas_cancelled)
+            out = solutions_ans('y', &e, 1);
+    }
+    if(pcas_cancelled && out == NULL)
+        message = pcas_oom ? "no memory" : "break";
+    push_ans(out, message, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+
+    ast_Cleanup(e);
+    ast_Cleanup(den);
+    if(n == 4) /* n == 3 gave h to minus() */
+        ast_Cleanup(h);
+    ast_Cleanup(x);
+    for(i = 0; i < n; i++)
+        ast_Cleanup(a[i]);
+}
+
+enum { K_FROMROOTS, K_INVERSE, K_APART, K_DIVIDE, K_DISCRIMINANT, K_PARABOLA, K_COUNT };
+static const char *const names[] = { "fromroots", "inverse", "apart", "divide", "discriminant", "parabola" };
+static const char *const usages[] = { "fromroots(r1, r2, ... [,x])", "inverse(f [,x])", "apart(f [,x])", "divide(p, q [,x])", "discriminant(f [,x])", "parabola(r1, r2, vy)" };
 
 bool polyfn_run(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
@@ -507,6 +569,10 @@ bool polyfn_run(const char *cmd, char *src) {
             break;
     if(kind == K_COUNT)
         return false;
+    if(kind == K_PARABOLA) {
+        parabola_run(src);
+        return true;
+    }
     usage = usages[kind];
 
     n = args_read(src, a, ARGS_MAX, &err);

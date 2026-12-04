@@ -129,6 +129,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Piecewise             | yes\* |
 | Polynomial from roots | yes   |
 | Discriminant          | yes   |
+| Parabola from roots / vertex | yes |
 | Defining f(x)         | no    |
 | Graphs                | no    |
 

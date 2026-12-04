@@ -1874,7 +1874,7 @@ char *ed_row_to_engine(const ed_row_t *r) {
 }
 
 static const char *const commands[] = { "expand", "factor", "eval", "solve", "asym", "domain", "range", "system",
-                                        "slope", "dist", "mid", "par", "perp", "roots", "fromroots", "inverse", "discriminant",
+                                        "slope", "dist", "mid", "par", "perp", "roots", "fromroots", "inverse", "discriminant", "parabola",
                                         "triangle", "amplitude", "pand", "por",
                                         "ellipse", "hyperbola", "piecewise",
                                         "circle", "rect", "square", "trap", "sphere", "cyl", "cone", "cube",

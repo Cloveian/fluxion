@@ -476,3 +476,11 @@ answer: -48C+1296
 answer: -7
 == discriminant(x^3+1)
 message: not a quadratic
+== parabola(1,5,8)
+answer: Y=-2X^(2)+12X_10
+== parabola(1,4,3)
+answer: Y=((-4X^(2)+20X_16)/(3))
+== parabola((3,8),(1,0))
+answer: Y=-2X^(2)+12X_10
+== parabola(2,2,0)
+message: roots: need two

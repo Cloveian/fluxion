@@ -7,6 +7,7 @@ static const struct { const char *word, *text; } pages[] = {
     { "subst", "subst(f, x=a)\n!also subst(f, a [,x])\nf with x put in as a, worked out\nsubst(x^2+1, x=3) -> 10" },
     { "inverse", "inverse(f [,x])\nx and y swapped, then solved for y\ninverse(2x+3) -> (x-3)/2" },
     { "discriminant", "discriminant(f [,x])\nb^2 - 4ac of a quadratic, the coefficients can be letters\ndiscriminant(12x^2-36x+c) -> -48c+1296\n!one solution when it is 0: solve(-48c+1296=0, c)" },
+    { "parabola", "parabola(r1, r2, vy)\n!also parabola((h,k), (x1,y1))\nfrom two roots and the vertex's y, or the vertex and a point on it\nparabola(1, 5, 8) -> y = -2x^2+12x-10" },
     { "expand", "expand(f)\nmultiplies it out\nexpand((x+2)^3) -> x^3+6x^2+12x+8" },
     { "factor", "factor(f)\npolynomials over the rationals, whole numbers to primes\nfactor(x^2-5x+6) -> (x-3)(x-2)\nfactor(360) -> 2^3 3^2 5" },
     { "solve", "solve(eq [,x])\nequations and inequalities\nsolve(x^2-4=0) -> x = -2, 2\nsolve(x^2-4<0) -> -2 < x < 2\n!the steps: Tools, show steps" },
