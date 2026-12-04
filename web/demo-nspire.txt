@@ -13,4 +13,4 @@ range: menu 1 f 3 x x^2 + 1 , x enter
 hyperbola: menu 1 j 2 x x^2 ctrl+/ 9 right - y x^2 ctrl+/ 1 6 right = 1 enter
 taylor: menu 2 c sin x right , 0 , 5 enter
 area: menu 2 d 2 x , x x^2 , 0 , 1 enter
-by-parts: menu 2 3 x e^x x right , x enter
+by-parts: menu 2 3 x e^x x right enter

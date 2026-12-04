@@ -13,4 +13,4 @@ range: y= f 3 xt x^2 + 1 , xt enter
 hyperbola: y= j 2 xt x^2 alpha xt 9 right - alpha 1 x^2 alpha xt 1 6 right 2nd math 1 enter
 taylor: window c sin xt right , 0 , 5 enter
 area: window d 2 xt , xt x^2 , 0 , 1 enter
-by-parts: window 3 xt 2nd ln xt right , xt enter
+by-parts: window 3 xt 2nd ln xt right enter

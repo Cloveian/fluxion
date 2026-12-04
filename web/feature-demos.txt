@@ -17,9 +17,9 @@ Polynomial factoring | Rational roots only | y= 2 xt ^ 3 right + xt x^2 - 8 xt -
 Multivariable factoring | By pattern only | y= 2 xt ^ 4 right - alpha 1 ^ 4 enter
 Prime factoring |  | y= 2 3 6 0 enter
 *Dih*rivatives | With respect to x | window 1 2nd ln xt x^2 right enter
-Derivative at a value | Typed out, no template | window 2 xt ^ 3 right , xt , 2 enter
-Integrals | Typed out, no template | window 3 xt x^2 , xt , 0 , 3 enter
-Limits | At a number or ∞, typed out | window 4 sin xt right / xt , xt , 0 enter
+Derivative at a value | The d/dx at a point template | window 2 xt ^ 3 right right 2 enter
+Integrals | The template, limits are down and up | window 3 xt x^2 down 0 up 3 enter
+Limits | At a number or ∞, the template | window 4 left 0 right sin xt right / xt enter
 Linear systems | Up to 6 equations | y= 4 2 xt - alpha 1 2nd math 7 , xt + alpha 1 2nd math 2 enter
 Systems with letters |  | y= 4 alpha math xt + alpha 1 2nd math 1 , xt - alpha 1 2nd math 2 , xt , alpha 1 enter
 Nonlinear systems | Two equations only | y= 4 xt x^2 + alpha 1 x^2 2nd math 2 5 , alpha 1 2nd math xt + 1 enter
@@ -37,7 +37,7 @@ Range | Not trig ones | y= f 3 xt 2nd ln neg xt enter
 Asymptotes and holes | Rational functions only | y= f 1 alpha xt xt x^2 - 1 down xt x^2 - xt enter
 Inverse functions |  | 2nd 0 alpha x^2 enter 2 xt + 3 enter
 Amplitude | Sin and cos only | zoom v 3 sin 2 xt right + 4 cos 2 xt enter
-Piecewise | No brace template | trace up enter xt x^2 , xt math 3 0 , 2 xt + 1 , xt math 6 0 enter
+Piecewise | No brace template | trace d xt x^2 , xt math 3 0 , 2 xt + 1 , xt math 6 0 enter
 Polynomial from roots |  | 2nd 0 alpha cos alpha cos enter 2 , neg 3 , 5 enter
 2D editor |  | 2nd x^2 alpha xt xt ^ 4 right down 9 enter
 Templates |  | trace 5 4 right 4 8 enter
@@ -49,7 +49,7 @@ History |  | 2nd x^2 5 0 enter up up
 Copy and paste |  | y= 1 ( xt + 1 ) ^ 3 enter up on+2 y= 2 on+3 enter
 Undo |  | 2nd x^2 1 8 on+clear on+sto enter
 Soft key folders |  | y= right right down down down enter 1 enter
-Catalog |  | 2nd 0 alpha tan enter 1 2 , 1 8 enter
+Catalog |  | 2nd 0 zoom alpha tan enter 1 2 , 1 8 enter
 Sticky modifiers |  | alpha alpha prgm 7 ln ^ alpha ( 0 enter
 Radians and degrees |  | mode enter clear sin 3 0 enter mode enter clear
 Themes (dark, light + 5 more) | From the mode menu | mode down down down down enter clear 2 / 3 + 1 / 4 enter mode down down down down enter enter enter enter enter clear
@@ -69,19 +69,19 @@ Shape formulas | 2D and 3D | 2nd 0 alpha prgm alpha prgm alpha prgm enter 3 , 4 
 Ellipses | Axis-aligned only | y= j 1 4 xt x^2 + 9 alpha 1 x^2 2nd math 3 6 enter
 Hyperbolas | Axis-aligned only | y= j 2 xt x^2 alpha xt 9 right - alpha 1 x^2 alpha xt 1 6 right 2nd math 1 enter
 Conic from points |  | y= j 1 1 , 2 , 6 , 2 , 4 , 2 enter
-Combinations, permutations |  | zoom t 1 0 , 3 enter
+Combinations, permutations |  | zoom t 1 0 right 3 enter
 Independent events |  | y= k 2 1 alpha xt 2 right , 1 alpha xt 3 enter
 Numeric roots, no exact form (6 digits) | When solve has no exact answer | y= 3 xt ^ 5 right + xt + 1 2nd math 0 enter
 Steps for expand, factor, simplify | Tools -> show steps | y= 1 ( xt + 1 ) ( xt + 2 ) enter graph 1
-Steps for derivatives, limits, integrals | By parts writes u, dv, du and v | window 3 xt 2nd ln xt right , xt enter graph 1
+Steps for derivatives, limits, integrals | By parts writes u, dv, du and v | window 3 xt 2nd ln xt right enter graph 1
 Steps for tangent, taylor, sums, area... | Every calc command | window 5 xt x^2 , 3 enter graph 1
-Working folds away on long step pages | Right opens a line's working | window 3 xt x^2 sin xt right , xt enter graph 1 right
+Working folds away on long step pages | Right opens a line's working | window 3 xt x^2 sin xt right enter graph 1 right
 A long steps line slides left / right | Left and right on the line | window d 8 xt , 0 , 1 , 5 0 , neg 1 enter graph 1 down down right right right
 True / false statements |  | 1 2 2nd math 6 * 2 enter
 Partial fractions (apart) | Rational roots only | y= 8 1 alpha xt xt x^2 - 1 right , xt enter
 Polynomial long *dih*vision | The quotient and the remainder | y= 9 xt x^2 + 3 xt + 1 , xt + 1 , xt enter
-Improper integrals | Infinity is in the math popup | window 3 1 alpha xt xt x^2 right , xt , 1 , math 8 enter
-Numeric integrals (6 digits) | When there's no antiderivative | window 3 sin xt x^2 right , xt , 0 , 1 enter
+Improper integrals | Infinity is in the math popup | window 3 1 / xt x^2 down 1 up math 8 enter
+Numeric integrals (6 digits) | When there's no antiderivative | window 3 sin xt x^2 down 0 up 1 enter
 Tangent line, normal line | Normal is the folder's next one | window 5 xt x^2 , 3 enter
 Linear approximation | The tangent line, its estimate and the real value | window d 9 2nd x^2 xt right , 4 , 4 . 1 enter
 Differentials (dy) | dy next to the real change in y | window d c xt x^2 , 3 , . 1 enter
@@ -101,8 +101,8 @@ Riemann sums (n up to 50) | Left, middle or right | window d 8 xt x^2 , 0 , 1 , 
 f from f' or f'' | f'' takes f(a) and f'(a), f(a) and f(b) has no steps yet | window d 7 2 xt , 1 , 0 , 3 enter
 Mean value theorem, Rolle | The c between a and b, Rolle's when the ends match | window d 3 xt x^2 , 0 , 4 enter
 Continuity at a point | Both limits and f(a) | window d 4 alpha xt xt x^2 - 1 down xt - 1 right , 1 enter
-Sums and products | Up to 100 terms, or inf on top for a sum | y= a k x^2 , k , 1 , 4 enter
-Infinite series | Ratio, integral and alternating tests | y= a 1 alpha xt k x^2 right , k , 1 , math 8 enter
+Sums and products | Up to 100 terms, or inf on top for a sum | y= a k x^2 down 1 up 4 enter
+Infinite series | Ratio, integral and alternating tests | y= a 1 / k x^2 down 1 up math 8 enter
 Radius of convergence | The ends too | y= c alpha xt xt ^ k right down k right , k , xt enter
 Long answers wrap |  | y= 1 ( xt + 1 ) ^ 8 enter
 Floor, ceil, round, sign |  | zoom w 3 . 7 enter

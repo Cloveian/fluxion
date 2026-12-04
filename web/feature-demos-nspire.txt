@@ -17,9 +17,9 @@ Polynomial factoring | menu 1 2 x ^ 3 right + x x^2 - 8 x - 1 2 enter
 Multivariable factoring | menu 1 2 x ^ 4 right - y ^ 4 enter
 Prime factoring | menu 1 2 3 6 0 enter
 *Dih*rivatives | menu 2 1 e^x x x^2 right enter
-Derivative at a value | menu 2 2 x ^ 3 right , x , 2 enter
-Integrals | menu 2 3 x x^2 , x , 0 , 3 enter
-Limits | menu 2 4 sin x right / x , x , 0 enter
+Derivative at a value | menu 2 2 x ^ 3 right right 2 enter
+Integrals | menu 2 3 x x^2 down 0 up 3 enter
+Limits | menu 2 4 left 0 right sin x right / x enter
 Linear systems | menu 1 4 2 x - y = 7 , x + y = 2 enter
 Systems with letters | menu 1 4 a x + y = 1 , x - y = 2 , x , y enter
 Nonlinear systems | menu 1 4 x x^2 + y x^2 = 2 5 , y = x + 1 enter
@@ -49,7 +49,7 @@ History | ctrl+x^2 5 0 enter up up
 Copy and paste | menu 1 1 ( x + 1 ) ^ 3 enter up ctrl+c menu 1 2 ctrl+v enter
 Undo | ctrl+x^2 1 8 ctrl+del ctrl+z enter
 Soft key folders | menu 1
-Catalog | cat g enter 1 2 , 1 8 enter
+Catalog | cat right right g enter 1 2 , 1 8 enter
 Sticky modifiers | ctrl x^2 9 right + ctrl / 1 down 2 enter
 Radians and degrees | doc enter esc sin 3 0 enter doc enter esc
 Themes (dark, light + 5 more) | doc down down down down enter esc 2 / 3 + 1 / 4 enter doc down down down down enter enter enter enter enter esc
@@ -66,19 +66,19 @@ Shape formulas | menu 1 i 3 3 , 4 enter
 Ellipses | menu 1 j 1 4 x x^2 + 9 y x^2 = 3 6 enter
 Hyperbolas | menu 1 j 2 x x^2 ctrl+/ 9 right - y x^2 ctrl+/ 1 6 right = 1 enter
 Conic from points | menu 1 j 1 1 , 2 , 6 , 2 , 4 , 2 enter
-Combinations, permutations | menu 3 t 1 0 , 3 enter
+Combinations, permutations | menu 3 t 1 0 right 3 enter
 Independent events | menu 1 k 2 1 ctrl+/ 2 right , 1 ctrl+/ 3 enter
 Numeric roots, no exact form (6 digits) | menu 1 3 x ^ 5 right + x + 1 = 0 enter
 Steps for expand, factor, simplify | menu 1 1 ( x + 1 ) ( x + 2 ) enter menu 5 1
-Steps for derivatives, limits, integrals | menu 2 3 x e^x x right , x enter menu 5 1
+Steps for derivatives, limits, integrals | menu 2 3 x e^x x right enter menu 5 1
 Steps for tangent, taylor, sums, area... | menu 2 5 x x^2 , 3 enter menu 5 1
-Working folds away on long step pages | menu 2 3 x x^2 sin x right , x enter menu 5 1 right
+Working folds away on long step pages | menu 2 3 x x^2 sin x right enter menu 5 1 right
 A long steps line slides left / right | menu 2 d 8 x , 0 , 1 , 5 0 , neg 1 enter menu 5 1 down down right right right
 True / false statements | 1 2 = 6 * 2 enter
 Partial fractions (apart) | menu 1 8 1 ctrl+/ x x^2 - 1 right , x enter
 Polynomial long *dih*vision | menu 1 9 x x^2 + 3 x + 1 , x + 1 , x enter
-Improper integrals | menu 2 3 1 ctrl+/ x x^2 right , x , 1 , pi 4 enter
-Numeric integrals (6 digits) | menu 2 3 sin x x^2 right , x , 0 , 1 enter
+Improper integrals | menu 2 3 1 ctrl+/ x x^2 down 1 up pi 4 enter
+Numeric integrals (6 digits) | menu 2 3 sin x x^2 down 0 up 1 enter
 Tangent line, normal line | menu 2 5 x x^2 , 3 enter
 Linear approximation | menu 2 d 9 ctrl+x^2 x right , 4 , 4 . 1 enter
 Differentials (dy) | menu 2 d c x x^2 , 3 , . 1 enter
@@ -98,8 +98,8 @@ Riemann sums (n up to 50) | menu 2 d 8 x x^2 , 0 , 1 , 5 , 0 enter
 f from f' or f'' | menu 2 d 7 2 x , 1 , 0 , 3 enter
 Mean value theorem, Rolle | menu 2 d 3 x x^2 , 0 , 4 enter
 Continuity at a point | menu 2 d 4 ctrl+/ x x^2 - 1 down x - 1 right , 1 enter
-Sums and products | menu 1 a k x^2 , k , 1 , 4 enter
-Infinite series | menu 1 a 1 ctrl+/ k x^2 right , k , 1 , pi 4 enter
+Sums and products | menu 1 a k x^2 down 1 up 4 enter
+Infinite series | menu 1 a 1 ctrl+/ k x^2 down 1 up pi 4 enter
 Radius of convergence | menu 1 c ctrl+/ x ^ k right down k right , k , x enter
 Long answers wrap | menu 1 1 ( x + 1 ) ^ 8 enter
 Floor, ceil, round, sign | menu 3 w 3 . 7 enter
