@@ -84,6 +84,12 @@ static keypress_t parse_press(const char *s) {
         } else if(strncmp(s, "alpha+", 6) == 0) {
             press.held |= M_ALPHA;
             s += 6;
+        } else if(strncmp(s, "ctrl+", 5) == 0) { /* the nspire's two */
+            press.held |= M_CTRL;
+            s += 5;
+        } else if(strncmp(s, "shift+", 6) == 0) {
+            press.held |= M_SHIFT;
+            s += 6;
         } else {
             break;
         }
