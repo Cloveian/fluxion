@@ -2,9 +2,11 @@
 
 #include "steps.h"
 
+static steps_t spare; /*a page for the working of one rule or equation on its way onto out, ~5 KB of the CE's RAM so these three share it. none of them calls another while it has it*/
+
 /*d/dvar of f (at the point at, or at var itself) as *dih*rivative steps, new lines on the end of out. the last line is the slope, as a tree: new. NULL when a rule doesn't fit*/
 static pcas_ast_t *derive_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *at, Symbol var) {
-    static steps_t t;
+    steps_t *t = &spare;
     pcas_ast_t *d = ast_MakeOperator(OP_DERIV), *slope;
     int i, start = out->n;
     bool first = out->n == 0;
@@ -14,21 +16,21 @@ static pcas_ast_t *derive_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *at, Sym
     ast_ChildAppend(d, ast_Copy(f));
     ast_ChildAppend(d, ast_MakeSymbol(var));
     ast_ChildAppend(d, at != NULL ? ast_Copy(at) : ast_MakeSymbol(var));
-    if(!steps_derivative(d, first ? out : &t)) {
+    if(!steps_derivative(d, first ? out : t)) {
         ast_Cleanup(d);
         return NULL;
     }
     ast_Cleanup(d);
     if(!first) {
-        if(out->n + t.n > STEPS_MAX) {
-            steps_free(&t);
+        if(out->n + t->n > STEPS_MAX) {
+            steps_free(t);
             return NULL;
         }
-        for(i = 0; i < t.n; i++) {
-            out->line[out->n] = t.line[i];
+        for(i = 0; i < t->n; i++) {
+            out->line[out->n] = t->line[i];
             out->line[out->n++].level += (unsigned char)out->depth;
         }
-        t.n = 0;
+        t->n = 0;
     }
     for(i = start + 1; i < out->n - 1; i++) /*the rule by rule lines between the d/dx and its answer are working*/
         out->line[i].level++;
@@ -38,7 +40,7 @@ static pcas_ast_t *derive_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *at, Sym
 
 /*e = 0 and its solving steps after it, or just var = the roots when there are no steps for it. false if solve can't*/
 static bool zeros_lines(steps_t *out, pcas_ast_t *e, Symbol var) {
-    static steps_t t;
+    steps_t *t = &spare;
     pcas_ast_t *zero = ast_MakeInt(0), *roots[SOLVE_MAX] = {NULL};
     step_t *l;
     int n, i;
@@ -50,7 +52,7 @@ static bool zeros_lines(steps_t *out, pcas_ast_t *e, Symbol var) {
     l = steps_eq(out, ast_Copy(e), ast_Copy(zero));
     if(l == NULL)
         goto done;
-    if(steps_solve(e, zero, var, METHOD_OPTIMAL, &t) && steps_append(out, &t)) {
+    if(steps_solve(e, zero, var, METHOD_OPTIMAL, t) && steps_append(out, t)) {
         ok = true;
         goto done;
     }
@@ -300,7 +302,7 @@ static bool sign_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *d1, pcas_ast_t *
 
 /*f' over 0 (going up) and f' under 0 (going down), each with its inequality steps*/
 static bool slopes_lines(steps_t *out, pcas_ast_t *f, Symbol var) {
-    static steps_t t;
+    steps_t *t = &spare;
     static const char *const say[] = { "f' > 0", "f' < 0" };
     pcas_ast_t *d1 = derive_lines(out, f, NULL, var), *zero = ast_MakeInt(0);
     const char rel[] = { '>', '<' };
@@ -314,7 +316,7 @@ static bool slopes_lines(steps_t *out, pcas_ast_t *f, Symbol var) {
         ok = l != NULL;
         if(ok) {
             l->eq[0].rel = rel[i];
-            ok = steps_ineq(d1, zero, rel[i], var, &t) && steps_append(out, &t);
+            ok = steps_ineq(d1, zero, rel[i], var, t) && steps_append(out, t);
         }
     }
     ast_Cleanup(d1);
