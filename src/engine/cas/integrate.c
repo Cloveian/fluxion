@@ -3028,24 +3028,35 @@ static bool improper_both(pcas_ast_t *I, steps_t *out) {
     return ok;
 }
 
-/*one infinite end, f defined all the way: integral up to t, F(t) - F(a), the limit. two infinite ends go to improper_both. false for holes*/
+/*one bad end (infinite, or a number f isnt defined at), f fine up to it: integral up to t, F(t) - F(a), the limit. two infinite ends go to improper_both. false for a hole inside or both ends bad*/
 static bool improper_steps(pcas_ast_t *I, steps_t *out) {
     pcas_ast_t *f = ast_ChildGet(I, 0), *x = ast_ChildGet(I, 1), *pa = ast_ChildGet(I, 2), *pb = ast_ChildGet(I, 3);
     pcas_ast_t *t, *J, *F, *Ft, *Fc, *res, *bounded, *diff, *far;
-    int up = inf_sign(pb) != 0, head, i;
-    double c, h, a_eff, b_eff;
+    int lo_inf = inf_sign(pa) != 0, hi_inf = inf_sign(pb) != 0, up, dir = 0, head, i;
+    double a = -1e300, b = 1e300, h, v, bad_at = 0;
     domain_t d;
     bool ok;
 
-    if(inf_sign(pa) != 0 && inf_sign(pb) != 0)
+    if(lo_inf && hi_inf)
         return improper_both(I, out);
-    if((inf_sign(pa) != 0) == up || x->type != NODE_SYMBOL || !approx_double(up ? pa : pb, &c) || !domain(f, x->op.symbol, &d))
+    if(x->type != NODE_SYMBOL || (!lo_inf && !approx_double(pa, &a)) || (!hi_inf && !approx_double(pb, &b)))
         return false;
-    a_eff = up ? c : -1e300;
-    b_eff = up ? 1e300 : c;
-    ok = !d.empty && !d.partial && (d.lower == NULL || (approx_double(d.lower, &h) && h <= a_eff + 1e-9)) && (d.upper == NULL || (approx_double(d.upper, &h) && h >= b_eff - 1e-9));
-    for(i = 0; ok && i < d.nholes; i++) /*a hole on the way, the integral comes in pieces*/
-        ok = !has_symbol(d.holes[i], SYM_N) && approx_double(d.holes[i], &h) && (h < a_eff - 1e-9 || h > b_eff + 1e-9);
+    if(lo_inf || hi_inf) {
+        up = hi_inf;
+    } else { /*two numbers, the end f isn't defined at is the bad one*/
+        bool lo_bad = !number_at(f, x, a, &v), hi_bad = !number_at(f, x, b, &v);
+
+        if(lo_bad == hi_bad)
+            return false;
+        up = hi_bad;
+        dir = up ? -1 : 1;
+        bad_at = up ? b : a;
+    }
+    if(!domain(f, x->op.symbol, &d))
+        return false;
+    ok = !d.empty && !d.partial && (d.lower == NULL || (approx_double(d.lower, &h) && h <= a + 1e-9)) && (d.upper == NULL || (approx_double(d.upper, &h) && h >= b - 1e-9));
+    for(i = 0; ok && i < d.nholes; i++) /*a hole on the way, the integral comes in pieces. one at the bad end is fine*/
+        ok = !has_symbol(d.holes[i], SYM_N) && approx_double(d.holes[i], &h) && (h < a - 1e-9 || h > b + 1e-9 || (dir != 0 && fabs(h - bad_at) < 1e-9));
     domain_free(&d);
     if(!ok || (res = improper(I)) == NULL)
         return false;
@@ -3061,7 +3072,7 @@ static bool improper_steps(pcas_ast_t *I, steps_t *out) {
         return false;
     }
     steps_rule(steps_expr(out, ast_Copy(I)), "improper, a limit at the end");
-    steps_expr(out, lim(bounded, t, far, 0));
+    steps_expr(out, lim(bounded, t, far, dir));
     ast_Cleanup(bounded);
     head = out->n - 1; /*its rule goes on this line, the working goes under it*/
     steps_in(out);
@@ -3083,7 +3094,7 @@ static bool improper_steps(pcas_ast_t *I, steps_t *out) {
     }
     diff = up ? ast_MakeBinary(OP_ADD, Ft, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), Fc)) : ast_MakeBinary(OP_ADD, Fc, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), Ft));
     ast_Cleanup(F);
-    steps_expr(out, lim(diff, t, far, 0));
+    steps_expr(out, lim(diff, t, far, dir));
     ast_Cleanup(diff);
     ast_Cleanup(t);
     steps_rule(&out->line[out->n - 1], "the limit at the end");
