@@ -502,7 +502,7 @@ def area_check(f, g, bounds, lines):
     lo, hi = bounds if bounds else (None, None)
     want, edges = area_pieces(sp.expand(f - g), lo, hi)
     if kind == "message":
-        return None if "cross fewer" in text and edges < 2 else f"said {text}, want {want:.6g}"
+        return None if ("cross fewer" in text or "under 2" in text) and edges < 2 else f"said {text}, want {want:.6g}"
     m = re.match(r"(?i)^area\s*=(.*)$", text)
     gv = fval(to_sympy(m.group(1)), 0) if m else None
     return None if gv is not None and not far(gv, want, 1e-6) else f"want {want:.6g}, got {text}"
@@ -706,7 +706,7 @@ def continuous_check(f, a, lines):
         want = "jump"
     else:
         want = "infinite"
-    return None if lines[3][1].lower().startswith(want) else f"want {want}, got {lines[3][1]}"
+    return None if want in lines[3][1].lower() else f"want {want}, got {lines[3][1]}" # "DISCONTINUITY: JUMP"
 
 def run(expr):
     if cmd == "limit":
