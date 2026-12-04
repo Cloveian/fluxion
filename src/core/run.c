@@ -480,7 +480,7 @@ static const char *bare_usage(const char *cmd) {
         { "slope", "slope((x1,y1),(x2,y2))" }, { "dist", "dist((x1,y1),(x2,y2))" },
         { "mid", "mid((x1,y1),(x2,y2))" }, { "par", "par(m, (x1,y1))" },
         { "perp", "perp(m, (x1,y1))" }, { "fromroots", "fromroots(r1, r2, ... [,x])" },
-        { "inverse", "inverse(f [,x])" }, { "apart", "apart(f [,x])" }, { "divide", "divide(p, q [,x])" }, { "amplitude", "amplitude(f [,x])" },
+        { "inverse", "inverse(f [,x])" }, { "discriminant", "discriminant(f [,x])" }, { "apart", "apart(f [,x])" }, { "divide", "divide(p, q [,x])" }, { "amplitude", "amplitude(f [,x])" },
         { "circle", "circle(r)" }, { "square", "square(s)" }, { "sphere", "sphere(r)" }, { "cube", "cube(s)" }, { "polygon", "polygon(n)" },
         { "critical", "critical(f [,x])" }, { "extrema", "extrema(f [,x])" }, { "inflect", "inflect(f [,x])" }, { "increasing", "increasing(f [,x])" },
         { "sum", "sum(f, a<=k<=b)" }, { "product", "product(f, a<=k<=b)" },

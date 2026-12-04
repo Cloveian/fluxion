@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-/* fromroots(, inverse(, apart( and divide(. same as geom_run: true if cmd was one of these and the
+/* fromroots(, inverse(, discriminant(, apart( and divide(. same as geom_run: true if cmd was one of these and the
    answer (or a message) is already pushed. src gets cut up at the commas */
 bool polyfn_run(const char *cmd, char *src);
 

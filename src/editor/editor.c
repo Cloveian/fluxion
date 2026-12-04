@@ -8,7 +8,7 @@
 struct ed_node {
     ed_kind_t kind;
     char ch; /* ED_CHAR */
-    char name[12]; /* amplitude, the longest command */
+    char name[13]; /* discriminant, the longest command */
     int slots;
     ed_row_t *slot[4];
     ed_row_t *in;   /* the row this node lives in */
@@ -1874,7 +1874,7 @@ char *ed_row_to_engine(const ed_row_t *r) {
 }
 
 static const char *const commands[] = { "expand", "factor", "eval", "solve", "asym", "domain", "range", "system",
-                                        "slope", "dist", "mid", "par", "perp", "roots", "fromroots", "inverse",
+                                        "slope", "dist", "mid", "par", "perp", "roots", "fromroots", "inverse", "discriminant",
                                         "triangle", "amplitude", "pand", "por",
                                         "ellipse", "hyperbola", "piecewise",
                                         "circle", "rect", "square", "trap", "sphere", "cyl", "cone", "cube",

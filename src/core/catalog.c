@@ -323,6 +323,9 @@ ITEM(it_fromroots,  "from roots", "fromroots", ITEM_COMMAND, "fromroots($)", HAV
 ITEM(it_inverse,  "inverse", "inverse", ITEM_COMMAND, "inverse($)", HAVE_PARTLY,
      "solves y = f(x) for x over the reals",
      "inverse(f [,x]). inverse(2x+3) -> (x-3)/2")
+ITEM(it_discr,    "discriminant", "discriminant", ITEM_COMMAND, "discriminant($)", HAVE_YES,
+     "b^2-4ac of a quadratic, letters allowed in the coefficients",
+     "discriminant(f [,x]). discriminant(12x^2-36x+c) -> -48c+1296")
 ITEM(it_triangle, "triangle", "triangle", ITEM_COMMAND, "triangle($)", HAVE_YES,
      "sss sas asa aas ssa, floats in the app, angle mode",
      "triangle(a,b,c,ab,bc,ca). give 3, leave the rest empty")
@@ -402,7 +405,7 @@ const item_t *const catalog[] = {
     &it_apart, &it_polydiv, &it_sum, &it_product, &it_radius, &it_floor, &it_ceil, &it_round, &it_sign, &it_mod, &it_min, &it_max, &it_binomial, &it_conj, &it_re, &it_im, &it_arg,
     &it_frac, &it_parens, &it_piecewise,
     &it_simplify, &it_expand, &it_subst, &it_evaluate, &it_factor, &it_solve, &it_asym, &it_domain, &it_range, &it_system,
-    &it_slope, &it_dist, &it_mid, &it_par, &it_perp, &it_roots, &it_fromroots, &it_inverse,
+    &it_slope, &it_dist, &it_mid, &it_par, &it_perp, &it_roots, &it_fromroots, &it_inverse, &it_discr,
     &it_triangle, &it_circle, &it_rect, &it_squareshape, &it_trap, &it_sphere, &it_cyl, &it_cone,
     &it_cube, &it_box, &it_polygon, &it_pand, &it_por,
     &it_ellipse, &it_hyperbola,
@@ -434,7 +437,7 @@ SUBFOLDER(it_prob, prob_folder, "Probability", prob)
 SUBFOLDER(it_applied, applied_folder, "Applications", applied)
 
 static const item_t *const algebra[] = {
-    &it_expand, &it_factor, &it_solve, &it_system, &it_roots, &it_fromroots, &it_inverse, &it_apart, &it_polydiv, &it_sum, &it_product, &it_radius, &it_subst, &it_evaluate,
+    &it_expand, &it_factor, &it_solve, &it_system, &it_roots, &it_fromroots, &it_inverse, &it_discr, &it_apart, &it_polydiv, &it_sum, &it_product, &it_radius, &it_subst, &it_evaluate,
     &it_fn_info, &it_lines, &it_shapes, &it_solids, &it_conics, &it_prob
 };
 static const item_t *const calculus[] = {

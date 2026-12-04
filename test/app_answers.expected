@@ -470,3 +470,9 @@ answer: F'(X) =2X
 == delta(x^2,x=3,.1)
 answer: DY =((3)/(5))
 answer: CHANGE IN Y =((61)/(100))
+== discriminant(12x^2-36x+c)
+answer: -48C+1296
+== discriminant(2t^2+t+1,t)
+answer: -7
+== discriminant(x^3+1)
+message: not a quadratic

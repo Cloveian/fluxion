@@ -15,7 +15,7 @@
 #include "engine/cas/cas.h"
 
 /*
-    fromroots(, inverse(, apart( and divide(, run by run.c like geom's. same deal: the line gets
+    fromroots(, inverse(, discriminant(, apart( and divide(, run by run.c like geom's. same deal: the line gets
     cut at the top level commas and each piece parsed on its own. roots( isn't
     here, it's just solve( with a *dih*ferent name so run.c sends it to run_solve
 */
@@ -126,6 +126,29 @@ static ans_t *inverse_of(pcas_ast_t *f, Symbol var, const char **message) {
         out = values_ans(roots, n); /* no x = in front, they're functions of x and x = sqrt(x) would be nonsense */
     for(i = 0; i < n; i++)
         ast_Cleanup(roots[i]);
+    return out;
+}
+
+/* b^2 - 4ac of a quadratic in var, the coefficients can be letters: 12x^2-36x+c -> -48c+1296 */
+static ans_t *discriminant_of(pcas_ast_t *f, Symbol var, const char **message) {
+    pcas_ast_t *c[3] = { NULL }, *d;
+    ans_t *out = NULL;
+    int i;
+
+    if(poly_coefs(f, var, c) != 2) {
+        *message = "not a quadratic";
+    } else {
+        d = ast_MakeBinary(OP_ADD,
+                           ast_MakeBinary(OP_POW, c[1] != NULL ? c[1] : ast_MakeInt(0), ast_MakeInt(2)),
+                           ast_MakeBinary(OP_MULT, ast_MakeInt(-4), ast_MakeBinary(OP_MULT, c[2], c[0] != NULL ? c[0] : ast_MakeInt(0))));
+        c[0] = c[1] = c[2] = NULL; /* d took them */
+        simplify(d, SIMP_ALL);
+        if(!pcas_cancelled)
+            out = values_ans(&d, 1);
+        ast_Cleanup(d);
+    }
+    for(i = 0; i < 3; i++)
+        ast_Cleanup(c[i]);
     return out;
 }
 
@@ -465,9 +488,9 @@ const char *polyfn_work(const char *cmd, char *src) {
     return why;
 }
 
-enum { K_FROMROOTS, K_INVERSE, K_APART, K_DIVIDE, K_COUNT };
-static const char *const names[] = { "fromroots", "inverse", "apart", "divide" };
-static const char *const usages[] = { "fromroots(r1, r2, ... [,x])", "inverse(f [,x])", "apart(f [,x])", "divide(p, q [,x])" };
+enum { K_FROMROOTS, K_INVERSE, K_APART, K_DIVIDE, K_DISCRIMINANT, K_COUNT };
+static const char *const names[] = { "fromroots", "inverse", "apart", "divide", "discriminant" };
+static const char *const usages[] = { "fromroots(r1, r2, ... [,x])", "inverse(f [,x])", "apart(f [,x])", "divide(p, q [,x])", "discriminant(f [,x])" };
 
 bool polyfn_run(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
@@ -487,7 +510,7 @@ bool polyfn_run(const char *cmd, char *src) {
     usage = usages[kind];
 
     n = args_read(src, a, ARGS_MAX, &err);
-    if(n < 1 || ((kind == K_INVERSE || kind == K_APART) && (n > 2 || (n == 2 && !is_var(a[1]))))
+    if(n < 1 || ((kind == K_INVERSE || kind == K_APART || kind == K_DISCRIMINANT) && (n > 2 || (n == 2 && !is_var(a[1]))))
        || (kind == K_DIVIDE && (n < 2 || n > 3 || (n == 3 && !is_var(a[2]))))) {
         for(i = 0; i < n; i++)
             ast_Cleanup(a[i]);
@@ -500,6 +523,8 @@ bool polyfn_run(const char *cmd, char *src) {
         out = inverse_of(a[0], n == 2 ? a[1]->op.symbol : SYM_X, &message);
     else if(kind == K_APART)
         out = apart_of(a[0], n == 2 ? a[1]->op.symbol : SYM_X, &message);
+    else if(kind == K_DISCRIMINANT)
+        out = discriminant_of(a[0], n == 2 ? a[1]->op.symbol : SYM_X, &message);
     else if(kind == K_DIVIDE)
         out = divide_of(a[0], a[1], n == 3 ? a[2]->op.symbol : SYM_X, &message);
     else
