@@ -77,6 +77,7 @@ nav:
       - manual/index.md
       - Getting started on the PC: manual/pc-start.md
       - Algebra and geometry: manual/algebra.md
+      - The awkward bits: manual/awkward.md
       - Calculus: manual/calculus.md
   - Design choices:
       - design-choices/index.md
