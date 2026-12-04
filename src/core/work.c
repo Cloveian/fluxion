@@ -241,6 +241,12 @@ const char *work_open_calc(pcas_ast_t *e) {
     return open_node(e, 0, "no steps");
 }
 
+steps_t *work_scratch(void) {
+    static steps_t spare;
+
+    return &spare;
+}
+
 steps_t *work_prepare(void) {
     steps_free(&s);
     s.depth = 0;

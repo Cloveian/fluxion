@@ -314,7 +314,7 @@ static void list_row(steps_t *st, step_t **l, int i, pcas_ast_t *left, pcas_ast_
 
 /* y = f(x), x and y swapped, then x = f(y) solved for y by the equation's own steps. false when those can't (a shape steps_solve doesn't take) */
 static bool inverse_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
-    static steps_t scratch; /* off the stack */
+    steps_t *scratch = work_scratch();
     Symbol tmp = free_letter(f, var);
     pcas_ast_t *x = ast_MakeSymbol((char)var), *y = tmp <= SYM_Z ? ast_MakeSymbol((char)tmp) : NULL, *swapped = ast_Copy(f);
     bool ok = x != NULL && y != NULL && swapped != NULL;
@@ -324,7 +324,7 @@ static bool inverse_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
         steps_eq(st, ast_Copy(y), ast_Copy(f));
         steps_rule(&st->line[st->n - 1], "swap x and y");
         steps_eq(st, ast_Copy(x), ast_Copy(swapped));
-        ok = steps_solve(x, swapped, tmp, METHOD_OPTIMAL, &scratch) && steps_append(st, &scratch) && !pcas_cancelled;
+        ok = steps_solve(x, swapped, tmp, METHOD_OPTIMAL, scratch) && steps_append(st, scratch) && !pcas_cancelled;
     }
     ast_Cleanup(x);
     ast_Cleanup(y);

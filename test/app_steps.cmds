@@ -82,6 +82,9 @@ deriv(integral(t^2,t,1,x^2),x,x)
 # inverse: y = f(x), swapped, then solved for y by the equation's own steps
 inverse(2x+3)
 inverse(x^2+1)
+# domain of a root or a log: what it needs of the inside, then that inequality's own steps
+domain(sqrt(2x+6))
+domain(ln(3-x))
 # subst: the value in as written, then what it comes to
 subst(x^2+1,x=3)
 subst(sin(x)+x,x=pi)

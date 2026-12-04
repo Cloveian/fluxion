@@ -25,6 +25,8 @@ const char *work_open_expr(char kind, pcas_ast_t *e); /* 'e' expand, 'f' factor,
 const char *work_open_calc(pcas_ast_t *e);
 /* for a caller that works its own steps out (sum( and product(): fill what work_prepare gives, then open them. NULL when it opened, or what to say */
 steps_t *work_prepare(void);
+/* the one spare page for a command that builds its page out of another one's (an equation's steps, a limit's) before it goes onto the prepared one. ~2.3 KB of the CE's RAM, so every command shares it and nobody keeps their own */
+steps_t *work_scratch(void);
 const char *work_open_prepared(void);
 /* a page of text lines instead of steps: each one typeset as math, a ! at the start of a line makes it blue. NULL when it opened */
 const char *work_open_doc(const char *const *lines, int n);

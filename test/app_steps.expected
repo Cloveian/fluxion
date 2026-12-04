@@ -148,6 +148,10 @@ steps: deriv(integral(T^2,T,1,X^2),X,X)|d/dx(int_a^x(f(t)dt))=f(x)|(X^2)^2deriv(
 steps: Y=2X+3|swapxandy|X=2Y+3|_3|2Y=X_3|/2|Y=(X_3)/2
 == inverse(x^2+1)
 steps: Y=X^2+1|swapxandy|X=Y^2+1|_1|Y^2=X_1|r|Y=sqrt((X_1))orY=-sqrt((X_1))
+== domain(sqrt(2x+6))
+steps: sqrt((2X+6))|sqrt(u)needsu>=0|2X+6>=0|_6|2X>=-6|/2|X>=-3
+== domain(ln(3-x))
+steps: ln(-X+3)|ln(u)needsu>0|-X+3>0|_3|-X>-3|/-1flip|X<3
 == subst(x^2+1,x=3)
 steps: X^2+1|x=a|3^2+1|10
 == subst(sin(x)+x,x=pi)

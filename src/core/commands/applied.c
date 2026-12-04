@@ -116,7 +116,7 @@ static const char *rec_message;
 static pcas_ast_t *typed_minus(pcas_ast_t *a, pcas_ast_t *b);
 static bool sample_between(pcas_ast_t *f, Symbol var, pcas_ast_t *a, pcas_ast_t *b, int i, int n, double *v);
 static int rec_base; /* lines already on the page before the setup line goes on, area's crossings */
-static steps_t scratch; /* working of one limit / integral / equation on its way onto the page, ~2.3 KB on the CE so only the one */
+#define scratch (*work_scratch()) /* working of one limit / integral / equation on its way onto the page, the one spare page work.c keeps */
 
 /* the answer into the history, or while recording just what it said */
 static void put(ans_t *out, const char *message, unsigned long ms) {

@@ -184,6 +184,51 @@ static ans_t *bound_ans(char var, char rel, pcas_ast_t *v) {
     return row;
 }
 
+/* steps page of domain(sqrt(u)) or domain(ln(u)), u whatever steps_ineq reads. other functions get none */
+static const char *domain_work(char *src) {
+    pcas_ast_t *e, *u, *zero;
+    Symbol var;
+    char shown;
+    const char *why;
+    double p;
+    bool root, ok;
+    steps_t *st, *scratch = work_scratch();
+    step_t *line;
+
+    if((e = read_f(src, "domain(f [,x])", &var, &shown, &why)) == NULL)
+        return why;
+    u = NULL;
+    root = true;
+    if(isoptype(e, OP_ROOT) && is_ast_int(ast_ChildGet(e, 0), 2))
+        u = ast_ChildGet(e, 1);
+    else if(isoptype(e, OP_POW) && approx_double(ast_ChildGet(e, 1), &p) && p == 0.5)
+        u = ast_ChildGet(e, 0);
+    else if(isoptype(e, OP_LOG) && ast_ChildGet(e, 0)->type == NODE_SYMBOL && ast_ChildGet(e, 0)->op.symbol == SYM_EULER) {
+        u = ast_ChildGet(e, 1);
+        root = false;
+    }
+    if(u == NULL || !has_symbol(u, var)) {
+        ast_Cleanup(e);
+        return "no steps";
+    }
+    zero = ast_MakeInt(0);
+    st = work_prepare();
+    steps_rule(steps_expr(st, ast_Copy(e)), root ? "sqrt(u) needs u >= 0" : "ln(u) needs u > 0");
+    ok = zero != NULL && (line = steps_eq(st, ast_Copy(u), ast_Copy(zero))) != NULL;
+    if(ok) { /* steps_ineq starts its own page, its first line is the one this ends on */
+        line->eq[0].rel = root ? 'g' : '>';
+        ok = steps_ineq(u, zero, line->eq[0].rel, var, scratch) && steps_append(st, scratch);
+    }
+    ast_Cleanup(zero);
+    ast_Cleanup(e);
+    if(!ok || st->n < 2) {
+        steps_free(st);
+        return "no steps";
+    }
+    steps_shown(st);
+    return work_open_prepared();
+}
+
 /*
     domain(f [,x]). a line per bound, then the single values that
     are out. read_f like asym
@@ -648,6 +693,12 @@ void show_steps(void) {
     if(cmd != NULL && (strcmp(cmd, "divide") == 0 || strcmp(cmd, "apart") == 0 || strcmp(cmd, "inverse") == 0)) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? polyfn_work(cmd, src) : "no steps";
+        free(src);
+        return;
+    }
+    if(cmd != NULL && strcmp(cmd, "domain") == 0) {
+        src = ed_command_arg(&core.view);
+        core.status = src != NULL ? domain_work(src) : "no steps";
         free(src);
         return;
     }
