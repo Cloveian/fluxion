@@ -85,6 +85,9 @@ inverse(x^2+1)
 # domain of a root or a log: what it needs of the inside, then that inequality's own steps
 domain(sqrt(2x+6))
 domain(ln(3-x))
+# asym of a fraction with vertical lines and a horizontal one: the bottom = 0, then the limit at infinity
+asym(1/(x-1))
+asym((x^2+1)/(x^2-4))
 # subst: the value in as written, then what it comes to
 subst(x^2+1,x=3)
 subst(sin(x)+x,x=pi)

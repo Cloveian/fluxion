@@ -116,6 +116,48 @@ static void run_solve(char *src) {
         ast_Cleanup(roots[i]);
 }
 
+/* steps page of asym(top/bottom) with vertical asymptotes and one horizontal: bottom = 0 solved, then the limit at infinity. no holes or slant, the rest get none */
+static const char *asym_work(char *src) {
+    pcas_ast_t *e, *zero, *far, *x, *l, *ends[2];
+    steps_t *st, *scratch = work_scratch();
+    asym_t a;
+    Symbol var;
+    char shown;
+    const char *why;
+    bool ok;
+
+    if((e = read_f(src, "asym(f [,x])", &var, &shown, &why)) == NULL)
+        return why;
+    ok = isoptype(e, OP_DIV) && asym(e, var, &a);
+    if(ok) {
+        ok = !pcas_cancelled && a.nholes == 0 && a.nvert > 0 && a.slant == NULL && asym_ends(&a, ends) == 1;
+        asym_free(&a);
+    }
+    zero = ast_MakeInt(0);
+    far = ast_MakeSymbol(SYM_INF);
+    x = ast_MakeSymbol((char)var);
+    st = work_prepare();
+    steps_rule(steps_expr(st, ast_Copy(e)), "vertical: the bottom is 0");
+    ok = ok && zero != NULL && far != NULL && x != NULL && steps_eq(st, ast_Copy(ast_ChildGet(e, 1)), ast_Copy(zero)) != NULL
+         && steps_solve(ast_ChildGet(e, 1), zero, var, METHOD_OPTIMAL, scratch) && steps_append(st, scratch);
+    if(ok) {
+        steps_rule(&st->line[st->n - 1], "horizontal: the limit at infinity");
+        l = lim(e, x, far, 0);
+        ok = l != NULL && steps_expr(st, ast_Copy(l)) != NULL && steps_limit(l, scratch) && steps_append(st, scratch);
+        ast_Cleanup(l);
+    }
+    ast_Cleanup(zero);
+    ast_Cleanup(far);
+    ast_Cleanup(x);
+    ast_Cleanup(e);
+    if(!ok || st->n < 2) {
+        steps_free(st);
+        return "no steps";
+    }
+    steps_shown(st);
+    return work_open_prepared();
+}
+
 /*
     asym(f [,x]). holes and asymptotes, a line for each kind it
     actually has. writes into src, see read_f
@@ -693,6 +735,12 @@ void show_steps(void) {
     if(cmd != NULL && (strcmp(cmd, "divide") == 0 || strcmp(cmd, "apart") == 0 || strcmp(cmd, "inverse") == 0)) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? polyfn_work(cmd, src) : "no steps";
+        free(src);
+        return;
+    }
+    if(cmd != NULL && strcmp(cmd, "asym") == 0) {
+        src = ed_command_arg(&core.view);
+        core.status = src != NULL ? asym_work(src) : "no steps";
         free(src);
         return;
     }
