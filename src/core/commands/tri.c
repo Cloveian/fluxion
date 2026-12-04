@@ -55,25 +55,6 @@ static bool number_of(const char *s, float *x, pcas_error_t *err) {
     return ok;
 }
 
-/* x the way the decimal form writes it, 6 digits. through a fraction so it's
-   approx_format and not a printf the CE doesn't have room for */
-static void format(float x, char *buf) {
-    mp_rat r = num_FromInt(0);
-    int k;
-
-    if(x != 0) {
-        mp_int_set_value(mp_rat_numer_ref(r), (long)ldexpf(frexpf(x, &k), 24));
-        k -= 24;
-        if(k >= 0)
-            mp_int_mul_pow2(mp_rat_numer_ref(r), k, mp_rat_numer_ref(r));
-        else
-            mp_int_mul_pow2(mp_rat_denom_ref(r), -k, mp_rat_denom_ref(r));
-        mp_rat_reduce(r);
-    }
-    approx_format(r, 6, buf);
-    num_Cleanup(r);
-}
-
 /* the angles that are still 0, from the three sides (cosine rule) */
 static void angles_from_sides(const float *s, float *t) {
     int i;
@@ -198,7 +179,7 @@ static ans_t *value_line(const char *name, float x, bool angle) {
 
     if(angle && setting_angle == ANGLE_DEGREES)
         x = x * 180 / PI;
-    format(x, num);
+    num_text(x, 6, num);
     if(angle && setting_angle == ANGLE_DEGREES) {
         size_t len = strlen(num);
 

@@ -2,8 +2,6 @@
 
 #include "bind.h"
 
-#include <stdio.h>
-
 static bool lookup(keycode_t key, unsigned mods, action_t *a) {
     unsigned i;
 
@@ -51,6 +49,14 @@ action_t bind_key(keycode_t key, unsigned mods) {
     return a;
 }
 
+/* s onto buf at used, cut off at n - 1. the new length */
+static int put(char *buf, int n, int used, const char *s) {
+    while(*s != '\0' && used < n - 1)
+        buf[used++] = *s++;
+    buf[used] = '\0';
+    return used;
+}
+
 bool bind_text(keycode_t key, unsigned mods, char *buf, int n) {
     const char *label = NULL;
     char letter[2] = { 0, 0 };
@@ -69,11 +75,8 @@ bool bind_text(keycode_t key, unsigned mods, char *buf, int n) {
 
     buf[0] = '\0';
     for(i = 0; i < sizeof keypad.mod_text / sizeof keypad.mod_text[0]; i++)
-        if(keypad.mod_text[i].bit & mods) {
-            used += snprintf(buf + used, (size_t)(n - used), "%s", keypad.mod_text[i].text);
-            if(used > n - 1)    /* cut off, stays on the last byte */
-                used = n - 1;
-        }
-    snprintf(buf + used, (size_t)(n - used), "%s", label);
+        if(keypad.mod_text[i].bit & mods)
+            used = put(buf, n, used, keypad.mod_text[i].text);
+    put(buf, n, used, label);
     return true;
 }

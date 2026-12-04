@@ -7,6 +7,7 @@
 #include "core/names.h"
 #include "core/vars.h"
 #include "core/values.h"
+#include "core/numval.h"
 #include "core/usage.h"
 #include "core/settings.h"
 #include "core/work.h"
@@ -45,12 +46,20 @@
 
 /* "x = 1.1673, 2.5 (numeric)" */
 static ans_t *numeric_ans(char var, const double *r, int n) {
-    char text[NUMERIC_MAX * 14 + 24];
-    int i, len = snprintf(text, sizeof text, "%c = ", var);
+    char text[NUMERIC_MAX * 18 + 32];
+    int i, len = 4;
 
-    for(i = 0; i < n && len < (int)sizeof text - 16; i++)
-        len += snprintf(text + len, sizeof text - (size_t)len, i > 0 ? ", %.6g" : "%.6g", r[i]);
-    snprintf(text + len, sizeof text - (size_t)len, " (numeric)");
+    text[0] = var;
+    strcpy(text + 1, " = ");
+    for(i = 0; i < n && len < (int)sizeof text - 32; i++) {
+        if(i > 0) {
+            strcpy(text + len, ", ");
+            len += 2;
+        }
+        num_text(r[i], 6, text + len);
+        len += (int)strlen(text + len);
+    }
+    strcpy(text + len, " (numeric)");
     return ans_text(text, 0);
 }
 
@@ -344,7 +353,7 @@ static void run_domain(char *src) {
 static void run_truth(char *src) {
     pcas_ast_t *l, *r;
     Symbol var;
-    char shown, sign, rel, detail[64] = "";
+    char shown, sign, rel, detail[96] = "";
     const char *why = read_equation(src, &l, &r, &var, &shown, &sign);
     ans_t *col;
     truth_t t;
@@ -370,11 +379,23 @@ static void run_truth(char *src) {
         return;
     }
     if(res == TRUTH_FALSE && t.nvars > 0) { /* x = 1, y = 1/2 */
-        for(j = 0; j < t.nvars && used < (int)sizeof detail - 12; j++)
-            used += snprintf(detail + used, sizeof detail - (size_t)used, t.den[j] == 1 ? "%s%c = %d" : "%s%c = %d/%d", j > 0 ? ", " : "",
-                             (char)(t.var[j] - 'A' + 'a'), t.num[j], t.den[j]);
+        for(j = 0; j < t.nvars && used < (int)sizeof detail - 32; j++) {
+            if(j > 0) {
+                strcpy(detail + used, ", ");
+                used += 2;
+            }
+            detail[used++] = (char)(t.var[j] - 'A' + 'a');
+            strcpy(detail + used, " = ");
+            used += 3 + int_text(detail + used + 3, t.num[j]);
+            if(t.den[j] != 1) {
+                detail[used++] = '/';
+                used += int_text(detail + used, t.den[j]);
+            }
+        }
     } else if(res == TRUTH_TRUE && t.points > 0) {
-        snprintf(detail, sizeof detail, "checked at %d points, not a proof", t.points);
+        strcpy(detail, "checked at ");
+        used = 11 + int_text(detail + 11, t.points);
+        strcpy(detail + used, " points, not a proof");
     }
     col = ans_col(0);
     ans_add(col, ans_text(res == TRUTH_TRUE ? "true" : res == TRUTH_FALSE ? "false" : "undecided", 0));
@@ -674,7 +695,8 @@ bool run_line(editor_t *line) {
     if(!pcas_cancelled && setting_angle != ANGLE_DEGREES && integral_numeric(e, &number)) {
         char text[40];
 
-        snprintf(text, sizeof text, "%.7g (numeric)", number);
+        num_text(number, 7, text);
+        strcat(text, " (numeric)");
         push_ans(ans_text(text, 0), NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
         ast_Cleanup(e);
         return true;

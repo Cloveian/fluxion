@@ -1,13 +1,13 @@
 #include "core/catalog_page.h"
 #include "core/core.h"
 #include "core/host.h"
+#include "core/numval.h"
 #include "core/pick.h"
 #include "core/usage.h"
 #include "core/work.h"
 #include "core/catalog.h"
 #include "core/page.h"
 
-#include <stdio.h>
 #include <string.h>
 
 /* the Catalog page, [2nd][0] like the TI. everything you can type, under the
@@ -89,9 +89,17 @@ static page_t catalog_page; /* below */
 
 /* page p on show, its name and place in the title, cursor on top */
 static void cat_goto(int p) {
+    int len;
+
     cat_cur = p;
     catalog_page.count = cat_rows[p];
-    snprintf(cat_title, sizeof cat_title, "%s %d/%d", cat_name(p), p + 1, cat_pages);
+    strncpy(cat_title, cat_name(p), 15);
+    cat_title[15] = '\0';
+    len = (int)strlen(cat_title);
+    cat_title[len++] = ' ';
+    len += int_text(cat_title + len, p + 1);
+    cat_title[len++] = '/';
+    int_text(cat_title + len, cat_pages);
     catalog_page.title = cat_title;
     page_reset();
 }

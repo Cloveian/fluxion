@@ -1,6 +1,7 @@
 #include "app.h"
 #include "core/core.h"
 #include "core/history.h"
+#include "core/numval.h"
 #include "core/run.h"
 #include "core/edit.h"
 #include "core/pick.h"
@@ -531,8 +532,12 @@ static void draw_screen(void) {
             add_hit(y - out->ascent - out->descent - 2, y, i * 2 + 1);
             if(h->ms >= 100) {
                 char t[32];
+                int len = int_text(t, (int)(h->ms / 1000));
 
-                snprintf(t, sizeof t, "%lu.%lus", h->ms / 1000, h->ms % 1000 / 100);
+                t[len++] = '.';
+                t[len++] = (char)('0' + h->ms % 1000 / 100);
+                t[len++] = 's';
+                t[len] = '\0';
                 screen_color(COL_DIM);
                 draw_text(left, base - small->ascent, t, small);
             }

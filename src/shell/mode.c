@@ -1,7 +1,6 @@
 #include "mode.h"
 #include "core/form.h"
-
-#include <stdio.h>
+#include "core/numval.h"
 
 #include "core/run.h"
 #include "page.h"
@@ -26,6 +25,7 @@ static const char *mode_label(int i) {
 
 static const char *mode_value(int i) {
     static char shown[8];
+    int len;
 
     switch(i) {
     case ROW_ANGLE:       return setting_angle == ANGLE_DEGREES ? "degrees" : "radians";
@@ -39,7 +39,11 @@ static const char *mode_value(int i) {
     }
     if(i < ROW_CUSTOM)
         return NULL;
-    snprintf(shown, sizeof shown, (i - ROW_CUSTOM) % 3 == 0 ? "%d" : "%d%%", custom_value(i - ROW_CUSTOM));
+    len = int_text(shown, custom_value(i - ROW_CUSTOM));
+    if((i - ROW_CUSTOM) % 3 != 0) {
+        shown[len++] = '%';
+        shown[len] = '\0';
+    }
     return shown;
 }
 

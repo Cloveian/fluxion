@@ -2,6 +2,7 @@
 
 #include "core/core.h"
 #include "core/values.h"
+#include "core/numval.h"
 #include "core/args.h"
 #include "core/commands/calc1.h"
 #include "core/commands/geom.h"
@@ -9,7 +10,7 @@
 #include "engine/cas/steps.h"
 
 #include <math.h>
-#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
@@ -646,19 +647,32 @@ static ans_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
 /* e as a decimal NUMBER, 8 digits like the plain answer. NULL when it isn't a real number */
 static pcas_ast_t *rounded(pcas_ast_t *e) {
     pcas_ast_t *r = ast_Copy(e);
-    char text[32];
+    char text[32], *ex;
     double v;
     bool ok;
+    mp_rat q;
+    mp_int p;
+    int k;
 
     simplify(r, SIMP_ALL); /* the typed form doesn't go straight to a number */
     ok = approx_double(r, &v) && fabs(v) < 1e12;
     ast_Cleanup(r);
     if(!ok)
         return NULL;
-    snprintf(text, sizeof text, "%.8g", v);
-    if(strchr(text, 'e')) /* 3.2e-05 doesn't read as a number */
-        snprintf(text, sizeof text, "%.14f", v);
-    return ast_MakeNumber(num_FromString(text));
+    num_text(v, 8, text);
+    ex = strchr(text, 'E'); /* 3.2E-5 doesn't read as a number */
+    if(ex != NULL)
+        *ex = '\0';
+    q = num_FromString(text);
+    if(ex != NULL && q != NULL) {
+        k = atoi(ex + 1);
+        p = mp_int_alloc();
+        mp_int_expt_value(10, k < 0 ? -k : k, p);
+        mp_int_mul(k < 0 ? mp_rat_denom_ref(q) : mp_rat_numer_ref(q), p, k < 0 ? mp_rat_denom_ref(q) : mp_rat_numer_ref(q));
+        mp_int_free(p);
+        mp_rat_reduce(q);
+    }
+    return ast_MakeNumber(q);
 }
 
 /* steps page: f' first, then per guess x = x1 - f(x1)/f'(x1) as typed and what it came to, as decimels. no page when it doesn't all fit */
@@ -714,7 +728,10 @@ static ans_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol va
                 *message = "diverges";
             else {
                 x -= fx / dx;
-                snprintf(text, sizeof text, "x%d = %.8g", k, x);
+                text[0] = 'x';
+                text[1 + int_text(text + 1, k)] = '\0';
+                strcat(text, " = ");
+                num_text(x, 8, text + strlen(text));
                 ans_add(col, ans_text(text, 0));
             }
         }

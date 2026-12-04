@@ -2,12 +2,12 @@
 
 #include "core/core.h"
 #include "core/values.h"
+#include "core/numval.h"
 #include "core/args.h"
 #include "core/commands/calc1.h"
 #include "core/work.h"
 
 #include <math.h>
-#include <stdio.h>
 #include <string.h>
 #include <time.h>
 
@@ -146,7 +146,8 @@ static const char *converges(double v, int n) {
     static int next;
     char *t = ring[next++ % DIGITS_RING];
 
-    snprintf(t, sizeof ring[0], "converges: about %.*g", n, v);
+    strcpy(t, "converges: about ");
+    num_text(v, n, t + 17);
     return t;
 }
 
@@ -762,7 +763,11 @@ static void radius_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *f
         steps_rule(l, ends[i][verdict[i] + 1]);
         l = steps_eq(st, ast_Copy(sym), ast_Copy(roots[i]));
         if(l != NULL && i == 1 && approx_double(roots[0], &lo) && approx_double(roots[1], &hi) && verdict[0] >= 0 && verdict[1] >= 0) {
-            snprintf(interval, sizeof interval, "interval %s%g, %g%s", verdict[0] ? "[" : "(", lo, hi, verdict[1] ? "]" : ")");
+            strcpy(interval, verdict[0] ? "interval [" : "interval (");
+            num_text(lo, 6, interval + 10);
+            strcat(interval, ", ");
+            num_text(hi, 6, interval + strlen(interval));
+            strcat(interval, verdict[1] ? "]" : ")");
             steps_rule(l, interval);
         }
     }

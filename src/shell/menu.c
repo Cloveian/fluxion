@@ -2,7 +2,6 @@
 
 #include "menu.h"
 
-#include <stdio.h>
 #include <string.h>
 
 #include "areas.h"
@@ -354,10 +353,15 @@ void menu_draw(void) {
         int on = it->kind == ITEM_SETTING ? host->checked(it) : -1;
         char label[48];
 
-        if(on >= 0)
-            snprintf(label, sizeof label, "%s %s", on ? "[x]" : "[ ]", it->label);
-        else
-            snprintf(label, sizeof label, "%s%s", it->label, can ? "" : " *");
+        if(on >= 0) {
+            strcpy(label, on ? "[x] " : "[ ] ");
+            strncat(label, it->label, sizeof label - 5);
+        } else {
+            strncpy(label, it->label, sizeof label - 3);
+            label[sizeof label - 3] = '\0';
+            if(!can)
+                strcat(label, " *");
+        }
 
         if(n == menu_sel) {
             screen_color(COL_ACCENT);

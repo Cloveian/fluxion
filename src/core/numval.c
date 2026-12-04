@@ -2,6 +2,7 @@
 #include "engine/cas/cas.h"
 
 #include <math.h>
+#include <string.h>
 
 /* what's left after approx: numbers, and simplify likes 5.01 as 501/100 in a
    DIV node, so the + * / of them too */
@@ -47,4 +48,55 @@ float num_at(pcas_ast_t *f, Symbol var, float x) {
     ast_Cleanup(sym);
     ast_Cleanup(v);
     return y;
+}
+
+/* through an exact fraction so it's approx_format and not a printf the CE doesn't have room for */
+void num_text(double x, int digits, char *buf) {
+    mp_rat r;
+    mp_int n;
+    double m;
+    long chunk;
+    int k, i;
+
+    if(!isfinite(x)) {
+        strcpy(buf, isnan(x) ? "nan" : x < 0 ? "-inf" : "inf");
+        return;
+    }
+    r = num_FromInt(0);
+    if(x != 0) {
+        /* 3 chunks of 20 bits, 53 is all a double has (a float is done after the first 24) */
+        n = mp_rat_numer_ref(r);
+        m = frexp(x, &k);
+        for(i = 0; i < 3; i++) {
+            m = ldexp(m, 20);
+            chunk = (long)m;
+            m -= (double)chunk;
+            mp_int_mul_pow2(n, 20, n);
+            mp_int_add_value(n, chunk, n);
+        }
+        k -= 60;
+        if(k >= 0)
+            mp_int_mul_pow2(mp_rat_numer_ref(r), k, mp_rat_numer_ref(r));
+        else
+            mp_int_mul_pow2(mp_rat_denom_ref(r), -k, mp_rat_denom_ref(r));
+        mp_rat_reduce(r);
+    }
+    approx_format(r, digits, buf);
+    num_Cleanup(r);
+}
+
+int int_text(char *buf, int v) {
+    char rev[11];
+    unsigned u = v < 0 ? 0u - (unsigned)v : (unsigned)v;
+    int n = 0, len = 0;
+
+    do
+        rev[n++] = (char)('0' + u % 10);
+    while((u /= 10) > 0);
+    if(v < 0)
+        buf[len++] = '-';
+    while(n > 0)
+        buf[len++] = rev[--n];
+    buf[len] = '\0';
+    return len;
 }

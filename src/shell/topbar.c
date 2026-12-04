@@ -2,10 +2,10 @@
 
 #include "topbar.h"
 
-#include <stdio.h>
 #include <string.h>
 #include <time.h>
 
+#include "core/numval.h"
 #include "areas.h"
 #include "input/input.h"
 #include "device/power.h"
@@ -129,7 +129,10 @@ void topbar_hint(unsigned long s) {
     int x = BAR_LEFT + 3 * LOCK_SLOT + 4;
     char t[32];
 
-    snprintf(t, sizeof t, "%lus, %s stops it", s, input_cancel_hint());
+    int_text(t, (int)s);
+    strcat(t, "s, ");
+    strncat(t, input_cancel_hint(), 14);
+    strcat(t, " stops it");
     screen_direct(true);
     screen_color(COL_BG);
     screen_fill(x, areas.top.y, draw_text_width(t, small), areas.top.h - 1);
