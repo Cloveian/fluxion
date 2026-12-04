@@ -20,16 +20,49 @@ static int slot_of(unsigned id) {
     return -1;
 }
 
+/* boxes missing but there's a row get laid out again. a stacked answer has no row so it stays cached */
 box_t *entry_in(int i) {
     int s = slot_of(history[i].id);
 
-    return s >= 0 ? box_cache[s].in : NULL;
+    if(s < 0)
+        return NULL;
+    if(box_cache[s].in == NULL && history[i].row != NULL)
+        box_cache[s].in = ed_row_layout(history[i].row, &draw_font);
+    return box_cache[s].in;
 }
 
 box_t *entry_out(int i) {
     int s = slot_of(history[i].id);
 
-    return s >= 0 ? box_cache[s].out : NULL;
+    if(s < 0)
+        return NULL;
+    if(box_cache[s].out == NULL && history[i].out_row != NULL)
+        box_cache[s].out = ed_row_layout(history[i].out_row, &draw_font);
+    return box_cache[s].out;
+}
+
+/* the boxes e can draw again from its rows go, the desktop keeps all of them */
+static void drop(const entry_t *e) {
+#ifdef HISTORY_LEAN
+    int s = slot_of(e->id);
+
+    if(s < 0)
+        return;
+    if(e->row != NULL) {
+        layout_free(box_cache[s].in);
+        box_cache[s].in = NULL;
+    }
+    if(e->out_row != NULL) {
+        layout_free(box_cache[s].out);
+        box_cache[s].out = NULL;
+    }
+#else
+    (void)e;
+#endif
+}
+
+void entry_drop(int i) {
+    drop(&history[i]);
 }
 
 #ifdef COMPILE_PC
@@ -87,10 +120,7 @@ void host_entry_added(const entry_t *e, const editor_t *line) {
         if(getenv("FLX_ANSWER") != NULL) /* the answer as engine text, a line each, for tools/fuzz.py */
             print_answer(box_cache[s].out, e->message);
 #endif
-    } else {
-        /* back from the store, just the two rows. drawn from them the way browsing does it */
-        box_cache[s].in = ed_load(&core.view, e->row, true) ? ed_layout(&core.view, &draw_font, false) : NULL;
-        box_cache[s].out = ed_load(&core.view, e->out_row, true) ? ed_layout(&core.view, &draw_font, false) : NULL;
+        drop(e);
     }
 }
 

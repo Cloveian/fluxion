@@ -62,8 +62,13 @@ void history_pop(void) {
     first. saved on the way out, so a crash loses the session, which is fine
 */
 #define HISTORY_SLOT "FLXHIST"
+#ifdef HISTORY_LEAN
+#define HISTORY_SAVE_MAX (3 * 1024) /* both are malloced and the heap is ~16 KB */
+#define ENTRY_MAX 512
+#else
 #define HISTORY_SAVE_MAX (12 * 1024)
 #define ENTRY_MAX 1024  /* one entry, bigger ones just don't get kept */
+#endif
 
 void history_save(void) {
     unsigned char *buf = malloc(HISTORY_SAVE_MAX), *tmp = malloc(ENTRY_MAX);

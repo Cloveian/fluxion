@@ -2723,6 +2723,16 @@ static box_t *lay_row(lay_t *l, const ed_row_t *r, unsigned char level) {
     return row;
 }
 
+/* a row on its own, no cursor or selection so there's no editor to look at */
+box_t *ed_row_layout(const ed_row_t *row, const layout_font_t *font) {
+    lay_t l = { NULL, false, 0, NULL, NULL };
+    box_t *b = lay_row(&l, row, 0);
+
+    if(b != NULL)
+        layout_finish(b, font);
+    return b;
+}
+
 box_t *ed_layout(const editor_t *ed, const layout_font_t *font, bool cursor) {
     lay_t l = { ed, cursor, 0, NULL, NULL };
     const ed_row_t *r;

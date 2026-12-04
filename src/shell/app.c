@@ -398,6 +398,7 @@ static int entry_h(int i) {
 
     if(in != NULL)
         n += in->ascent + in->descent + GAP;
+    entry_drop(i);
     return n + GAP + stepsview_height(i);
 }
 
@@ -570,6 +571,7 @@ static void draw_screen(void) {
         }
         layout_free(browse);
         layout_free(lines);
+        entry_drop(i);
 
         screen_color(COL_DIM);
         screen_hline(left + 20, y + 1, right - left - 40);

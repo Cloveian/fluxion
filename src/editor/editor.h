@@ -50,8 +50,12 @@ typedef enum {
 typedef struct ed_row ed_row_t;
 typedef struct ed_node ed_node_t;
 
-/* undo keeps whole copies of the line, so not too many (they're ~1 KB each on a long line) */
+/* undo keeps whole copies of the line, so not too many (they're ~1 KB each on a long line). the CE's heap is ~16 KB total */
+#ifdef __TICE__
+#define ED_UNDO_MAX 4
+#else
 #define ED_UNDO_MAX 16
+#endif
 
 typedef struct {
     ed_row_t *root, *row;
@@ -236,5 +240,6 @@ bool ed_command_empty(const editor_t *ed);
 
 /* boxes for drawing, measured with font. the cursor is drawn if cursor is true. */
 box_t *ed_layout(const editor_t *ed, const layout_font_t *font, bool cursor);
+box_t *ed_row_layout(const ed_row_t *row, const layout_font_t *font);
 
 #endif

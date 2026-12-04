@@ -11,7 +11,17 @@
     copies it. left/right goes inside it (browsing) to select just a part.
 */
 
-#define HISTORY_MAX 16          /* enough for now, old ones just scroll off the top */
+/* the CE's heap is ~16 KB and every entry is its rows. -DHISTORY_LEAN on the PC tries that out */
+#if defined(__TICE__) && !defined(HISTORY_LEAN)
+#define HISTORY_LEAN 1
+#endif
+
+/* old ones just scroll off the top */
+#ifdef HISTORY_LEAN
+#define HISTORY_MAX 6
+#else
+#define HISTORY_MAX 16
+#endif
 
 typedef struct {
     ed_row_t *row, *out_row;    /* the line that was run and its answer, as editor rows. out_row NULL for a message or a stacked answer */
