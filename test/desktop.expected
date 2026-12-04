@@ -21,6 +21,8 @@ answer: 6
 answer: 2pi
 == key:ctrl+k type:expand key:enter type:(x+1)*(x+2) key:right key:enter
 answer: X^(2)+3X+2
+== key:ctrl+k type:discriminant key:enter type:12*x*x-36*x+c key:right key:enter
+answer: -48C+1296
 == key:ctrl+k key:esc type:3+5 key:enter
 answer: 8
 == type:7+8 key:ctrl+k type:edit: sel key:enter key:ctrl+k type:edit: cut key:enter key:ctrl+k type:edit: paste key:enter key:enter

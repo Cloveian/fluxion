@@ -29,6 +29,7 @@ run click:190,9 click:320,200 type:9-3 key:enter
 # the palette (Ctrl+K): a constant, a command, Esc, a menu entry by its name with a space in the search, a click outside it
 run key:ctrl+k type:pi key:enter type:*2 key:enter
 run key:ctrl+k type:expand key:enter 'type:(x+1)*(x+2)' key:right key:enter
+run key:ctrl+k type:discriminant key:enter 'type:12*x*x-36*x+c' key:right key:enter
 run key:ctrl+k key:esc type:3+5 key:enter
 run type:7+8 key:ctrl+k 'type:edit: sel' key:enter key:ctrl+k 'type:edit: cut' key:enter key:ctrl+k 'type:edit: paste' key:enter key:enter
 run type:2+2 key:ctrl+k click:400,300 key:enter

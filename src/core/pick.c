@@ -179,7 +179,7 @@ bool pick_into(editor_t *into, const item_t *it, bool dry) {
     /* name($), the functions plus the commands the app runs itself */
     {
         const char *paren = strchr(s, '(');
-        char name[12];
+        char name[13]; /* *dih*scriminant */
         size_t n = paren != NULL ? (size_t)(paren - s) : 0;
 
         /* gcd($,$) and co are one slot too, the comma just gets typed in it */
