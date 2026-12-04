@@ -2846,6 +2846,10 @@ static pcas_ast_t *integral_between(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *lo
     ast_ChildAppend(I, ast_Copy(x));
     ast_ChildAppend(I, ast_Copy(lo));
     ast_ChildAppend(I, ast_Copy(hi));
+    if(ast_ChildLength(I) != 4) { /*a copy that couldn't be made*/
+        ast_Cleanup(I);
+        return NULL;
+    }
     return I;
 }
 
@@ -2864,15 +2868,16 @@ static bool abs_linear(pcas_ast_t *e) {
         replace_node(e, sum);
         return true;
     }
-    if(isoptype(f, OP_MULT) && (c = constant_part(f, x, &rest)) != NULL) {
-        replace_node(e, ast_MakeBinary(OP_MULT, c, integral_between(rest, x, lo, hi)));
-        return true;
-    }
-    if(approx_double(lo, &a) && approx_double(hi, &b) && a > b) {
-        replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), integral_between(ast_Copy(f), x, hi, lo)));
-        return true;
-    }
-    return false;
+    if(isoptype(f, OP_MULT) && (c = constant_part(f, x, &rest)) != NULL)
+        sum = ast_MakeBinary(OP_MULT, c, integral_between(rest, x, lo, hi));
+    else if(approx_double(lo, &a) && approx_double(hi, &b) && a > b)
+        sum = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), integral_between(ast_Copy(f), x, hi, lo));
+    else
+        return false;
+    if(sum == NULL) /*oom*/
+        return false;
+    replace_node(e, sum);
+    return true;
 }
 
 /*integral(|q|, x, a, b), q a polynomial of degree 2 up with numbers for a and b: cut at the roots of q inside (a, b), a piece each of q or -q by the sign in the middle of it. true when e became that sum*/
@@ -2977,7 +2982,53 @@ bool eval_integral_nodes(pcas_ast_t *e) {
     return true;
 }
 
-/*one infinite end, f defined all the way: integral up to t, F(t) - F(a), the limit. false for two infinite ends and holes*/
+static bool improper_steps(pcas_ast_t *I, steps_t *out);
+
+/*from -inf to inf with f defined everywhere: split at 0, each half is a page of its own under the line that splits. false for the rest*/
+static bool improper_both(pcas_ast_t *I, steps_t *out) {
+    pcas_ast_t *f = ast_ChildGet(I, 0), *x = ast_ChildGet(I, 1), *pa = ast_ChildGet(I, 2), *pb = ast_ChildGet(I, 3);
+    pcas_ast_t *zero = ast_MakeInt(0), *I1, *I2, *r1, *r2, *res;
+    domain_t d;
+    bool ok;
+    int head;
+
+    if(inf_sign(pa) >= 0 || inf_sign(pb) <= 0 || x->type != NODE_SYMBOL || zero == NULL || !domain(f, x->op.symbol, &d)) {
+        ast_Cleanup(zero);
+        return false;
+    }
+    ok = !d.empty && !d.partial && d.nholes == 0 && d.lower == NULL && d.upper == NULL;
+    domain_free(&d);
+    I1 = ok ? integral_between(ast_Copy(f), x, pa, zero) : NULL;
+    I2 = ok ? integral_between(ast_Copy(f), x, zero, pb) : NULL;
+    r1 = I1 != NULL ? improper(I1) : NULL;
+    r2 = I2 != NULL ? improper(I2) : NULL;
+    res = r1 != NULL && r2 != NULL ? improper(I) : NULL;
+    ok = res != NULL && !pcas_cancelled;
+    if(ok) {
+        steps_rule(steps_expr(out, ast_Copy(I)), "improper, split at 0");
+        steps_expr(out, ast_MakeBinary(OP_ADD, ast_Copy(I1), ast_Copy(I2)));
+        head = out->n - 1;
+        steps_in(out);
+        ok = improper_steps(I1, out) && improper_steps(I2, out);
+        steps_out(out);
+        if(ok) {
+            steps_rule(&out->line[head], "each end on its own");
+            steps_rule(steps_expr(out, ast_MakeBinary(OP_ADD, ast_Copy(r1), ast_Copy(r2))), "add the halves");
+            ok = steps_expr(out, ast_Copy(res)) != NULL && !pcas_cancelled;
+        }
+        if(ok)
+            steps_shown(out);
+    }
+    ast_Cleanup(zero);
+    ast_Cleanup(I1);
+    ast_Cleanup(I2);
+    ast_Cleanup(r1);
+    ast_Cleanup(r2);
+    ast_Cleanup(res);
+    return ok;
+}
+
+/*one infinite end, f defined all the way: integral up to t, F(t) - F(a), the limit. two infinite ends go to improper_both. false for holes*/
 static bool improper_steps(pcas_ast_t *I, steps_t *out) {
     pcas_ast_t *f = ast_ChildGet(I, 0), *x = ast_ChildGet(I, 1), *pa = ast_ChildGet(I, 2), *pb = ast_ChildGet(I, 3);
     pcas_ast_t *t, *J, *F, *Ft, *Fc, *res, *bounded, *diff, *far;
@@ -2986,6 +3037,8 @@ static bool improper_steps(pcas_ast_t *I, steps_t *out) {
     domain_t d;
     bool ok;
 
+    if(inf_sign(pa) != 0 && inf_sign(pb) != 0)
+        return improper_both(I, out);
     if((inf_sign(pa) != 0) == up || x->type != NODE_SYMBOL || !approx_double(up ? pa : pb, &c) || !domain(f, x->op.symbol, &d))
         return false;
     a_eff = up ? c : -1e300;
@@ -3000,12 +3053,19 @@ static bool improper_steps(pcas_ast_t *I, steps_t *out) {
     t = ast_MakeSymbol(x->op.symbol == SYM_T ? SYM_U : SYM_T);
     J = integral(ast_Copy(f), x);
     bounded = up ? integral_between(ast_Copy(f), x, pa, t) : integral_between(ast_Copy(f), x, t, pb);
+    if(t == NULL || J == NULL || bounded == NULL) { /*oom*/
+        ast_Cleanup(res);
+        ast_Cleanup(t);
+        ast_Cleanup(J);
+        ast_Cleanup(bounded);
+        return false;
+    }
     steps_rule(steps_expr(out, ast_Copy(I)), "improper, a limit at the end");
     steps_expr(out, lim(bounded, t, far, 0));
     ast_Cleanup(bounded);
     head = out->n - 1; /*its rule goes on this line, the working goes under it*/
     steps_in(out);
-    F = J != NULL ? integral_of(J, out) : NULL;
+    F = integral_of(J, out);
     steps_out(out);
     ast_Cleanup(J);
     if(F == NULL || pcas_cancelled || out->n >= STEPS_MAX - 3) {
