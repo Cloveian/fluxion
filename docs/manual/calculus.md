@@ -16,6 +16,18 @@ Derivatives, integrals and the calc 1 commands all go in through the palette (Ct
 
 An indefinite integral ends in `+ C`. with limits it is a number. by parts, u-substitution, partial fractions and trig substitution are all in there, and View > Steps under answer shows which one it used.
 
+## Limits
+
+`limit` is a template with boxes for the function, the letter and the point it goes to. Tab moves from box to box in that order, so after the function a Tab lands on the x and another on the point. `inf` is infinity, and a `1` or `-1` as a last argument gives a limit from one side.
+
+| you type | you get |
+| -------- | ------- |
+| Ctrl + K, `limit sin(x)/x`, Enter, Tab, Tab, `0`, Enter | `1` |
+
+<!-- flx: key:ctrl+k 'type:limit sin(x)/x' key:enter key:tab key:tab type:0 key:enter => 1 -->
+
+l'Hôpital, conjgates, squeezes and the limits at infinity of rational functions are done for you, and the steps page says which one.
+
 ## Tangent lines, Taylor polynomials, critical points
 
 `tangent(f, x = a)` gives the line, `taylor(f, x = a, n)` the polynomial of order n, `critical(f)` where the slope is zero and `extrema(f)` says which of those are a max and which a min.
