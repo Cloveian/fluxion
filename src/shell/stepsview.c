@@ -63,12 +63,15 @@ int stepsview_height(int i) {
     return h;
 }
 
-int stepsview_draw(int x, int y, int right) {
+int stepsview_draw(int x, int y, int right, int top) {
     int k;
 
     for(k = count - 1; k >= 0; k--) {
         box_t *b = lines[k].b;
         int left = x + INDENT + lines[k].level * LEVEL;
+
+        if(y - b->ascent - b->descent < top) /*no half lines under the bar*/
+            break;
 
         screen_color(lines[k].move ? COL_ACCENT : lines[k].level > 0 ? COL_DIM : COL_FG);
         screen_clip(left, y - b->ascent - b->descent, right - left, b->ascent + b->descent + 1);

@@ -518,7 +518,7 @@ static void draw_screen(void) {
         if(out == own && (lines = fit(out)) != NULL)
             out = lines;
         if(stepsview_on(i))
-            y = stepsview_draw(left, y, right);
+            y = stepsview_draw(left, y, right, top);
         if(out != NULL) {
             int base = y - out->descent, x = right - out->width;
 
