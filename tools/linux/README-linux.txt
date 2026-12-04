@@ -31,7 +31,7 @@ Ctrl+Y          redo (Ctrl+Shift+Z too), what the last undo took back
 Shift+Home/End  select to the start / end of the row the cursor is in
 F1 to F5        the five folders: Algebra, Calculus, Functions, Templates, Tools
                 (Tools has show steps: pick an answer with Up, F5, Enter)
-Ctrl+K          the command palette: type a few letters, Enter does the match (a command, a menu entry)
+Ctrl+K          the command palette: type a few letters, Enter does the match (a command, a menu entry). a command's name, a space and what goes in it (`expand (x+1)^2`) puts both in the line
 Ctrl+Shift+K    the catalog, every function and command in one list
 Alt+F E V H, F10  the menu bar along the top (File, Edit, View, Help), Left / Right move along it
 F6              variables
@@ -43,17 +43,15 @@ Esc             back out of a menu or page
 Ctrl + / - / 0  zoom in, out, back to 100% (remembered)
 F11             fullscreen (the window's size is remembered too)
 Ctrl+Q          quit
-mouse           click the menu bar, the buttons, history entries, a line on a steps page
+mouse           click the menu bar, the buttons, history entries, a line on a steps page. right click on the line or an entry: cut, copy, paste, use in line, steps under the answer
 
 on a steps page: Up / Down moves along the lines, Right or Enter opens a line's
 working, Left closes it. a line wider than the window slides with Left / Right.
 
 what's missing (for now)
 ------------------------
-no menu bar, no on-screen keypad, no command palette, no graphs. commands take
-one strict form for now: riemann(f, a, b, n, side), not f, a <= x <= b. the
-catalog doesn't explain how to use each function yet. only tested at a couple of
-window sizes and zoom levels, on one machine.
+no graphs. only tested at a couple of window sizes and zoom levels, on one
+machine.
 
 licences
 --------
