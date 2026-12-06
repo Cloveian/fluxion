@@ -2032,9 +2032,30 @@ static const char *quartic_one(pcas_ast_t *e) {
 /*cos(k pi/n), simplified. a whole turn is 2n*/
 static pcas_ast_t *cos_part(int k, int n) {
     pcas_ast_t *c = ast_MakeUnary(OP_COS, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(k % (2 * n)), ast_MakeSymbol(SYM_PI)), ast_MakeInt(n)));
+    pcas_ast_t *r, *t;
+    int j = k % (2 * n), sign = 1;
 
     simplify(c, SIMP_ALL);
-    return c;
+    if(!has_operator(c, OP_COS))
+        return c;
+    if(j > n) /*cos(2pi - t) = cos(t)*/
+        j = 2 * n - j;
+    if(2 * j > n) { /*cos(pi - t) = -cos(t)*/
+        j = n - j;
+        sign = -1;
+    }
+    r = NULL;
+    if(n == 8 && (j == 1 || j == 3)) { /*sqrt(2 +- sqrt(2))/2. n = 5 (30 s+ in the nested radicals) and 12 (14 s) are left out*/
+        t = ast_MakeBinary(OP_ADD, ast_MakeInt(2), ast_MakeBinary(OP_MULT, ast_MakeInt(j == 1 ? 1 : -1), sqrt_of(ast_MakeInt(2))));
+        r = ast_MakeBinary(OP_DIV, sqrt_of(t), ast_MakeInt(2));
+    }
+    if(r == NULL)
+        return c; /*still a cos, the caller gives up*/
+    ast_Cleanup(c);
+    if(sign < 0)
+        r = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), r);
+    simplify(r, SIMP_ALL);
+    return r;
 }
 
 #define CYCLO_MAX 16
