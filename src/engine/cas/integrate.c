@@ -1321,12 +1321,15 @@ static const char *multiply_out(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *c;
     mp_small n;
     bool sum_power = isoptype(f, OP_POW) && isoptype(ast_ChildGet(f, 0), OP_ADD) && whole_number(ast_ChildGet(f, 1), &n) && n >= 2 && n <= 6;
-    bool sum_factor = false;
+    bool sum_factor = false, sum_over = false;
 
     if(isoptype(f, OP_MULT))
         for(c = ast_ChildGet(f, 0); c != NULL && !sum_factor; c = c->next)
             sum_factor = isoptype(c, OP_ADD);
-    if(poly_degree(f, x->op.symbol, NULL) < 2 && !sum_power && !sum_factor)
+    if(isoptype(f, OP_DIV) && !isoptype(ast_ChildGet(f, 1), OP_ADD) && isoptype(ast_ChildGet(f, 0), OP_POW) && isoptype(ast_ChildGet(ast_ChildGet(f, 0), 0), OP_ADD)
+       && whole_number(ast_ChildGet(ast_ChildGet(f, 0), 1), &n) && n >= 2 && n <= 6)
+        sum_over = true; /*(sin(x) + cos(x))^2/sin(x)*/
+    if(poly_degree(f, x->op.symbol, NULL) < 2 && !sum_power && !sum_factor && !sum_over)
         return NULL;
     split_terms(e, ast_Copy(f), x);
     return "(a + b)(c + d) = ac + ad + bc + bd";
