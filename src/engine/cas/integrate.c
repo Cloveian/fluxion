@@ -2401,6 +2401,18 @@ static int whole_of(pcas_ast_t *e) {
     return (int)v;
 }
 
+/*(u + v)/w a term at a time, e is the integral*/
+static const char *split_top(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *sum = ast_MakeOperator(OP_ADD), *term;
+
+    for(term = ast_ChildGet(ast_ChildGet(f, 0), 0); term != NULL && sum != NULL; term = term->next)
+        ast_ChildAppend(sum, integral(ast_MakeBinary(OP_DIV, ast_Copy(term), ast_Copy(ast_ChildGet(f, 1))), x));
+    if(sum == NULL)
+        return NULL;
+    replace_node(e, sum);
+    return "int (u + v)/w dx = int u/w dx + int v/w dx";
+}
+
 /*p(x)/(x^n + k), 1/(x^3 - 2), k with an irrational nth root: u = x/c with c^n = |k| leaves u^n +- 1. n 3 to 8*/
 static const char *scale_binomial(pcas_ast_t *e, subs_t *subs) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *bot, *xt, *pw = NULL, *k = NULL, *lead = NULL, *c, *u, *q, *kc, *t;
@@ -2438,16 +2450,9 @@ static const char *scale_binomial(pcas_ast_t *e, subs_t *subs) {
         ast_Cleanup(c);
         return NULL;
     }
-    if(isoptype(ast_ChildGet(f, 0), OP_ADD)) { /*a term of the top at a time, an irrational c in (c u + 1) is no numerator for reduction*/
-        pcas_ast_t *sum = ast_MakeOperator(OP_ADD), *term;
-
+    if(isoptype(ast_ChildGet(f, 0), OP_ADD)) { /*an irrational c in (c u + 1) is no numerator for reduction*/
         ast_Cleanup(c);
-        for(term = ast_ChildGet(ast_ChildGet(f, 0), 0); term != NULL && sum != NULL; term = term->next)
-            ast_ChildAppend(sum, integral(ast_MakeBinary(OP_DIV, ast_Copy(term), ast_Copy(bot)), x));
-        if(sum == NULL)
-            return NULL;
-        replace_node(e, sum);
-        return "int (u + v)/w dx = int u/w dx + int v/w dx";
+        return split_top(e);
     }
     if((u = fresh(subs)) == NULL) {
         ast_Cleanup(c);
@@ -2501,7 +2506,7 @@ static const char *cyclotomic_minus(pcas_ast_t *e, subs_t *subs) {
     return "u = -x";
 }
 
-/*x^m/(x^n + 1), m < n, n from 5 to CYCLO_MAX, only where cos_part is exact (n = 8 by hand). roots e^(i t) with t = (2k-1)pi/n pair up into x^2 - 2cos(t)x + 1, each over -(2/n)(cos((m+1)t)x - cos(mt)). odd n has -1 left over. the pieces go back through quadratic_bottom*/
+/*x^m/(x^n + 1), m < n, n from 5 to CYCLO_MAX, only where cos_part is exact (n = 5 and 8 by hand). roots e^(i t) with t = (2k-1)pi/n pair up into x^2 - 2cos(t)x + 1, each over -(2/n)(cos((m+1)t)x - cos(mt)). odd n has -1 left over. the pieces go back through quadratic_bottom*/
 static const char *cyclotomic(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *top, *bot, *sum, *piece, *pp, *qq, *Q;
     int n, m = 0, k;
@@ -2521,6 +2526,8 @@ static const char *cyclotomic(pcas_ast_t *e) {
     n = whole_of(ast_ChildGet(bot, 1));
     if(n < 5 || n > CYCLO_MAX)
         return NULL;
+    if(isoptype(top, OP_ADD)) /*(x + 1)/(x^5 + 1)*/
+        return split_top(e);
     if(isoptype(top, OP_POW) && ast_Compare(ast_ChildGet(top, 0), x))
         m = whole_of(ast_ChildGet(top, 1));
     else if(ast_Compare(top, x))
