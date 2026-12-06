@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define SUBS_MAX 4 /*u-substitutions in one integral*/
+#define SUBS_MAX 6 /*u-substitutions in one integral*/
 #define CANDS_MAX 8 /*pieces tried as u, each one a d/dx and a full simplify*/
 #define ROUNDS_MAX 16 /*lines of rules before it gives up*/
 #define ROOT_MAX 12 /*biggest n for u = x^(1/n), and half the biggest whole power of u*/

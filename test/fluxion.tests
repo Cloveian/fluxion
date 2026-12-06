@@ -1514,6 +1514,7 @@ simplify; integral(3^X*cos(2X)^2,X); 3^X/(2ln(3))+(3^Xln(3)cos(4X))/(32+2ln(3)^2
 simplify; integral(cos(X)*tan(2X),X); -cos(X)_(ln(abs(-2^(1/2)+2cos(X))/abs(2^(1/2)+2cos(X))))/2^(3/2)
 simplify; integral(sin(X)*tan(2X),X); -sin(X)+ln(abs(-2^(1/2)_2sin(X))/abs(2^(1/2)_2sin(X)))/2^(3/2)
 simplify; integral(cos(1/X)/X^5,X); (-sin(1/X))/X^3_(3cos(1/X))/X^2+(6sin(1/X))/X+6cos(1/X)
+simplify; integral((1+1/tanh(X))^4,X); 8ln(abs(-1+e^(2X)))_24/(-1+e^(2X))_12/(-1+e^(2X))^2_8/((-3+3e^(2X))(-1+e^(2X))^2)
 simplify; integral(sin(X)^2/2^X,X); -1/(ln(2)2^(1+X))+(cos(2X)ln(2))/(4*2^(1+X)+ln(2)^2*2^(1+X))_(2sin(2X))/(4*2^(1+X)+ln(2)^2*2^(1+X))
 simplify; integral((X^2+X_5)*e^X/(X_1)^2,X); e^X+(3e^X)/(X_1)
 simplify; integral(X*e^X/(X+1)^2,X); e^X/(X+1)
