@@ -3236,7 +3236,7 @@ static pcas_ast_t *e_to(pcas_ast_t *g, int sign) {
 }
 
 /*sinh, cosh and tanh of g as e^g and e^-g, in place*/
-static void hyper_to_exp(pcas_ast_t *e) {
+void hyper_to_exp(pcas_ast_t *e) {
     pcas_ast_t *c, *g, *top;
     OperatorType op;
 

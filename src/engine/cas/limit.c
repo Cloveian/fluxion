@@ -927,6 +927,15 @@ static int far(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
         if(optype(e) == OP_SEC_INV)
             return fin(v, ast_MakeBinary(OP_DIV, ast_MakeSymbol(SYM_PI), ast_MakeInt(2)));
         return fin(v, optype(e) == OP_COT_INV && f == FAR_DOWN ? ast_MakeSymbol(SYM_PI) : ast_MakeInt(0)); /*cot^-1 is 0 to pi like the nspire*/
+    case OP_SINH: case OP_COSH: case OP_TANH:
+        f = far(ast_ChildGet(e, 0), var, &cv, tries);
+        if(f == FAR_FIN)
+            return fin_real(v, ast_MakeUnary(optype(e), cv));
+        if(f == FAR_NONE)
+            return FAR_NONE;
+        if(optype(e) == OP_TANH)
+            return fin(v, ast_MakeInt(f == FAR_UP ? 1 : -1));
+        return optype(e) == OP_COSH ? FAR_UP : f; /*sinh follows the sign, cosh is up both ways*/
     case OP_ABS:
         f = far(ast_ChildGet(e, 0), var, &cv, tries);
         if(f == FAR_FIN)
@@ -1415,6 +1424,12 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
             out = ast_MakeSymbol(SYM_DNE);
             end = round_lines(s, l, f, var);
             step(s, end != NULL ? end : l, end != NULL ? "L1 != L2" : "-1 <= sin x <= 1", ast_Copy(out));
+        } else if(!pcas_cancelled && (has_operator(f, OP_SINH) || has_operator(f, OP_COSH) || has_operator(f, OP_TANH)) && (g = ast_Copy(f)) != NULL) {
+            hyper_to_exp(g); /*sinh(x)/e^x*/
+            simplify(g, SIMP_LIGHT);
+            steps_rule(l, "sinh x = (e^x - e^(-x))/2");
+            out = limit_of(g, var, a, s, root, dir);
+            ast_Cleanup(g);
         }
         return out;
     }
