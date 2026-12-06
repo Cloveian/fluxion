@@ -1389,6 +1389,32 @@ static step_t *round_lines(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var
     return NULL;
 }
 
+/*b^e with x in both (sin(x)/x)^(1/x^2): e^(lim of e ln(b)), NULL when that has no finite limit*/
+static pcas_ast_t *power_limit(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir) {
+    pcas_ast_t *g, *L, *out = NULL, *base, *ex;
+    bool root = isoptype(f, OP_ROOT); /*x^2 root of b is b^(1/x^2)*/
+
+    if(!root && !isoptype(f, OP_POW))
+        return NULL;
+    base = ast_ChildGet(f, root ? 1 : 0);
+    ex = ast_ChildGet(f, root ? 0 : 1);
+    if(!has_symbol(base, var->op.symbol) || !has_symbol(ex, var->op.symbol))
+        return NULL;
+    g = ast_MakeBinary(OP_MULT, root ? ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_Copy(ex)) : ast_Copy(ex), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_Copy(base)));
+    if(g == NULL)
+        return NULL;
+    simplify(g, SIMP_ALL);
+    L = limit_of(g, var, a, NULL, false, dir);
+    ast_Cleanup(g);
+    if(L != NULL && !has_symbol(L, SYM_INF) && !has_symbol(L, SYM_DNE) && !has_symbol(L, var->op.symbol)) {
+        out = ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER), L);
+        simplify(out, SIMP_ALL);
+    } else {
+        ast_Cleanup(L);
+    }
+    return out;
+}
+
 /*new, NULL when there isn't one or it gives up. s NULL for no steps, root when the limit is the whole input, dir 1 / -1 from one side*/
 static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps_t *s, bool root, int dir) {
     pcas_ast_t *g, *top, *bottom, *t, *b, *out = NULL;
@@ -1479,7 +1505,8 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
     comdenom(g, true); /*one fraction, top and bottom factored*/
     if(!isoptype(g, OP_DIV)) { /*not a fraction and not defined there, e^(1/x) at 0*/
         ast_Cleanup(g);
-        return sides(f, var, a, dir, root, s, l);
+        out = pcas_cancelled ? NULL : power_limit(f, var, a, dir);
+        return out != NULL ? out : sides(f, var, a, dir, root, s, l);
     }
     if(!ast_Compare(g, f))
         l = step(s, l, "a/b + c/d = (ad + bc)/(bd)",lim(g, var, a, dir));
@@ -1488,9 +1515,17 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
     ast_Cleanup(g);
 
     for(tries = 0; tries < TRIES_MAX && !pcas_cancelled; tries++) {
-        if(!defined_at(top, var, a) || !defined_at(bottom, var, a)) /*x e^(1/x) over 1, no limit to find this way*/
+        if(!defined_at(bottom, var, a)) /*x e^(1/x) over 1, no limit to find this way*/
             break;
-        t = value_at(top, var, a);
+        if(defined_at(top, var, a)) {
+            t = value_at(top, var, a);
+        } else { /*ln(sin(x)/x) over x^2, a 0 from its own limit is what l'hopital needs*/
+            t = tries < 3 ? limit_of(top, var, a, NULL, false, dir) : NULL;
+            if(t != NULL && !is_ast_int(t, 0)) {
+                ast_Cleanup(t);
+                t = NULL;
+            }
+        }
         b = value_at(bottom, var, a);
         if(t == NULL || b == NULL) {
             ast_Cleanup(t);
@@ -1562,11 +1597,22 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
             ast_Cleanup(g);
             g = ast_MakeBinary(OP_DIV, ast_Copy(top), ast_Copy(bottom));
             l = step(s, l, "lim f/g = lim f'/g'",lim(g, var, a, dir));
+            if(g != NULL && (!defined_at(top, var, a) || !defined_at(bottom, var, a))) { /*(cos(x)/sin(x) - 1/x)/(2x) over one bar, like at the start*/
+                comdenom(g, true);
+                if(isoptype(g, OP_DIV)) {
+                    ast_Cleanup(top);
+                    ast_Cleanup(bottom);
+                    top = ast_Copy(ast_ChildGet(g, 0));
+                    bottom = ast_Copy(ast_ChildGet(g, 1));
+                }
+            }
         }
         ast_Cleanup(g);
     }
     ast_Cleanup(top);
     ast_Cleanup(bottom);
+    if(out == NULL && !pcas_cancelled)
+        out = power_limit(f, var, a, dir);
     return out != NULL ? out : sides(f, var, a, dir, root, s, l);
 }
 
