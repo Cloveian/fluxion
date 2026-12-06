@@ -710,9 +710,11 @@ static pcas_ast_t *exp_step(pcas_ast_t *f, pcas_ast_t *x) {
     return ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER), ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(g), ast_MakeInt(q)), ast_Copy(x)));
 }
 
+static pcas_ast_t *first_sin_cos(pcas_ast_t *e, pcas_ast_t *x, bool all);
+
 /*u = some piece g where f/g' is all g, 2x cos(x^2) is cos(u) with u = x^2. the integral of f dx becomes the one of f/g' du*/
 static const char *usub(pcas_ast_t *e, subs_t *subs) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *angle = NULL, *sq = NULL, *rt = NULL, *ex = NULL, *ra = NULL;
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *t, *angle = NULL, *sq = NULL, *rt = NULL, *ex = NULL, *ra = NULL, *co = NULL;
     unsigned short how = SIMP_ALL; /*the identity passes were most of the time on a plain fraction, nothing in it for them*/
     int n, i, root;
     bool noid = false, has_trig;
@@ -736,6 +738,16 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
     }
     if(n < CANDS_MAX && (ex = exp_step(f, x)) != NULL)
         cand[n++] = ex;
+    if(n < CANDS_MAX && (t = first_sin_cos(f, x, false)) != NULL && (co = ast_MakeUnary(isoptype(t, OP_SIN) ? OP_COS : OP_SIN, ast_Copy(ast_ChildGet(t, 0)))) != NULL) {
+        for(i = 0; i < n && !ast_Compare(cand[i], co); i++)
+            ;
+        if(i == n)
+            cand[n++] = co; /*cos(x)/(2cos(x)^2 - 1) is u = sin(x), nothing in it says so*/
+        else {
+            ast_Cleanup(co);
+            co = NULL;
+        }
+    }
     if(n < CANDS_MAX && (ra = ratio_step(f, x)) != NULL) { /*1/(sqrt(1+x) (1-x)^(3/2)) is u = sqrt((1+x)/(1-x))*/
         cand[n++] = cand[0]; /*first, the pieces of it as u take all of the places otherwise*/
         cand[0] = ra;
@@ -783,6 +795,7 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
             ast_Cleanup(rt);
             ast_Cleanup(ex);
             ast_Cleanup(ra);
+            ast_Cleanup(co);
             return "u = g(x), du = g'(x) dx";
         }
         ast_Cleanup(q);
@@ -795,6 +808,7 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
     ast_Cleanup(rt);
     ast_Cleanup(ex);
     ast_Cleanup(ra);
+    ast_Cleanup(co);
     ast_Cleanup(u);
     return NULL;
 }

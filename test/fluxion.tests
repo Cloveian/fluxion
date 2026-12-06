@@ -1334,7 +1334,7 @@ simplify; integral((X^2+1)/(X^2+4)^2,X); (5atan(X/2))/16_(3X)/(8X^2+32)
 #sin(2x) or cos(2x) next to trig of x is opened up so u = cos(x) or sin(x) fits
 simplify; integral(sin(2X)/(1+cos(X)),X); 2ln(abs(cos(X)+1))_2cos(X)
 simplify; integral(sin(2X)/(2+sin(X)),X); 2sin(X)_4ln(abs(sin(X)+2))
-simplify; integral(cos(2X)/sin(X),X); 2cos(X)+ln(abs(tan(X/2)))
+simplify; integral(cos(2X)/sin(X),X); 2cos(X)+ln(abs(-1+cos(X))/abs(1+cos(X)))/2
 simplify; integral(sin(2X)*e^(sin(X)),X); 2e^(sin(X))sin(X)_2e^(sin(X))
 #x e^x sin(x), by parts leaves e^x (sin(x) - cos(x)), multiplied out
 simplify; integral(X*e^X*sin(X),X); (Xe^Xsin(X))/2_(Xe^Xcos(X))/2+(cos(X)e^X)/2
@@ -1376,9 +1376,9 @@ antideriv; sqrt(cot(X))*csc(X)^2; X
 antideriv; csc(X)^2/cot(X); X
 antideriv; csc(X)^2*cot(X)^2; X
 #a sec of one angle times a trig of another, opened up as sin(x) and cos(x)
-simplify; integral(sec(2X)*cos(X),X); ln(abs(-1_2tan(X/2)+tan(X/2)^2)abs(-4+8tan(X/2)+4tan(X/2)^2))/4_(ln(abs(-8+8tan(X/2)_8*2^(1/2))/abs(-8+8tan(X/2)+8*2^(1/2))))/2^(5/2)_(ln(abs(8+8tan(X/2)_8*2^(1/2))/abs(8+8tan(X/2)+8*2^(1/2))))/2^(5/2)_(ln((abs(2+2tan(X/2)_2*2^(1/2))abs(-2+2tan(X/2)_2*2^(1/2)))/(abs(-2+2tan(X/2)+2^(3/2))abs(2+2tan(X/2)+2^(3/2)))))/2^(5/2)_(ln(abs(-1+2tan(X/2)+tan(X/2)^2)abs(-4_8tan(X/2)+4tan(X/2)^2)))/4
+simplify; integral(sec(2X)*cos(X),X); ln(abs(-2^(1/2)_2sin(X))/abs(2^(1/2)_2sin(X)))/2^(3/2)
 simplify; integral(sin(X)*sec(3X),X); ln(abs(cos(X)))/3_(ln(abs(-3/4+cos(X)^2)))/6
-simplify; integral(cos(2X)*sec(X),X); 2sin(X)+ln(abs(tan(X/2)_1)/abs(tan(X/2)+1))
+simplify; integral(cos(2X)*sec(X),X); 2sin(X)+ln(abs(-1+sin(X))/abs(1+sin(X)))/2
 simplify; integral(cos(X)*tan(3X),X); -cos(X)_(ln(abs(-3^(1/2)+2cos(X))/abs(3^(1/2)+2cos(X))))/(2*3^(1/2))
 #sec(x)^2 over a function of tan(x), u = tan(x)
 simplify; integral(sec(X)^2/tan(X),X); ln(abs(tan(X)))
@@ -1494,7 +1494,7 @@ simplify; integral(X^4/(X^6+1),X); atan(X)/3+(sqrt(3)ln(abs(X^2_Xsqrt(3)+1)))/12
 simplify; integral(1/(X^6+1),X); atan(X)/3+atan(2X_sqrt(3))/6+(sqrt(3)ln(abs(X^2+Xsqrt(3)+1)))/12+atan(2X+sqrt(3))/6_(sqrt(3)ln(abs(X^2_Xsqrt(3)+1)))/12
 simplify; integral(X^2/(X^6+1),X); atan(X^3)/3
 simplify; integral(X/(3X^2_4X+2)^2,X); atan(-2/2^(1/2)+(3X)/2^(1/2))/2^(3/2)_1/(12_24X+18X^2)+(2X)/(8_16X+12X^2)_4/(24_48X+36X^2)
-simplify; integral(e^(3X)/sqrt(25+16e^(2X)),X); (5(1+(16e^(2X))/25)^(1/2)e^X)/32+(25ln(abs(-1+tan(atan((4e^X)/5)/2))/abs(1+tan(atan((4e^X)/5)/2))))/64+(25ln(abs((1+(16e^(2X))/25)^(1/2)+(4e^X)/5)))/128
+simplify; integral(e^(3X)/sqrt(25+16e^(2X)),X); (5(1+(16e^(2X))/25)^(1/2)e^X)/32+(25ln((abs(-1+(4e^X)/(5(1+(16e^(2X))/25)^(1/2)))abs((1+(16e^(2X))/25)^(1/2)+(4e^X)/5))/abs(1+(4e^X)/(5(1+(16e^(2X))/25)^(1/2)))))/128
 simplify; integral((sec(X)_cos(X))^2,X); tan(X)+sin(2X)/4_(3X)/2
 simplify; integral(1/(csc(X)_sin(X))^4,X); tan(X)^7/7+tan(X)^5/5
 simplify; integral(sec(X)*cos(X),X); X
@@ -1512,6 +1512,7 @@ simplify; integral(3^X*cos(2X),X); (3^Xln(3)cos(2X))/(4+ln(3)^2)+(2*3^Xsin(2X))/
 simplify; integral(2^X*sin(X)^2,X); 2^(-1+X)/ln(2)_(2^(-1+X)ln(2)cos(2X))/(4+ln(2)^2)_(2*2^(-1+X)sin(2X))/(4+ln(2)^2)
 simplify; integral(3^X*cos(2X)^2,X); 3^X/(2ln(3))+(3^Xln(3)cos(4X))/(32+2ln(3)^2)+(2*3^Xsin(4X))/(16+ln(3)^2)
 simplify; integral(cos(X)*tan(2X),X); -cos(X)_(ln(abs(-2^(1/2)+2cos(X))/abs(2^(1/2)+2cos(X))))/2^(3/2)
+simplify; integral(sin(X)*tan(2X),X); -sin(X)+ln(abs(-2^(1/2)_2sin(X))/abs(2^(1/2)_2sin(X)))/2^(3/2)
 simplify; integral(sin(X)^2/2^X,X); -1/(ln(2)2^(1+X))+(cos(2X)ln(2))/(4*2^(1+X)+ln(2)^2*2^(1+X))_(2sin(2X))/(4*2^(1+X)+ln(2)^2*2^(1+X))
 simplify; integral((X^2+X_5)*e^X/(X_1)^2,X); e^X+(3e^X)/(X_1)
 simplify; integral(X*e^X/(X+1)^2,X); e^X/(X+1)
