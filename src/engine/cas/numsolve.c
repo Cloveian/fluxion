@@ -77,6 +77,10 @@ int solve_numeric(pcas_ast_t *e, Symbol var, double *out, int max) {
         if(!ok[i])
             continue;
         if(fs[i] == 0) {
+            double side, other; /*e^x = 2^x is 0 minus 0 way out at -200, dust both sides isn't a root*/
+
+            if(fabs(xs[i]) > 2 && number_at(e, x, xs[i] + 1, &side) && number_at(e, x, xs[i] - 1, &other) && fabs(side) < 1e-30 && fabs(other) < 1e-30)
+                continue;
             if(new_root(out, found, max, xs[i]))
                 out[found++] = xs[i];
             continue;
