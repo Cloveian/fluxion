@@ -715,7 +715,9 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *angle = NULL, *sq = NULL, *rt = NULL, *ex = NULL, *ra = NULL;
     unsigned short how = SIMP_ALL; /*the identity passes were most of the time on a plain fraction, nothing in it for them*/
     int n, i, root;
+    bool noid = false, has_trig;
 
+    has_trig = has_operator(f, OP_SIN) || has_operator(f, OP_COS);
     if(algebraic_only(f))
         how = SIMP_LIGHT | SIMP_LIKE_TERMS;
 
@@ -749,7 +751,7 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
             to_sin_cos(top, false); /*sec^2 over tan's 1/cos^2 wouldn't cancel, cot's slope is csc^2 so those are left alone*/
         q = ast_MakeBinary(OP_DIV, top, d);
         g = ast_Copy(cand[i]);
-        simplify(q, how);
+        simplify(q, noid ? SIMP_ALL & ~SIMP_ID_TRIG : how); /*second go, 2cos(x)^2 - 1 stays and isn't cos(2x)*/
         simplify(g, how); /*how it looks in q now, x^2+1 or 1+x^2*/
         if(q != NULL && g != NULL) {
             substitute(q, cand[i], u);
@@ -784,6 +786,10 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
             return "u = g(x), du = g'(x) dx";
         }
         ast_Cleanup(q);
+        if(i + 1 == n && !noid && how == SIMP_ALL && has_trig) { /*nothing went, every one again with 2cos(x)^2 - 1 left alone*/
+            noid = true;
+            i = -1;
+        }
     }
     ast_Cleanup(sq);
     ast_Cleanup(rt);
