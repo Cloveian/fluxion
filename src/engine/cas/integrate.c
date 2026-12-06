@@ -4,6 +4,7 @@
 #include "steps.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define SUBS_MAX 4 /*u-substitutions in one integral*/
@@ -1162,6 +1163,130 @@ static bool double_next_to_single(pcas_ast_t *f, pcas_ast_t *e) {
         if(double_next_to_single(f, c))
             return true;
     return false;
+}
+
+#define MULTI_MAX 4 /*biggest k of sin(k x) opened up, 6x cubed took over a minute*/
+
+/*the whole k when u is k x, 0 for anything else*/
+static int multiple_of(pcas_ast_t *u, pcas_ast_t *x) {
+    pcas_ast_t *a = linear(u, x), *rest;
+    double v;
+    int k = 0;
+
+    if(a == NULL)
+        return 0;
+    if(approx_double(a, &v) && v == floor(v) && fabs(v) <= MULTI_MAX && v != 0) {
+        rest = ast_MakeBinary(OP_ADD, ast_Copy(u), ast_MakeBinary(OP_MULT, ast_MakeInt(-(long)v), ast_Copy(x)));
+        simplify(rest, SIMP_ALL);
+        if(is_ast_int(rest, 0))
+            k = (int)v;
+        ast_Cleanup(rest);
+    }
+    ast_Cleanup(a);
+    return k;
+}
+
+/*every trig function in e has an angle k x, the different |k| go in ks. false for anything else or past MULTI_MAX of them*/
+static bool trig_multiples(pcas_ast_t *e, pcas_ast_t *x, int ks[], int *n) {
+    pcas_ast_t *c;
+    OperatorType op;
+    int k, i;
+
+    if(e->type != NODE_OPERATOR)
+        return true;
+    op = optype(e);
+    if(op == OP_SIN || op == OP_COS || is_tan_family(op)) {
+        if((k = multiple_of(ast_ChildGet(e, 0), x)) == 0)
+            return false;
+        k = abs(k);
+        for(i = 0; i < *n && ks[i] != k; i++)
+            ;
+        if(i == *n) {
+            if(*n == MULTI_MAX)
+                return false;
+            ks[(*n)++] = k;
+        }
+        return true;
+    }
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(!trig_multiples(c, x, ks, n))
+            return false;
+    return true;
+}
+
+/*the polynomial of degree d with these integer coefficients (lowest first) in cos(x)*/
+static pcas_ast_t *cos_poly(const long *co, int d, pcas_ast_t *x) {
+    pcas_ast_t *sum = ast_MakeOperator(OP_ADD);
+    int j;
+
+    for(j = 0; j <= d; j++)
+        if(co[j] != 0)
+            ast_ChildAppend(sum, ast_MakeBinary(OP_MULT, ast_MakeInt(co[j]), ast_MakeBinary(OP_POW, ast_MakeUnary(OP_COS, ast_Copy(x)), ast_MakeInt(j))));
+    return sum;
+}
+
+/*sin(k x) and friends as sin(x) and cos(x), in place. T = cos(kx) in cos(x), U with sin(kx) = sin(x) U*/
+static void open_multiples(pcas_ast_t *e, pcas_ast_t *x) {
+    pcas_ast_t *c, *T, *S, *s1;
+    OperatorType op;
+    long t[MULTI_MAX + 2][MULTI_MAX + 2], u[MULTI_MAX + 2][MULTI_MAX + 2];
+    int k, a, j;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        open_multiples(c, x);
+    op = optype(e);
+    if((op != OP_SIN && op != OP_COS && !is_tan_family(op)) || (k = multiple_of(ast_ChildGet(e, 0), x)) == 0 || (abs(k) == 1 && (op == OP_SIN || op == OP_COS)))
+        return;
+    a = abs(k);
+    memset(t, 0, sizeof t);
+    memset(u, 0, sizeof u);
+    t[0][0] = 1;
+    t[1][1] = 1;
+    u[0][0] = 1;
+    u[1][1] = 2;
+    for(j = 2; j <= a; j++) { /*T_n = 2c T_(n-1) - T_(n-2), same for U*/
+        int i;
+
+        for(i = 0; i <= j; i++) {
+            t[j][i] = (i > 0 ? 2 * t[j - 1][i - 1] : 0) - t[j - 2][i];
+            u[j][i] = (i > 0 ? 2 * u[j - 1][i - 1] : 0) - u[j - 2][i];
+        }
+    }
+    T = cos_poly(t[a], a, x);
+    S = ast_MakeBinary(OP_MULT, ast_MakeUnary(OP_SIN, ast_Copy(x)), cos_poly(u[a - 1], a - 1, x));
+    if(k < 0 && (op == OP_SIN || op == OP_TAN || op == OP_COT || op == OP_CSC))
+        S = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), S);
+    switch(op) {
+    case OP_SIN: s1 = S; ast_Cleanup(T); break;
+    case OP_COS: s1 = T; ast_Cleanup(S); break;
+    case OP_TAN: s1 = ast_MakeBinary(OP_DIV, S, T); break;
+    case OP_COT: s1 = ast_MakeBinary(OP_DIV, T, S); break;
+    case OP_SEC: s1 = ast_MakeBinary(OP_DIV, ast_MakeInt(1), T); ast_Cleanup(S); break;
+    default: s1 = ast_MakeBinary(OP_DIV, ast_MakeInt(1), S); ast_Cleanup(T); break; /*csc*/
+    }
+    replace_node(e, s1);
+}
+
+/*sin(6x)^3 cos(x), cos(x) tan(3x): angles that are different whole multiples of x, all of them written in sin(x) and cos(x)*/
+static const char *multiple_angle(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *g;
+    int ks[MULTI_MAX], n = 0;
+
+    if(x->type != NODE_SYMBOL || !trig_multiples(f, x, ks, &n) || n < 2)
+        return NULL;
+    g = ast_Copy(f);
+    open_multiples(g, x);
+    expand(g, EXP_DISTRIB_NUMBERS | EXP_DISTRIB_MULTIPLICATION | EXP_DISTRIB_DIVISION | EXP_EXPAND_POWERS | EXP_COLLECT_TERMS);
+    simplify(g, SIMP_LIGHT | SIMP_LIKE_TERMS);
+    n = 0;
+    if(!trig_multiples(g, x, ks, &n) || n > 1) { /*the identities pass puts 2cos(x)^2 - 1 back as cos(2x)*/
+        ast_Cleanup(g);
+        return NULL;
+    }
+    replace_node(e, integral(g, x));
+    return "sin(kx) and cos(kx) in sin(x) and cos(x)";
 }
 
 /*sin(2x)/(1+cos(x)): the double angle opened up so u = cos(x) fits*/
@@ -2887,6 +3012,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     if((name = reduction(e)) != NULL)
         return name;
     if(has_e_power(f) && (name = hyperbolic_form(e)) != NULL) /*e^x sinh(2x) goes round in circles by parts*/
+        return name;
+    if((name = multiple_angle(e)) != NULL)
         return name;
     if((name = by_parts(e, subs)) != NULL)
         return name;

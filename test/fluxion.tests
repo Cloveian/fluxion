@@ -1375,9 +1375,11 @@ antideriv; 1/sinh(X)^2; X
 antideriv; sqrt(cot(X))*csc(X)^2; X
 antideriv; csc(X)^2/cot(X); X
 antideriv; csc(X)^2*cot(X)^2; X
-#a sec of one angle times a trig of another gave up after 20 seconds of simplify, now at once (still no answer)
-simplify; integral(sec(2X)*cos(X),X); integral(cos(X)sec(2X),X)
-simplify; integral(sin(X)*sec(3X),X); integral(sin(X)sec(3X),X)
+#a sec of one angle times a trig of another, opened up as sin(x) and cos(x)
+simplify; integral(sec(2X)*cos(X),X); ln(abs(-1_2tan(X/2)+tan(X/2)^2)abs(-4+8tan(X/2)+4tan(X/2)^2))/4_(ln(abs(-8+8tan(X/2)_8*2^(1/2))/abs(-8+8tan(X/2)+8*2^(1/2))))/2^(5/2)_(ln(abs(8+8tan(X/2)_8*2^(1/2))/abs(8+8tan(X/2)+8*2^(1/2))))/2^(5/2)_(ln((abs(2+2tan(X/2)_2*2^(1/2))abs(-2+2tan(X/2)_2*2^(1/2)))/(abs(-2+2tan(X/2)+2^(3/2))abs(2+2tan(X/2)+2^(3/2)))))/2^(5/2)_(ln(abs(-1+2tan(X/2)+tan(X/2)^2)abs(-4_8tan(X/2)+4tan(X/2)^2)))/4
+simplify; integral(sin(X)*sec(3X),X); ln(abs(cos(X)))/3_(ln(abs(-3/4+cos(X)^2)))/6
+simplify; integral(cos(2X)*sec(X),X); 2sin(X)+ln(abs(tan(X/2)_1)/abs(tan(X/2)+1))
+simplify; integral(cos(X)*tan(3X),X); -cos(X)_(ln(abs(-3^(1/2)+2cos(X))/abs(3^(1/2)+2cos(X))))/(2*3^(1/2))
 #sec(x)^2 over a function of tan(x), u = tan(x)
 simplify; integral(sec(X)^2/tan(X),X); ln(abs(tan(X)))
 simplify; integral(sec(X)^2*tan(X)^3,X); tan(X)^4/4
