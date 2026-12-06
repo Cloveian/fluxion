@@ -1916,6 +1916,53 @@ bool ed_has_command(const char *s) {
     return false;
 }
 
+/*deepest command first, so the one found has none inside it. the line itself doesn't count when it is one command*/
+static bool inner_in(ed_row_t *r, bool is_root, ed_row_t **row, int *idx) {
+    int i, k;
+
+    for(i = 0; i < r->len; i++) {
+        ed_node_t *n = r->items[i];
+
+        for(k = 0; k < n->slots; k++)
+            if(inner_in(n->slot[k], false, row, idx))
+                return true;
+        if((n->kind == ED_FUNC || n->kind == ED_TMPL) && ed_is_command(n->name) && !(is_root && r->len == 1)) {
+            *row = r;
+            *idx = i;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool ed_inner_command(const editor_t *ed, ed_row_t **row, int *idx) {
+    return inner_in(ed->root, true, row, idx);
+}
+
+ed_row_t *ed_item_row(const ed_row_t *row, int idx) {
+    return row_copy(row, idx, idx + 1, NULL, 0, NULL, NULL);
+}
+
+bool ed_item_replace(ed_row_t *row, int idx, const ed_row_t *with) {
+    ed_node_t *p = node_new(ED_PARENS, 0, NULL);
+    int i;
+
+    if(p == NULL)
+        return false;
+    for(i = 0; i < with->len; i++) {
+        ed_node_t *c = node_copy(with->items[i], NULL, NULL);
+
+        if(c == NULL || !row_insert(p->slot[0], i, c)) {
+            if(c != NULL)
+                node_free(c);
+            node_free(p);
+            return false;
+        }
+    }
+    node_free(row_remove(row, idx));
+    return row_insert(row, idx, p);
+}
+
 bool ed_command_empty(const editor_t *ed) {
     return ed_command(ed) != NULL && ed->root->items[0]->slot[0]->len == 0;
 }
@@ -2079,10 +2126,74 @@ static bool fold_call(editor_t *ed, const char *word, int w) {
     return ok;
 }
 
+static bool fold_whole(editor_t *ed);
+
+/* commands typed out anywhere in r or the slots under it, 2sum(k,1<=k<=3) or expand(x+factor(x^2-1)), each into an ED_FUNC. the one that is all of the root row is fold_whole's */
+static bool fold_inner(ed_row_t *r, bool is_root) {
+    bool changed = false;
+    int i, k, w, j, depth, shut;
+    char word[16];
+    unsigned c;
+
+    for(i = 0; i < r->len; i++) {
+        for(k = 0; k < r->items[i]->slots; k++)
+            changed |= fold_inner(r->items[i]->slot[k], false);
+        if(i > 0 && r->items[i - 1]->kind == ED_CHAR && is_letter(r->items[i - 1]->ch))
+            continue;
+        w = letter_run(r, i, word, (int)sizeof word - 1);
+        if(w == 0 || i + w >= r->len || r->items[i + w]->kind != ED_CHAR || r->items[i + w]->ch != '(')
+            continue;
+        word[w] = '\0';
+        for(c = 0; c < sizeof commands / sizeof commands[0] && strcmp(word, commands[c]) != 0; c++)
+            ;
+        if(c == sizeof commands / sizeof commands[0])
+            continue;
+        for(j = i + w, depth = 0; j < r->len; j++) { /*the partner of the (, or the end when nobody colsed it*/
+            if(r->items[j]->kind == ED_CHAR && r->items[j]->ch == '(')
+                depth++;
+            else if(r->items[j]->kind == ED_CHAR && r->items[j]->ch == ')' && --depth == 0)
+                break;
+        }
+        shut = j < r->len;
+        if(is_root && i == 0 && (!shut || j == r->len - 1))
+            continue; /*the whole line*/
+        {
+            ed_node_t *func = node_new(ED_FUNC, 0, commands[c]);
+
+            if(func == NULL)
+                return changed;
+            while(r->len > 0 && i + w + 1 < (shut ? j : r->len)) { /*what is inside, the items after the ( up to the )*/
+                row_insert(func->slot[0], func->slot[0]->len, row_remove(r, i + w + 1));
+                if(shut)
+                    j--;
+            }
+            if(shut)
+                node_free(row_remove(r, i + w + 1)); /*the )*/
+            for(k = 0; k <= w; k++) /*the word and the (*/
+                node_free(row_remove(r, i));
+            row_insert(r, i, func);
+            fold_inner(func->slot[0], false); /*expand(sum(...)) went in as typed*/
+            changed = true;
+        }
+    }
+    return changed;
+}
+
 /* a command typed out, solve(2x=6,x) with the brackets typed too, folded into the
    one ED_FUNC item the folders insert, so ed_command() and the history see the
-   same thing either way. only if the brackets are the whole line */
+   same thing either way. the brackets that are the whole line first, then the ones inside */
 bool ed_fold_command(editor_t *ed) {
+    bool whole = fold_whole(ed), inner = fold_inner(ed->root, true);
+
+    if(inner) {
+        ed->row = ed->root;
+        ed->pos = ed->root->len;
+        ed->anchor = -1;
+    }
+    return whole || inner;
+}
+
+static bool fold_whole(editor_t *ed) {
     ed_row_t *r = ed->root, *slot;
     char word[16];
     int w = letter_run(r, 0, word, (int)sizeof word - 1), i, depth = 0, inside, shut;

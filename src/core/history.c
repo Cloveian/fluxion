@@ -13,7 +13,12 @@
 entry_t history[HISTORY_MAX];
 int history_len;
 
+unsigned long history_key;
+
 static unsigned next_id;
+static bool capturing;
+static ed_row_t *held_out;
+static const char *held_message;
 
 static void entry_free(entry_t *h) {
     host_entry_gone(h->id);
@@ -21,10 +26,32 @@ static void entry_free(entry_t *h) {
     ed_row_free(h->out_row);
 }
 
+void history_capture(bool on) {
+    capturing = on;
+    ed_row_free(held_out);
+    held_out = NULL;
+    held_message = NULL;
+}
+
+ed_row_t *history_captured(const char **message) {
+    ed_row_t *r = held_out;
+
+    *message = held_message;
+    held_out = NULL;
+    return r;
+}
+
 /* line is what the shell lays the input out from, NULL when it's from the store */
 static void add(ed_row_t *row, ed_row_t *out_row, const char *message, unsigned long ms, const editor_t *line) {
     entry_t *h;
 
+    if(capturing) {
+        ed_row_free(held_out);
+        ed_row_free(row);
+        held_out = out_row;
+        held_message = message;
+        return;
+    }
     if(history_len == HISTORY_MAX) {
         entry_free(&history[0]);
         memmove(&history[0], &history[1], (HISTORY_MAX - 1) * sizeof(entry_t));
@@ -42,7 +69,19 @@ static void add(ed_row_t *row, ed_row_t *out_row, const char *message, unsigned 
     h->message = message;
     h->ms = ms;
     h->id = ++next_id;
+    h->key = line != NULL ? history_key : 0;
     host_entry_added(h, line);
+}
+
+bool history_again(unsigned long key) {
+    int i;
+
+    for(i = history_len - 1; key != 0 && i >= 0; i--)
+        if(history[i].key == key && history[i].out_row != NULL) {
+            history_add(ed_copy_line(core.running), ed_row_copy(history[i].out_row), NULL, 0);
+            return true;
+        }
+    return false;
 }
 
 /* always called while the editor in core.running still has the line that was run */

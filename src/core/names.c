@@ -132,11 +132,15 @@ static bool lookup(const char *s, int n, ed_name_t *out) {
 
 #define SLOT "FLXNAMES"
 
+unsigned names_version;
+
 bool names_save(void) {
   unsigned char *buf = malloc(NAMES_SAVE_MAX);
   size_t at = 2;
   int i;
   bool ok = buf != NULL;
+
+  names_version++; /*called after every store, delete and define*/
 
   if (!ok)
     return false;

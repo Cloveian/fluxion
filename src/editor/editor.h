@@ -232,6 +232,13 @@ const char *ed_command(const editor_t *ed);
 bool ed_is_command(const char *name);
 bool ed_has_command(const char *s);
 
+/* the innermost command that sits inside the line (the sum in expand(sum(...)) or in 2 + sum(...)), its row and place in it. false for none. a line that is one command doesn't count as inside itself */
+bool ed_inner_command(const editor_t *ed, ed_row_t **row, int *idx);
+/* item idx of row as a row of its own, new */
+ed_row_t *ed_item_row(const ed_row_t *row, int idx);
+/* item idx gone and (with) in its place */
+bool ed_item_replace(ed_row_t *row, int idx, const ed_row_t *with);
+
 /* ...and what's inside the command, in engine syntax (NULL if unfinished). caller frees. */
 char *ed_command_arg(const editor_t *ed);
 

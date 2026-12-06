@@ -515,9 +515,31 @@ static bool takes_equals(const char *cmd) {
     return false;
 }
 
+/* what a worked out call depends on: the command, its argument, the mode settings and the stored names (any save counts as a change) */
+static unsigned long run_key(const char *cmd, const char *src) {
+    unsigned char b[SETTINGS_BYTES];
+    unsigned long h = 2166136261UL; /* FNV-1a */
+    const char *p;
+    int i;
+
+    settings_pack(b);
+    for(i = 0; i < SETTINGS_BYTES; i++)
+        h = ((h ^ b[i]) * 16777619UL) & 0xffffffffUL;
+    h = ((h ^ (names_version & 0xff)) * 16777619UL) & 0xffffffffUL;
+    h = ((h ^ ((names_version >> 8) & 0xff)) * 16777619UL) & 0xffffffffUL;
+    for(p = cmd != NULL ? cmd : ""; *p != '\0'; p++)
+        h = ((h ^ (unsigned char)*p) * 16777619UL) & 0xffffffffUL;
+    h = ((h ^ 0xff) * 16777619UL) & 0xffffffffUL;
+    for(p = src; *p != '\0'; p++)
+        h = ((h ^ (unsigned char)*p) * 16777619UL) & 0xffffffffUL;
+    return h | 1; /* 0 means no key */
+}
+
 /* parse what's in line, run the command or a simplify with the form on top, push
-   the answer. true if something got pushed (the caller clears the line then) */
-bool run_line(editor_t *line) {
+   the answer. true if something got pushed (the caller clears the line then). shown is the line
+   the history keeps, line is the one that gets worked out (the same, or a copy with the inner
+   commands' answers in it) */
+static bool run_one(editor_t *line, editor_t *shown) {
     const char *cmd;
     char *src;
     pcas_error_t err;
@@ -528,7 +550,7 @@ bool run_line(editor_t *line) {
 
     if(ed_is_empty(line))
         return false;
-    core.running = line;
+    core.running = shown;
     host_decimal(form_get() == FORM_DECIMAL);
     ed_fold_command(line);  /* solve( typed out counts the same as picked */
     cmd = ed_command(line);
@@ -608,6 +630,13 @@ bool run_line(editor_t *line) {
         free(src);
         core.status = "command: whole line";
         return false;
+    }
+
+    /* the same call as an earlier answer, nothing to work out */
+    history_key = run_key(cmd, src);
+    if(history_again(history_key)) {
+        free(src);
+        return true;
     }
 
     /* roots(p, x) is solve(p = 0, x), which is what solve does without an = anyway */
@@ -708,6 +737,72 @@ bool run_line(editor_t *line) {
          (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
     ast_Cleanup(e);
     return true;
+}
+
+/* each command inside the line worked out, innermost first, its answer in brackets where it was */
+static bool run_inner(editor_t *work, editor_t *shown) {
+    ed_row_t *row, *one, *ans;
+    editor_t in;
+    const char *msg;
+    int idx;
+    bool ok;
+
+    while(ed_inner_command(work, &row, &idx)) {
+        one = ed_item_row(row, idx);
+        ed_init(&in);
+        ok = one != NULL && ed_load(&in, one, true);
+        ed_row_free(one);
+        if(!ok) {
+            ed_free(&in);
+            core.status = "no memory";
+            return false;
+        }
+        history_capture(true);
+        ok = run_one(&in, &in);
+        history_key = 0;
+        ans = history_captured(&msg);
+        history_capture(false);
+        core.running = shown;
+        ed_free(&in);
+        if(ans == NULL) {
+            if(ok)
+                core.status = msg != NULL ? msg : "inner: no value";
+            return false;
+        }
+        ok = ed_item_replace(row, idx, ans);
+        ed_row_free(ans);
+        if(!ok) {
+            core.status = "no memory";
+            return false;
+        }
+    }
+    return true;
+}
+
+bool run_line(editor_t *line) {
+    editor_t work;
+    ed_row_t *row;
+    int idx;
+    bool ok;
+
+    if(!ed_is_empty(line))
+        ed_fold_command(line); /* typed brackets become commands first, so the inner ones are there to find */
+    if(ed_is_empty(line) || !ed_inner_command(line, &row, &idx)) {
+        ok = run_one(line, line);
+        history_key = 0;
+        return ok;
+    }
+    core.running = line;
+    ed_init(&work);
+    if(!ed_load(&work, line->root, true)) {
+        ed_free(&work);
+        core.status = "no memory";
+        return false;
+    }
+    ok = run_inner(&work, line) && run_one(&work, line);
+    history_key = 0;
+    ed_free(&work);
+    return ok;
 }
 
 void evaluate(void) {

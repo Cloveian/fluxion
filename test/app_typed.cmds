@@ -94,3 +94,10 @@ xiy
 x*i*y
 xe
 2e
+# commands inside commands, innermost first
+2*sum(k,1<=k<=4)
+expand((x+sum(k,1<=k<=3))^2)
+expand(sum(k*k,1<=k<=4)+1)
+factor(sum(k*k,1<=k<=4))
+sum(k,1<=k<=3)+sum(k,1<=k<=2)
+expand(sum(k,1<=k<=3))*product(k,1<=k<=3)

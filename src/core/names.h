@@ -23,6 +23,7 @@ void names_init(void);
    on the way out. false if it didn't fit or couldn't be written */
 #define NAMES_SAVE_MAX 4096
 bool names_save(void);
+extern unsigned names_version; /* counts the saves, a stored value could have changed since */
 
 /* the stored ones */
 int names_count(void);

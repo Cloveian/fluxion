@@ -117,8 +117,16 @@ void host_entry_added(const entry_t *e, const editor_t *line) {
         box_cache[s].out = pending_out;
         pending_out = NULL;
 #ifdef COMPILE_PC
-        if(getenv("FLX_ANSWER") != NULL) /* the answer as engine text, a line each, for tools/fuzz.py */
-            print_answer(box_cache[s].out, e->message);
+        if(getenv("FLX_ANSWER") != NULL) { /* the answer as engine text, a line each, for tools/fuzz.py */
+            if(box_cache[s].out == NULL && e->out_row != NULL) { /* an answer from before (history_again) has the row only */
+                char *t = ed_row_to_engine(e->out_row);
+
+                printf("answer: %s\n", t != NULL ? t : "?");
+                free(t);
+            } else {
+                print_answer(box_cache[s].out, e->message);
+            }
+        }
 #endif
         drop(e);
     }

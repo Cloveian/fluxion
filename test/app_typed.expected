@@ -190,3 +190,15 @@ answer: XYi
 answer: EX
 == 2e
 answer: 2e
+== 2*sum(k,1<=k<=4)
+answer: 20
+== expand((x+sum(k,1<=k<=3))^2)
+answer: X^(2)+12X+36
+== expand(sum(k*k,1<=k<=4)+1)
+answer: 31
+== factor(sum(k*k,1<=k<=4))
+answer: 2*3*5
+== sum(k,1<=k<=3)+sum(k,1<=k<=2)
+answer: 9
+== expand(sum(k,1<=k<=3))*product(k,1<=k<=3)
+answer: 36
