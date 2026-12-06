@@ -795,7 +795,7 @@ static bool is_inverse_trig(pcas_ast_t *e) {
     return isoptype(e, OP_SIN_INV) || isoptype(e, OP_COS_INV) || isoptype(e, OP_TAN_INV);
 }
 
-/*which piece goes first as u in by parts (LIATE), 0 when it isn't one of those: 5 log, 4 inverse trig, 3 a power of x, 2 sin or cos, 1 a number to the x*/
+/*which piece goes first as u in by parts (LIATE), 0 when it isn't one of those: 5 log, 4 inverse trig and hyperbolic, 3 a power of x, 2 sin or cos, 1 a number to the x*/
 static int liate(pcas_ast_t *p, pcas_ast_t *x) {
     Symbol s = x->op.symbol;
 
@@ -805,7 +805,7 @@ static int liate(pcas_ast_t *p, pcas_ast_t *x) {
         return 0;
     switch(optype(p)) {
     case OP_LOG: return 5;
-    case OP_SIN_INV: case OP_COS_INV: case OP_TAN_INV: case OP_SINH_INV: case OP_COSH_INV: case OP_TANH_INV: return 4;
+    case OP_SIN_INV: case OP_COS_INV: case OP_TAN_INV: case OP_SINH_INV: case OP_COSH_INV: case OP_TANH_INV: case OP_COT_INV: case OP_SEC_INV: case OP_CSC_INV: return 4;
     case OP_SIN: case OP_COS: return 2;
     case OP_POW:
         if(ast_Compare(ast_ChildGet(p, 0), x) && !has_symbol(ast_ChildGet(p, 1), s))
@@ -3389,8 +3389,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
     if((cur = integral(ast_Copy(ast_ChildGet(I, 0)), x)) == NULL)
         return NULL;
     subs.all = cur;
-    simplify(ast_ChildGet(cur, 0), SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL); /*sqrt(x) is x^(1/2) for the rules*/
-    if(s != NULL && (t = ast_Copy(I)) != NULL) {
+    simplify(ast_ChildGet(cur, 0), SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL); /*sqrt(x) is x^(1/2) for the rules*/    if(s != NULL && (t = ast_Copy(I)) != NULL) {
         simplify(ast_ChildGet(t, 0), SIMP_LIGHT);
         l = steps_expr(s, t);
     }
