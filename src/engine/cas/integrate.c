@@ -3369,6 +3369,11 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         replace_node(e, ast_MakeBinary(OP_MULT, c, integral(ast_MakeBinary(OP_DIV, rest, ast_Copy(ast_ChildGet(f, 1))), x)));
         return "int cu dx = c int u dx";
     }
+    if(isoptype(f, OP_ABS) && isoptype(ast_ChildGet(f, 0), OP_POW) && ast_ChildGet(ast_ChildGet(f, 0), 1)->type == NODE_NUMBER) { /*|x^5|*/
+        c = ast_ChildGet(f, 0);
+        replace_node(e, integral(ast_MakeBinary(OP_POW, ast_MakeUnary(OP_ABS, ast_Copy(ast_ChildGet(c, 0))), ast_Copy(ast_ChildGet(c, 1))), x));
+        return "|u^n| = |u|^n";
+    }
     if((name = table(f, x, &n)) != NULL) {
         replace_node(e, n);
         return name;
