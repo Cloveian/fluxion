@@ -3463,7 +3463,7 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         return name;
     if((name = reduction(e)) != NULL)
         return name;
-    if(has_e_power(f) && (name = hyperbolic_form(e)) != NULL) /*e^x sinh(2x) goes round in circles by parts*/
+    if((has_e_power(f) || has_operator(f, OP_SIN) || has_operator(f, OP_COS)) && (name = hyperbolic_form(e)) != NULL) /*e^x sinh(2x) and sinh(x) cos(x) go round in circles by parts*/
         return name;
     if((name = multiple_angle(e)) != NULL)
         return name;
