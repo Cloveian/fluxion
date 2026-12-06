@@ -608,6 +608,22 @@ static void x_from_ln(pcas_ast_t *q, pcas_ast_t *cand, pcas_ast_t *u, pcas_ast_t
     ast_Cleanup(back);
 }
 
+static bool is_recip_symbol(pcas_ast_t *e) {
+    return isoptype(e, OP_DIV) && is_ast_int(ast_ChildGet(e, 0), 1) && ast_ChildGet(e, 1)->type == NODE_SYMBOL;
+}
+
+/*u = 1/x, q still has an x (cos(1/x)/x^5) so x = 1/u*/
+static void x_from_recip(pcas_ast_t *q, pcas_ast_t *cand, pcas_ast_t *u, pcas_ast_t *x, unsigned short how) {
+    pcas_ast_t *back;
+
+    if(!is_recip_symbol(cand) || !ast_Compare(ast_ChildGet(cand, 1), x))
+        return;
+    back = ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_Copy(u));
+    substitute(q, x, back);
+    simplify(q, how);
+    ast_Cleanup(back);
+}
+
 /*x^4, x^6 and so on somewhere in e. x/(x^4+1) wants u = x^2, which isn't a piece of it*/
 static bool high_even_power(pcas_ast_t *e, pcas_ast_t *x) {
     pcas_ast_t *c;
@@ -717,9 +733,9 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *t, *angle = NULL, *sq = NULL, *rt = NULL, *ex = NULL, *ra = NULL, *co = NULL;
     unsigned short how = SIMP_ALL; /*the identity passes were most of the time on a plain fraction, nothing in it for them*/
     int n, i, root;
-    bool noid = false, has_trig;
+    bool noid = false, second_go;
 
-    has_trig = has_operator(f, OP_SIN) || has_operator(f, OP_COS);
+    second_go = has_operator(f, OP_SIN) || has_operator(f, OP_COS);
     if(algebraic_only(f))
         how = SIMP_LIGHT | SIMP_LIKE_TERMS;
 
@@ -752,6 +768,10 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
         cand[n++] = cand[0]; /*first, the pieces of it as u take all of the places otherwise*/
         cand[0] = ra;
     }
+    for(i = 0; i < n; i++) /*a 1/x piece is a second go too, x = 1/u*/
+        if(is_recip_symbol(cand[i]))
+            second_go = true;
+again:
     for(i = 0; i < n && !pcas_cancelled; i++) {
         d = slope_of(cand[i], x);
         if(d != NULL && is_ast_int(d, 0)) { /*sin(x)^2 + cos(x)^2 never moves, dividing by its slope is 1/0*/
@@ -787,6 +807,8 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
             x_from_ratio(q, cand[i], u, x, how);
         if(q != NULL && has_symbol(q, x->op.symbol))
             x_from_ln(q, cand[i], u, x, how);
+        if(noid && q != NULL && has_symbol(q, x->op.symbol))
+            x_from_recip(q, cand[i], u, x, how);
         if(q != NULL && !pcas_cancelled && !has_symbol(q, x->op.symbol)) {
             subs->u[subs->n] = u; /*not a copy, an oom one is NULL and fresh() reads it*/
             subs->g[subs->n++] = ast_Copy(cand[i]);
@@ -799,10 +821,10 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
             return "u = g(x), du = g'(x) dx";
         }
         ast_Cleanup(q);
-        if(i + 1 == n && !noid && how == SIMP_ALL && has_trig) { /*nothing went, every one again with 2cos(x)^2 - 1 left alone*/
-            noid = true;
-            i = -1;
-        }
+    }
+    if(!noid && how == SIMP_ALL && second_go && !pcas_cancelled) { /*nothing went, every one again with 2cos(x)^2 - 1 left alone*/
+        noid = true;
+        goto again;
     }
     ast_Cleanup(sq);
     ast_Cleanup(rt);
