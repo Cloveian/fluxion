@@ -2393,6 +2393,76 @@ static int whole_of(pcas_ast_t *e) {
     return (int)v;
 }
 
+/*p(x)/(x^n + k), 1/(x^3 - 2), k with an irrational nth root: u = x/c with c^n = |k| leaves u^n +- 1. n 3 to 8*/
+static const char *scale_binomial(pcas_ast_t *e, subs_t *subs) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *bot, *xt, *pw = NULL, *k = NULL, *lead = NULL, *c, *u, *q, *kc, *t;
+    double kv, lv = 1;
+    int n;
+    bool rational;
+
+    if(!isoptype(f, OP_DIV) || x->type != NODE_SYMBOL || subs->n >= SUBS_MAX)
+        return NULL;
+    bot = ast_ChildGet(f, 1);
+    if(!isoptype(bot, OP_ADD) || ast_ChildLength(bot) != 2)
+        return NULL;
+    xt = has_symbol(ast_ChildGet(bot, 0), x->op.symbol) ? ast_ChildGet(bot, 0) : ast_ChildGet(bot, 1);
+    k = xt == ast_ChildGet(bot, 0) ? ast_ChildGet(bot, 1) : ast_ChildGet(bot, 0);
+    pw = xt;
+    if(isoptype(xt, OP_MULT) && ast_ChildLength(xt) == 2 && ast_ChildGet(xt, 0)->type == NODE_NUMBER) { /*2x^3 - 3*/
+        lead = ast_ChildGet(xt, 0);
+        pw = ast_ChildGet(xt, 1);
+    }
+    if(!isoptype(pw, OP_POW) || !ast_Compare(ast_ChildGet(pw, 0), x) || has_symbol(k, x->op.symbol) || !approx_double(k, &kv) || kv == 0
+       || (lead != NULL && (!approx_double(lead, &lv) || lv == 0)))
+        return NULL;
+    n = whole_of(ast_ChildGet(pw, 1));
+    if(n < 3 || n > 8)
+        return NULL;
+    kc = ast_MakeBinary(OP_MULT, ast_MakeInt(lead != NULL && lv < 0 ? -(kv < 0 ? -1 : 1) : (kv < 0 ? -1 : 1)),
+                        ast_MakeBinary(OP_DIV, ast_Copy(k), lead != NULL ? ast_Copy(lead) : ast_MakeInt(1)));
+    simplify(kc, SIMP_ALL);
+    c = ast_MakeBinary(OP_POW, kc, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(n))); /*left as (3/2)^(1/3), simplified it won't cube back*/
+    t = ast_Copy(c);
+    simplify(t, SIMP_ALL);
+    rational = t->type == NODE_NUMBER || (isoptype(t, OP_DIV) && ast_ChildGet(t, 0)->type == NODE_NUMBER && ast_ChildGet(t, 1)->type == NODE_NUMBER);
+    ast_Cleanup(t);
+    if(rational) { /*factor() has it*/
+        ast_Cleanup(c);
+        return NULL;
+    }
+    if(isoptype(ast_ChildGet(f, 0), OP_ADD)) { /*a term of the top at a time, an irrational c in (c u + 1) is no numerator for reduction*/
+        pcas_ast_t *sum = ast_MakeOperator(OP_ADD), *term;
+
+        ast_Cleanup(c);
+        for(term = ast_ChildGet(ast_ChildGet(f, 0), 0); term != NULL && sum != NULL; term = term->next)
+            ast_ChildAppend(sum, integral(ast_MakeBinary(OP_DIV, ast_Copy(term), ast_Copy(bot)), x));
+        if(sum == NULL)
+            return NULL;
+        replace_node(e, sum);
+        return "int (u + v)/w dx = int u/w dx + int v/w dx";
+    }
+    if((u = fresh(subs)) == NULL) {
+        ast_Cleanup(c);
+        return NULL;
+    }
+    q = ast_Copy(ast_ChildGet(f, 0)); /*the bottom by hand, a (c u)^n + k is k (1 +- u^n) and simplify doesn't get there*/
+    substitute(q, x, ast_MakeBinary(OP_MULT, ast_Copy(c), ast_Copy(u)));
+    simplify(q, SIMP_ALL);
+    q = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_Copy(c), ast_Copy(k)), /*the constant out front, the bracket stays as it is for the rules*/
+            ast_MakeBinary(OP_DIV, q, ast_MakeBinary(OP_ADD, ast_MakeInt(1),
+                ast_MakeBinary(OP_MULT, ast_MakeInt((kv < 0) == (lv < 0) ? 1 : -1), ast_MakeBinary(OP_POW, ast_Copy(u), ast_MakeInt(n))))));
+    if(pcas_cancelled || has_symbol(q, x->op.symbol)) {
+        ast_Cleanup(q);
+        ast_Cleanup(u);
+        ast_Cleanup(c);
+        return NULL;
+    }
+    subs->u[subs->n] = u;
+    subs->g[subs->n++] = ast_MakeBinary(OP_DIV, ast_Copy(x), c);
+    replace_node(e, integral(q, u));
+    return "u = x/c, c^n = |k|";
+}
+
 /*x^m/(x^n + 1), m < n, n from 5 to CYCLO_MAX, only where cos_part is exact (n = 8 by hand). roots e^(i t) with t = (2k-1)pi/n pair up into x^2 - 2cos(t)x + 1, each over -(2/n)(cos((m+1)t)x - cos(mt)). odd n has -1 left over. the pieces go back through quadratic_bottom*/
 static const char *cyclotomic(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *top, *bot, *sum, *piece, *pp, *qq, *Q;
@@ -3464,6 +3534,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     if((name = biquadratic(e)) != NULL)
         return name;
     if((name = cyclotomic(e)) != NULL)
+        return name;
+    if((name = scale_binomial(e, subs)) != NULL)
         return name;
     if((name = reduction(e)) != NULL)
         return name;
