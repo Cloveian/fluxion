@@ -805,7 +805,7 @@ static int liate(pcas_ast_t *p, pcas_ast_t *x) {
         return 0;
     switch(optype(p)) {
     case OP_LOG: return 5;
-    case OP_SIN_INV: case OP_COS_INV: case OP_TAN_INV: return 4;
+    case OP_SIN_INV: case OP_COS_INV: case OP_TAN_INV: case OP_SINH_INV: case OP_COSH_INV: case OP_TANH_INV: return 4;
     case OP_SIN: case OP_COS: return 2;
     case OP_POW:
         if(ast_Compare(ast_ChildGet(p, 0), x) && !has_symbol(ast_ChildGet(p, 1), s))
