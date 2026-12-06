@@ -1107,15 +1107,15 @@ static const char *trig_product(pcas_ast_t *e) {
     return "sin^2 = (1 - cos(2x))/2, cos^2 = (1 + cos(2x))/2";
 }
 
-/*e^E sin(u)^n or cos(u)^n, n odd 3 to 7: power as multiples of u, 4 sin(u)^3 = 3 sin(u) - sin(3u), each term an exp_trig one*/
-static const char *exp_trig_odd(pcas_ast_t *e) {
+/*e^E sin(u)^n or cos(u)^n, n 2 to 7: odd as multiples of u, 4 sin(u)^3 = 3 sin(u) - sin(3u), even through half angles, each term an exp_trig one*/
+static const char *exp_trig_pow(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *ex, *tp, *b, *u, *a, *sum, *q, *g;
     mp_small n;
     bool sine, over;
     long choose = 1;
     int k;
 
-    if(!exp_split(f, &ex, &tp, &over) || !isoptype(tp, OP_POW) || !whole_number(ast_ChildGet(tp, 1), &n) || n < 3 || n > 7 || n % 2 == 0)
+    if(!exp_split(f, &ex, &tp, &over) || !isoptype(tp, OP_POW) || !whole_number(ast_ChildGet(tp, 1), &n) || n < 2 || n > 7)
         return NULL;
     b = ast_ChildGet(tp, 0);
     if(!isoptype(b, OP_SIN) && !isoptype(b, OP_COS))
@@ -1125,6 +1125,12 @@ static const char *exp_trig_odd(pcas_ast_t *e) {
         return NULL;
     ast_Cleanup(a);
     sine = isoptype(b, OP_SIN);
+    if(n % 2 == 0) { /*cos(2u)^j left over come back through here*/
+        q = half_angle(u, sine ? -1 : 1, n / 2);
+        g = over ? ast_MakeBinary(OP_DIV, q, ast_Copy(ex)) : ast_MakeBinary(OP_MULT, ast_Copy(ex), q);
+        split_terms(e, g, x);
+        return sine ? "sin(x)^2 = (1 - cos(2x))/2" : "cos(x)^2 = (1 + cos(2x))/2";
+    }
     if((sum = ast_MakeOperator(OP_ADD)) == NULL)
         return NULL;
     for(k = 0; k <= (int)n / 2; k++) { /*C(n,k) trig((n-2k)u), alternating for the sine*/
@@ -3294,7 +3300,7 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         return name;
     if((name = trig_product(e)) != NULL)
         return name;
-    if((name = exp_trig_odd(e)) != NULL)
+    if((name = exp_trig_pow(e)) != NULL)
         return name;
     if((name = product_to_sum(e)) != NULL)
         return name;

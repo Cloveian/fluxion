@@ -1509,6 +1509,9 @@ simplify; integral(acosh(X),X); acosh(X)X_(-1+X^2)^(1/2)
 simplify; integral(atanh(X),X); atanh(X)X+ln(abs(-1+X^2))/2
 simplify; integral(acot(X),X); acot(X)X+ln(abs(1+X^2))/2
 simplify; integral(3^X*cos(2X),X); (3^Xln(3)cos(2X))/(4+ln(3)^2)+(2*3^Xsin(2X))/(4+ln(3)^2)
+simplify; integral(2^X*sin(X)^2,X); 2^(-1+X)/ln(2)_(2^(-1+X)ln(2)cos(2X))/(4+ln(2)^2)_(2*2^(-1+X)sin(2X))/(4+ln(2)^2)
+simplify; integral(3^X*cos(2X)^2,X); 3^X/(2ln(3))+(3^Xln(3)cos(4X))/(32+2ln(3)^2)+(2*3^Xsin(4X))/(16+ln(3)^2)
+simplify; integral(sin(X)^2/2^X,X); -1/(ln(2)2^(1+X))+(cos(2X)ln(2))/(4*2^(1+X)+ln(2)^2*2^(1+X))_(2sin(2X))/(4*2^(1+X)+ln(2)^2*2^(1+X))
 simplify; integral((X^2+X_5)*e^X/(X_1)^2,X); e^X+(3e^X)/(X_1)
 simplify; integral(X*e^X/(X+1)^2,X); e^X/(X+1)
 simplify; cos(2asin(X)); 1_2X^2
