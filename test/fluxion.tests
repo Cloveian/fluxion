@@ -1517,6 +1517,9 @@ simplify; integral(cos(1/X)/X^5,X); (-sin(1/X))/X^3_(3cos(1/X))/X^2+(6sin(1/X))/
 simplify; integral((1+1/tanh(X))^4,X); 8ln(abs(-1+e^(2X)))_24/(-1+e^(2X))_12/(-1+e^(2X))^2_8/((-3+3e^(2X))(-1+e^(2X))^2)
 simplify; integral(X^4/(X^12+3X^8+3X^4+1),X); X/(32+32X^4)+(3atan(-1+X2^(1/2)))/(64*2^(1/2))_(X)/(8(1+X^4)^2)_(3ln(abs(1+X^2_X2^(1/2))))/(64*2^(3/2))+(3atan(1+X2^(1/2)))/(32*2^(3/2))+(3ln(abs(1+X^2+2^(1/2)X)))/(32*2^(5/2))
 simplify; integral(e^X*tanh(X)/cosh(X)^2,X); atan(e^X)_(6e^X)/(2+2e^(2X))+(2e^X)/(1+e^(2X))^2
+simplify; integral(X/cos(X)^2,X); Xtan(X)+ln(abs(cos(X)))
+simplify; integral(X/sin(X)^4,X); (2ln(abs(sin(X))))/3_(csc(X)^2)/6_(2Xcot(X))/3_(Xcot(X)csc(X)^2)/3
+simplify; integral(X*sec(X),X); integral(Xsec(X),X)
 simplify; integral(sin(X)^2/2^X,X); -1/(ln(2)2^(1+X))+(cos(2X)ln(2))/(4*2^(1+X)+ln(2)^2*2^(1+X))_(2sin(2X))/(4*2^(1+X)+ln(2)^2*2^(1+X))
 simplify; integral((X^2+X_5)*e^X/(X_1)^2,X); e^X+(3e^X)/(X_1)
 simplify; integral(X*e^X/(X+1)^2,X); e^X/(X+1)

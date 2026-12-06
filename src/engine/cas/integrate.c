@@ -848,7 +848,8 @@ static int liate(pcas_ast_t *p, pcas_ast_t *x) {
     if(p->type != NODE_OPERATOR || !has_symbol(p, s))
         return 0;
     switch(optype(p)) {
-    case OP_LOG: return 5;
+    case OP_LOG: /*ln(sec(x) + tan(x)) by parts is x sec(x) again, round and round*/
+        return has_operator(p, OP_TAN) || has_operator(p, OP_SEC) || has_operator(p, OP_CSC) || has_operator(p, OP_COT) ? 0 : 5;
     case OP_SIN_INV: case OP_COS_INV: case OP_TAN_INV: case OP_SINH_INV: case OP_COSH_INV: case OP_TANH_INV: case OP_COT_INV: case OP_SEC_INV: case OP_CSC_INV: return 4;
     case OP_SIN: case OP_COS: return 2;
     case OP_POW:
@@ -956,11 +957,17 @@ static const char *by_parts_of(pcas_ast_t *e, pcas_ast_t *f, subs_t *subs) {
 static const char *by_parts(pcas_ast_t *e, subs_t *subs) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *own = NULL, *den;
     const char *name;
+    mp_small n;
 
     den = isoptype(f, OP_DIV) ? ast_ChildGet(f, 1) : NULL;
     if(den != NULL && (ast_Compare(den, x) || (isoptype(den, OP_POW) && ast_Compare(ast_ChildGet(den, 0), x) && !has_symbol(ast_ChildGet(den, 1), x->op.symbol)))) {
         own = ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(f, 0)), ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(f, 1)), ast_MakeInt(-1)));
         simplify(own, SIMP_NORMALIZE | SIMP_COMMUTATIVE); /*not eval, that writes x^-2 back as a bottom*/
+        f = own;
+    } else if(den != NULL && isoptype(den, OP_POW) && (isoptype(ast_ChildGet(den, 0), OP_SIN) || isoptype(ast_ChildGet(den, 0), OP_COS)) && whole_number(ast_ChildGet(den, 1), &n) && n % 2 == 0) {
+        /*x/cos(x)^2 is x sec(x)^2, the by parts rules know those. even only, x sec(x)^3 ran past a minute*/
+        own = ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(f, 0)), ast_MakeBinary(OP_POW,
+                ast_MakeUnary(isoptype(ast_ChildGet(den, 0), OP_COS) ? OP_SEC : OP_CSC, ast_Copy(ast_ChildGet(ast_ChildGet(den, 0), 0))), ast_Copy(ast_ChildGet(den, 1))));
         f = own;
     }
     name = by_parts_of(e, f, subs);
