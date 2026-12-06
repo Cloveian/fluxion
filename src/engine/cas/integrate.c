@@ -1050,10 +1050,14 @@ static bool exp_split(pcas_ast_t *f, pcas_ast_t **ex, pcas_ast_t **tr, bool *ove
     if(!isoptype(f, OP_MULT) || ast_ChildLength(f) != 2)
         return false;
     for(c = ast_ChildGet(f, 0); c != NULL; c = c->next) {
-        if(is_e_power(c))
+        if(is_e_power(c)) {
             *ex = c;
-        else
+        } else if(isoptype(c, OP_DIV) && is_ast_int(ast_ChildGet(c, 0), 1) && is_e_power(ast_ChildGet(c, 1))) { /*cos(x) times 1/e^x*/
+            *ex = ast_ChildGet(c, 1);
+            *over = true;
+        } else {
             *tr = c;
+        }
     }
     return *ex != NULL && *tr != NULL;
 }
