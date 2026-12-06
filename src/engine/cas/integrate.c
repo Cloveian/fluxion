@@ -1239,6 +1239,20 @@ static const char *product_to_sum(pcas_ast_t *e) {
     return name;
 }
 
+/*the term of 1 + t or 1 - t, minus set for the second*/
+static pcas_ast_t *one_pm_term(pcas_ast_t *d, bool *minus) {
+    pcas_ast_t *t;
+
+    if(!isoptype(d, OP_ADD) || ast_ChildLength(d) != 2)
+        return NULL;
+    t = is_ast_int(ast_ChildGet(d, 0), 1) ? ast_ChildGet(d, 1) : is_ast_int(ast_ChildGet(d, 1), 1) ? ast_ChildGet(d, 0) : NULL;
+    if(t != NULL && isoptype(t, OP_MULT) && ast_ChildLength(t) == 2 && is_ast_int(ast_ChildGet(t, 0), -1)) {
+        *minus = true;
+        t = ast_ChildGet(t, 1);
+    }
+    return t;
+}
+
 /*1/(1 + sin u) is tan u - sec u, 1/(1 - sin u) tan u + sec u, 1/(1 + cos u) csc u - cot u, 1/(1 - cos u) -csc u - cot u. u linear*/
 static const char *one_plus_trig(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *d, *t, *u, *a, *F, *first, *second;
@@ -1247,13 +1261,8 @@ static const char *one_plus_trig(pcas_ast_t *e) {
     if(!isoptype(f, OP_DIV) || !is_ast_int(ast_ChildGet(f, 0), 1))
         return NULL;
     d = ast_ChildGet(f, 1);
-    if(!isoptype(d, OP_ADD) || ast_ChildLength(d) != 2)
+    if((t = one_pm_term(d, &minus)) == NULL)
         return NULL;
-    t = is_ast_int(ast_ChildGet(d, 0), 1) ? ast_ChildGet(d, 1) : is_ast_int(ast_ChildGet(d, 1), 1) ? ast_ChildGet(d, 0) : NULL;
-    if(t != NULL && isoptype(t, OP_MULT) && ast_ChildLength(t) == 2 && is_ast_int(ast_ChildGet(t, 0), -1)) {
-        minus = true;
-        t = ast_ChildGet(t, 1);
-    }
     if(t == NULL || !(isoptype(t, OP_SIN) || isoptype(t, OP_COS)) || (a = linear(u = ast_ChildGet(t, 0), x)) == NULL)
         return NULL;
     sine = isoptype(t, OP_SIN);
@@ -1267,6 +1276,28 @@ static const char *one_plus_trig(pcas_ast_t *e) {
     replace_node(e, over(F, a));
     return sine ? (minus ? "int dx/(1 - sin(x)) = tan(x) + sec(x)" : "int dx/(1 + sin(x)) = tan(x) - sec(x)")
                 : (minus ? "int dx/(1 - cos(x)) = -csc(x) - cot(x)" : "int dx/(1 + cos(x)) = csc(x) - cot(x)");
+}
+
+/*sqrt(1 + cos(u)) is sqrt(2)|cos(u/2)|, sqrt(1 - cos(u)) sqrt(2)|sin(u/2)|, u linear. the sign stays on the answer like the other abs ones*/
+static const char *half_angle_root(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *d, *t, *a, *T;
+    bool minus = false;
+
+    if(isoptype(f, OP_POW) && is_value(ast_ChildGet(f, 1), 1, 2))
+        d = ast_ChildGet(f, 0);
+    else if(isoptype(f, OP_ROOT) && is_ast_int(ast_ChildGet(f, 0), 2))
+        d = ast_ChildGet(f, 1);
+    else
+        return NULL;
+    if((t = one_pm_term(d, &minus)) == NULL)
+        return NULL;
+    if(t == NULL || !isoptype(t, OP_COS) || (a = linear(ast_ChildGet(t, 0), x)) == NULL)
+        return NULL;
+    ast_Cleanup(a);
+    T = ast_MakeUnary(minus ? OP_SIN : OP_COS, ast_MakeBinary(OP_DIV, ast_Copy(ast_ChildGet(t, 0)), ast_MakeInt(2)));
+    replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_ROOT, ast_MakeInt(2), ast_MakeInt(2)),
+                                   ast_MakeBinary(OP_MULT, ast_MakeUnary(OP_SIGN, ast_Copy(T)), integral(T, x))));
+    return minus ? "sqrt(1 - cos(x)) = sqrt(2)|sin(x/2)|" : "sqrt(1 + cos(x)) = sqrt(2)|cos(x/2)|";
 }
 
 /*polynomial left as a power or product of sums, (u^2-1)^2 from a substitution, multiplied out for the sum rule. so is (sin(x)+cos(x))^2, and e^x(sin(x)-cos(x)) from by parts*/
@@ -3355,6 +3386,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     if((name = product_to_sum(e)) != NULL)
         return name;
     if((name = one_plus_trig(e)) != NULL)
+        return name;
+    if((name = half_angle_root(e)) != NULL)
         return name;
     if((name = pyth_rule(e)) != NULL)
         return name;

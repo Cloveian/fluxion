@@ -1520,6 +1520,8 @@ simplify; integral(e^X*tanh(X)/cosh(X)^2,X); atan(e^X)_(6e^X)/(2+2e^(2X))+(2e^X)
 simplify; integral(X/cos(X)^2,X); Xtan(X)+ln(abs(cos(X)))
 simplify; integral(X/sin(X)^4,X); (2ln(abs(sin(X))))/3_(csc(X)^2)/6_(2Xcot(X))/3_(Xcot(X)csc(X)^2)/3
 simplify; integral(X*sec(X),X); integral(Xsec(X),X)
+simplify; integral(sqrt(1+cos(X)),X); sign(cos(X/2))sin(X/2)2^(3/2)
+simplify; integral(sqrt(1_cos(X)),X); -sign(sin(X/2))cos(X/2)2^(3/2)
 simplify; integral(sin(X)^2/2^X,X); -1/(ln(2)2^(1+X))+(cos(2X)ln(2))/(4*2^(1+X)+ln(2)^2*2^(1+X))_(2sin(2X))/(4*2^(1+X)+ln(2)^2*2^(1+X))
 simplify; integral((X^2+X_5)*e^X/(X_1)^2,X); e^X+(3e^X)/(X_1)
 simplify; integral(X*e^X/(X+1)^2,X); e^X/(X+1)
