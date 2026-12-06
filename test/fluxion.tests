@@ -1488,6 +1488,9 @@ simplify; integral(sinh(X)^2*cosh(X)^2,X); (-X)/8+e^(4X)/64_1/(64e^(4X))
 simplify; integral(1/(1_cosh(X)^2),X); 2/(e^(2X)_1)
 simplify; integral(sinh(X)^2/(1_cosh(X))^2,X); X_4/(e^X_1)
 simplify; integral(1/(X+1/X)^3,X); 1/(4(X^2+1)^2)_1/(2X^2+2)
+simplify; integral(X^4/(X^6+1),X); atan(X)/3+(sqrt(3)ln(abs(X^2_Xsqrt(3)+1)))/12+atan(2X_sqrt(3))/6+atan(2X+sqrt(3))/6_(sqrt(3)ln(abs(X^2+Xsqrt(3)+1)))/12
+simplify; integral(1/(X^6+1),X); atan(X)/3+atan(2X_sqrt(3))/6+(sqrt(3)ln(abs(X^2+Xsqrt(3)+1)))/12+atan(2X+sqrt(3))/6_(sqrt(3)ln(abs(X^2_Xsqrt(3)+1)))/12
+simplify; integral(X^2/(X^6+1),X); atan(X^3)/3
 #k under 0 (roots that aren't rational) keeps a ln of the roots in place of the atan, values checked with mpmath
 simplify; integral(1/(X^2_3)^2,X); X/(18_6X^2)_(ln(abs(-3^(1/2)+X)/abs(3^(1/2)+X)))/(12*3^(1/2))
 simplify; integral(1/(X^2_3)^2,X,2,3); (-ln(abs(3_3^(1/2))/abs(3+3^(1/2))))/(4*3^(3/2))+1/4+ln(abs(2_3^(1/2))/abs(2+3^(1/2)))/(4*3^(3/2))

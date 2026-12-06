@@ -1797,6 +1797,85 @@ static const char *quartic_one(pcas_ast_t *e) {
     return "x^4 + 1 = (x^2 + sqrt(2)x + 1)(x^2 - sqrt(2)x + 1)";
 }
 
+/*cos(k pi/n), simplified. a whole turn is 2n*/
+static pcas_ast_t *cos_part(int k, int n) {
+    pcas_ast_t *c = ast_MakeUnary(OP_COS, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(k % (2 * n)), ast_MakeSymbol(SYM_PI)), ast_MakeInt(n)));
+
+    simplify(c, SIMP_ALL);
+    return c;
+}
+
+#define CYCLO_MAX 16
+
+/*a small whole number node, -1 for anything else*/
+static int whole_of(pcas_ast_t *e) {
+    double v;
+
+    if(e->type != NODE_NUMBER || !approx_double(e, &v) || v < 0 || v > 99 || v != floor(v))
+        return -1;
+    return (int)v;
+}
+
+/*x^m/(x^n + 1), m < n, n from 5 to CYCLO_MAX. roots e^(i t) with t = (2k-1)pi/n pair up into x^2 - 2cos(t)x + 1, each over -(2/n)(cos((m+1)t)x - cos(mt)). odd n has -1 left over. the pieces go back through quadratic_bottom*/
+static const char *cyclotomic(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *top, *bot, *sum, *piece, *pp, *qq, *Q;
+    int n, m = 0, k;
+    bool bad;
+
+    if(!isoptype(f, OP_DIV) || x->type != NODE_SYMBOL)
+        return NULL;
+    top = ast_ChildGet(f, 0);
+    bot = ast_ChildGet(f, 1);
+    if(!isoptype(bot, OP_ADD) || ast_ChildLength(bot) != 2)
+        return NULL;
+    bot = is_ast_int(ast_ChildGet(bot, 1), 1) ? ast_ChildGet(bot, 0) : is_ast_int(ast_ChildGet(bot, 0), 1) ? ast_ChildGet(bot, 1) : NULL;
+    if(bot == NULL)
+        return NULL;
+    if(!isoptype(bot, OP_POW) || !ast_Compare(ast_ChildGet(bot, 0), x))
+        return NULL;
+    n = whole_of(ast_ChildGet(bot, 1));
+    if(n < 5 || n > CYCLO_MAX)
+        return NULL;
+    if(isoptype(top, OP_POW) && ast_Compare(ast_ChildGet(top, 0), x))
+        m = whole_of(ast_ChildGet(top, 1));
+    else if(ast_Compare(top, x))
+        m = 1;
+    else if(!is_ast_int(top, 1))
+        return NULL;
+    if(m < 0 || m >= n)
+        return NULL;
+    if(2 * (m + 1) == n) { /*x^2/(x^6+1), usub doesn't take x^3*/
+        replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(m + 1)),
+                                       ast_MakeUnary(OP_TAN_INV, ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(m + 1)))));
+        return "u = x^(m+1), then 1/(u^2 + 1)";
+    }
+    for(k = 1; k < 2 * n; k++) { /*cos(pi/8) has no exact form here*/
+        piece = cos_part(k, n);
+        bad = has_operator(piece, OP_COS);
+        ast_Cleanup(piece);
+        if(bad)
+            return NULL;
+    }
+    sum = ast_MakeOperator(OP_ADD);
+    if(n % 2 != 0) {
+        piece = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt((m % 2 == 0 ? 1 : -1)), ast_MakeInt(n)),
+                               integral(ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeBinary(OP_ADD, ast_Copy(x), ast_MakeInt(1))), x));
+        ast_ChildAppend(sum, piece);
+    }
+    for(k = 1; 2 * k <= n; k++) {
+        pp =ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(-2), ast_MakeInt(n)), cos_part((m + 1) * (2 * k - 1), n));
+        qq = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(2), ast_MakeInt(n)), cos_part(m * (2 * k - 1), n));
+        Q = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(2)),
+                ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_MULT, ast_MakeInt(-2), cos_part(2 * k - 1, n)), ast_Copy(x))), ast_MakeInt(1));
+        piece = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, pp, ast_Copy(x)), qq);
+        simplify(piece, SIMP_ALL);
+        simplify(Q, SIMP_ALL);
+        ast_ChildAppend(sum, integral(ast_MakeBinary(OP_DIV, piece, Q), x));
+    }
+    replace_node(e, sum);
+    return "x^n + 1 = product of (x^2 - 2cos((2k-1)pi/n)x + 1)";
+}
+
 /*a coefficient poly_coefs left (NULL is 0), as its own copy*/
 static pcas_ast_t *coef_copy(pcas_ast_t *c) {
     return c != NULL ? ast_Copy(c) : ast_MakeInt(0);
@@ -2575,6 +2654,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     if((name = quadratic_bottom(e)) != NULL)
         return name;
     if((name = quartic_one(e)) != NULL)
+        return name;
+    if((name = cyclotomic(e)) != NULL)
         return name;
     if((name = reduction(e)) != NULL)
         return name;
