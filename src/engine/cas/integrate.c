@@ -2370,7 +2370,15 @@ static pcas_ast_t *cos_part(int k, int n) {
         j = n - j;
         sign = -1;
     }
-    if(n != 8 || (j != 1 && j != 3)) /*n = 5 (30 s+ in the nested radicals) and 12 (14 s) are left out*/
+    if(n == 5) { /*cos(pi/5) = (1 + sqrt(5))/4, cos(2pi/5) = (sqrt(5) - 1)/4*/
+        ast_Cleanup(c);
+        r = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, sqrt_of(ast_MakeInt(5)), ast_MakeInt(j == 1 ? 1 : -1)), ast_MakeInt(4));
+        if(sign < 0)
+            r = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), r);
+        simplify(r, SIMP_ALL);
+        return r;
+    }
+    if(n != 8 || (j != 1 && j != 3)) /*n = 12 (14 s in the nested radicals) is left out*/
         return c; /*still a cos, the caller gives up*/
     /*cos(pi/8), cos(3pi/8) = sqrt(2 +- sqrt(2))/2*/
     t = ast_MakeBinary(OP_ADD, ast_MakeInt(2), ast_MakeBinary(OP_MULT, ast_MakeInt(j == 1 ? 1 : -1), sqrt_of(ast_MakeInt(2))));
@@ -2463,6 +2471,36 @@ static const char *scale_binomial(pcas_ast_t *e, subs_t *subs) {
     return "u = x/c, c^n = |k|";
 }
 
+/*x^m/(x^5 - 1) is u = -x, (-1)^m u^m/(u^5 + 1) for cyclotomic*/
+static const char *cyclotomic_minus(pcas_ast_t *e, subs_t *subs) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *top, *bot, *u, *q;
+    int m = 0;
+
+    if(!isoptype(f, OP_DIV) || x->type != NODE_SYMBOL || subs->n >= SUBS_MAX)
+        return NULL;
+    top = ast_ChildGet(f, 0);
+    bot = ast_ChildGet(f, 1);
+    if(!isoptype(bot, OP_ADD) || ast_ChildLength(bot) != 2)
+        return NULL;
+    bot = is_ast_int(ast_ChildGet(bot, 1), -1) ? ast_ChildGet(bot, 0) : is_ast_int(ast_ChildGet(bot, 0), -1) ? ast_ChildGet(bot, 1) : NULL;
+    if(bot == NULL || !isoptype(bot, OP_POW) || !ast_Compare(ast_ChildGet(bot, 0), x) || whole_of(ast_ChildGet(bot, 1)) != 5)
+        return NULL;
+    if(isoptype(top, OP_POW) && ast_Compare(ast_ChildGet(top, 0), x))
+        m = whole_of(ast_ChildGet(top, 1));
+    else if(ast_Compare(top, x))
+        m = 1;
+    else if(!is_ast_int(top, 1))
+        return NULL;
+    if(m < 0 || m >= 5 || m == 2 || (u = fresh(subs)) == NULL)
+        return NULL;
+    q = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(m % 2 == 0 ? 1 : -1), ast_MakeBinary(OP_POW, ast_Copy(u), ast_MakeInt(m))),
+                       ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_Copy(u), ast_MakeInt(5)), ast_MakeInt(1)));
+    subs->u[subs->n] = u;
+    subs->g[subs->n++] = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(x));
+    replace_node(e, integral(q, u));
+    return "u = -x";
+}
+
 /*x^m/(x^n + 1), m < n, n from 5 to CYCLO_MAX, only where cos_part is exact (n = 8 by hand). roots e^(i t) with t = (2k-1)pi/n pair up into x^2 - 2cos(t)x + 1, each over -(2/n)(cos((m+1)t)x - cos(mt)). odd n has -1 left over. the pieces go back through quadratic_bottom*/
 static const char *cyclotomic(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *top, *bot, *sum, *piece, *pp, *qq, *Q;
@@ -2489,7 +2527,7 @@ static const char *cyclotomic(pcas_ast_t *e) {
         m = 1;
     else if(!is_ast_int(top, 1))
         return NULL;
-    if(m < 0 || m >= n)
+    if(m < 0 || m >= n || (n == 5 && m == 2)) /*x^2/(x^5 + 1) is 24 s in the nested radicals, the other four 1 s*/
         return NULL;
     if(2 * (m + 1) == n) { /*x^2/(x^6+1), usub doesn't take x^3*/
         replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(m + 1)),
@@ -3534,6 +3572,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     if((name = biquadratic(e)) != NULL)
         return name;
     if((name = cyclotomic(e)) != NULL)
+        return name;
+    if((name = cyclotomic_minus(e, subs)) != NULL)
         return name;
     if((name = scale_binomial(e, subs)) != NULL)
         return name;
