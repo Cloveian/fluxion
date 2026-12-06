@@ -1369,19 +1369,12 @@ static pcas_ast_t *cos_poly(const long *co, int d, pcas_ast_t *x) {
 }
 
 /*sin(k x) and friends as sin(x) and cos(x), in place. T = cos(kx) in cos(x), U with sin(kx) = sin(x) U*/
-static void open_multiples(pcas_ast_t *e, pcas_ast_t *x) {
-    pcas_ast_t *c, *T, *S, *s1;
-    OperatorType op;
+static void open_one(pcas_ast_t *e, pcas_ast_t *x, int k) {
+    pcas_ast_t *T, *S, *s1;
+    OperatorType op = optype(e);
     long t[MULTI_MAX + 2][MULTI_MAX + 2], u[MULTI_MAX + 2][MULTI_MAX + 2];
-    int k, a, j;
+    int a, j;
 
-    if(e->type != NODE_OPERATOR)
-        return;
-    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
-        open_multiples(c, x);
-    op = optype(e);
-    if((op != OP_SIN && op != OP_COS && !is_tan_family(op)) || (k = multiple_of(ast_ChildGet(e, 0), x)) == 0 || (abs(k) == 1 && (op == OP_SIN || op == OP_COS)))
-        return;
     a = abs(k);
     memset(t, 0, sizeof t);
     memset(u, 0, sizeof u);
@@ -1410,6 +1403,42 @@ static void open_multiples(pcas_ast_t *e, pcas_ast_t *x) {
     default: s1 = ast_MakeBinary(OP_DIV, ast_MakeInt(1), S); ast_Cleanup(T); break; /*csc*/
     }
     replace_node(e, s1);
+}
+
+static void open_multiples(pcas_ast_t *e, pcas_ast_t *x) {
+    pcas_ast_t *c;
+    OperatorType op;
+    int k;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        open_multiples(c, x);
+    op = optype(e);
+    if((op != OP_SIN && op != OP_COS && !is_tan_family(op)) || (k = multiple_of(ast_ChildGet(e, 0), x)) == 0 || (abs(k) == 1 && (op == OP_SIN || op == OP_COS)))
+        return;
+    open_one(e, x, k);
+}
+
+/*sin(4 asin(x)) and the like in an answer, 2 to MULTI_MAX times an inverse trig function, in sin(asin(x)) and cos(asin(x)) that simplify knows*/
+static void open_inverse_multiples(pcas_ast_t *e) {
+    pcas_ast_t *c, *w, *inv;
+    double k;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        open_inverse_multiples(c);
+    w = ast_ChildGet(e, 0);
+    if((!isoptype(e, OP_SIN) && !isoptype(e, OP_COS)) || !isoptype(w, OP_MULT) || ast_ChildLength(w) != 2)
+        return;
+    inv = ast_ChildGet(w, 1);
+    if(!is_inverse_trig(inv) || !approx_double(ast_ChildGet(w, 0), &k) || k != floor(k) || k < 2 || k > MULTI_MAX)
+        return;
+    inv = ast_Copy(inv);
+    open_one(e, inv, (int)k);
+    simplify(e, SIMP_ALL & ~SIMP_ID_TRIG); /*that one puts 2c^2 - 1 back as cos(2u)*/
+    ast_Cleanup(inv);
 }
 
 /*sin(6x)^3 cos(x), cos(x) tan(3x): angles that are different whole multiples of x, all of them written in sin(x) and cos(x)*/
@@ -3406,6 +3435,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
         if(s != NULL)
             steps_expr(s, ast_Copy(cur));
     }
+    open_inverse_multiples(cur);
     expand_bases(cur, x->op.symbol);
     return cur;
 }
@@ -4022,6 +4052,7 @@ bool eval_integral_nodes(pcas_ast_t *e) {
     if(ast_ChildLength(e) == 4 && (F = between(e, F, NULL)) == NULL)
         return changed;
     simplify(F, SIMP_ALL);
+    open_inverse_multiples(F); /*the simplify puts 2 sin(u) cos(u) next to sin(2u)*/
     replace_node(e, F);
     return true;
 }

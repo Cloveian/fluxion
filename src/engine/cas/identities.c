@@ -93,7 +93,15 @@ pcas_id_t id_trig_identities[ID_NUM_TRIG_IDENTITIES] = {
     {"sin(acos(X", "sqrt(1_X^2"},
     {"sin(atan(X", "X/sqrt(1+X^2"},
     {"tan(acos(X", "sqrt(1_X^2)/X"},
-    {"tan(asin(X", "X/(sqrt(1_X^2"}
+    {"tan(asin(X", "X/(sqrt(1_X^2"},
+
+    /*Fluxion: a double angle of an inverse, what a trig substitution leaves in an answer*/
+    {"cos(2asin(X", "1_2X^2"},
+    {"sin(2asin(X", "2Xsqrt(1_X^2"},
+    {"cos(2acos(X", "2X^2_1"},
+    {"sin(2acos(X", "2Xsqrt(1_X^2"},
+    {"cos(2atan(X", "(1_X^2)/(1+X^2"},
+    {"sin(2atan(X", "2X/(1+X^2"}
 };
 
 pcas_id_t id_trig_constants[ID_NUM_TRIG_CONSTANTS] = {
