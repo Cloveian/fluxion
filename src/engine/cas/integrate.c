@@ -2138,8 +2138,11 @@ static const char *reduction(pcas_ast_t *e) {
     int mult[FACTORS_MAX], nf = 0, i, j, dq, dp;
     bool ok, own = false; /*own: the bases are new trees from squarefree_split, not parts of g*/
 
-    if(!isoptype(f, OP_DIV) || x->type != NODE_SYMBOL || !numbers_and(f, var))
+    if(!isoptype(f, OP_DIV) || x->type != NODE_SYMBOL || !numbers_and(f, var)) {
+        ast_Cleanup(scale); /*made above*/
+        ast_Cleanup(sum);
         return NULL;
+    }
     dq = poly_degree(ast_ChildGet(f, 1), var, NULL);
     dp = poly_degree(ast_ChildGet(f, 0), var, NULL);
     if(dq < 2 || dp < 0 || dp >= dq || scale == NULL || sum == NULL || (g = ast_Copy(ast_ChildGet(f, 1))) == NULL) {
