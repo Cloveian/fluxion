@@ -2207,7 +2207,7 @@ static bool poly_split(pcas_ast_t *p, pcas_ast_t *x, pcas_ast_t *c[], int max) {
 #define NEG(a) ast_MakeBinary(OP_MULT, ast_MakeInt(-1), a)
 #define COPY(a) ast_Copy(a)
 
-/*(c3 x^3 + c2 x^2 + c1 x + c0)/(x^4 + a x^2 + b) with b = q^2 and p^2 = 2q - a over 0, as (alpha x + beta)/(x^2 + px + q) + (gamma x + delta)/(x^2 - px + q). 1/(x^4+1) is a case of it, 1/(x^4 - x^2 + 1) with p = sqrt(3) another. the pieces go on to quadratic_bottom*/
+/*(c3 x^3 + c2 x^2 + c1 x + c0)/(x^4 + a x^2 + b) with q = sqrt(b) (any b > 0) and p^2 = 2q - a over 0, as (alpha x + beta)/(x^2 + px + q) + (gamma x + delta)/(x^2 - px + q). 1/(x^4+1) is a case of it, 1/(x^4 - x^2 + 1) with p = sqrt(3) another. the pieces go on to quadratic_bottom*/
 static const char *biquadratic(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cb[5], *ct[4], *a, *b, *q, *p2, *p, *c[4], *w, *v, *Q1, *Q2, *sum;
     pcas_ast_t *piece[4];
@@ -2236,8 +2236,7 @@ static const char *biquadratic(pcas_ast_t *e) {
     simplify(p2, SIMP_ALL);
     p = NULL;
     sum = NULL;
-    if(is_ast_int(cb[1], 0) && is_ast_int(cb[3], 0) && approx_double(b, &bv) && bv > 0 && !has_operator(q, OP_ROOT) && !has_operator(q, OP_POW)
-       && approx_double(p2, &pv) && pv > 1e-9) {
+    if(is_ast_int(cb[1], 0) && is_ast_int(cb[3], 0) && approx_double(b, &bv) && bv > 0 && approx_double(p2, &pv) && pv > 1e-9) {
         p = sqrt_of(COPY(p2));
         simplify(p, SIMP_ALL);
         for(i = 0; i < 4; i++) { /*top over the bottom's lead, so the bottom is monic*/
