@@ -740,7 +740,6 @@ static bool run_one(editor_t *line, editor_t *shown) {
     return true;
 }
 
-/* each command inside the line worked out, innermost first, its answer in brackets where it was */
 /* "0.5 (numeric)" as just the number, takes ans. NULL when there's no memory for it */
 static ed_row_t *numeric_only(ed_row_t *ans) {
     char *text = ed_row_to_engine(ans), *tag;
@@ -755,6 +754,7 @@ static ed_row_t *numeric_only(ed_row_t *ans) {
     return num;
 }
 
+/* each command inside the line worked out, innermost first, its answer in brackets where it was */
 static bool run_inner(editor_t *work, editor_t *shown) {
     ed_row_t *row, *one, *ans;
     editor_t in;

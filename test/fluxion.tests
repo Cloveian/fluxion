@@ -1491,6 +1491,12 @@ simplify; integral(1/(X+1/X)^3,X); 1/(4(X^2+1)^2)_1/(2X^2+2)
 simplify; integral(X^4/(X^6+1),X); atan(X)/3+(sqrt(3)ln(abs(X^2_Xsqrt(3)+1)))/12+atan(2X_sqrt(3))/6+atan(2X+sqrt(3))/6_(sqrt(3)ln(abs(X^2+Xsqrt(3)+1)))/12
 simplify; integral(1/(X^6+1),X); atan(X)/3+atan(2X_sqrt(3))/6+(sqrt(3)ln(abs(X^2+Xsqrt(3)+1)))/12+atan(2X+sqrt(3))/6_(sqrt(3)ln(abs(X^2_Xsqrt(3)+1)))/12
 simplify; integral(X^2/(X^6+1),X); atan(X^3)/3
+simplify; integral(sqrt(X)/(1+X^(1/3)),X); 6atan(6rootX)+(6X^(7/6))/7+2sqrt(X)_(6X^(5/6))/5_6(6rootX)
+simplify; integral(sqrt(X)/(X^(1/3)+X^(1/4)),X); X+12ln(abs(12rootX+1))+(3X^(2/3))/2+(6X^(5/6))/5+(6X^(7/6))/7+2sqrt(X)+3(3rootX)+6(6rootX)_(12X^(5/12))/5_(12X^(13/12))/13_(4X^(3/4))/3_(12X^(11/12))/11_(12X^(7/12))/7_4(4rootX)_12(12rootX)
+simplify; integral(1/(X^6+1)^2,X); (5ln(abs(1+X^2+3^(1/2)X)))/(24*3^(1/2))+(5atan(2X+3^(1/2)))/36+X/(6+6X^6)_(5ln(abs(1+X^2_X3^(1/2))))/(24*3^(1/2))+(5atan(2X_3^(1/2)))/36+(5atan(X))/18
+simplify; integral(tanh(3X)^2*e^X,X); e^X_(atan(2e^X_3^(1/2)))/9+(2e^X)/(3+3e^(6X))+ln(abs(1+e^(2X)_e^X3^(1/2)))/(2*3^(3/2))_(atan(2e^X+3^(1/2)))/9_(ln(abs(1+e^(2X)+3^(1/2)e^X)))/(2*3^(3/2))_(2atan(e^X))/9
+simplify; integral((X^3+2X^2+1)/(2X^4+2),X); ln(abs(1+X^2+2^(1/2)X)abs(1+X^2_X2^(1/2)))/8_(ln(abs(1+X^2+2^(1/2)X)))/2^(7/2)+(3atan(1+X2^(1/2)))/2^(5/2)+ln(abs(1+X^2_X2^(1/2)))/(8*2^(1/2))+(3atan(-1+X2^(1/2))2^(1/2))/8
+simplify; integral(1/(X^4_X^2+1),X); (-ln(abs(1+X^2_X3^(1/2))))/(4*3^(1/2))+atan(2X_3^(1/2))/2+ln(abs(1+X^2+3^(1/2)X))/(4*3^(1/2))+atan(2X+3^(1/2))/2
 #k under 0 (roots that aren't rational) keeps a ln of the roots in place of the atan, values checked with mpmath
 simplify; integral(1/(X^2_3)^2,X); X/(18_6X^2)_(ln(abs(-3^(1/2)+X)/abs(3^(1/2)+X)))/(12*3^(1/2))
 simplify; integral(1/(X^2_3)^2,X,2,3); (-ln(abs(3_3^(1/2))/abs(3+3^(1/2))))/(4*3^(3/2))+1/4+ln(abs(2_3^(1/2))/abs(2+3^(1/2)))/(4*3^(3/2))
