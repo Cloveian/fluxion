@@ -1508,6 +1508,7 @@ simplify; integral(asinh(X),X); asinh(X)X_(1+X^2)^(1/2)
 simplify; integral(acosh(X),X); acosh(X)X_(-1+X^2)^(1/2)
 simplify; integral(atanh(X),X); atanh(X)X+ln(abs(-1+X^2))/2
 simplify; integral(acot(X),X); acot(X)X+ln(abs(1+X^2))/2
+simplify; integral(3^X*cos(2X),X); (3^Xln(3)cos(2X))/(4+ln(3)^2)+(2*3^Xsin(2X))/(4+ln(3)^2)
 simplify; cos(2asin(X)); 1_2X^2
 simplify; sin(2atan(X)); (2X)/(1+X^2)
 simplify; integral(X^2*sqrt(1_X^2),X); asin(X)/8_((1_X^2)^(1/2)X)/8+((1_X^2)^(1/2)X^3)/4

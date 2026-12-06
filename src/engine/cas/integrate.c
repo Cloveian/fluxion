@@ -3372,6 +3372,19 @@ static void expand_bases(pcas_ast_t *e, Symbol var) {
     }
 }
 
+/*3^x as e^(x ln(3)), so the e^(a x) rules take it*/
+static void bases_to_e(pcas_ast_t *e, Symbol var) {
+    pcas_ast_t *c;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        bases_to_e(c, var);
+    if(isoptype(e, OP_POW) && ast_ChildGet(e, 0)->type == NODE_NUMBER && has_symbol(ast_ChildGet(e, 1), var))
+        replace_node(e, ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER),
+                                       ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(e, 1)), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_Copy(ast_ChildGet(e, 0))))));
+}
+
 /*F for the integral node I, new. NULL when some piece has no rule. the lines go in s when it isn't NULL*/
 static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
     pcas_ast_t *cur, *found[STEPS_FOUND_MAX], *x = ast_ChildGet(I, 1), *t, *raw;
@@ -3389,7 +3402,10 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
     if((cur = integral(ast_Copy(ast_ChildGet(I, 0)), x)) == NULL)
         return NULL;
     subs.all = cur;
-    simplify(ast_ChildGet(cur, 0), SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL); /*sqrt(x) is x^(1/2) for the rules*/    if(s != NULL && (t = ast_Copy(I)) != NULL) {
+    simplify(ast_ChildGet(cur, 0), SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL); /*sqrt(x) is x^(1/2) for the rules*/
+    if(x->type == NODE_SYMBOL && (has_operator(ast_ChildGet(cur, 0), OP_SIN) || has_operator(ast_ChildGet(cur, 0), OP_COS)))
+        bases_to_e(ast_ChildGet(cur, 0), x->op.symbol);
+    if(s != NULL && (t = ast_Copy(I)) != NULL) {
         simplify(ast_ChildGet(t, 0), SIMP_LIGHT);
         l = steps_expr(s, t);
     }
