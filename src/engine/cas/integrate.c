@@ -1289,6 +1289,23 @@ static const char *multiple_angle(pcas_ast_t *e) {
     return "sin(kx) and cos(kx) in sin(x) and cos(x)";
 }
 
+/*sec(x)^2 cos(x) is 1/cos(x), by parts on it never ended*/
+static const char *reciprocal_pair(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *g;
+
+    if(!(has_operator(f, OP_SEC) && has_operator(f, OP_COS)) && !(has_operator(f, OP_CSC) && has_operator(f, OP_SIN)))
+        return NULL;
+    g = ast_Copy(f);
+    to_sin_cos(g, false);
+    simplify(g, SIMP_LIGHT | SIMP_LIKE_TERMS);
+    if(ast_Compare(g, f)) {
+        ast_Cleanup(g);
+        return NULL;
+    }
+    replace_node(e, integral(g, ast_ChildGet(e, 1)));
+    return "sec(x) = 1/cos(x)";
+}
+
 /*sin(2x)/(1+cos(x)): the double angle opened up so u = cos(x) fits*/
 static const char *double_angle(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *g;
@@ -2931,6 +2948,7 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *n, *c, *rest;
     const char *name;
 
+
     if(!has_symbol(f, x->op.symbol)) { /*3 is 3x*/
         replace_node(e, ast_MakeBinary(OP_MULT, ast_Copy(f), ast_Copy(x)));
         return "int c dx = cx";
@@ -3032,6 +3050,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     if(has_e_power(f) && (name = hyperbolic_form(e)) != NULL) /*e^x sinh(2x) goes round in circles by parts*/
         return name;
     if((name = multiple_angle(e)) != NULL)
+        return name;
+    if((name = reciprocal_pair(e)) != NULL)
         return name;
     if((name = by_parts(e, subs)) != NULL)
         return name;
