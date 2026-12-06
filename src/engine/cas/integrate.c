@@ -674,6 +674,8 @@ static bool exp_rates(pcas_ast_t *e, pcas_ast_t *x, double *k, int *n) {
         return true;
     if(isoptype(e, OP_POW) && ast_ChildGet(e, 0)->type == NODE_SYMBOL && ast_ChildGet(e, 0)->op.symbol == SYM_EULER && has_symbol(ast_ChildGet(e, 1), x->op.symbol)) {
         ratio = ast_MakeBinary(OP_DIV, ast_Copy(ast_ChildGet(e, 1)), ast_Copy(x));
+        if(ratio == NULL)
+            return false;
         simplify(ratio, SIMP_ALL);
         ok = *n < 6 && !has_symbol(ratio, x->op.symbol) && approx_double(ratio, &k[*n]) && k[*n] != 0;
         (*n)++;
@@ -1320,9 +1322,11 @@ static int multiple_of(pcas_ast_t *u, pcas_ast_t *x) {
         return 0;
     if(approx_double(a, &v) && v == floor(v) && fabs(v) <= MULTI_MAX && v != 0) {
         rest = ast_MakeBinary(OP_ADD, ast_Copy(u), ast_MakeBinary(OP_MULT, ast_MakeInt(-(long)v), ast_Copy(x)));
-        simplify(rest, SIMP_ALL);
-        if(is_ast_int(rest, 0))
-            k = (int)v;
+        if(rest != NULL) {
+            simplify(rest, SIMP_ALL);
+            if(is_ast_int(rest, 0))
+                k = (int)v;
+        }
         ast_Cleanup(rest);
     }
     ast_Cleanup(a);
@@ -3478,15 +3482,18 @@ static void expand_bases(pcas_ast_t *e, Symbol var) {
 
 /*3^x as e^(x ln(3)), so the e^(a x) rules take it*/
 static void bases_to_e(pcas_ast_t *e, Symbol var) {
-    pcas_ast_t *c;
+    pcas_ast_t *c, *r;
 
     if(e->type != NODE_OPERATOR)
         return;
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
         bases_to_e(c, var);
-    if(isoptype(e, OP_POW) && ast_ChildGet(e, 0)->type == NODE_NUMBER && has_symbol(ast_ChildGet(e, 1), var))
-        replace_node(e, ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER),
-                                       ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(e, 1)), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_Copy(ast_ChildGet(e, 0))))));
+    if(isoptype(e, OP_POW) && ast_ChildLength(e) == 2 && ast_ChildGet(e, 0)->type == NODE_NUMBER && has_symbol(ast_ChildGet(e, 1), var)) {
+        r = ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER),
+                           ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(e, 1)), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_Copy(ast_ChildGet(e, 0)))));
+        if(r != NULL) /*out of memory leaves it as it was*/
+            replace_node(e, r);
+    }
 }
 
 /*F for the integral node I, new. NULL when some piece has no rule. the lines go in s when it isn't NULL*/
@@ -3507,7 +3514,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
         return NULL;
     subs.all = cur;
     simplify(ast_ChildGet(cur, 0), SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL); /*sqrt(x) is x^(1/2) for the rules*/
-    if(x->type == NODE_SYMBOL && (has_operator(ast_ChildGet(cur, 0), OP_SIN) || has_operator(ast_ChildGet(cur, 0), OP_COS)))
+    if(x != NULL && x->type == NODE_SYMBOL && (has_operator(ast_ChildGet(cur, 0), OP_SIN) || has_operator(ast_ChildGet(cur, 0), OP_COS)))
         bases_to_e(ast_ChildGet(cur, 0), x->op.symbol);
     if(s != NULL && (t = ast_Copy(I)) != NULL) {
         simplify(ast_ChildGet(t, 0), SIMP_LIGHT);
