@@ -1778,6 +1778,75 @@ static int solve_abs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **o
     return keep_checked(expr, var, out, n, false);
 }
 
+/*c b^f read off t, c without the var and b a number or e. *pw is inside t, *coef new. 3^(x-1) or 5 2^x or 2^x/3*/
+static bool exp_term(pcas_ast_t *t, Symbol var, pcas_ast_t **coef, pcas_ast_t **pw) {
+    pcas_ast_t *c, *inner, *den;
+
+    *coef = *pw = NULL;
+    if(isoptype(t, OP_DIV) && !has_symbol(ast_ChildGet(t, 1), var) && exp_term(ast_ChildGet(t, 0), var, &inner, pw)) {
+        den = ast_Copy(ast_ChildGet(t, 1));
+        *coef = ast_MakeBinary(OP_DIV, inner, den);
+        return *coef != NULL;
+    }
+    if(isoptype(t, OP_POW)) {
+        *pw = t;
+        *coef = ast_MakeInt(1);
+    } else if(isoptype(t, OP_MULT)) {
+        *coef = ast_MakeOperator(OP_MULT);
+        for(c = ast_ChildGet(t, 0); c != NULL && *coef != NULL; c = c->next) {
+            if(!has_symbol(c, var))
+                ast_ChildAppend(*coef, ast_Copy(c));
+            else if(isoptype(c, OP_POW) && *pw == NULL)
+                *pw = c;
+            else {
+                ast_Cleanup(*coef); /*two powers, or a var in some other shape*/
+                *coef = *pw = NULL;
+            }
+        }
+    }
+    if(*pw != NULL && *coef != NULL && !has_symbol(ast_ChildGet(*pw, 0), var) && has_symbol(ast_ChildGet(*pw, 1), var)
+       && (ast_ChildGet(*pw, 0)->type == NODE_NUMBER || (ast_ChildGet(*pw, 0)->type == NODE_SYMBOL && ast_ChildGet(*pw, 0)->op.symbol == SYM_EULER)))
+        return true;
+    ast_Cleanup(*coef);
+    *coef = *pw = NULL;
+    return false;
+}
+
+/*Fluxion: c1 a^f + c2 b^g = 0 with *dih*ferent number bases, 2^x = 3^(x-1). logs of both sides, f ln(a) - g ln(b) = ln(-c2/c1), and that one is linear*/
+static int solve_exp_bases(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
+    pcas_ast_t *c1, *c2, *p1, *p2, *k, *eq;
+    double kv;
+    int n;
+
+    if(!isoptype(e, OP_ADD) || ast_ChildLength(e) != 2 || !exp_term(ast_ChildGet(e, 0), var, &c1, &p1))
+        return SOLVE_UNKNOWN;
+    if(!exp_term(ast_ChildGet(e, 1), var, &c2, &p2)) {
+        ast_Cleanup(c1);
+        return SOLVE_UNKNOWN;
+    }
+    k = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_DIV, c2, c1)); /*takes both*/
+    if(k == NULL || ast_Compare(ast_ChildGet(p1, 0), ast_ChildGet(p2, 0))) { /*the same base is isolate's, or atom's*/
+        ast_Cleanup(k);
+        return SOLVE_UNKNOWN;
+    }
+    simplify(k, SIMP_ALL);
+    if(!approx_double(k, &kv) || kv <= 0) {
+        ast_Cleanup(k);
+        return SOLVE_UNKNOWN;
+    }
+    eq = ast_MakeBinary(OP_ADD,
+            ast_MakeBinary(OP_ADD,
+                ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(p1, 1)), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_Copy(ast_ChildGet(p1, 0)))),
+                ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(p2, 1)), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_Copy(ast_ChildGet(p2, 0)))))),
+            ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), k)));
+    if(eq == NULL)
+        return SOLVE_UNKNOWN;
+    simplify(eq, SIMP_ALL);
+    n = solve_ex(eq, var, out, complex);
+    ast_Cleanup(eq);
+    return keep_checked(expr, var, out, n, false);
+}
+
 /*Fluxion: ln(u) + ln(w) + rest = 0 with var in more than one log, ln(x) + ln(x + 2) = 3. the logs go into one, u^a w^b = e^(-rest),
 that gets solved and the roots that put any argument at 0 or under go (the one log case is isolate's)*/
 static int solve_logs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
@@ -2240,6 +2309,10 @@ int solve_ex(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
     if(n == SOLVE_UNKNOWN && !pcas_cancelled) { /*Fluxion*/
         clear_roots(out);
         n = solve_logs(e, expr, var, out, complex);
+    }
+    if(n == SOLVE_UNKNOWN && !pcas_cancelled) { /*Fluxion*/
+        clear_roots(out);
+        n = solve_exp_bases(e, expr, var, out, complex);
     }
     if(n == SOLVE_UNKNOWN && !pcas_cancelled) { /*Fluxion*/
         clear_roots(out);
