@@ -4,6 +4,8 @@
 #include "steps.h"
 #include "../parser.h"
 
+#include <math.h>
+
 #define TRIES_MAX 6 /*cancels and l'hopitals before it gives up, (1-cos(x))/x^2 takes 2*/
 
 /*e with var = a and simplified, new. NULL once cancelled or out of memory*/
@@ -1389,6 +1391,61 @@ static step_t *round_lines(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var
     return NULL;
 }
 
+/*the first floor, ceil or sign with var in it*/
+static pcas_ast_t *find_step(pcas_ast_t *e, pcas_ast_t *var) {
+    pcas_ast_t *c, *r;
+
+    if(e->type != NODE_OPERATOR || !has_symbol(e, var->op.symbol))
+        return NULL;
+    if(isoptype(e, OP_INT) || isoptype(e, OP_CEIL) || isoptype(e, OP_SIGN))
+        return e;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if((r = find_step(c, var)) != NULL)
+            return r;
+    return NULL;
+}
+
+/*limit with floor, ceil and sign swapped for the constant they are on that side of a jump, dir 0 does both (dne if they differ). NULL when nothing jumps at a*/
+static pcas_ast_t *step_limit(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir) {
+    pcas_ast_t *g, *t, *out = NULL, *other;
+    double av, v, up, down, k;
+    int heading, side;
+
+    if(!has_operator(f, OP_INT) && !has_operator(f, OP_CEIL) && !has_operator(f, OP_SIGN))
+        return NULL;
+    if(!approx_double(a, &av) || (g = ast_Copy(f)) == NULL)
+        return NULL;
+    if((t = find_step(g, var)) == NULL) {
+        ast_Cleanup(g);
+        return NULL;
+    }
+    if(!number_at(ast_ChildGet(t, 0), var, av, &v) || !number_at(ast_ChildGet(t, 0), var, av + 1e-6, &up) || !number_at(ast_ChildGet(t, 0), var, av - 1e-6, &down)
+       || fabs(v - floor(v + 0.5)) > 1e-9 || (isoptype(t, OP_SIGN) && fabs(v) > 1e-9) || up == down) {
+        ast_Cleanup(g);
+        return NULL; /*not at a jump, or no telling which way g goes*/
+    }
+    heading = up > down ? 1 : -1;
+    if(dir == 0) { /*left and right, equal is the limit*/
+        out = step_limit(f, var, a, 1);
+        other = step_limit(f, var, a, -1);
+        if(out != NULL && other != NULL && !ast_Compare(out, other)) {
+            ast_Cleanup(out);
+            out = ast_MakeSymbol(SYM_DNE);
+        }
+        ast_Cleanup(other);
+        ast_Cleanup(g);
+        return out;
+    }
+    side = dir > 0 ? 1 : -1;
+    v = floor(v + 0.5);
+    k = isoptype(t, OP_SIGN) ? (double)(side * heading) : isoptype(t, OP_CEIL) ? (side * heading > 0 ? v + 1 : v) : (side * heading > 0 ? v : v - 1);
+    replace_node(t, ast_MakeInt((long)k));
+    simplify(g, SIMP_ALL);
+    out = limit_of(g, var, a, NULL, false, dir);
+    ast_Cleanup(g);
+    return out;
+}
+
 /*b^e with x in both (sin(x)/x)^(1/x^2): e^(lim of e ln(b)), NULL when that has no finite limit*/
 static pcas_ast_t *power_limit(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir) {
     pcas_ast_t *g, *L, *out = NULL, *base, *ex;
@@ -1461,6 +1518,10 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
     }
     if(has_symbol(a, SYM_INF)) /*inf+1, 2inf*/
         return NULL;
+    if(!pcas_cancelled && (out = step_limit(f, var, a, dir)) != NULL) {
+        step(s, l, "floor, ceil and sign are constant on each side", ast_Copy(out));
+        return out;
+    }
     if((out = squeezed(f, var, a, dir, s, l, &end)) != NULL) {
         step(s, end, "g <= f <= h, lim g = lim h = L", ast_Copy(out));
         return out;
