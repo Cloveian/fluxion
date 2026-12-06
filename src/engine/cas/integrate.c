@@ -527,9 +527,52 @@ static int root_index(pcas_ast_t *e, pcas_ast_t *x, int n) {
     return n;
 }
 
+/*the k of every e^(k x) in e, up to 6 of them. false when an exponent has x in it some other way (e^(x^2), e^(x+1))*/
+static bool exp_rates(pcas_ast_t *e, pcas_ast_t *x, double *k, int *n) {
+    pcas_ast_t *c, *ratio;
+    bool ok = true;
+
+    if(e->type != NODE_OPERATOR)
+        return true;
+    if(isoptype(e, OP_POW) && ast_ChildGet(e, 0)->type == NODE_SYMBOL && ast_ChildGet(e, 0)->op.symbol == SYM_EULER && has_symbol(ast_ChildGet(e, 1), x->op.symbol)) {
+        ratio = ast_MakeBinary(OP_DIV, ast_Copy(ast_ChildGet(e, 1)), ast_Copy(x));
+        simplify(ratio, SIMP_ALL);
+        ok = *n < 6 && !has_symbol(ratio, x->op.symbol) && approx_double(ratio, &k[*n]) && k[*n] != 0;
+        (*n)++;
+        ast_Cleanup(ratio);
+        return ok;
+    }
+    for(c = ast_ChildGet(e, 0); c != NULL && ok; c = c->next)
+        ok = exp_rates(c, x, k, n);
+    return ok;
+}
+
+/*e^(s x) for the biggest s that all of the e^(k x) in f are whole powers of, 1/(e^x+e^(-x)) and 1/(e^(2x)+1) are both u = e^x. NULL when there's one rate or none*/
+static pcas_ast_t *exp_step(pcas_ast_t *f, pcas_ast_t *x) {
+    double k[6];
+    long num, g = 0;
+    int n = 0, q, i;
+
+    if(!exp_rates(f, x, k, &n) || n < 2)
+        return NULL;
+    for(q = 1; q <= ROOT_MAX; q++) {
+        for(i = 0; i < n && fabs(k[i] * q - floor(k[i] * q + 0.5)) < 1e-9; i++)
+            ;
+        if(i == n)
+            break;
+    }
+    if(q > ROOT_MAX)
+        return NULL;
+    for(i = 0; i < n; i++) {
+        num = (long)fabs(floor(k[i] * q + 0.5));
+        g = gcd_small(g, num);
+    }
+    return ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER), ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(g), ast_MakeInt(q)), ast_Copy(x)));
+}
+
 /*u = some piece g where f/g' is all g, 2x cos(x^2) is cos(u) with u = x^2. the integral of f dx becomes the one of f/g' du*/
 static const char *usub(pcas_ast_t *e, subs_t *subs) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *angle = NULL, *sq = NULL, *rt = NULL;
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *angle = NULL, *sq = NULL, *rt = NULL, *ex = NULL;
     unsigned short how = SIMP_ALL; /*the identity passes were most of the time on a plain fraction, nothing in it for them*/
     int n, i, root;
 
@@ -546,6 +589,8 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
     root = root_index(f, x, 1);
     if(n < CANDS_MAX && root > 1 && (rt = ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(root)))) != NULL)
         cand[n++] = rt; /*x^(2/3) and x^(1/2) are u^4 and u^3 for u = x^(1/6)*/
+    if(n < CANDS_MAX && (ex = exp_step(f, x)) != NULL)
+        cand[n++] = ex;
     for(i = 0; i < n && !pcas_cancelled; i++) {
         d = slope_of(cand[i], x);
         if(d != NULL && is_ast_int(d, 0)) { /*sin(x)^2 + cos(x)^2 never moves, dividing by its slope is 1/0*/
@@ -585,12 +630,14 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
             replace_node(e, integral(q, u));
             ast_Cleanup(sq);
             ast_Cleanup(rt);
+            ast_Cleanup(ex);
             return "u = g(x), du = g'(x) dx";
         }
         ast_Cleanup(q);
     }
     ast_Cleanup(sq);
     ast_Cleanup(rt);
+    ast_Cleanup(ex);
     ast_Cleanup(u);
     return NULL;
 }
@@ -1306,10 +1353,37 @@ static pcas_ast_t *factor_power(pcas_ast_t *b, int p) {
     return p == 1 ? ast_Copy(b) : ast_MakeBinary(OP_POW, ast_Copy(b), ast_MakeInt(p));
 }
 
+/*g after factor(): the number part into *scale (new, from what it is going in) and each factor with var in it as base[i]^mult[i], base pointing into g. false for a power that isn't a whole number from 2 up, or more than max factors or a power over max*/
+static bool split_factors(pcas_ast_t *g, Symbol var, pcas_ast_t *base[], int mult[], int max, int *nf, pcas_ast_t **scale) {
+    pcas_ast_t *c, *b;
+    mp_small m;
+
+    *nf = 0;
+    for(c = isoptype(g, OP_MULT) ? ast_ChildGet(g, 0) : g; c != NULL; c = isoptype(g, OP_MULT) ? c->next : NULL) {
+        b = c;
+        m = 1;
+        if(!has_symbol(c, var)) {
+            *scale = ast_MakeBinary(OP_MULT, *scale, ast_Copy(c));
+            continue;
+        }
+        if(isoptype(c, OP_POW)) {
+            b = ast_ChildGet(c, 0);
+            if(ast_ChildGet(c, 1)->type != NODE_NUMBER || !mp_rat_is_integer(ast_ChildGet(c, 1)->op.num)
+               || mp_int_to_int(mp_rat_numer_ref(ast_ChildGet(c, 1)->op.num), &m) != MP_OK || m < 2 || m > max)
+                return false;
+        }
+        if(*nf == max)
+            return false;
+        base[*nf] = b;
+        mult[(*nf)++] = (int)m;
+    }
+    return true;
+}
+
 /*P/Q with Q a product of factors of degree 1 or 2 to a power, a number for each lead, at most 6 in all (x^2 (x+1), (x-1)(x^2+4), (x^2+1)^2, x^2 (4+6x)): a term for each power, A/(x-r)^j or (Bx+C)/(x^2+..)^j. the numbers come from the identity P = sum of numirators times the rest of Q, taken at deg Q points. new, NULL when it isn't that*/
 static pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var) {
     static const int at[SYSTEM_MAX] = { 0, 1, -1, 2, -2, 3 };
-    pcas_ast_t *g = ast_Copy(bottom), *lead = NULL, *base[SYSTEM_MAX], *scale = ast_MakeInt(1), *x = ast_MakeSymbol(var), *c, *sum = NULL, *total, *term, *eqs[SYSTEM_MAX] = { NULL };
+    pcas_ast_t *g = ast_Copy(bottom), *lead = NULL, *base[SYSTEM_MAX], *scale = ast_MakeInt(1), *x = ast_MakeSymbol(var), *sum = NULL, *total, *term, *eqs[SYSTEM_MAX] = { NULL };
     pcas_ast_t *out[SYSTEM_SETS][SYSTEM_MAX] = { { NULL } };
     Symbol unk[SYSTEM_MAX];
     int dq = poly_degree(bottom, var, NULL), dp = poly_degree(top, var, NULL), nf = 0, deg = 0, nu = 0, nt = 0, i, j, k, sets;
@@ -1319,30 +1393,15 @@ static pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol v
     if(g == NULL || scale == NULL || x == NULL || dq < 2 || dq > SYSTEM_MAX || dp < 0 || dp >= dq)
         goto done;
     factor(g, FAC_POLYNOMIAL);
-    for(c = isoptype(g, OP_MULT) ? ast_ChildGet(g, 0) : g; c != NULL; c = isoptype(g, OP_MULT) ? c->next : NULL) {
-        pcas_ast_t *b = c;
-        mp_small m = 1;
-        int d;
-
-        if(!has_symbol(c, var)) {
-            scale = ast_MakeBinary(OP_MULT, scale, ast_Copy(c));
-            continue;
-        }
-        if(isoptype(c, OP_POW)) {
-            b = ast_ChildGet(c, 0);
-            if(ast_ChildGet(c, 1)->type != NODE_NUMBER || !mp_rat_is_integer(ast_ChildGet(c, 1)->op.num)
-               || mp_int_to_int(mp_rat_numer_ref(ast_ChildGet(c, 1)->op.num), &m) != MP_OK || m < 2 || m > SYSTEM_MAX)
-                goto done;
-        }
-        d = poly_degree(b, var, &lead);
-        if(d < 1 || d > 2 || nf == SYSTEM_MAX || lead == NULL || lead->type != NODE_NUMBER) /*3x+1 is fine, a letter in the lead isn't*/
+    if(!split_factors(g, var, base, mult, SYSTEM_MAX, &nf, &scale))
+        goto done;
+    for(i = 0; i < nf; i++) {
+        dg[i] = poly_degree(base[i], var, &lead);
+        if(dg[i] < 1 || dg[i] > 2 || lead == NULL || lead->type != NODE_NUMBER) /*3x+1 is fine, a letter in the lead isn't*/
             goto done;
         ast_Cleanup(lead);
         lead = NULL;
-        base[nf] = b;
-        mult[nf] = (int)m;
-        dg[nf++] = d;
-        deg += (int)m * d;
+        deg += mult[i] * dg[i];
     }
     if(deg != dq || (nf == 1 && (mult[0] == 1 || dg[0] == 2))) /*one factor on its own is quadratic_bottom's, a quadratic to a power splits into itself*/
         goto done;
@@ -1433,6 +1492,194 @@ static const char *partial_fractions(pcas_ast_t *e) {
         return NULL;
     replace_node(e, each);
     return "P/Q = A/(x - a)^j + (Bx + C)/(x^2 + b)^j";
+}
+
+/*numbers and var only, sums products powers and fractoins of them*/
+static bool numbers_and(pcas_ast_t *e, Symbol var) {
+    pcas_ast_t *c;
+
+    if(e->type == NODE_NUMBER)
+        return true;
+    if(e->type == NODE_SYMBOL)
+        return e->op.symbol == var;
+    if(!isoptype(e, OP_ADD) && !isoptype(e, OP_MULT) && !isoptype(e, OP_POW) && !isoptype(e, OP_DIV))
+        return false;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(!numbers_and(c, var))
+            return false;
+    return true;
+}
+
+/*a polynomial multiplied out, e taken*/
+static pcas_ast_t *poly_tidy(pcas_ast_t *e) {
+    expand(e, EXP_ALL);
+    simplify(e, SIMP_LIGHT | SIMP_LIKE_TERMS);
+    return e;
+}
+
+static pcas_ast_t *poly_mult(pcas_ast_t *a, pcas_ast_t *b) {
+    return poly_tidy(ast_MakeBinary(OP_MULT, ast_Copy(a), ast_Copy(b)));
+}
+
+static pcas_ast_t *poly_minus(pcas_ast_t *a, pcas_ast_t *b) {
+    return poly_tidy(ast_MakeBinary(OP_ADD, ast_Copy(a), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(b))));
+}
+
+static pcas_ast_t *poly_mod(pcas_ast_t *a, pcas_ast_t *b, Symbol var) {
+    pcas_ast_t *r = poly_remainder(a, b, var);
+
+    return r != NULL ? poly_tidy(r) : NULL;
+}
+
+/*a/b when it divides evenly, NULL when it doesn't*/
+static pcas_ast_t *poly_exact(pcas_ast_t *a, pcas_ast_t *b, Symbol var) {
+    bool exact;
+    pcas_ast_t *q = poly_quotient(a, b, var, &exact);
+
+    if(q == NULL || exact)
+        return q != NULL ? poly_tidy(q) : NULL;
+    ast_Cleanup(q);
+    return NULL;
+}
+
+/*s with s a = 1 mod b by Euclid on the remainders, the t of t0 - q t1 riding along. new, NULL when a and b share a factor*/
+static pcas_ast_t *inverse_mod(pcas_ast_t *a, pcas_ast_t *b, Symbol var) {
+    pcas_ast_t *r0 = poly_tidy(ast_Copy(b)), *r1 = poly_mod(a, b, var), *t0 = ast_MakeInt(0), *t1 = ast_MakeInt(1), *q, *r2, *t2, *qt, *s = NULL;
+    bool exact;
+    int guard;
+
+    for(guard = 0; r1 != NULL && !is_ast_int(r1, 0) && poly_degree(r1, var, NULL) > 0 && guard < 40 && !pcas_cancelled; guard++) {
+        q = poly_quotient(r0, r1, var, &exact);
+        r2 = poly_mod(r0, r1, var);
+        qt = q != NULL ? poly_mult(q, t1) : NULL;
+        t2 = qt != NULL ? poly_minus(t0, qt) : NULL;
+        ast_Cleanup(q);
+        ast_Cleanup(qt);
+        ast_Cleanup(r0);
+        ast_Cleanup(t0);
+        r0 = r1;
+        t0 = t1;
+        r1 = t2 != NULL ? r2 : NULL;
+        t1 = t2;
+        if(t2 == NULL)
+            ast_Cleanup(r2);
+    }
+    if(r1 != NULL && t1 != NULL && !is_ast_int(r1, 0) && poly_degree(r1, var, NULL) == 0)
+        s = poly_tidy(ast_MakeBinary(OP_MULT, ast_Copy(t1), ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_Copy(r1))));
+    ast_Cleanup(r0);
+    ast_Cleanup(r1);
+    ast_Cleanup(t0);
+    ast_Cleanup(t1);
+    return s;
+}
+
+/*B/V^m for squarefree V, one power at a time: B = B1 V' + C1 V gives -B1/((m-1) V^(m-1)) and C1 + B1'/(m-1) over V^(m-1). the rational parts into sum, and the integral left over V. false when it didn't work out*/
+static bool reduce_power(pcas_ast_t *sum, pcas_ast_t *B, pcas_ast_t *V, int m, pcas_ast_t *scale, pcas_ast_t *x) {
+    Symbol var = x->op.symbol;
+    pcas_ast_t *dV = slope_of(V, x), *s = NULL, *cur = ast_Copy(B), *sb, *B1, *prod, *diff, *C1, *den, *dB1, *top;
+    bool ok = dV != NULL && cur != NULL;
+
+    if(ok) {
+        poly_tidy(dV);
+        s = inverse_mod(dV, V, var);
+        ok = s != NULL;
+    }
+    for(; ok && m > 1 && !pcas_cancelled; m--) {
+        sb = poly_mult(cur, s);
+        B1 = poly_mod(sb, V, var);
+        prod = B1 != NULL ? poly_mult(B1, dV) : NULL;
+        diff = prod != NULL ? poly_minus(cur, prod) : NULL;
+        C1 = diff != NULL ? poly_exact(diff, V, var) : NULL;
+        ok = C1 != NULL && (dB1 = slope_of(B1, x)) != NULL;
+        if(ok) {
+            den = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_MULT, ast_Copy(scale), ast_MakeInt(m - 1)), factor_power(V, m - 1));
+            simplify(den, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL);
+            ast_ChildAppend(sum, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(B1)), den));
+            top = poly_tidy(ast_MakeBinary(OP_ADD, ast_Copy(C1), ast_MakeBinary(OP_MULT, dB1, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(m - 1)))));
+            ast_Cleanup(cur);
+            cur = top;
+        }
+        ast_Cleanup(sb);
+        ast_Cleanup(B1);
+        ast_Cleanup(prod);
+        ast_Cleanup(diff);
+        ast_Cleanup(C1);
+    }
+    if(ok && !is_ast_int(cur, 0)) {
+        den = ast_MakeBinary(OP_MULT, ast_Copy(scale), ast_Copy(V));
+        simplify(den, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL);
+        ast_ChildAppend(sum, integral(ast_MakeBinary(OP_DIV, cur, den), x));
+        cur = NULL;
+    }
+    ast_Cleanup(cur);
+    ast_Cleanup(dV);
+    ast_Cleanup(s);
+    return ok;
+}
+
+#define FACTORS_MAX 6 /*different factors in a bottom taken by reduction*/
+
+/*P/Q for any Q that factors, P of a lower degree: each factor b^m split off by B U + C b^m = P (extended gcd), then b^m taken down to b a power at a time. no cap on the degree, partial_general's system of unknowns was*/
+static const char *reduction(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *g, *scale = ast_MakeInt(1), *sum = ast_MakeOperator(OP_ADD), *A = NULL, *W, *U, *s, *B, *C, *base[FACTORS_MAX];
+    Symbol var = x->op.symbol;
+    int mult[FACTORS_MAX], nf = 0, i, j, dq, dp;
+    bool ok;
+
+    if(!isoptype(f, OP_DIV) || x->type != NODE_SYMBOL || !numbers_and(f, var))
+        return NULL;
+    dq = poly_degree(ast_ChildGet(f, 1), var, NULL);
+    dp = poly_degree(ast_ChildGet(f, 0), var, NULL);
+    if(dq < 2 || dp < 0 || dp >= dq || scale == NULL || sum == NULL || (g = ast_Copy(ast_ChildGet(f, 1))) == NULL) {
+        ast_Cleanup(scale);
+        ast_Cleanup(sum);
+        return NULL;
+    }
+    factor(g, FAC_POLYNOMIAL);
+    ok = split_factors(g, var, base, mult, FACTORS_MAX, &nf, &scale) && nf > 0 && (nf > 1 || mult[0] > 1) && (A = poly_tidy(ast_Copy(ast_ChildGet(f, 0)))) != NULL;
+    for(i = 0; ok && i < nf && !pcas_cancelled; i++) {
+        W = factor_power(base[i], mult[i]);
+        B = C = NULL;
+        if(i == nf - 1) {
+            B = ast_Copy(A);
+        } else {
+            U = ast_MakeOperator(OP_MULT);
+            for(j = i + 1; j < nf; j++)
+                ast_ChildAppend(U, factor_power(base[j], mult[j]));
+            poly_tidy(U);
+            s = inverse_mod(U, W, var);
+            if(s != NULL) {
+                pcas_ast_t *sa = poly_mult(A, s), *bu, *rest;
+
+                B = poly_mod(sa, W, var);
+                bu = B != NULL ? poly_mult(B, U) : NULL;
+                rest = bu != NULL ? poly_minus(A, bu) : NULL; /*A - B U, W goes into it*/
+                C = rest != NULL ? poly_exact(rest, W, var) : NULL;
+                ast_Cleanup(sa);
+                ast_Cleanup(bu);
+                ast_Cleanup(rest);
+            }
+            ast_Cleanup(s);
+            ast_Cleanup(U);
+            ok = C != NULL;
+        }
+        ok = ok && B != NULL && reduce_power(sum, B, base[i], mult[i], scale, x);
+        ast_Cleanup(W);
+        ast_Cleanup(B);
+        ast_Cleanup(A);
+        A = C;
+    }
+    if(!ok || ast_ChildLength(sum) == 0) {
+        ast_Cleanup(A);
+        ast_Cleanup(g);
+        ast_Cleanup(scale);
+        ast_Cleanup(sum);
+        return NULL;
+    }
+    ast_Cleanup(g);
+    ast_Cleanup(scale);
+    replace_node(e, sum);
+    return "P/Q = B/V^m + C/U, then B/V^m = -B1/((m-1)V^(m-1)) + (C1 + B1'/(m-1))/V^(m-1)";
 }
 
 /*1/(x^4 + 1) and x^2/(x^4 + 1) through (x^2 + sqrt(2)x + 1)(x^2 - sqrt(2)x + 1), P and M below. the atan part is shared, the ln flips sign*/
@@ -2232,6 +2479,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     if((name = quadratic_bottom(e)) != NULL)
         return name;
     if((name = quartic_one(e)) != NULL)
+        return name;
+    if((name = reduction(e)) != NULL)
         return name;
     if(has_e_power(f) && (name = hyperbolic_form(e)) != NULL) /*e^x sinh(2x) goes round in circles by parts*/
         return name;

@@ -1476,6 +1476,11 @@ simplify; integral(X/(X^2+1)^2,X); -1/(2+2X^2)
 #a fraction inside the bottom goes over one denominator first
 simplify; integral(1/(13+2/X+15X),X); (2ln(abs(X+2/3)))/21_(ln(abs(X+1/5)))/35
 simplify; integral(X^2/(13+2/X+15X),X); X^2/30_(13X)/225+(8ln(abs(X+2/3)))/189_(ln(abs(X+1/5)))/875
+#repeated factors of any degree: each one split off by extended gcd, then taken down a power at a time (checked against sympy)
+simplify; integral(1/(X^2+1)^3,X); X/(4(X^2+1)^2)+(3X)/(8X^2+8)+(3atan(X))/8
+simplify; integral((X^2_1)^3/(X^2+1)^4,X); (4X)/(3(X^2+1)^2)_(X)/(X^2+1)_(4X)/((X^2+1)^2(3X^2+3))
+simplify; integral(1/((X_1)^3*(X+2)),X); ln(abs(X_1))/27+1/(9X_9)_1/(6(X_1)^2)_(ln(abs(X+2)))/27
+simplify; integral(1/(X^5*(4+6X)^2),X); (405ln(abs(X)/abs(X+2/3)))/256+81/(384X+256)+27/(32X)+1/(16X^3)_1/(64X^4)_27/(128X^2)
 #k under 0 (roots that aren't rational) keeps a ln of the roots in place of the atan, values checked with mpmath
 simplify; integral(1/(X^2_3)^2,X); X/(18_6X^2)_(ln(abs(-3^(1/2)+X)/abs(3^(1/2)+X)))/(12*3^(1/2))
 simplify; integral(1/(X^2_3)^2,X,2,3); (-ln(abs(3_3^(1/2))/abs(3+3^(1/2))))/(4*3^(3/2))+1/4+ln(abs(2_3^(1/2))/abs(2+3^(1/2)))/(4*3^(3/2))

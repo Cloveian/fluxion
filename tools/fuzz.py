@@ -739,6 +739,8 @@ def val(f, px, py):
     return v
 
 bad, why, fat, skipped, ok = [], [], [], 0, 0
+mine = open(os.environ["FUZZ_LIST"]).read().split() if os.environ.get("FUZZ_LIST") else []  # integrands to check instead of random ones, one a line (integral only)
+if mine: count = len(mine)
 for i in range(count):
     if cmd in APP:
         label, lines = "?", []
@@ -884,7 +886,7 @@ for i in range(count):
         if problem: bad.append((f"{e1}, {e2}", sets, problem))
         else: ok += 1
         continue
-    expr = gen_int() if cmd == "integral" else gen_eq() if cmd == "solve" else gen_lim() if cmd == "limit" else gen(random.choice([1, 2, 2, 3]))
+    expr = mine[i] if mine else gen_int() if cmd == "integral" else gen_eq() if cmd == "solve" else gen_lim() if cmd == "limit" else gen(random.choice([1, 2, 2, 3]))
     if cmd == "critical":
         f_str = gen_fn()
         try:
