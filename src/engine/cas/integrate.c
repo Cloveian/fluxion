@@ -461,6 +461,135 @@ static void x_from_root(pcas_ast_t *q, pcas_ast_t *cand, pcas_ast_t *u, pcas_ast
     ast_Cleanup(zero);
 }
 
+/*the two different linear sums in e with a fraction for an exponent ((1+x)^(3/2) (1-x)^(1/2)), copies in lin and the bottom of the exponent in den. false for a third one*/
+static bool linear_powers(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *lin[2], int den[2], int *k) {
+    pcas_ast_t *c, *a;
+    double v;
+    int q, i;
+
+    if(e->type != NODE_OPERATOR)
+        return true;
+    if(isoptype(e, OP_POW) && isoptype(ast_ChildGet(e, 0), OP_ADD) && has_symbol(ast_ChildGet(e, 0), x->op.symbol)
+       && approx_double(ast_ChildGet(e, 1), &v) && v != floor(v) && (a = linear(ast_ChildGet(e, 0), x)) != NULL) {
+        ast_Cleanup(a);
+        for(q = 1; q <= 6 && fabs(v * q - floor(v * q + 0.5)) > 1e-9; q++)
+            ;
+        if(q > 6)
+            return false;
+        for(i = 0; i < *k && !ast_Compare(lin[i], ast_ChildGet(e, 0)); i++)
+            ;
+        if(i == *k) {
+            if(*k == 2)
+                return false;
+            lin[(*k)++] = ast_Copy(ast_ChildGet(e, 0));
+            den[i] = q;
+        } else {
+            den[i] = den[i] / (int)gcd_small(den[i], q) * q;
+        }
+        return true;
+    }
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(!linear_powers(c, x, lin, den, k))
+            return false;
+    return true;
+}
+
+/*u = ((a x + b)/(c x + d))^(1/n) for f with the two as fractional powers, 1/((1+x)^(5/2) (1-x)^(3/2)). new, NULL when there arent two*/
+static pcas_ast_t *ratio_step(pcas_ast_t *f, pcas_ast_t *x) {
+    pcas_ast_t *lin[2] = {NULL, NULL}, *g = NULL;
+    int den[2] = {1, 1}, k = 0, n;
+
+    if(linear_powers(f, x, lin, den, &k) && k == 2) {
+        pcas_ast_t *s1 = linear(lin[0], x), *s2 = linear(lin[1], x), *z = ast_MakeInt(0), *c1 = ast_Copy(lin[0]), *c2 = ast_Copy(lin[1]), *t;
+        double a1, a2, b1, b2;
+
+        substitute(c1, x, z);
+        substitute(c2, x, z);
+        if(s1 != NULL && s2 != NULL && approx_double(s1, &a1) && approx_double(s2, &a2) && approx_double(c1, &b1) && approx_double(c2, &b2) && a1 * b2 - a2 * b1 < 0) {
+            t = lin[0]; /*the one with a b' - a' b over 0 on top, the rule wants that*/
+            lin[0] = lin[1];
+            lin[1] = t;
+        }
+        ast_Cleanup(s1);
+        ast_Cleanup(s2);
+        ast_Cleanup(z);
+        ast_Cleanup(c1);
+        ast_Cleanup(c2);
+        n = den[0] / (int)gcd_small(den[0], den[1]) * den[1];
+        if(n <= 6)
+            g = ast_MakeBinary(OP_POW, ast_MakeBinary(OP_DIV, ast_Copy(lin[0]), ast_Copy(lin[1])), ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(n)));
+    }
+    ast_Cleanup(lin[0]);
+    ast_Cleanup(lin[1]);
+    return g;
+}
+
+/*the fractional powers of the two linear sums in q written in u, L1 = D u^n / E and L2 = D / E for D = a b' - a' b and E = a - a' u^n. u is positive, so (L1)^p is D^p u^(n p) E^(-p) and the E's of the two go together*/
+static void ratio_powers(pcas_ast_t *q, pcas_ast_t *L1, pcas_ast_t *L2, pcas_ast_t *u, int n, pcas_ast_t *D, pcas_ast_t *E) {
+    pcas_ast_t *c, *base, *p, *r;
+    double v;
+
+    if(q->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(q, 0); c != NULL; c = c->next)
+        ratio_powers(c, L1, L2, u, n, D, E);
+    if(!isoptype(q, OP_POW) || !approx_double(ast_ChildGet(q, 1), &v))
+        return;
+    base = ast_ChildGet(q, 0);
+    if(!ast_Compare(base, L1) && !ast_Compare(base, L2))
+        return;
+    p = ast_ChildGet(q, 1);
+    r = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_POW, ast_Copy(D), ast_Copy(p)), ast_MakeBinary(OP_POW, ast_Copy(E), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(p))));
+    if(ast_Compare(base, L1))
+        r = ast_MakeBinary(OP_MULT, r, ast_MakeBinary(OP_POW, ast_Copy(u), ast_MakeBinary(OP_MULT, ast_MakeInt(n), ast_Copy(p))));
+    replace_node(q, r);
+}
+
+/*u = ((a x + b)/(c x + d))^(1/n), q still has an x so x = (d u^n - b)/(a - c u^n)*/
+static void x_from_ratio(pcas_ast_t *q, pcas_ast_t *cand, pcas_ast_t *u, pcas_ast_t *x, unsigned short how) {
+    pcas_ast_t *top, *bottom, *a1, *a2, *b1, *b2, *zero, *back, *D, *E, *L1, *L2;
+    mp_small n;
+    double dv;
+
+    if(!isoptype(cand, OP_POW) || !isoptype(ast_ChildGet(cand, 0), OP_DIV))
+        return;
+    for(n = 2; n <= 6 && !is_value(ast_ChildGet(cand, 1), 1, n); n++)
+        ;
+    top = ast_ChildGet(ast_ChildGet(cand, 0), 0);
+    bottom = ast_ChildGet(ast_ChildGet(cand, 0), 1);
+    if(n > 6 || (a1 = linear(top, x)) == NULL)
+        return;
+    if((a2 = linear(bottom, x)) == NULL) {
+        ast_Cleanup(a1);
+        return;
+    }
+    zero = ast_MakeInt(0);
+    b1 = ast_Copy(top);
+    b2 = ast_Copy(bottom);
+    substitute(b1, x, zero);
+    substitute(b2, x, zero);
+    D = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_Copy(a1), ast_Copy(b2)), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_Copy(a2), ast_Copy(b1))));
+    simplify(D, SIMP_ALL);
+    E = ast_MakeBinary(OP_ADD, ast_Copy(a1), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_Copy(a2), ast_MakeBinary(OP_POW, ast_Copy(u), ast_MakeInt(n)))));
+    L1 = ast_Copy(top);
+    L2 = ast_Copy(bottom);
+    simplify(L1, how);
+    simplify(L2, how);
+    if(approx_double(D, &dv) && dv > 0) /*the fractional powers first, u is positive there*/
+        ratio_powers(q, L1, L2, u, n, D, E);
+    ast_Cleanup(D);
+    ast_Cleanup(E);
+    ast_Cleanup(L1);
+    ast_Cleanup(L2);
+    back = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, b2, ast_MakeBinary(OP_POW, ast_Copy(u), ast_MakeInt(n))), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), b1)),
+                          ast_MakeBinary(OP_ADD, a1, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, a2, ast_MakeBinary(OP_POW, ast_Copy(u), ast_MakeInt(n))))));
+    substitute(q, x, back);
+    expand(q, EXP_DISTRIB_NUMBERS | EXP_DISTRIB_MULTIPLICATION | EXP_EXPAND_POWERS | EXP_COLLECT_TERMS);
+    simplify(q, how);
+    ast_Cleanup(back);
+    ast_Cleanup(zero);
+}
+
 /*u = ln(x), q still has an x (cos(ln(x))) so x = e^u*/
 static void x_from_ln(pcas_ast_t *q, pcas_ast_t *cand, pcas_ast_t *u, pcas_ast_t *x, unsigned short how) {
     pcas_ast_t *back;
@@ -575,7 +704,7 @@ static pcas_ast_t *exp_step(pcas_ast_t *f, pcas_ast_t *x) {
 
 /*u = some piece g where f/g' is all g, 2x cos(x^2) is cos(u) with u = x^2. the integral of f dx becomes the one of f/g' du*/
 static const char *usub(pcas_ast_t *e, subs_t *subs) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *angle = NULL, *sq = NULL, *rt = NULL, *ex = NULL;
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *angle = NULL, *sq = NULL, *rt = NULL, *ex = NULL, *ra = NULL;
     unsigned short how = SIMP_ALL; /*the identity passes were most of the time on a plain fraction, nothing in it for them*/
     int n, i, root;
 
@@ -597,6 +726,8 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
     }
     if(n < CANDS_MAX && (ex = exp_step(f, x)) != NULL)
         cand[n++] = ex;
+    if(n < CANDS_MAX && (ra = ratio_step(f, x)) != NULL)
+        cand[n++] = ra; /*last, 1/(sqrt(1+x) (1-x)^(3/2)) is u = sqrt((1+x)/(1-x))*/
     for(i = 0; i < n && !pcas_cancelled; i++) {
         d = slope_of(cand[i], x);
         if(d != NULL && is_ast_int(d, 0)) { /*sin(x)^2 + cos(x)^2 never moves, dividing by its slope is 1/0*/
@@ -629,6 +760,8 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
         if(q != NULL && has_symbol(q, x->op.symbol))
             x_from_root(q, cand[i], u, x, how);
         if(q != NULL && has_symbol(q, x->op.symbol))
+            x_from_ratio(q, cand[i], u, x, how);
+        if(q != NULL && has_symbol(q, x->op.symbol))
             x_from_ln(q, cand[i], u, x, how);
         if(q != NULL && !pcas_cancelled && !has_symbol(q, x->op.symbol)) {
             subs->u[subs->n] = u; /*not a copy, an oom one is NULL and fresh() reads it*/
@@ -637,6 +770,7 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
             ast_Cleanup(sq);
             ast_Cleanup(rt);
             ast_Cleanup(ex);
+            ast_Cleanup(ra);
             return "u = g(x), du = g'(x) dx";
         }
         ast_Cleanup(q);
@@ -644,6 +778,7 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
     ast_Cleanup(sq);
     ast_Cleanup(rt);
     ast_Cleanup(ex);
+    ast_Cleanup(ra);
     ast_Cleanup(u);
     return NULL;
 }
