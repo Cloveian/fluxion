@@ -752,8 +752,8 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
         cand[n - 1] = cand[0]; /*first, the sqrt(x) candidate leaves |u|^(2/3) behind*/
         cand[0] = rt;
     }
-    if(n < CANDS_MAX && (ex = exp_step(f, x)) != NULL)
-        cand[n++] = ex;
+    if((ex = exp_step(f, x)) != NULL)
+        cand[n < CANDS_MAX ? n++ : n - 1] = ex; /*in even when full, e^(3x)/(e^(2x)+1)^3 has pieces enough*/
     if(n < CANDS_MAX && (t = first_sin_cos(f, x, false)) != NULL && (co = ast_MakeUnary(isoptype(t, OP_SIN) ? OP_COS : OP_SIN, ast_Copy(ast_ChildGet(t, 0)))) != NULL) {
         for(i = 0; i < n && !ast_Compare(cand[i], co); i++)
             ;
@@ -2199,8 +2199,8 @@ static const char *reduction(pcas_ast_t *e) {
         return NULL;
     }
     factor(g, FAC_POLYNOMIAL);
-    ok = split_factors(g, var, base, mult, FACTORS_MAX, &nf, &scale) && nf > 0 && (nf > 1 || mult[0] > 1) && (A = poly_tidy(ast_Copy(ast_ChildGet(f, 0)))) != NULL;
-    for(i = 0; ok && i < nf && !own; i++) { /*factor() leaves a squared quartic multiplied out as one factor*/
+    ok = split_factors(g, var, base, mult, FACTORS_MAX, &nf, &scale) && nf > 0 && (A = poly_tidy(ast_Copy(ast_ChildGet(f, 0)))) != NULL;
+    for(i = 0; ok && i < nf && !own; i++) { /*factor() leaves a squared quartic multiplied out as one factor, or a whole cube*/
         if(mult[i] == 1 && poly_degree(base[i], var, NULL) >= 3) {
             s = poly_tidy(slope_of(base[i], x));
             W = poly_gcd(base[i], s, var);
@@ -2214,6 +2214,7 @@ static const char *reduction(pcas_ast_t *e) {
         if(!ok)
             own = false;
     }
+    ok = ok && (nf > 1 || mult[0] > 1);
     for(i = 0; ok && i < nf && !pcas_cancelled; i++) {
         W = factor_power(base[i], mult[i]);
         B = C = NULL;
