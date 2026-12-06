@@ -2515,6 +2515,108 @@ static const char *biquadratic(pcas_ast_t *e) {
 #undef NEG
 #undef COPY
 
+/*e^(a x) N(x)/(c x + d)^m, N a polynomial. N in t = x - r, e^(ax)/t^k taken down a k at a time. the 1/t left over is an Ei so it has to cancel ((x^2 + x - 5)e^x/(x - 1)^2)*/
+static const char *exp_pole(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *top, *bot, *ex = NULL, *L, *c, *N, *a, *chk, *a1, *b1, *zero, *tn, *xr, *shifted, *cf[12], *C[12], *poly, *sum, *term;
+    mp_small mm;
+    int m = 1, deg, j, k;
+    bool ok = false;
+
+    if(x->type != NODE_SYMBOL || !isoptype(f, OP_DIV))
+        return NULL;
+    top = ast_ChildGet(f, 0);
+    bot = ast_ChildGet(f, 1);
+    L = bot;
+    if(isoptype(bot, OP_POW) && whole_number(ast_ChildGet(bot, 1), &mm) && mm >= 1 && mm <= 8) {
+        m = (int)mm;
+        L = ast_ChildGet(bot, 0);
+    }
+    if(!isoptype(L, OP_ADD) || (a1 = linear(L, x)) == NULL)
+        return NULL;
+    if(is_e_power(top))
+        ex = top;
+    else if(isoptype(top, OP_MULT))
+        for(c = ast_ChildGet(top, 0); c != NULL && ex == NULL; c = c->next)
+            if(is_e_power(c))
+                ex = c;
+    a = ex != NULL ? linear(ast_ChildGet(ex, 1), x) : NULL;
+    if(a == NULL || !numbers_and(a, x->op.symbol)) { /*the exponent is a x, a a number*/
+        ast_Cleanup(a);
+        ast_Cleanup(a1);
+        return NULL;
+    }
+    chk = ast_MakeBinary(OP_ADD, ast_Copy(ast_ChildGet(ex, 1)), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_Copy(a), ast_Copy(x))));
+    simplify(chk, SIMP_ALL);
+    N = ast_MakeOperator(OP_MULT);
+    if(isoptype(top, OP_MULT))
+        for(c = ast_ChildGet(top, 0); c != NULL; c = c->next)
+            if(c != ex)
+                ast_ChildAppend(N, ast_Copy(c));
+    if(ast_ChildLength(N) == 0)
+        ast_ChildAppend(N, ast_MakeInt(1));
+    simplify(N, SIMP_LIGHT | SIMP_LIKE_TERMS);
+    deg = poly_degree(N, x->op.symbol, NULL);
+    zero = ast_MakeInt(0);
+    b1 = ast_Copy(L);
+    substitute(b1, x, zero);
+    ast_Cleanup(zero);
+    tn = ast_MakeBinary(OP_ADD, ast_Copy(x), ast_MakeBinary(OP_DIV, ast_Copy(b1), ast_Copy(a1))); /*t = x - r*/
+    simplify(tn, SIMP_ALL);
+    xr = ast_MakeBinary(OP_ADD, ast_Copy(x), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_DIV, ast_Copy(b1), ast_Copy(a1)))); /*x as t - b/a*/
+    shifted = ast_Copy(N);
+    substitute(shifted, x, xr);
+    poly_tidy(shifted);
+    sum = ast_MakeOperator(OP_ADD);
+    poly = ast_MakeOperator(OP_ADD);
+    for(k = 0; k < 12; k++)
+        cf[k] = C[k] = NULL;
+    if(is_ast_int(chk, 0) && deg >= 0 && deg <= 9 && numbers_and(N, x->op.symbol) && poly_split(shifted, x, cf, deg)) {
+        ok = true;
+        for(k = 1; k <= m; k++) { /*the 1/t^k coefficients*/
+            C[k] = ast_MakeBinary(OP_DIV, m - k <= deg ? ast_Copy(cf[m - k]) : ast_MakeInt(0), ast_MakeBinary(OP_POW, ast_Copy(a1), ast_MakeInt(m)));
+            simplify(C[k], SIMP_ALL);
+        }
+        for(j = m; j <= deg; j++) /*t^(j-m) and up*/
+            ast_ChildAppend(poly, ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_Copy(cf[j]), ast_MakeBinary(OP_POW, ast_Copy(a1), ast_MakeInt(m))),
+                                                 ast_MakeBinary(OP_POW, ast_Copy(tn), ast_MakeInt(j - m))));
+        for(k = m; k >= 2; k--) {
+            term = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(C[k])), ast_MakeInt(k - 1)),
+                                  ast_MakeBinary(OP_DIV, ast_Copy(ex), ast_MakeBinary(OP_POW, ast_Copy(tn), ast_MakeInt(k - 1))));
+            ast_ChildAppend(sum, term);
+            C[k - 1] = ast_MakeBinary(OP_ADD, C[k - 1], ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_Copy(a), ast_MakeInt(k - 1)), ast_Copy(C[k])));
+            simplify(C[k - 1], SIMP_ALL);
+        }
+        ok = is_ast_int(C[1], 0);
+    }
+    if(ok) {
+        if(ast_ChildLength(poly) > 0) {
+            simplify(poly, SIMP_LIGHT | SIMP_LIKE_TERMS);
+            if(!is_ast_int(poly, 0))
+                ast_ChildAppend(sum, integral(ast_MakeBinary(OP_MULT, ast_Copy(poly), ast_Copy(ex)), x));
+        }
+        ok = ast_ChildLength(sum) > 0;
+    }
+    for(k = 0; k < 12; k++) {
+        ast_Cleanup(cf[k]);
+        ast_Cleanup(C[k]);
+    }
+    ast_Cleanup(a);
+    ast_Cleanup(a1);
+    ast_Cleanup(b1);
+    ast_Cleanup(chk);
+    ast_Cleanup(N);
+    ast_Cleanup(tn);
+    ast_Cleanup(xr);
+    ast_Cleanup(shifted);
+    ast_Cleanup(poly);
+    if(!ok) {
+        ast_Cleanup(sum);
+        return NULL;
+    }
+    replace_node(e, sum);
+    return "e^(ax)/t^k = -e^(ax)/((k-1) t^(k-1)) + a/(k-1) e^(ax)/t^(k-1)";
+}
+
 /*half-odd power of a quadratic in x, (x^2+2x+5)^(-1/2). that node, NULL if none. cq gets the coeficients, copies*/
 static pcas_ast_t *quad_root(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **cq) {
     pcas_ast_t *c, *p;
@@ -3203,6 +3305,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         return name;
     if(isoptype(f, OP_POW) && isoptype(ast_ChildGet(f, 0), OP_ADD) && has_e_power(ast_ChildGet(f, 0)) && (name = multiply_out(e)) != NULL)
         return name; /*(e^x+e^-x)^3, the substitution u = e^x doesn't get anywhere with an odd power*/
+    if((name = exp_pole(e)) != NULL)
+        return name;
     if((name = usub(e, subs)) != NULL)
         return name;
     if((name = multiply_out(e)) != NULL)
