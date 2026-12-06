@@ -1694,6 +1694,7 @@ static int keep_checked(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, int n, b
 /*Fluxion: sqrt(3x+2) = 2x+3, var under a sqrt and outside it. c sqrt(u) + rest = 0 squared is c^2 u = rest^2.
   that also has the roots of c sqrt(u) = -rest, so each root gets plugged back into expr and the ones that dont come out 0 go. u linear only, system.c does its own sqrt(x^2+9999)*/
 static int solve_root_away(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
+    static int depth;
     pcas_ast_t *t, *f, *term = NULL, *root = NULL, *sq;
     coefs_t p;
     bool linear;
@@ -1733,7 +1734,9 @@ static int solve_root_away(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast
             ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_POW, rest_of(e, term, OP_ADD), ast_MakeInt(2))));
     if(sq == NULL)
         return SOLVE_UNKNOWN;
-    n = solve_ex(sq, var, out, complex);
+    depth++;
+    n = depth > 4 ? SOLVE_UNKNOWN : solve_ex(sq, var, out, complex); /*sqrt(x) + x^(1/4) = 2 squares into itself*/
+    depth--;
     ast_Cleanup(sq);
 
     return keep_checked(expr, var, out, n, false);
