@@ -17,6 +17,8 @@
 
 #include "cas.h"
 
+#include <math.h>
+
 #define SIMP_SOLVE (SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS)
 /*no identity passes in here, solve doesnt need them and theyre the slow ones*/
 
@@ -1227,6 +1229,15 @@ static int isolate(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex) {
                 family = true;
                 break;
             }
+            case OP_SINH: t = ast_MakeUnary(OP_SINH_INV, o); break; /*sinh(x) = 1 is asinh(1)*/
+            case OP_COSH: case OP_TANH: { /*cosh over 1 or tanh between -1 and 1, there's none otherwise*/
+                double v;
+
+                if(!approx_double(o, &v) || (op == OP_COSH ? v < 1 : fabs(v) >= 1))
+                    break;
+                t = ast_MakeUnary(op == OP_COSH ? OP_COSH_INV : OP_TANH_INV, o);
+                break;
+            }
             case OP_SIN_INV: t = ast_MakeUnary(OP_SIN, o); break;
             case OP_COS_INV: t = ast_MakeUnary(OP_COS, o); break;
             case OP_TAN_INV: t = ast_MakeUnary(OP_TAN, o); break;
@@ -1254,7 +1265,7 @@ static int isolate(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex) {
                     other[m++] = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(other[i]));
             }
         }
-        if(op == OP_ABS) { /*Fluxion: abs(u) = o is u = o or u = -o, the one 0 once*/
+        if(op == OP_ABS || op == OP_COSH) { /*Fluxion: abs(u) = o is u = o or u = -o, the one 0 once. cosh the same*/
             int k = m;
 
             for(i = 0; i < k && m < SOLVE_MAX; i++)
