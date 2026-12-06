@@ -2044,13 +2044,11 @@ static pcas_ast_t *cos_part(int k, int n) {
         j = n - j;
         sign = -1;
     }
-    r = NULL;
-    if(n == 8 && (j == 1 || j == 3)) { /*sqrt(2 +- sqrt(2))/2. n = 5 (30 s+ in the nested radicals) and 12 (14 s) are left out*/
-        t = ast_MakeBinary(OP_ADD, ast_MakeInt(2), ast_MakeBinary(OP_MULT, ast_MakeInt(j == 1 ? 1 : -1), sqrt_of(ast_MakeInt(2))));
-        r = ast_MakeBinary(OP_DIV, sqrt_of(t), ast_MakeInt(2));
-    }
-    if(r == NULL)
+    if(n != 8 || (j != 1 && j != 3)) /*n = 5 (30 s+ in the nested radicals) and 12 (14 s) are left out*/
         return c; /*still a cos, the caller gives up*/
+    /*cos(pi/8), cos(3pi/8) = sqrt(2 +- sqrt(2))/2*/
+    t = ast_MakeBinary(OP_ADD, ast_MakeInt(2), ast_MakeBinary(OP_MULT, ast_MakeInt(j == 1 ? 1 : -1), sqrt_of(ast_MakeInt(2))));
+    r = ast_MakeBinary(OP_DIV, sqrt_of(t), ast_MakeInt(2));
     ast_Cleanup(c);
     if(sign < 0)
         r = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), r);
@@ -2069,7 +2067,7 @@ static int whole_of(pcas_ast_t *e) {
     return (int)v;
 }
 
-/*x^m/(x^n + 1), m < n, n from 5 to CYCLO_MAX. roots e^(i t) with t = (2k-1)pi/n pair up into x^2 - 2cos(t)x + 1, each over -(2/n)(cos((m+1)t)x - cos(mt)). odd n has -1 left over. the pieces go back through quadratic_bottom*/
+/*x^m/(x^n + 1), m < n, n from 5 to CYCLO_MAX, only where cos_part is exact (n = 8 by hand). roots e^(i t) with t = (2k-1)pi/n pair up into x^2 - 2cos(t)x + 1, each over -(2/n)(cos((m+1)t)x - cos(mt)). odd n has -1 left over. the pieces go back through quadratic_bottom*/
 static const char *cyclotomic(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *top, *bot, *sum, *piece, *pp, *qq, *Q;
     int n, m = 0, k;
@@ -2102,7 +2100,7 @@ static const char *cyclotomic(pcas_ast_t *e) {
                                        ast_MakeUnary(OP_TAN_INV, ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(m + 1)))));
         return "u = x^(m+1), then 1/(u^2 + 1)";
     }
-    for(k = 1; k < 2 * n; k++) { /*cos(pi/8) has no exact form here*/
+    for(k = 1; k < 2 * n; k++) { /*bail if any cos(k pi/n) stays a cos*/
         piece = cos_part(k, n);
         bad = has_operator(piece, OP_COS);
         ast_Cleanup(piece);
@@ -3115,6 +3113,53 @@ static void parts_lines(steps_t *s, subs_t *subs, Symbol var) {
         subs->part[i] = NULL;
 }
 
+/*a fraction or a non-whole number anywhere in e*/
+static bool has_part_number(pcas_ast_t *e) {
+    pcas_ast_t *c;
+
+    if(e->type == NODE_NUMBER)
+        return !mp_rat_is_integer(e->op.num);
+    if(isoptype(e, OP_DIV))
+        return true;
+    if(e->type != NODE_OPERATOR)
+        return false;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(has_part_number(c))
+            return true;
+    return false;
+}
+
+/*a power of a sum with x and a fraction in it, (x - 2/3)^2. (x + 1)^2 reads fine as it is*/
+static bool has_square_of_sum(pcas_ast_t *e, Symbol var) {
+    pcas_ast_t *c;
+
+    if(e->type != NODE_OPERATOR)
+        return false;
+    if(isoptype(e, OP_POW) && isoptype(ast_ChildGet(e, 0), OP_ADD) && has_symbol(ast_ChildGet(e, 0), var) && has_part_number(ast_ChildGet(e, 0)))
+        return true;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(has_square_of_sum(c, var))
+            return true;
+    return false;
+}
+
+/*sums under a power, root or fraction bar with a (x - 2/3)^2 in them get written out, 3x^2 - 4x + 2 over 3(x - 2/3)^2 + 2/3*/
+static void expand_bases(pcas_ast_t *e, Symbol var) {
+    pcas_ast_t *c, *t;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        expand_bases(c, var);
+    if(!isoptype(e, OP_POW) && !isoptype(e, OP_ROOT) && !isoptype(e, OP_DIV))
+        return;
+    c = ast_ChildGet(e, isoptype(e, OP_POW) ? 0 : 1); /*a base, a radicand, or what's under the bar*/
+    if(isoptype(c, OP_ADD)) {
+        if(numbers_and(c, var) && has_symbol(c, var) && has_square_of_sum(c, var) && (t = poly_tidy(ast_Copy(c))) != NULL)
+            replace_node(c, t);
+    }
+}
+
 /*F for the integral node I, new. NULL when some piece has no rule. the lines go in s when it isn't NULL*/
 static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
     pcas_ast_t *cur, *found[STEPS_FOUND_MAX], *x = ast_ChildGet(I, 1), *t, *raw;
@@ -3198,6 +3243,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
         if(s != NULL)
             steps_expr(s, ast_Copy(cur));
     }
+    expand_bases(cur, x->op.symbol);
     return cur;
 }
 
