@@ -1420,6 +1420,26 @@ static void open_multiples(pcas_ast_t *e, pcas_ast_t *x) {
     open_one(e, x, k);
 }
 
+/*ln|sqrt(y)| is ln|y|/2, what u = sqrt(x) leaves in an answer*/
+static void halve_logs(pcas_ast_t *e) {
+    pcas_ast_t *c, *a, *y = NULL;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        halve_logs(c);
+    if(!isoptype(e, OP_LOG) || !isoptype(ast_ChildGet(e, 1), OP_ABS))
+        return;
+    a = ast_ChildGet(ast_ChildGet(e, 1), 0);
+    if(isoptype(a, OP_ROOT) && is_ast_int(ast_ChildGet(a, 0), 2))
+        y = ast_ChildGet(a, 1);
+    else if(isoptype(a, OP_POW) && is_value(ast_ChildGet(a, 1), 1, 2))
+        y = ast_ChildGet(a, 0);
+    if(y != NULL)
+        replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(2)),
+                                       ast_MakeBinary(OP_LOG, ast_Copy(ast_ChildGet(e, 0)), ast_MakeUnary(OP_ABS, ast_Copy(y)))));
+}
+
 /*sin(4 asin(x)) and the like in an answer, 2 to MULTI_MAX times an inverse trig function, in sin(asin(x)) and cos(asin(x)) that simplify knows*/
 static void open_inverse_multiples(pcas_ast_t *e) {
     pcas_ast_t *c, *w, *inv;
@@ -3436,6 +3456,7 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
             steps_expr(s, ast_Copy(cur));
     }
     open_inverse_multiples(cur);
+    halve_logs(cur);
     expand_bases(cur, x->op.symbol);
     return cur;
 }
@@ -4053,6 +4074,7 @@ bool eval_integral_nodes(pcas_ast_t *e) {
         return changed;
     simplify(F, SIMP_ALL);
     open_inverse_multiples(F); /*the simplify puts 2 sin(u) cos(u) next to sin(2u)*/
+    halve_logs(F);
     replace_node(e, F);
     return true;
 }
