@@ -22,7 +22,7 @@ typedef struct {
     bool lines; /*a page is being written, so part is kept*/
 } subs_t;
 
-#define PARTS_MAX 12 /*x^5 e^x needs 5, and x^3 e^x next to it 3 more*/
+#define PARTS_MAX 12 /*x^8 e^x needs 8, a second poly in the integrand adds more*/
 
 static pcas_ast_t *integral_of(pcas_ast_t *I, steps_t *s);
 static void trig_basic(pcas_ast_t *e);
@@ -1199,18 +1199,30 @@ static const char *exp_trig_pow(pcas_ast_t *e) {
 
 /*sin(A) cos(B) and the other two pairs, both linear in x. sin(3x) cos(2x) is (sin(5x) + sin(x))/2*/
 static const char *product_to_sum(pcas_ast_t *e) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *p, *q, *A, *B, *k, *plus, *minus, *g;
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *p, *q, *A, *B, *k, *plus, *minus, *g, *c, *rest = NULL, *den = NULL;
     const char *name;
 
-    if(!isoptype(f, OP_MULT) || ast_ChildLength(f) != 2)
+    if(isoptype(f, OP_DIV) && is_e_power(ast_ChildGet(f, 1))) { /*sin(x) cos(2x)/e^x*/
+        den = ast_ChildGet(f, 1);
+        f = ast_ChildGet(f, 0);
+    }
+    if(!isoptype(f, OP_MULT) || ast_ChildLength(f) < 2 || ast_ChildLength(f) > 3)
         return NULL;
-    p = ast_ChildGet(f, 0);
-    q = p->next;
-    if(!(isoptype(p, OP_SIN) || isoptype(p, OP_COS)) || !(isoptype(q, OP_SIN) || isoptype(q, OP_COS)))
+    if(ast_ChildLength(f) == 3) { /*e^x sin(x) cos(2x), the e power rides along*/
+        for(c = ast_ChildGet(f, 0); c != NULL; c = c->next)
+            if(is_e_power(c))
+                rest = c;
+        if(rest == NULL)
+            return NULL;
+    }
+    p = ast_ChildGet(f, 0) != rest ? ast_ChildGet(f, 0) : ast_ChildGet(f, 0)->next;
+    q = p->next != rest ? p->next : p->next->next;
+    if(q == NULL || !(isoptype(p, OP_SIN) || isoptype(p, OP_COS)) || !(isoptype(q, OP_SIN) || isoptype(q, OP_COS)))
         return NULL;
     if(isoptype(p, OP_COS) && isoptype(q, OP_SIN)) { /*the sine goes first*/
+        c = p;
         p = q;
-        q = ast_ChildGet(f, 0);
+        q = c;
     }
     A = ast_ChildGet(p, 0);
     B = ast_ChildGet(q, 0);
@@ -1235,6 +1247,10 @@ static const char *product_to_sum(pcas_ast_t *e) {
         g = ast_MakeBinary(OP_ADD, ast_MakeUnary(OP_COS, minus), ast_MakeUnary(OP_COS, plus));
         name = "cos(a) cos(b) = (cos(a - b) + cos(a + b))/2";
     }
+    if(rest != NULL)
+        g = ast_MakeBinary(OP_MULT, ast_Copy(rest), g);
+    if(den != NULL)
+        g = ast_MakeBinary(OP_DIV, g, ast_Copy(den));
     split_terms(e, ast_MakeBinary(OP_DIV, g, ast_MakeInt(2)), x);
     return name;
 }
