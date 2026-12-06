@@ -463,25 +463,30 @@ static void x_from_root(pcas_ast_t *q, pcas_ast_t *cand, pcas_ast_t *u, pcas_ast
 
 /*the two different linear sums in e with a fraction for an exponent ((1+x)^(3/2) (1-x)^(1/2)), copies in lin and the bottom of the exponent in den. false for a third one*/
 static bool linear_powers(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *lin[2], int den[2], int *k) {
-    pcas_ast_t *c, *a;
+    pcas_ast_t *c, *a, *base;
     double v;
     int q, i;
+    bool root;
 
     if(e->type != NODE_OPERATOR)
         return true;
-    if(isoptype(e, OP_POW) && isoptype(ast_ChildGet(e, 0), OP_ADD) && has_symbol(ast_ChildGet(e, 0), x->op.symbol)
-       && approx_double(ast_ChildGet(e, 1), &v) && v != floor(v) && (a = linear(ast_ChildGet(e, 0), x)) != NULL) {
+    root = isoptype(e, OP_ROOT); /*sqrt(1+x) is root(2, 1+x)*/
+    base = ast_ChildGet(e, root ? 1 : 0);
+    v = 0;
+    if((root || isoptype(e, OP_POW)) && isoptype(base, OP_ADD) && has_symbol(base, x->op.symbol) && approx_double(ast_ChildGet(e, root ? 0 : 1), &v) && root && v != 0)
+        v = 1 / v;
+    if((root || isoptype(e, OP_POW)) && v != 0 && v != floor(v) && isoptype(base, OP_ADD) && has_symbol(base, x->op.symbol) && (a = linear(base, x)) != NULL) {
         ast_Cleanup(a);
         for(q = 1; q <= 6 && fabs(v * q - floor(v * q + 0.5)) > 1e-9; q++)
             ;
         if(q > 6)
             return false;
-        for(i = 0; i < *k && !ast_Compare(lin[i], ast_ChildGet(e, 0)); i++)
+        for(i = 0; i < *k && !ast_Compare(lin[i], base); i++)
             ;
         if(i == *k) {
             if(*k == 2)
                 return false;
-            lin[(*k)++] = ast_Copy(ast_ChildGet(e, 0));
+            lin[(*k)++] = ast_Copy(base);
             den[i] = q;
         } else {
             den[i] = den[i] / (int)gcd_small(den[i], q) * q;
@@ -527,21 +532,22 @@ static pcas_ast_t *ratio_step(pcas_ast_t *f, pcas_ast_t *x) {
 /*the fractional powers of the two linear sums in q written in u, L1 = D u^n / E and L2 = D / E for D = a b' - a' b and E = a - a' u^n. u is positive, so (L1)^p is D^p u^(n p) E^(-p) and the E's of the two go together*/
 static void ratio_powers(pcas_ast_t *q, pcas_ast_t *L1, pcas_ast_t *L2, pcas_ast_t *u, int n, pcas_ast_t *D, pcas_ast_t *E) {
     pcas_ast_t *c, *base, *p, *r;
-    double v;
+    bool root = isoptype(q, OP_ROOT); /*sqrt(1+x) is root(2, 1+x)*/
 
     if(q->type != NODE_OPERATOR)
         return;
     for(c = ast_ChildGet(q, 0); c != NULL; c = c->next)
         ratio_powers(c, L1, L2, u, n, D, E);
-    if(!isoptype(q, OP_POW) || !approx_double(ast_ChildGet(q, 1), &v))
+    if(!root && !isoptype(q, OP_POW))
         return;
-    base = ast_ChildGet(q, 0);
+    base = ast_ChildGet(q, root ? 1 : 0);
     if(!ast_Compare(base, L1) && !ast_Compare(base, L2))
         return;
-    p = ast_ChildGet(q, 1);
+    p = root ? ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_Copy(ast_ChildGet(q, 0))) : ast_Copy(ast_ChildGet(q, 1));
     r = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_POW, ast_Copy(D), ast_Copy(p)), ast_MakeBinary(OP_POW, ast_Copy(E), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(p))));
     if(ast_Compare(base, L1))
         r = ast_MakeBinary(OP_MULT, r, ast_MakeBinary(OP_POW, ast_Copy(u), ast_MakeBinary(OP_MULT, ast_MakeInt(n), ast_Copy(p))));
+    ast_Cleanup(p);
     replace_node(q, r);
 }
 
@@ -726,8 +732,10 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
     }
     if(n < CANDS_MAX && (ex = exp_step(f, x)) != NULL)
         cand[n++] = ex;
-    if(n < CANDS_MAX && (ra = ratio_step(f, x)) != NULL)
-        cand[n++] = ra; /*last, 1/(sqrt(1+x) (1-x)^(3/2)) is u = sqrt((1+x)/(1-x))*/
+    if(n < CANDS_MAX && (ra = ratio_step(f, x)) != NULL) { /*1/(sqrt(1+x) (1-x)^(3/2)) is u = sqrt((1+x)/(1-x))*/
+        cand[n++] = cand[0]; /*first, the pieces of it as u take all of the places otherwise*/
+        cand[0] = ra;
+    }
     for(i = 0; i < n && !pcas_cancelled; i++) {
         d = slope_of(cand[i], x);
         if(d != NULL && is_ast_int(d, 0)) { /*sin(x)^2 + cos(x)^2 never moves, dividing by its slope is 1/0*/
@@ -1734,7 +1742,7 @@ static bool split_factors(pcas_ast_t *g, Symbol var, pcas_ast_t *base[], int mul
         if(isoptype(c, OP_POW)) {
             b = ast_ChildGet(c, 0);
             if(ast_ChildGet(c, 1)->type != NODE_NUMBER || !mp_rat_is_integer(ast_ChildGet(c, 1)->op.num)
-               || mp_int_to_int(mp_rat_numer_ref(ast_ChildGet(c, 1)->op.num), &m) != MP_OK || m < 2 || m > max)
+               || mp_int_to_int(mp_rat_numer_ref(ast_ChildGet(c, 1)->op.num), &m) != MP_OK || m < 2 || m > 30)
                 return false;
         }
         if(*nf == max)
