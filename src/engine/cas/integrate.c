@@ -22,7 +22,7 @@ typedef struct {
     bool lines; /*a page is being written, so part is kept*/
 } subs_t;
 
-#define PARTS_MAX 6 /*x^5 e^x needs 5*/
+#define PARTS_MAX 12 /*x^5 e^x needs 5, and x^3 e^x next to it 3 more*/
 
 static pcas_ast_t *integral_of(pcas_ast_t *I, steps_t *s);
 static void trig_basic(pcas_ast_t *e);
