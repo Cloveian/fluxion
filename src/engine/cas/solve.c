@@ -2008,13 +2008,15 @@ static int solve_over(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool compl
     return n;
 }
 
-/*Fluxion: the first sin / cos / tan or base^(var stuff) in e*/
+/*Fluxion: the first sin / cos / tan, log of var stuff or base^(var stuff) in e*/
 static pcas_ast_t *atom_of(pcas_ast_t *e, Symbol var) {
     pcas_ast_t *c, *a;
 
     if(e->type != NODE_OPERATOR)
         return NULL;
     if((isoptype(e, OP_SIN) || isoptype(e, OP_COS) || isoptype(e, OP_TAN)) && has_symbol(e, var))
+        return e;
+    if(isoptype(e, OP_LOG) && !has_symbol(ast_ChildGet(e, 0), var) && has_symbol(e, var)) /*ln(x)^2 - ln(x) - 2*/
         return e;
     if(isoptype(e, OP_POW) && !has_symbol(ast_ChildGet(e, 0), var) && has_symbol(ast_ChildGet(e, 1), var))
         return e;
