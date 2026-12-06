@@ -3,6 +3,7 @@
 #include "core/host.h"
 #include "core/history.h"
 #include "core/args.h"
+#include "core/paste.h"
 #include "core/form.h"
 #include "core/names.h"
 #include "core/vars.h"
@@ -740,6 +741,20 @@ static bool run_one(editor_t *line, editor_t *shown) {
 }
 
 /* each command inside the line worked out, innermost first, its answer in brackets where it was */
+/* "0.5 (numeric)" as just the number, takes ans. NULL when there's no memory for it */
+static ed_row_t *numeric_only(ed_row_t *ans) {
+    char *text = ed_row_to_engine(ans), *tag;
+    ed_row_t *num = ans;
+
+    if(text != NULL && (tag = strstr(text, "(numeric)")) != NULL) {
+        *tag = '\0';
+        num = row_from_text(text);
+        ed_row_free(ans);
+    }
+    free(text);
+    return num;
+}
+
 static bool run_inner(editor_t *work, editor_t *shown) {
     ed_row_t *row, *one, *ans;
     editor_t in;
@@ -769,7 +784,8 @@ static bool run_inner(editor_t *work, editor_t *shown) {
                 core.status = msg != NULL ? msg : "inner: no value";
             return false;
         }
-        ok = ed_item_replace(row, idx, ans);
+        ans = numeric_only(ans);
+        ok = ans != NULL && ed_item_replace(row, idx, ans);
         ed_row_free(ans);
         if(!ok) {
             core.status = "no memory";
