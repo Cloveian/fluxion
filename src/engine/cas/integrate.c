@@ -1223,30 +1223,113 @@ static const char *divide_split(pcas_ast_t *e, pcas_ast_t *Q, pcas_ast_t *rem_bo
     return "a/b = q + r/b";
 }
 
-/*a sum with a fraction as one of its terms*/
-static bool sum_with_fraction(pcas_ast_t *s) {
+/*an a/b anywhere in e*/
+static bool has_fraction(pcas_ast_t *e) {
     pcas_ast_t *c;
 
-    if(!isoptype(s, OP_ADD))
+    if(e->type != NODE_OPERATOR)
         return false;
-    for(c = ast_ChildGet(s, 0); c != NULL; c = c->next)
-        if(isoptype(c, OP_DIV))
+    if(isoptype(e, OP_DIV))
+        return true;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(has_fraction(c))
             return true;
     return false;
 }
 
-/*1/(15x + 2/x + 13) over one bottom*/
-static const char *fraction_bottom(pcas_ast_t *e) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *g;
+/*e as N/D with nothing fractional in N, for sums, whole powers and products. new trees, false for a shape it doesnt take*/
+static bool over_one(pcas_ast_t *e, pcas_ast_t **N, pcas_ast_t **D) {
+    pcas_ast_t *c, *n, *d, *t;
+    mp_small p;
 
-    if(!isoptype(f, OP_DIV) || !sum_with_fraction(ast_ChildGet(f, 1)) || (g = ast_Copy(f)) == NULL)
-        return NULL;
-    comdenom(g, false);
-    if(!isoptype(g, OP_DIV) || sum_with_fraction(ast_ChildGet(g, 1))) {
-        ast_Cleanup(g);
-        return NULL;
+    *N = *D = NULL;
+    if(!has_fraction(e)) {
+        *N = ast_Copy(e);
+        *D = ast_MakeInt(1);
+        return *N != NULL && *D != NULL;
     }
-    replace_node(e, integral(g, x));
+    if(isoptype(e, OP_ADD)) {
+        t = ast_Copy(e);
+        comdenom(t, false);
+        if(isoptype(t, OP_DIV) && !has_fraction(ast_ChildGet(t, 0)) && !has_fraction(ast_ChildGet(t, 1))) {
+            *N = ast_Copy(ast_ChildGet(t, 0));
+            *D = ast_Copy(ast_ChildGet(t, 1));
+        }
+        ast_Cleanup(t);
+        if(*N != NULL && *D != NULL)
+            return true;
+        /*comdenom didnt get it (a fraction under a power): n1/d1 + n2/d2 is (n1 d2 + n2 d1) over d1 d2, any number of terms*/
+        {
+            pcas_ast_t *ns[8], *ds[8];
+            int k, m = 0, j;
+            bool ok = ast_ChildLength(e) <= 8;
+
+            for(c = ast_ChildGet(e, 0); ok && c != NULL; c = c->next)
+                ok = over_one(c, &ns[m], &ds[m]) && ++m > 0;
+            if(ok) {
+                *N = ast_MakeOperator(OP_ADD);
+                *D = ast_MakeOperator(OP_MULT);
+                for(k = 0; k < m; k++) {
+                    t = ast_MakeOperator(OP_MULT);
+                    ast_ChildAppend(t, ast_Copy(ns[k]));
+                    for(j = 0; j < m; j++)
+                        if(j != k)
+                            ast_ChildAppend(t, ast_Copy(ds[j]));
+                    ast_ChildAppend(*N, t);
+                    ast_ChildAppend(*D, ast_Copy(ds[k]));
+                }
+            }
+            for(k = 0; k < m; k++) {
+                ast_Cleanup(ns[k]);
+                ast_Cleanup(ds[k]);
+            }
+            return ok;
+        }
+    }
+    if(isoptype(e, OP_DIV)) { /*(a/b)/(c/d) is ad over bc*/
+        pcas_ast_t *n2, *d2;
+
+        if(!over_one(ast_ChildGet(e, 0), &n, &d))
+            return false;
+        if(!over_one(ast_ChildGet(e, 1), &n2, &d2)) {
+            ast_Cleanup(n);
+            ast_Cleanup(d);
+            return false;
+        }
+        *N = ast_MakeBinary(OP_MULT, n, d2);
+        *D = ast_MakeBinary(OP_MULT, d, n2);
+        return true;
+    }
+    if(isoptype(e, OP_POW) && whole_number(ast_ChildGet(e, 1), &p) && p > 0 && over_one(ast_ChildGet(e, 0), &n, &d)) {
+        *N = ast_MakeBinary(OP_POW, n, ast_MakeInt(p));
+        *D = ast_MakeBinary(OP_POW, d, ast_MakeInt(p));
+        return true;
+    }
+    if(isoptype(e, OP_MULT)) {
+        *N = ast_MakeOperator(OP_MULT);
+        *D = ast_MakeOperator(OP_MULT);
+        for(c = ast_ChildGet(e, 0); c != NULL; c = c->next) {
+            if(!over_one(c, &n, &d)) {
+                ast_Cleanup(*N);
+                ast_Cleanup(*D);
+                *N = *D = NULL;
+                return false;
+            }
+            ast_ChildAppend(*N, n);
+            ast_ChildAppend(*D, d);
+        }
+        return true;
+    }
+    return false;
+}
+
+/*1/(15x + 2/x + 13) over one bottom, 1/(e^x + 1/e^x)^3 too*/
+static const char *fraction_bottom(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *N, *D;
+
+    if(!isoptype(f, OP_DIV) || !has_fraction(ast_ChildGet(f, 1)) || !over_one(ast_ChildGet(f, 1), &N, &D))
+        return NULL;
+    replace_node(e, integral(ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(f, 0)), D), N), x)); /*top D over N*/
     return "one fraction on the bottom, 1/X + 1 = (X + 1)/X";
 }
 
@@ -2302,7 +2385,7 @@ static void hyper_to_exp(pcas_ast_t *e) {
 
 /*snh, cosh and tanh in the integrand as exponentials, what is left goes round the rules again (1/cosh(x) is 2e^x/(e^(2x)+1), u = e^x). after the rules that know them, sinh(x)/(2+cosh(x)) is a u-substitution*/
 static const char *hyperbolic_form(pcas_ast_t *e) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *g;
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *g, *N, *D;
     bool has_tanh = has_operator(f, OP_TANH), has_sinh = has_operator(f, OP_SINH); /*before replace_node takes f*/
 
     if(!has_tanh && !has_sinh && !has_operator(f, OP_COSH))
@@ -2311,11 +2394,24 @@ static const char *hyperbolic_form(pcas_ast_t *e) {
         return NULL;
     hyper_to_exp(g);
     if(!has_tanh && !has_operator(f, OP_DIV)) { /*a polynomial in e^x and e^-x, a term each, the full simplify would put it back as a square over e^(2x)*/
-        split_terms(e, g, x);
-        return has_sinh ? "sinh(x) = (e^x - e^(-x))/2" : "cosh(x) = (e^x + e^(-x))/2";
+        pcas_ast_t *terms = ast_Copy(g);
+
+        expand(terms, EXP_ALL); /*sinh(x)^3 cosh(x)^2 doesnt come out as a sum, it goes over e^(5x) below*/
+        simplify(terms, SIMP_LIGHT);
+        if(isoptype(terms, OP_ADD)) {
+            ast_Cleanup(g);
+            split_terms(e, terms, x);
+            return has_sinh ? "sinh(x) = (e^x - e^(-x))/2" : "cosh(x) = (e^x + e^(-x))/2";
+        }
+        ast_Cleanup(terms);
     }
     simplify(g, SIMP_LIGHT);
-    comdenom(g, false); /*one fraction, 1/(e^x+1/e^x) is e^x/(e^(2x)+1)*/
+    if(over_one(g, &N, &D)) { /*one fraction, 1/(e^x+1/e^x) is e^x/(e^(2x)+1)*/
+        ast_Cleanup(g);
+        g = ast_MakeBinary(OP_DIV, N, D);
+    } else {
+        comdenom(g, false);
+    }
     simplify(g, SIMP_ALL);
     replace_node(e, integral(g, x));
     if(has_tanh)

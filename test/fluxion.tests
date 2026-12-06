@@ -1481,6 +1481,13 @@ simplify; integral(1/(X^2+1)^3,X); X/(4(X^2+1)^2)+(3X)/(8X^2+8)+(3atan(X))/8
 simplify; integral((X^2_1)^3/(X^2+1)^4,X); (4X)/(3(X^2+1)^2)_(X)/(X^2+1)_(4X)/((X^2+1)^2(3X^2+3))
 simplify; integral(1/((X_1)^3*(X+2)),X); ln(abs(X_1))/27+1/(9X_9)_1/(6(X_1)^2)_(ln(abs(X+2)))/27
 simplify; integral(1/(X^5*(4+6X)^2),X); (405ln(abs(X)/abs(X+2/3)))/256+81/(384X+256)+27/(32X)+1/(16X^3)_1/(64X^4)_27/(128X^2)
+#hyperbolic products and fractions go to u = e^x (a rational function of it), a fraction under a power goes over one bottom first
+simplify; integral(1/cosh(X)^3,X); (2e^X)/(2e^(2X)+2)+atan(e^X)_(2e^X)/(e^(2X)+1)^2
+simplify; integral(sinh(X)^3*cosh(X)^2,X); 1/(160e^(5X))+e^(5X)/160_1/(96e^(3X))_(e^(3X))/96_1/(16e^X)_(e^X)/16
+simplify; integral(sinh(X)^2*cosh(X)^2,X); (-X)/8+e^(4X)/64_1/(64e^(4X))
+simplify; integral(1/(1_cosh(X)^2),X); 2/(e^(2X)_1)
+simplify; integral(sinh(X)^2/(1_cosh(X))^2,X); X_4/(e^X_1)
+simplify; integral(1/(X+1/X)^3,X); 1/(4(X^2+1)^2)_1/(2X^2+2)
 #k under 0 (roots that aren't rational) keeps a ln of the roots in place of the atan, values checked with mpmath
 simplify; integral(1/(X^2_3)^2,X); X/(18_6X^2)_(ln(abs(-3^(1/2)+X)/abs(3^(1/2)+X)))/(12*3^(1/2))
 simplify; integral(1/(X^2_3)^2,X,2,3); (-ln(abs(3_3^(1/2))/abs(3+3^(1/2))))/(4*3^(3/2))+1/4+ln(abs(2_3^(1/2))/abs(2+3^(1/2)))/(4*3^(3/2))
