@@ -1391,6 +1391,40 @@ static step_t *round_lines(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var
     return NULL;
 }
 
+/*t is c b^x with c and b numbers over 0, b not 1*/
+static bool exp_of_x(pcas_ast_t *t, pcas_ast_t *var, double *bv) {
+    pcas_ast_t *p = t;
+    double cv = 1;
+
+    if(isoptype(t, OP_MULT) && ast_ChildLength(t) == 2 && !has_symbol(ast_ChildGet(t, 0), var->op.symbol) && approx_double(ast_ChildGet(t, 0), &cv) && cv > 0)
+        p = ast_ChildGet(t, 1);
+    if(!isoptype(p, OP_POW) || !ast_Compare(ast_ChildGet(p, 1), var) || has_symbol(ast_ChildGet(p, 0), var->op.symbol) || !approx_double(ast_ChildGet(p, 0), bv))
+        return false;
+    return *bv > 0 && *bv != 1;
+}
+
+/*ln(2^x + 3^x) as ln(3^x) + ln(1 + 2^x/3^x), true when one was split*/
+static bool dominant_logs(pcas_ast_t *e, pcas_ast_t *var) {
+    pcas_ast_t *c, *sum, *big, *small;
+    double v1, v2;
+    bool did = false;
+
+    if(e->type != NODE_OPERATOR)
+        return false;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        did = dominant_logs(c, var) || did;
+    if(!isoptype(e, OP_LOG) || !isoptype(ast_ChildGet(e, 1), OP_ADD) || ast_ChildLength(ast_ChildGet(e, 1)) != 2)
+        return did;
+    sum = ast_ChildGet(e, 1);
+    if(!exp_of_x(ast_ChildGet(sum, 0), var, &v1) || !exp_of_x(ast_ChildGet(sum, 1), var, &v2) || v1 == v2)
+        return did;
+    big = v1 > v2 ? ast_ChildGet(sum, 0) : ast_ChildGet(sum, 1);
+    small = v1 > v2 ? ast_ChildGet(sum, 1) : ast_ChildGet(sum, 0);
+    replace_node(e, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_LOG, ast_Copy(ast_ChildGet(e, 0)), ast_Copy(big)),
+            ast_MakeBinary(OP_LOG, ast_Copy(ast_ChildGet(e, 0)), ast_MakeBinary(OP_ADD, ast_MakeInt(1), ast_MakeBinary(OP_DIV, ast_Copy(small), ast_Copy(big))))));
+    return true;
+}
+
 /*the first floor, ceil or sign with var in it*/
 static pcas_ast_t *find_step(pcas_ast_t *e, pcas_ast_t *var) {
     pcas_ast_t *c, *r;
@@ -1513,6 +1547,14 @@ static pcas_ast_t *limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps
             steps_rule(l, "sinh x = (e^x - e^(-x))/2");
             out = limit_of(g, var, a, s, root, dir);
             ast_Cleanup(g);
+        } else if(!pcas_cancelled && inf_sign(a) > 0 && (g = ast_Copy(f)) != NULL) {
+            if(dominant_logs(g, var)) { /*ln(2^x + 3^x) is x ln(3) + ln(1 + (2/3)^x)*/
+                simplify(g, SIMP_ALL);
+                out = limit_of(g, var, a, s, root, dir);
+            }
+            ast_Cleanup(g);
+            if(out == NULL && !pcas_cancelled) /*(2^x + 3^x)^(1/x) is e to that over x*/
+                out = power_limit(f, var, a, dir);
         }
         return out;
     }

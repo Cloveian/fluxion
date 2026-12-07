@@ -1943,6 +1943,18 @@ static int solve_fraction_powers(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pc
     return n == 0 ? SOLVE_UNKNOWN : n;
 }
 
+/*2atan(t) as a/b pi when b <= 12, else NULL. 1e-6 since approx_double is ~1e-7 off*/
+static pcas_ast_t *atan_pi_multiple(double t) {
+    double q = 2 * atan(t) / 3.14159265358979;
+    int d;
+
+    for(d = 1; d <= 12 && fabs(q * d - floor(q * d + 0.5)) > 1e-6; d++)
+        ;
+    if(d > 12)
+        return NULL;
+    return ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt((long)floor(q * d + 0.5)), ast_MakeInt(d)), ast_MakeSymbol(SYM_PI));
+}
+
 /*Fluxion: trig of x and its multiples as a polynomial in t = tan(x/2), roots 2atan(t) + 2piN, plus x = pi where t has no value*/
 static int solve_trig_tan(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out) {
     pcas_ast_t *c, *xs, *ts, *roots[SOLVE_MAX] = {NULL}, *pi_test, *r;
@@ -1976,18 +1988,11 @@ static int solve_trig_tan(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_
     ast_Cleanup(c);
     for(i = 0; i < nr && n >= 0 && n < SOLVE_MAX; i++) {
         simplify(roots[i], SIMP_ALL); /*-3/3^(1/2) is -sqrt(3) before the atan*/
-        r = ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeUnary(OP_TAN_INV, ast_Copy(roots[i])));
-        if(r != NULL && approx_double(roots[i], &av)) { /*2atan(-3/3^(1/2)) is a whole fraction of pi, the table doesn't see it through the 3^(1/2)*/
-            double q = 2 * atan(av) / 3.14159265358979323846;
-            int d;
-
-            for(d = 1; d <= 12 && fabs(q * d - floor(q * d + 0.5)) > 1e-6; d++)
-                ;
-            if(d <= 12) {
-                ast_Cleanup(r);
-                r = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt((long)floor(q * d + 0.5)), ast_MakeInt(d)), ast_MakeSymbol(SYM_PI));
-            }
-        }
+        r = NULL;
+        if(approx_double(roots[i], &av))
+            r = atan_pi_multiple(av); /*2atan(-3/3^(1/2)) is -2pi/3, the table doesn't see it through the 3^(1/2)*/
+        if(r == NULL)
+            r = ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeUnary(OP_TAN_INV, ast_Copy(roots[i])));
         r = r != NULL ? ast_MakeBinary(OP_ADD, r, turns_of(2)) : NULL;
         if(r == NULL) {
             n = SOLVE_UNKNOWN;
