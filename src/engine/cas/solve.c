@@ -1947,6 +1947,7 @@ static int solve_fraction_powers(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pc
 static int solve_trig_tan(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out) {
     pcas_ast_t *c, *xs, *ts, *roots[SOLVE_MAX] = {NULL}, *pi_test, *r;
     Symbol u;
+    double av;
     int nr, n = 0, i;
 
     if(!has_symbol(e, var) || (!has_operator(e, OP_SIN) && !has_operator(e, OP_COS) && !has_operator(e, OP_TAN) && !has_operator(e, OP_SEC) && !has_operator(e, OP_CSC) && !has_operator(e, OP_COT)))
@@ -1975,7 +1976,19 @@ static int solve_trig_tan(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_
     ast_Cleanup(c);
     for(i = 0; i < nr && n >= 0 && n < SOLVE_MAX; i++) {
         simplify(roots[i], SIMP_ALL); /*-3/3^(1/2) is -sqrt(3) before the atan*/
-        r = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeUnary(OP_TAN_INV, ast_Copy(roots[i]))), turns_of(2));
+        r = ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeUnary(OP_TAN_INV, ast_Copy(roots[i])));
+        if(r != NULL && approx_double(roots[i], &av)) { /*2atan(-3/3^(1/2)) is a whole fraction of pi, the table doesn't see it through the 3^(1/2)*/
+            double q = 2 * atan(av) / 3.14159265358979323846;
+            int d;
+
+            for(d = 1; d <= 12 && fabs(q * d - floor(q * d + 0.5)) > 1e-6; d++)
+                ;
+            if(d <= 12) {
+                ast_Cleanup(r);
+                r = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt((long)floor(q * d + 0.5)), ast_MakeInt(d)), ast_MakeSymbol(SYM_PI));
+            }
+        }
+        r = r != NULL ? ast_MakeBinary(OP_ADD, r, turns_of(2)) : NULL;
         if(r == NULL) {
             n = SOLVE_UNKNOWN;
             break;
