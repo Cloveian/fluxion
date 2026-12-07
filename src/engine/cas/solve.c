@@ -1850,6 +1850,85 @@ static int solve_exp_bases(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast
     return keep_checked(expr, var, out, n, false);
 }
 
+/*Fluxion: trig of x and its multiples as a polynomial in t = tan(x/2), roots 2atan(t) + 2piN, plus x = pi where t has no value*/
+static int solve_trig_tan(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out) {
+    pcas_ast_t *c, *xs, *ts, *roots[SOLVE_MAX] = {NULL}, *pi_test, *r;
+    Symbol u;
+    int nr, n = 0, i;
+
+    if(!has_symbol(e, var) || (!has_operator(e, OP_SIN) && !has_operator(e, OP_COS) && !has_operator(e, OP_TAN) && !has_operator(e, OP_SEC) && !has_operator(e, OP_CSC) && !has_operator(e, OP_COT)))
+        return SOLVE_UNKNOWN;
+    for(u = SYM_Z; u > SYM_A && (u == var || has_symbol(e, u)); u--)
+        ;
+    c = ast_Copy(e);
+    xs = ast_MakeSymbol(var);
+    ts = ast_MakeSymbol(u);
+    if(c == NULL || xs == NULL || ts == NULL) {
+        ast_Cleanup(c);
+        ast_Cleanup(xs);
+        ast_Cleanup(ts);
+        return SOLVE_UNKNOWN;
+    }
+    open_multiples(c, xs);
+    if(!half_tangent(c, xs, ts, xs) || has_symbol(c, var)) {
+        ast_Cleanup(c);
+        ast_Cleanup(xs);
+        ast_Cleanup(ts);
+        return SOLVE_UNKNOWN;
+    }
+    simplify(c, SIMP_SOLVE);
+    clear_denominators(&c);
+    nr = pcas_cancelled ? SOLVE_UNKNOWN : solve_ex(c, u, roots, false);
+    ast_Cleanup(c);
+    for(i = 0; i < nr && n >= 0 && n < SOLVE_MAX; i++) {
+        r = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeUnary(OP_TAN_INV, ast_Copy(roots[i]))), turns_of(2));
+        if(r == NULL) {
+            n = SOLVE_UNKNOWN;
+            break;
+        }
+        simplify(r, SIMP_ALL & ~(SIMP_ID_TRIG | SIMP_ID_HYPERBOLIC));
+        out[n++] = r;
+    }
+    for(i = 0; i < nr; i++)
+        ast_Cleanup(roots[i]);
+    if(n >= 0 && n < SOLVE_MAX && !pcas_cancelled) { /*x = pi, where t has no value*/
+        pi_test = ast_MakeSymbol(SYM_PI);
+        if(pi_test != NULL && checks_out(expr, var, pi_test, true) == 1)
+            out[n++] = ast_MakeBinary(OP_ADD, pi_test, turns_of(2));
+        else
+            ast_Cleanup(pi_test);
+    }
+    for(i = 0; i < n && n > 0; i++) { /*each one checked at N = 0*/
+        pcas_ast_t *z = ast_Copy(out[i]);
+
+        if(z != NULL) {
+            pcas_ast_t *nn = ast_MakeSymbol(SYM_N), *zero = ast_MakeInt(0);
+
+            substitute(z, nn, zero);
+            ast_Cleanup(nn);
+            ast_Cleanup(zero);
+            if(checks_out(expr, var, z, false) == 0) { /*not a root*/
+                ast_Cleanup(out[i]);
+                out[i] = NULL;
+            }
+            ast_Cleanup(z);
+        }
+    }
+    if(n > 0) { /*the checked-out ones to the front*/
+        int k = 0;
+
+        for(i = 0; i < n; i++)
+            if(out[i] != NULL)
+                out[k++] = out[i];
+        for(i = k; i < n; i++)
+            out[i] = NULL;
+        n = k;
+    }
+    ast_Cleanup(xs);
+    ast_Cleanup(ts);
+    return n == 0 ? SOLVE_UNKNOWN : n;
+}
+
 /*Fluxion: ln(u) + ln(w) + rest = 0 with var in more than one log, ln(x) + ln(x + 2) = 3. the logs go into one, u^a w^b = e^(-rest),
 that gets solved and the roots that put any argument at 0 or under go (the one log case is isolate's)*/
 static int solve_logs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
@@ -2334,6 +2413,10 @@ int solve_ex(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
     if(n == SOLVE_UNKNOWN && !pcas_cancelled) { /*Fluxion*/
         clear_roots(out);
         n = solve_double_angle(e, var, out, complex);
+    }
+    if(n == SOLVE_UNKNOWN && !pcas_cancelled) { /*Fluxion*/
+        clear_roots(out);
+        n = solve_trig_tan(e, expr, var, out);
     }
     if(n > 0 && !pcas_cancelled && has_root_of(expr, var)) { /*Fluxion: sqrt(-x) = -2 got x = -4 off simplify's i sqrt(x)*/
         int i, k;

@@ -1518,7 +1518,7 @@ static void open_one(pcas_ast_t *e, pcas_ast_t *x, int k) {
     replace_node(e, s1);
 }
 
-static void open_multiples(pcas_ast_t *e, pcas_ast_t *x) {
+void open_multiples(pcas_ast_t *e, pcas_ast_t *x) {
     pcas_ast_t *c;
     OperatorType op;
     int k;
@@ -3256,7 +3256,7 @@ static pcas_ast_t *one_plus_square(pcas_ast_t *t, int sign) {
 }
 
 /*sin, cos, tan, sec, csc and cot of g as t = tan(g/2) has them, e taken apart in place. false for an x outside the trig or another angle*/
-static bool half_tangent(pcas_ast_t *e, pcas_ast_t *g, pcas_ast_t *t, pcas_ast_t *x) {
+bool half_tangent(pcas_ast_t *e, pcas_ast_t *g, pcas_ast_t *t, pcas_ast_t *x) {
     pcas_ast_t *c, *top = NULL, *bot = NULL;
     OperatorType op;
     mp_small k;

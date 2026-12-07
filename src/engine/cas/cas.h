@@ -265,6 +265,10 @@ bool has_symbol(const pcas_ast_t *e, Symbol s);
 bool has_operator(pcas_ast_t *e, OperatorType op);
 /*Fluxion: sinh, cosh and tanh as e powers, in place (integrate.c)*/
 void hyper_to_exp(pcas_ast_t *e);
+/*Fluxion: sin(kx) and friends, k 2 to 4, as sin(x) and cos(x), in place (integrate.c)*/
+void open_multiples(pcas_ast_t *e, pcas_ast_t *x);
+/*Fluxion: the trig of angle g in e as a fraction in t = tan(g/2), in place. false when e has anything else with x in it (integrate.c)*/
+bool half_tangent(pcas_ast_t *e, pcas_ast_t *g, pcas_ast_t *t, pcas_ast_t *x);
 /*Fluxion: some bottom in e (a/b or b^-k with var in it) is 0 at root, any bottom with var in it when root is NULL (solve.c)*/
 bool bottom_zero(pcas_ast_t *e, Symbol var, pcas_ast_t *root);
 /*Fluxion: out[0..n) smallest first by the decimal, ones without one stay put (solve.c)*/
