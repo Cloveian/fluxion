@@ -3772,6 +3772,42 @@ static void expand_bases(pcas_ast_t *e, Symbol var) {
     }
 }
 
+/*ln(x + sqrt(x^2 + 1)) as asinh(x) and ln(x + sqrt(x^2 - 1)) as acosh(x), by parts has no way to cancel the slope of those*/
+static void asinh_logs(pcas_ast_t *e, pcas_ast_t *x) {
+    pcas_ast_t *c, *arg, *r = NULL, *q, *k;
+    int i;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        asinh_logs(c, x);
+    if(!isoptype(e, OP_LOG) || ast_ChildGet(e, 0)->type != NODE_SYMBOL || ast_ChildGet(e, 0)->op.symbol != SYM_EULER)
+        return;
+    arg = ast_ChildGet(e, 1);
+    if(!isoptype(arg, OP_ADD) || ast_ChildLength(arg) != 2)
+        return;
+    for(i = 0; i < 2; i++) { /*the x and the root, either way round*/
+        c = ast_ChildGet(arg, i);
+        r = ast_ChildGet(arg, 1 - i);
+        if(!ast_Compare(c, x))
+            continue;
+        if(isoptype(r, OP_POW) && is_value(ast_ChildGet(r, 1), 1, 2))
+            q = ast_ChildGet(r, 0);
+        else if(isoptype(r, OP_ROOT) && is_ast_int(ast_ChildGet(r, 0), 2))
+            q = ast_ChildGet(r, 1);
+        else
+            continue;
+        if(!isoptype(q, OP_ADD) || ast_ChildLength(q) != 2)
+            continue;
+        k = isoptype(ast_ChildGet(q, 0), OP_POW) ? ast_ChildGet(q, 1) : ast_ChildGet(q, 0);
+        c = k == ast_ChildGet(q, 1) ? ast_ChildGet(q, 0) : ast_ChildGet(q, 1);
+        if(!isoptype(c, OP_POW) || !ast_Compare(ast_ChildGet(c, 0), x) || !is_ast_int(ast_ChildGet(c, 1), 2) || (!is_ast_int(k, 1) && !is_ast_int(k, -1)))
+            continue;
+        replace_node(e, ast_MakeUnary(is_ast_int(k, 1) ? OP_SINH_INV : OP_COSH_INV, ast_Copy(x)));
+        return;
+    }
+}
+
 /*3^x as e^(x ln(3)), so the e^(a x) rules take it*/
 static void bases_to_e(pcas_ast_t *e, Symbol var) {
     pcas_ast_t *c, *r;
@@ -3808,6 +3844,8 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
     simplify(ast_ChildGet(cur, 0), SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL); /*sqrt(x) is x^(1/2) for the rules*/
     if(x != NULL && x->type == NODE_SYMBOL && (has_operator(ast_ChildGet(cur, 0), OP_SIN) || has_operator(ast_ChildGet(cur, 0), OP_COS)))
         bases_to_e(ast_ChildGet(cur, 0), x->op.symbol);
+    if(x != NULL && x->type == NODE_SYMBOL && has_operator(ast_ChildGet(cur, 0), OP_LOG))
+        asinh_logs(ast_ChildGet(cur, 0), x);
     if(s != NULL && (t = ast_Copy(I)) != NULL) {
         simplify(ast_ChildGet(t, 0), SIMP_LIGHT);
         l = steps_expr(s, t);
