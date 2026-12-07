@@ -2023,10 +2023,10 @@ static int solve_trig_tan(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_
     return n == 0 ? SOLVE_UNKNOWN : n;
 }
 
-/*Fluxion: ln(u) + ln(w) + rest = 0 with var in more than one log, ln(x) + ln(x + 2) = 3. the logs go into one, u^a w^b = e^(-rest),
+/*Fluxion: ln(u) + ln(w) + rest = 0 with var in more than one log, ln(x) + ln(x + 2) = 3, or log(x) + log(x - 3) = 1. the logs go into one, u^a w^b = b^(-rest),
 that gets solved and the roots that put any argument at 0 or under go (the one log case is isolate's)*/
 static int solve_logs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
-    pcas_ast_t *t, *prod = ast_MakeOperator(OP_MULT), *rest = ast_MakeOperator(OP_ADD), *eq;
+    pcas_ast_t *t, *prod = ast_MakeOperator(OP_MULT), *rest = ast_MakeOperator(OP_ADD), *eq, *base = NULL;
     int logs = 0, n;
 
     if(prod == NULL || rest == NULL || !isoptype(e, OP_ADD)) {
@@ -2043,8 +2043,9 @@ static int solve_logs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **
         }
         if(!has_symbol(t, var)) {
             ast_ChildAppend(rest, ast_Copy(t));
-        } else if(lg != NULL && ast_ChildGet(lg, 0)->type == NODE_SYMBOL && ast_ChildGet(lg, 0)->op.symbol == SYM_EULER
-                  && (coef == NULL || coef->type == NODE_NUMBER) && has_symbol(lg, var)) {
+        } else if(lg != NULL && ((ast_ChildGet(lg, 0)->type == NODE_SYMBOL && ast_ChildGet(lg, 0)->op.symbol == SYM_EULER) || ast_ChildGet(lg, 0)->type == NODE_NUMBER)
+                  && (base == NULL || ast_Compare(base, ast_ChildGet(lg, 0))) && (coef == NULL || coef->type == NODE_NUMBER) && has_symbol(lg, var)) {
+            base = ast_ChildGet(lg, 0); /*log(x) is base 10, all of them need the same*/
             ast_ChildAppend(prod, ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(lg, 1)), coef == NULL ? ast_MakeInt(1) : ast_Copy(coef)));
             logs++;
         } else {
@@ -2057,10 +2058,10 @@ static int solve_logs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **
         ast_Cleanup(rest);
         return SOLVE_UNKNOWN;
     }
-    /*prod - e^(-rest) = 0*/
+    /*prod - b^(-rest) = 0*/
     eq = ast_MakeBinary(OP_ADD, prod,
             ast_MakeBinary(OP_MULT, ast_MakeInt(-1),
-                           ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), rest))));
+                           ast_MakeBinary(OP_POW, ast_Copy(base), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), rest))));
     if(eq == NULL)
         return SOLVE_UNKNOWN;
     simplify(eq, SIMP_ALL); /*e^(ln(10)) is 10 before it goes in a root*/
