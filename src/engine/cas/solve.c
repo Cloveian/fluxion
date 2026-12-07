@@ -2125,6 +2125,34 @@ static mp_small power_of_base(pcas_ast_t *b, pcas_ast_t *a) {
     return v == bv ? k : 0;
 }
 
+/*b^(k E) with E = n x + d, g = b^x: u^n times b^d. false when n isn't a whole number from 1 or d still has the var in it*/
+static bool shift_atom(pcas_ast_t *e, pcas_ast_t *g, Symbol var, Symbol u, mp_small k) {
+    pcas_ast_t *vs = ast_MakeSymbol(var), *ex = ast_ChildGet(e, 1), *ge = ast_ChildGet(g, 1), *d, *pw;
+    double e0, e1, g0, g1, r, nn;
+    bool ok = false;
+
+    if(vs == NULL)
+        return false;
+    if(number_at(ex, vs, 0, &e0) && number_at(ex, vs, 1, &e1) && number_at(ge, vs, 0, &g0) && number_at(ge, vs, 1, &g1) && g1 != g0) {
+        r = k * (e1 - e0) / (g1 - g0);
+        nn = floor(r + 0.5);
+        if(nn >= 1 && fabs(r - nn) < 1e-9) {
+            d = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(k), ast_Copy(ex)), ast_MakeBinary(OP_MULT, ast_MakeInt(-(long)nn), ast_Copy(ge)));
+            if(d != NULL)
+                simplify(d, SIMP_SOLVE);
+            if(d != NULL && !has_symbol(d, var)) {
+                pw = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_POW, ast_MakeSymbol(u), ast_MakeInt((long)nn)), ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(g, 0)), d));
+                d = NULL;
+                replace_node(e, pw);
+                ok = true;
+            }
+            ast_Cleanup(d);
+        }
+    }
+    ast_Cleanup(vs);
+    return ok;
+}
+
 /*Fluxion: every g in e becomes u, e^(2x) is u^2 for g = e^x. false when a power of the base isn't a whole mutliple of g's*/
 static bool swap_atom(pcas_ast_t *e, pcas_ast_t *g, Symbol var, Symbol u) {
     pcas_ast_t *c, *q;
@@ -2145,7 +2173,7 @@ static bool swap_atom(pcas_ast_t *e, pcas_ast_t *g, Symbol var, Symbol u) {
         fold_fraction(q);
         if(q->type != NODE_NUMBER || !mp_rat_is_integer(q->op.num)) {
             ast_Cleanup(q);
-            return false;
+            return shift_atom(e, g, var, u, k); /*3^(x+1) is 3 u, 2^(2x+1) is 2 u^2*/
         }
         replace_node(e, ast_MakeBinary(OP_POW, ast_MakeSymbol(u), q));
         return true;
