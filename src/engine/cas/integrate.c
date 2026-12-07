@@ -2476,6 +2476,55 @@ static const char *scale_binomial(pcas_ast_t *e, subs_t *subs) {
     return "u = x/c, c^n = |k|";
 }
 
+/*p(x)/(x^4 - x^3 + x^2 - x + 1) is p(x)(x + 1)/(x^5 + 1), and with + x^3 + x the same over x - 1 and x^5 - 1*/
+static const char *quartic_over_five(pcas_ast_t *e, subs_t *subs) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *bot, *want, *d;
+    int sign, j;
+    bool same;
+
+    if(!isoptype(f, OP_DIV) || x->type != NODE_SYMBOL || poly_degree(ast_ChildGet(f, 1), x->op.symbol, NULL) != 4)
+        return NULL;
+    bot = ast_ChildGet(f, 1);
+    for(sign = -1; sign <= 1; sign += 2) { /*-1: 1 - x + x^2 - x^3 + x^4*/
+        want = ast_MakeOperator(OP_ADD);
+        for(j = 0; j <= 4; j++)
+            ast_ChildAppend(want, ast_MakeBinary(OP_MULT, ast_MakeInt(sign < 0 && j % 2 == 1 ? -1 : 1), ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(j))));
+        d = ast_MakeBinary(OP_ADD, ast_Copy(bot), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), want));
+        simplify(d, SIMP_ALL);
+        same = is_ast_int(d, 0);
+        ast_Cleanup(d);
+        if(same && sign > 0) { /*x^4 + x^3 + x^2 + x + 1 at -u is the other one, over x - 1 the simplifier cancels it straight back*/
+            pcas_ast_t *top = ast_Copy(ast_ChildGet(f, 0)), *neg = ast_Copy(bot), *u = fresh(subs), *minus_u;
+
+            if(u == NULL || subs->n >= SUBS_MAX) {
+                ast_Cleanup(top);
+                ast_Cleanup(neg);
+                ast_Cleanup(u);
+                return NULL;
+            }
+            minus_u = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(u));
+            substitute(top, x, minus_u);
+            substitute(neg, x, minus_u);
+            ast_Cleanup(minus_u);
+            simplify(top, SIMP_LIGHT);
+            simplify(neg, SIMP_LIGHT);
+            subs->u[subs->n] = u;
+            subs->g[subs->n++] = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(x));
+            replace_node(e, integral(ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_DIV, top, neg)), u));
+            return "u = -x";
+        }
+        if(same) {
+            pcas_ast_t *top = ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(f, 0)), ast_MakeBinary(OP_ADD, ast_Copy(x), ast_MakeInt(1)));
+
+            expand(top, EXP_ALL);
+            simplify(top, SIMP_LIGHT);
+            replace_node(e, integral(ast_MakeBinary(OP_DIV, top, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(5)), ast_MakeInt(1))), x));
+            return "(x + 1)(x^4 - x^3 + x^2 - x + 1) = x^5 + 1";
+        }
+    }
+    return NULL;
+}
+
 /*x^m/(x^5 - 1) is u = -x, (-1)^m u^m/(u^5 + 1) for cyclotomic*/
 static const char *cyclotomic_minus(pcas_ast_t *e, subs_t *subs) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *top, *bot, *u, *q;
@@ -3581,6 +3630,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
     if((name = cyclotomic(e)) != NULL)
         return name;
     if((name = cyclotomic_minus(e, subs)) != NULL)
+        return name;
+    if((name = quartic_over_five(e, subs)) != NULL)
         return name;
     if((name = scale_binomial(e, subs)) != NULL)
         return name;
