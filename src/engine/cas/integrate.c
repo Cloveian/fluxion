@@ -3261,6 +3261,8 @@ bool half_tangent(pcas_ast_t *e, pcas_ast_t *g, pcas_ast_t *t, pcas_ast_t *x) {
     OperatorType op;
     mp_small k;
 
+    if(!has_symbol(e, x->op.symbol)) /*sqrt(3) and friends*/
+        return true;
     if(e->type == NODE_SYMBOL)
         return e->op.symbol != x->op.symbol;
     if(e->type != NODE_OPERATOR)

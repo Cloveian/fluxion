@@ -1881,6 +1881,7 @@ static int solve_trig_tan(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_
     nr = pcas_cancelled ? SOLVE_UNKNOWN : solve_ex(c, u, roots, false);
     ast_Cleanup(c);
     for(i = 0; i < nr && n >= 0 && n < SOLVE_MAX; i++) {
+        simplify(roots[i], SIMP_ALL); /*-3/3^(1/2) is -sqrt(3) before the atan*/
         r = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeUnary(OP_TAN_INV, ast_Copy(roots[i]))), turns_of(2));
         if(r == NULL) {
             n = SOLVE_UNKNOWN;

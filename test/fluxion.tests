@@ -864,6 +864,7 @@ solve; sin(2X)=sin(X); X; piN,pi/3+2piN,(-pi)/3+2piN
 solve; sin(X)+cos(X)=1; X; 2piN,pi/2+2piN
 solve; sin(3X)=sin(X); X; (-3pi)/4+2piN,(-pi)/4+2piN,2piN,pi/4+2piN,(3pi)/4+2piN,pi+2piN
 solve; tan(X)=cot(X); X; (-3pi)/4+2piN,(-pi)/4+2piN,pi/4+2piN,(3pi)/4+2piN
+solve; sqrt(3)sin(X)+cos(X)=1; X; 2piN,(2pi)/3+2piN
 solve; sec(X)=2; X; (-pi)/3+2piN,pi/3+2piN
 solve; cos(X)+cos(3X)=0; X; (-3pi)/4+2piN,(-pi)/2+2piN,(-pi)/4+2piN,pi/4+2piN,pi/2+2piN,(3pi)/4+2piN
 solve; sin(2X)=cos(X); X; pi/2+Npi,pi/6+2piN,2piN+(5pi)/6
