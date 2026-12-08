@@ -1860,9 +1860,16 @@ static bool mono_mul(const mono_t *a, const mono_t *b, mp_small k, mono_t *out) 
 
 /*Fluxion: mp_int_root rounds down, hence raising it back to check*/
 bool int_root(mp_int z, mp_small k) {
-    mp_int r = mp_int_alloc(), back = mp_int_alloc();
-    bool ok = r != NULL && back != NULL && mp_int_root(z, k, r) == MP_OK && mp_int_expt(r, k, back) == MP_OK
-              && mp_int_compare(back, z) == 0 && mp_int_copy(r, z) == MP_OK;
+    mp_int r, back;
+    bool ok;
+
+    /*k past the bit count, root is 1 so not whole. mp_int_root would raise to k every step*/
+    if(mp_int_compare_value(z, 1) > 0 && k > mp_int_count_bits(z))
+        return false;
+    r = mp_int_alloc();
+    back = mp_int_alloc();
+    ok = r != NULL && back != NULL && mp_int_root(z, k, r) == MP_OK && mp_int_expt(r, k, back) == MP_OK
+         && mp_int_compare(back, z) == 0 && mp_int_copy(r, z) == MP_OK;
 
     if(r != NULL)
         mp_int_free(r);

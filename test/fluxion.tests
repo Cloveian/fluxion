@@ -970,6 +970,9 @@ simplify; cbrt(-27); -3
 
 #limit(f, x, a): straight in, on 0/0 cancel then l'hopital. no limit (a number over 0) stays a limit
 simplify; limit(X^2,X,3); 9
+#a root past the numbers bit count cant be whole, (1/10000)^(1/10000) took 20 s of big multiplies to find that out
+simplify; limit(X^X,X,0,1); 1
+simplify; 10000^(1/10000); 2500root10
 simplify; limit((X^2_1)/(X_1),X,1); 2
 simplify; limit((X^2_4)/(X_2),X,2); 4
 simplify; limit(sin(X)/X,X,0); 1

@@ -772,7 +772,9 @@ static bool eval_pow(pcas_ast_t *e, unsigned short flags) {
             answer = mp_int_alloc();
             mp_int_init(answer);
 
-            mp_int_root(&a->op.num->num, small, answer);
+            /*Fluxion: q past the bit count means the root is 1, not whole. skips a q-th power per newton step*/
+            if(small <= mp_int_count_bits(&a->op.num->num) || mp_int_compare_value(&a->op.num->num, 1) <= 0)
+                mp_int_root(&a->op.num->num, small, answer);
 
             /*Check if answer ^ small == a*/
             check = mp_int_alloc();
@@ -812,7 +814,8 @@ static bool eval_pow(pcas_ast_t *e, unsigned short flags) {
         answer = mp_int_alloc();
         check = mp_int_alloc();
 
-        mp_int_root(&a->op.num->num, q, answer);
+        if(q <= mp_int_count_bits(&a->op.num->num) || mp_int_compare_value(&a->op.num->num, 1) <= 0)
+            mp_int_root(&a->op.num->num, q, answer);
         mp_int_expt(answer, q, check);
 
         if(mp_int_compare(check, &a->op.num->num) == 0) {
