@@ -754,6 +754,19 @@ mp_result mp_int_mul(mp_int a, mp_int b, mp_int c)
   /* If the output is not identical to any of the inputs, we'll write the
      results directly; otherwise, allocate a temporary space. */
   ua = MP_USED(a); ub = MP_USED(b);
+
+  /*Fluxion: two one digit numbers with a one digit product, no buffers*/
+  if (ua == 1 && ub == 1 && MP_DIGIT_BIT <= 16) {
+    mp_word w = (mp_word) MP_DIGITS(a)[0] * MP_DIGITS(b)[0];
+
+    if (w <= MP_DIGIT_MAX) {
+      MP_DIGITS(c)[0] = (mp_digit) w;
+      MP_USED(c) = 1;
+      MP_SIGN(c) = osign;
+      return MP_OK;
+    }
+  }
+
   osize = MAX(ua, ub);
   osize = 4 * ((osize + 1) / 2);
 
