@@ -26,8 +26,10 @@ static int rules = 0;
 static struct { unsigned long key; unsigned long n; const char *name; char *text; } tree[TREES_MAX];
 static unsigned trees = 0, tree_dropped = 0;
 
-static struct { const char *name; unsigned long calls, distinct; } called[COUNTERS_MAX];
+/*nodes is the size of every tree given, again the size of the ones seen before. size counts as hash_tree walks*/
+static struct { const char *name; unsigned long calls, distinct, nodes, again; } called[COUNTERS_MAX];
 static int calleds = 0;
+static unsigned long size;
 
 static void report(void);
 
@@ -50,6 +52,7 @@ static unsigned long hash_tree(pcas_ast_t *e) {
     pcas_ast_t *k;
     mp_small p, q;
 
+    size++;
     h = mix(h, (unsigned long)e->type);
     if(e->type == NODE_NUMBER) {
         if(mp_rat_to_ints(e->op.num, &p, &q) == MP_OK) {
@@ -118,8 +121,12 @@ void trace_tree(const char *name, pcas_ast_t *e) {
     }
     called[i].calls++;
 
+    size = 0;
     key = mix(hash_tree(e), (unsigned long)(size_t)called[i].name) | 1;
+    called[i].nodes += size;
     for(slot = (unsigned)(key % TREES_MAX); tree[slot].key != 0 && tree[slot].key != key; slot = (slot + 1) % TREES_MAX);
+    if(tree[slot].key != 0)
+        called[i].again += size;
     if(tree[slot].key == 0) {
         if(trees >= TREES_MAX - TREES_MAX / 8) {
             tree_dropped++;
@@ -186,10 +193,11 @@ static void report(void) {
     }
 
     fprintf(stderr, "\n== trace: calls with a tree, how many were a tree already seen (the redone work)\n");
-    fprintf(stderr, "%12s %12s %8s  %s\n", "calls", "distinct", "repeat", "name");
+    fprintf(stderr, "%12s %12s %8s %12s %8s  %s\n", "calls", "distinct", "repeat", "nodes", "repeat", "name");
     for(i = 0; i < calleds; i++)
-        fprintf(stderr, "%12lu %12lu %7.1f%%  %s\n", called[i].calls, called[i].distinct,
-                called[i].calls ? 100.0 * (double)(called[i].calls - called[i].distinct) / (double)called[i].calls : 0.0, called[i].name);
+        fprintf(stderr, "%12lu %12lu %7.1f%% %12lu %7.1f%%  %s\n", called[i].calls, called[i].distinct,
+                called[i].calls ? 100.0 * (double)(called[i].calls - called[i].distinct) / (double)called[i].calls : 0.0,
+                called[i].nodes, called[i].nodes ? 100.0 * (double)called[i].again / (double)called[i].nodes : 0.0, called[i].name);
     if(tree_dropped)
         fprintf(stderr, "(the table was full, %u calls with a new tree not counted)\n", tree_dropped);
 
