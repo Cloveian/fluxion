@@ -489,6 +489,29 @@ static bool rational_power(pcas_ast_t *e, pcas_ast_t *a, pcas_ast_t *b, unsigned
 /*Fluxion: trial *dih*vision for root factors stops here. past it a k-th power only comes out when its the whole leftover, sqrt(1031316053) = sqrt(1009^2*1013) stays (still right, just not as simple)*/
 #define ROOT_MAX_FACTOR 1000
 
+/*Fluxion: n^(1/k) where nothing came out, no k-th power or lower root in n. every pass asks about the sqrt(5) again. a one digit n only, k 0 is an empty slot*/
+#define ROOT_STAY_SIZE 64
+static struct { mp_small n, k; } root_stay[ROOT_STAY_SIZE];
+
+static unsigned root_slot(mp_small n, mp_small k) {
+    return (unsigned)(((unsigned long)n * 2654435761UL + (unsigned long)k) >> 4) % ROOT_STAY_SIZE;
+}
+
+static bool root_stays(mp_int n, mp_small k) {
+    mp_small v;
+
+    return mp_int_to_int(n, &v) == MP_OK && v > 0 && root_stay[root_slot(v, k)].n == v && root_stay[root_slot(v, k)].k == k;
+}
+
+static void root_stay_add(mp_int n, mp_small k) {
+    mp_small v;
+
+    if(mp_int_to_int(n, &v) == MP_OK && v > 0 && k > 0) {
+        root_stay[root_slot(v, k)].n = v;
+        root_stay[root_slot(v, k)].k = k;
+    }
+}
+
 /*Fluxion: n^(1/k) with n = s^k * r, s > 1, becomes s * r^(1/k): sqrt(3780) = 6sqrt(105).
 exponent is the 1/k node. returns false if there's no k-th power to take out.*/
 /*rawr~~*/
@@ -775,7 +798,7 @@ static bool eval_pow(pcas_ast_t *e, unsigned short flags) {
         pcas_ast_t *temp = b;
         mp_small small = exp_q;
 
-        if(mp_rat_is_integer(a->op.num) && mp_rat_compare_zero(a->op.num) > 0) {
+        if(mp_rat_is_integer(a->op.num) && mp_rat_compare_zero(a->op.num) > 0 && !root_stays(&a->op.num->num, small)) {
             mp_int answer, check;
             /*Set answer = small root of a*/
             answer = mp_int_alloc();
@@ -802,6 +825,8 @@ static bool eval_pow(pcas_ast_t *e, unsigned short flags) {
             } else {
                 /*Fluxion: not a perfect power, but maybe part of it is (trial division only to 1000, too slow otherwise)*/
                 changed = eval_root_factors(e, &a->op.num->num, small, temp) || eval_root_down(e, &a->op.num->num, small);
+                if(!changed && !pcas_cancelled)
+                    root_stay_add(&a->op.num->num, small);
             }
 
             mp_int_free(check);
@@ -817,7 +842,7 @@ static bool eval_pow(pcas_ast_t *e, unsigned short flags) {
         mp_int answer, check;
 
         if(!mp_rat_is_integer(a->op.num) || mp_rat_compare_zero(a->op.num) <= 0
-           || p <= 1 || q <= 1)
+           || p <= 1 || q <= 1 || root_stays(&a->op.num->num, q))
             return false;
 
         answer = mp_int_alloc();
