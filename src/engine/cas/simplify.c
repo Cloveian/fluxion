@@ -730,6 +730,8 @@ static bool surd_term(pcas_ast_t *t, bool *root) {
 static void bar_factors(pcas_ast_t *parent, pcas_ast_t *node, mp_rat acc, bool bottom, bool direct) {
     pcas_ast_t *g;
 
+    if(node == NULL) /*Fluxion: oom, a bar a child short*/
+        return;
     if(node->type == NODE_NUMBER && !direct && !is_approx(node) && !(bottom && mp_rat_compare_zero(node->op.num) == 0)) { /*a 2 on the product itself stays, 2x/2 is how the step reads*/
         if(bottom)
             mp_rat_div(acc, node->op.num, acc);
