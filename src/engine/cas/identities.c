@@ -677,11 +677,16 @@ typedef char func_mask_fits[OP_NPR < 32 ? 1 : -1];
 /*Fluxion: bit per function operator (log, deriv and the unary functions) in e.
 matching is exact for these (see matches()), so an identity whose from has a
 function that e doesn't can never match. Add/mult/div/pow/root are left out:
-commutative patterns can match nodes of another type.*/
+commutative patterns can match nodes of another type. bit 0 is pi, so sin(pi/6) type identities skip a tree without it*/
+#define MASK_PI 1UL
+typedef char mask_pi_is_free[OP_ADD == 0 ? 1 : -1];
+
 unsigned long func_mask(pcas_ast_t *e) {
     unsigned long mask = 0;
     pcas_ast_t *child;
 
+    if(e->type == NODE_SYMBOL)
+        return e->op.symbol == SYM_PI ? MASK_PI : 0;
     if(e->type != NODE_OPERATOR)
         return 0;
 
@@ -730,8 +735,11 @@ unsigned long text_func_mask(const char *text) {
             }
         }
 
-        if(!found)
+        if(!found) {
+            if(text[0] == 'p' && text[1] == 'i')
+                mask |= MASK_PI;
             text++;
+        }
     }
 
     return mask;
