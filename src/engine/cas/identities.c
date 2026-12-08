@@ -386,6 +386,20 @@ bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
         if(!is_op_commutative(optype(id)) && (e->type != NODE_OPERATOR || optype(e) != optype(id) || ast_ChildLength(e) != ast_ChildLength(id)))
             return false;
 
+        /*Fluxion: the same child counts the copies below end up checking, a sum has no numbers divided out first. a lone letter takes whatever is left*/
+        if(optype(id) == OP_ADD) {
+            unsigned want = ast_ChildLength(id), have = isoptype(e, OP_ADD) ? ast_ChildLength(e) : 1;
+            bool lone = false;
+            pcas_ast_t *c;
+
+            for(c = ast_ChildGet(id, 0); c != NULL && !lone; c = c->next)
+                lone = c->type == NODE_SYMBOL && c->op.symbol < SYM_IMAG && c->op.symbol != 'N';
+            if(lone)
+                want--;
+            if(want > have || (!lone && want != have))
+                return false;
+        }
+
         dict_Copy(dict_copy, dict);
 
         if(is_op_commutative(optype(id))) {
