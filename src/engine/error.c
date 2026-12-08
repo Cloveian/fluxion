@@ -31,16 +31,14 @@ bool pcas_cancelled = false;
 /*fault injection for the tests. PCAS_FAIL_ALLOC=n makes the nth allocation fail,
   so a script can walk n up and find every site that can't take a NULL*/
 static unsigned long alloc_count = 0, fail_at = 0;
-static bool read_env = false;
 
-static bool fail_this_one(void) {
-    if(!read_env) {
-        const char *s = getenv("PCAS_FAIL_ALLOC");
-        fail_at = s != NULL ? strtoul(s, NULL, 10) : 0;
-        read_env = true;
-    }
-    return fail_at != 0 && ++alloc_count == fail_at;
+__attribute__((constructor)) static void read_fail_env(void) {
+    const char *s = getenv("PCAS_FAIL_ALLOC");
+
+    fail_at = s != NULL ? strtoul(s, NULL, 10) : 0;
 }
+
+#define fail_this_one() (fail_at != 0 && ++alloc_count == fail_at)
 #else
 #define fail_this_one() false
 #endif
