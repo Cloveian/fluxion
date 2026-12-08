@@ -43,7 +43,7 @@ Type it the way the textbook writes it, and the integrator stops giving up (ﾉ^
 ### Before you install on a CE
 
 - **Back up the whole calculator first.** The installer writes straight into flash, and an earlier build of it left a real calculator with an invalid OS. That bug is fixed and the installer refuses to write when it sees it, but a backup costs nothing.
-- **Fluxion is about 1 MB** on the calculator now (the CE build is 1,012,832 bytes), so check you have the archive room before sending it.
+- **Fluxion is about 1 MB** on the calculator now (the CE build is 1,027,524 bytes), so check you have the archive room before sending it.
 
 ### Not yet
 
