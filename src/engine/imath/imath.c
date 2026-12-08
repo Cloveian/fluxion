@@ -1345,6 +1345,23 @@ mp_result mp_int_gcd(mp_int a, mp_int b, mp_int c)
   else if (cb == 0)
     return mp_int_abs(a, c);
 
+  /*Fluxion: both fit 32 bits (most do), Euclid on plain words, no copies*/
+  if (MP_USED(a) * MP_DIGIT_BIT <= 32 && MP_USED(b) * MP_DIGIT_BIT <= 32) {
+    uint32_t x = 0, y = 0, rem;
+    mp_size i;
+
+    for (i = MP_USED(a); i > 0; i--)
+      x = (x << (MP_DIGIT_BIT % 32)) | MP_DIGITS(a)[i - 1];
+    for (i = MP_USED(b); i > 0; i--)
+      y = (y << (MP_DIGIT_BIT % 32)) | MP_DIGITS(b)[i - 1];
+    while (y != 0) {
+      rem = x % y;
+      x = y;
+      y = rem;
+    }
+    return mp_int_set_uvalue(c, (mp_usmall) x);
+  }
+
   mp_int_init(&t);
   if ((res = mp_int_init_copy(&u, a)) != MP_OK)
     goto U;

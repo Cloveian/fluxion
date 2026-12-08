@@ -895,6 +895,23 @@ mp_result mp_rat_read_cdecimal(mp_rat r, mp_size radix, const char *str,
 /* Private functions for internal use.  Make unchecked assumptions about format
    and validity of inputs. */
 
+/*Fluxion: the sign goes on the numerator*/
+static void s_rat_fix_signs(mp_rat r)
+{
+  if (MP_SIGN(MP_NUMER_P(r)) == MP_SIGN(MP_DENOM_P(r)))
+    MP_SIGN(MP_NUMER_P(r)) = MP_SIGN(MP_DENOM_P(r)) = MP_ZPOS;
+  else {
+    MP_SIGN(MP_NUMER_P(r)) = MP_NEG;
+    MP_SIGN(MP_DENOM_P(r)) = MP_ZPOS;
+  }
+}
+
+/*Fluxion: |z| is 1*/
+static int s_is_unit(mp_int z)
+{
+  return MP_USED(z) == 1 && MP_DIGITS(z)[0] == 1;
+}
+
 static mp_result s_rat_reduce(mp_rat r)
 {
   mpz_t gcd;
@@ -902,6 +919,12 @@ static mp_result s_rat_reduce(mp_rat r)
 
   if (mp_int_compare_zero(MP_NUMER_P(r)) == 0) {
     mp_int_set_value(MP_DENOM_P(r), 1);
+    return MP_OK;
+  }
+
+  /*Fluxion: 1/q and p/1 are in lowest terms already, skips the gcd*/
+  if (s_is_unit(MP_NUMER_P(r)) || s_is_unit(MP_DENOM_P(r))) {
+    s_rat_fix_signs(r);
     return MP_OK;
   }
 
@@ -921,12 +944,7 @@ static mp_result s_rat_reduce(mp_rat r)
   }
 
   /* Fix up the signs of numerator and denominator */
-  if (MP_SIGN(MP_NUMER_P(r)) == MP_SIGN(MP_DENOM_P(r)))
-    MP_SIGN(MP_NUMER_P(r)) = MP_SIGN(MP_DENOM_P(r)) = MP_ZPOS;
-  else {
-    MP_SIGN(MP_NUMER_P(r)) = MP_NEG;
-    MP_SIGN(MP_DENOM_P(r)) = MP_ZPOS;
-  }
+  s_rat_fix_signs(r);
 
  CLEANUP:
   mp_int_clear(&gcd);
