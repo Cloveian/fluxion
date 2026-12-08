@@ -1679,7 +1679,7 @@ static const char *divide_split(pcas_ast_t *e, pcas_ast_t *Q, pcas_ast_t *rem_bo
 static bool has_fraction(pcas_ast_t *e) {
     pcas_ast_t *c;
 
-    if(e->type != NODE_OPERATOR)
+    if(e == NULL || e->type != NODE_OPERATOR) /*oom*/
         return false;
     if(isoptype(e, OP_DIV))
         return true;

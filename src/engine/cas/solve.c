@@ -32,6 +32,8 @@ typedef struct {
 bool has_symbol(const pcas_ast_t *e, Symbol s) {
     const pcas_ast_t *child;
 
+    if(e == NULL) /*oom*/
+        return false;
     if(e->type == NODE_SYMBOL)
         return e->op.symbol == s;
     if(e->type == NODE_OPERATOR)
