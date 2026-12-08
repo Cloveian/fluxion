@@ -12,8 +12,26 @@ cmp() { # script, binary, expected
     sh "test/$1.sh" "$2" 2>&1 | diff - "test/$3.expected"
 }
 
+# fluxion.tests is most of the wall time and one process, so it goes out in 60 line pieces over every core. a piece starts with blank
+# lines up to its place so the line numbers in a failure are the file's. the declare; rows at the end need each other, so they stay one piece
+par_fluxion() {
+    mkdir "$D/ch" || return 1
+    fd=$(grep -n '^declare;' test/fluxion.tests | head -1 | cut -d: -f1)
+    awk -v fd="${fd:-999999}" -v dir="$D/ch" '{
+        c = NR < fd ? int((NR - 1) / 60) : 9999
+        f = sprintf("%s/c%04d", dir, c)
+        if(!(c in seen)) { seen[c] = 1; for(i = 1; i < NR; i++) print "" > f }
+        print > f
+    }' test/fluxion.tests
+    ls "$D"/ch/c???? | xargs -P "$(nproc)" -I{} sh -c './build-pc/fluxion test {} > {}.log 2>&1'
+    cat "$D"/ch/*.log | awk '
+        /^Passed:/ { split($2, a, "/"); p += a[1]; split($4, b, "/"); f += b[1]; t += a[2] }
+        /Test failed|gave/ { print }
+        END { printf "Passed: %d/%d, Failed: %d/%d\n", p, t, f, t; exit f > 0 }'
+}
+
 step pcas ./build-pc/fluxion test test/pcas.tests
-step fluxion ./build-pc/fluxion test test/fluxion.tests
+step fluxion par_fluxion
 step masks ./build-pc/identity-masks
 step layers python3 tools/layers.py
 step keys cmp keys_pc_scenarios build-pc/keys-pc-test keys_pc
@@ -31,6 +49,7 @@ wait
 
 bad=0
 for f in "$D"/*; do
+    [ -f "$f" ] || continue
     if grep -q '^FAILED$' "$f"; then
         bad=1
         echo "== $(basename "$f") failed"
