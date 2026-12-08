@@ -68,13 +68,15 @@ mp_result mp_rat_init(mp_rat r)
 static mpq_t oom_rat;
 static bool  oom_rat_ready = false;
 
+static pcas_pool_t rat_pool; /*Fluxion: spare rationals, see pcas_pool_t*/
+
 mp_rat mp_rat_alloc(void)
 {
-  mp_rat out = pcas_malloc(sizeof(*out));
+  mp_rat out = pcas_pool_alloc(&rat_pool, sizeof(*out));
 
   if (out != NULL) {
     if (mp_rat_init(out) != MP_OK) {
-      free(out);
+      pcas_pool_free(&rat_pool, out);
       out = NULL;
     }
   }
@@ -170,7 +172,7 @@ void      mp_rat_free(mp_rat r)
 
   if (r == &oom_rat) /*Fluxion: the static one, see mp_rat_alloc*/
     return;
-  free(r);
+  pcas_pool_free(&rat_pool, r);
 }
 
 mp_result mp_rat_numer(mp_rat r, mp_int z)

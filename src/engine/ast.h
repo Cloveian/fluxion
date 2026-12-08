@@ -159,6 +159,7 @@ pcas_ast_t *ast_Copy(pcas_ast_t *e);
 bool ast_Compare(pcas_ast_t *a, pcas_ast_t *b);
 
 void ast_Cleanup(pcas_ast_t *e);
+void ast_FreeNode(pcas_ast_t *e); /*Fluxion: just the node, a replace_node leaves its children to the other one*/
 
 /*Functions dealing with the children of operator asts*/
 pcas_error_t ast_ChildAppend(pcas_ast_t *parent, pcas_ast_t *child);

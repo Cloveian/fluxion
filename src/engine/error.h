@@ -41,4 +41,16 @@ void *pcas_malloc(size_t size);
 void *pcas_calloc(size_t count, size_t size);
 void *pcas_realloc(void *old, size_t size);
 
+/*Fluxion: spare blocks of one size, nodes and rationals. malloc and free were a fifth of the time on the slow integrals.
+  only blocks that came from malloc are kept, so free() and pcas_pool_free() mix fine. a failed malloc gives every pool's
+  spares back and tries again, so a pool can't be what runs the calculator out*/
+typedef struct pcas_pool {
+    void *spare;
+    unsigned n;
+    struct pcas_pool *next;
+    bool listed;
+} pcas_pool_t;
+void *pcas_pool_alloc(pcas_pool_t *p, size_t size);
+void pcas_pool_free(pcas_pool_t *p, void *x);
+
 #endif

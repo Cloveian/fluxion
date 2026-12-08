@@ -74,7 +74,7 @@ void replace_node(pcas_ast_t *a, pcas_ast_t *b) {
     a->type = b->type;
     a->op = b->op;
 
-    free(b);
+    ast_FreeNode(b);
 }
 
 /*Fluxion: see cas.h. pcas_cancelled lives in error.c now, out of memory sets it too*/

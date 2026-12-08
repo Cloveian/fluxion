@@ -51,15 +51,99 @@ static void *hit(void *p) {
     return p;
 }
 
+#define POOL_SPARE_MAX 128 /*blocks kept per pool*/
+static pcas_pool_t *pools = NULL;
+
+static void pools_flush(void) {
+    pcas_pool_t *p;
+    void *x;
+
+    for(p = pools; p != NULL; p = p->next) {
+        while((x = p->spare) != NULL) {
+            p->spare = *(void **)x;
+            free(x);
+        }
+        p->n = 0;
+    }
+}
+
+/*malloc, and when it says no once more with the pools' spares given back*/
+static void *raw_malloc(size_t size) {
+    void *x = malloc(size);
+
+    if(x == NULL) {
+        pools_flush();
+        x = malloc(size);
+    }
+    return x;
+}
+
 void *pcas_malloc(size_t size) {
     TRACE("pcas_malloc");
-    return hit(fail_this_one() ? NULL : malloc(size));
+    return hit(fail_this_one() ? NULL : raw_malloc(size));
 }
 
 void *pcas_calloc(size_t count, size_t size) {
-    return hit(fail_this_one() ? NULL : calloc(count, size));
+    void *x;
+
+    if(fail_this_one())
+        return hit(NULL);
+    x = calloc(count, size);
+    if(x == NULL) {
+        pools_flush();
+        x = calloc(count, size);
+    }
+    return hit(x);
 }
 
 void *pcas_realloc(void *old, size_t size) {
-    return hit(fail_this_one() ? NULL : realloc(old, size));
+    void *x;
+
+    if(fail_this_one())
+        return hit(NULL);
+    x = realloc(old, size);
+    if(x == NULL) {
+        pools_flush();
+        x = realloc(old, size);
+    }
+    return hit(x);
+}
+
+void *pcas_pool_alloc(pcas_pool_t *p, size_t size) {
+    void *x;
+
+    if(fail_this_one())
+        return hit(NULL);
+#ifdef PCAS_NO_POOL /*-DPCAS_NO_POOL for the sanitizers, a spare block can't be seen being used after it's freed*/
+    return hit(raw_malloc(size));
+#endif
+    if(!p->listed) {
+        p->next = pools;
+        pools = p;
+        p->listed = true;
+    }
+    if((x = p->spare) != NULL) {
+        TRACE("pool reused");
+        p->spare = *(void **)x;
+        p->n--;
+        return x;
+    }
+    TRACE("pcas_malloc");
+    return hit(raw_malloc(size));
+}
+
+void pcas_pool_free(pcas_pool_t *p, void *x) {
+    if(x == NULL)
+        return;
+#ifdef PCAS_NO_POOL
+    free(x);
+    return;
+#endif
+    if(p->n < POOL_SPARE_MAX) {
+        *(void **)x = p->spare;
+        p->spare = x;
+        p->n++;
+    } else {
+        free(x);
+    }
 }

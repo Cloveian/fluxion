@@ -76,6 +76,13 @@ void num_Cleanup(mp_rat num) {
         mp_rat_free(num);
 }
 
+/*Fluxion: spare nodes, see pcas_pool_t*/
+static pcas_pool_t node_pool;
+
+void ast_FreeNode(pcas_ast_t *e) {
+    pcas_pool_free(&node_pool, e);
+}
+
 pcas_ast_t *ast_MakeNumber(mp_rat num) {
     pcas_ast_t *ret;
 
@@ -83,7 +90,7 @@ pcas_ast_t *ast_MakeNumber(mp_rat num) {
     /*Fluxion: oom. a NULL num is read_num's buffer not fitting, imath itself hands out its spare*/
     if(num == NULL)
         return NULL;
-    ret = pcas_malloc(sizeof(pcas_ast_t));
+    ret = pcas_pool_alloc(&node_pool, sizeof(pcas_ast_t));
     if(ret == NULL) { /*we own num either way*/
         num_Cleanup(num);
         return NULL;
@@ -181,7 +188,7 @@ bool sym_is_variable(Symbol s) {
 }
 
 pcas_ast_t *ast_MakeSymbol(Symbol symbol) {
-    pcas_ast_t *ret = pcas_malloc(sizeof(pcas_ast_t));
+    pcas_ast_t *ret = pcas_pool_alloc(&node_pool, sizeof(pcas_ast_t));
     if(ret == NULL) /*Fluxion: oom*/
         return NULL;
     ret->type = NODE_SYMBOL;
@@ -193,7 +200,7 @@ pcas_ast_t *ast_MakeSymbol(Symbol symbol) {
 }
 
 pcas_ast_t *ast_MakeOperator(OperatorType type) {
-    pcas_ast_t *ret = pcas_malloc(sizeof(pcas_ast_t));
+    pcas_ast_t *ret = pcas_pool_alloc(&node_pool, sizeof(pcas_ast_t));
     if(ret == NULL) /*Fluxion: oom*/
         return NULL;
     ret->type = NODE_OPERATOR;
@@ -370,7 +377,7 @@ void ast_Cleanup(pcas_ast_t *e) {
     }
     }
 
-    free(e);
+    ast_FreeNode(e);
 }
 
 pcas_error_t ast_ChildAppend(pcas_ast_t *parent, pcas_ast_t *child) {
