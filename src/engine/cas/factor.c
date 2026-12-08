@@ -4,6 +4,7 @@
 static pcas_ast_t *gcd_mult(pcas_ast_t *mult, pcas_ast_t *b) {
     unsigned i;
     pcas_ast_t *current_gcd, *copy;
+    bool settled = false; /*copy has been through the simplify below*/
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return NULL;
@@ -20,9 +21,12 @@ static pcas_ast_t *gcd_mult(pcas_ast_t *mult, pcas_ast_t *b) {
 
         ast_ChildAppend(current_gcd, inner_gcd);
 
+        if(settled && inner_gcd != NULL && is_ast_int(inner_gcd, 1)) /*dividing by 1 would put it back the same*/
+            continue;
         replace_node(copy, ast_MakeBinary(OP_DIV, ast_Copy(copy), ast_Copy(inner_gcd)));
 
         simplify(copy, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL);
+        settled = true;
     }
 
     ast_Cleanup(copy);
