@@ -9,7 +9,7 @@ bool simplify_commutative(pcas_ast_t *e) {
     if(e->type != NODE_OPERATOR)
         return false;
 
-    if(ast_ChildLength(e) == 1
+    if(opbase(e) != NULL && opbase(e)->next == NULL
         && (optype(e) == OP_MULT || optype(e) == OP_ADD)) {
         replace_node(e, ast_ChildGet(e, 0));
         simplify_commutative(e);
@@ -91,6 +91,7 @@ bool pcas_check(void) {
 /*Executes the SIMP_RATIONAL flag*/
 bool simplify_rational(pcas_ast_t *e) {
     unsigned i;
+    pcas_ast_t *first;
     bool changed = false;
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
@@ -101,6 +102,13 @@ bool simplify_rational(pcas_ast_t *e) {
 
     if(e->type != NODE_OPERATOR)
         return false;
+
+    for(first = opbase(e); first != NULL && !isoptype(first, OP_DIV); first = first->next);
+    if(first == NULL) { /*no bar among the children, only the ones below*/
+        for(first = opbase(e); first != NULL && !pcas_cancelled; first = first->next)
+            changed |= simplify_rational(first);
+        return changed;
+    }
 
     for(i = 0; i < ast_ChildLength(e); i++) {
         pcas_ast_t *child = ast_ChildGet(e, i);
@@ -241,6 +249,18 @@ static int take_numbers(pcas_ast_t *e, mp_rat c, bool bottom, bool *rounded) {
     return n;
 }
 
+/*take_numbers would find one in e*/
+static bool number_factor(pcas_ast_t *e) {
+    pcas_ast_t *k;
+
+    if(!isoptype(e, OP_MULT))
+        return e->type == NODE_NUMBER;
+    for(k = ast_ChildGet(e, 0); k != NULL; k = k->next)
+        if(k->type == NODE_NUMBER)
+            return true;
+    return false;
+}
+
 /*a copy of e without its number factors, 1 when that's all there was*/
 static pcas_ast_t *without_numbers(pcas_ast_t *e) {
     pcas_ast_t *k, *rest;
@@ -269,10 +289,13 @@ static pcas_ast_t *without_numbers(pcas_ast_t *e) {
   false when there's nothing to move, so it settles*/
 static bool pull_coefficients(pcas_ast_t *e) {
     pcas_ast_t *top = ast_ChildGet(e, 0), *bottom = ast_ChildGet(e, 1), *rt, *rb, *body, *made;
-    mp_rat c = num_FromInt(1);
+    mp_rat c;
     bool rounded = false;
     int nt, nb;
 
+    if(!number_factor(top) && !number_factor(bottom)) /*nearly every bar*/
+        return false;
+    c = num_FromInt(1);
     if(c == NULL)
         return false;
     nt = take_numbers(top, c, false, &rounded);
@@ -343,6 +366,15 @@ static bool merge_bar_numbers(pcas_ast_t *e) {
     return changed;
 }
 
+static bool all_numbers(pcas_ast_t *e) {
+    pcas_ast_t *k;
+
+    for(k = opbase(e); k != NULL; k = k->next)
+        if(k->type != NODE_NUMBER)
+            return false;
+    return true;
+}
+
 /*Executes the SIMP_NORMALIZE flag*/
 bool simplify_normalize(pcas_ast_t *e) {
     pcas_ast_t *child;
@@ -374,15 +406,13 @@ bool simplify_normalize(pcas_ast_t *e) {
             changed = true;
         }
 
-        if((optype(e) == OP_ADD || optype(e) == OP_MULT) && ast_ChildLength(e) > 1) {
+        if((optype(e) == OP_ADD || optype(e) == OP_MULT) && opbase(e) != NULL && opbase(e)->next != NULL && all_numbers(e)) {
             /*Fluxion: a sum or product of numbers only is the one number, so -1/2 written as (-1*1)/2 is too*/
             pcas_ast_t *sum_made;
             mp_rat total = num_FromInt(optype(e) == OP_MULT ? 1 : 0);
             bool rounded = false;
 
             for(child = opbase(e); child != NULL && total != NULL; child = child->next) {
-                if(child->type != NODE_NUMBER)
-                    break;
                 rounded |= child->op.number.approx;
                 if(optype(e) == OP_MULT)
                     mp_rat_mul(total, child->op.num, total);
