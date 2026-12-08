@@ -330,7 +330,7 @@ static const char *from_equation(bool hyper, pcas_ast_t *lhs, pcas_ast_t *rhs, a
     pcas_ast_t *p, *h, *k, *xx, *yy, *a2, *b2, *a, *b, *c, *m, *lines[2];
     const char *message;
     bool across;
-    int signs[3], sx, sy;
+    int signs[3] = { 0, 0, 0 }, sx, sy;
     ans_t *col;
 
     p = sub(ast_Copy(lhs), ast_Copy(rhs));

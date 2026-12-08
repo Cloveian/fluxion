@@ -40,7 +40,7 @@ else ifneq ($(filter $(PC_GOALS),$(MAKECMDGOALS)),)
 # the engine is C89, and COMPILE_PC switches on the PC-only code.
 
 CC      = gcc
-CFLAGS  = -std=c89 -pedantic -g -DCOMPILE_PC -DDEBUG -Wall -Isrc/engine -Isrc -MMD -MP
+CFLAGS  = -std=c89 -pedantic -g -O1 -DCOMPILE_PC -DDEBUG -Wall -Isrc/engine -Isrc -MMD -MP
 LDLIBS  = -lm
 
 SRCDIR  = src/engine
@@ -66,7 +66,7 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.c
 # Fluxion's own code (render, device): C99, more warnings, SDL3 for the window
 SDL_CFLAGS := $(shell pkg-config --cflags sdl3)
 SDL_LIBS   := $(shell pkg-config --libs sdl3)
-FLUX_CFLAGS = -std=c99 -g -DCOMPILE_PC -DED_REDO -Wall -Wextra -Wno-missing-field-initializers \
+FLUX_CFLAGS = -std=c99 -g -O1 -DCOMPILE_PC -DED_REDO -Wall -Wextra -Wno-missing-field-initializers \
               -Isrc/engine -Isrc -MMD -MP $(SDL_CFLAGS)
 
 FLUX_SOURCES := $(wildcard src/render/*.c) $(wildcard src/device/*/*.c) $(wildcard src/input/*.c) \
