@@ -1541,7 +1541,7 @@ static void halve_logs(pcas_ast_t *e) {
         return;
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
         halve_logs(c);
-    if(!isoptype(e, OP_LOG) || !isoptype(ast_ChildGet(e, 1), OP_ABS))
+    if(!isoptype(e, OP_LOG) || ast_ChildLength(e) != 2 || !isoptype(ast_ChildGet(e, 1), OP_ABS) || ast_ChildLength(ast_ChildGet(e, 1)) != 1)
         return;
     a = ast_ChildGet(ast_ChildGet(e, 1), 0);
     if(isoptype(a, OP_ROOT) && is_ast_int(ast_ChildGet(a, 0), 2))
