@@ -60,7 +60,8 @@ mp_result mp_rat_init(mp_rat r)
     return res;
   }
 
-  return mp_int_set_value(MP_DENOM_P(r), 1);
+  MP_DIGITS(MP_DENOM_P(r))[0] = 1; /*Fluxion: init left it a 0 in the one digit it has*/
+  return MP_OK;
 }
 
 /*Fluxion: see mp_int_alloc in imath.c, same trick for rationals*/

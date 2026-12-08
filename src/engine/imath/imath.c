@@ -1189,6 +1189,14 @@ int       mp_int_compare_value(mp_int z, mp_small value)
   CHECK(z != NULL);
 
   if (vsign == MP_SIGN(z)) {
+    /*Fluxion: a one digit z against a one digit value, no fake number*/
+    if (MP_USED(z) == 1 && value > -(mp_small) MP_DIGIT_MAX && value < (mp_small) MP_DIGIT_MAX) {
+      mp_digit d = MP_DIGITS(z)[0], m = (mp_digit) (value < 0 ? -value : value);
+
+      cmp = d < m ? -1 : d > m ? 1 : 0;
+      return (vsign == MP_ZPOS) ? cmp : -cmp;
+    }
+
     cmp = s_vcmp(z, value);
 
     return (vsign == MP_ZPOS) ? cmp : -cmp;
