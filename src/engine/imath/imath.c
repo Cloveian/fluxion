@@ -462,6 +462,14 @@ mp_result  mp_int_set_value(mp_int z, mp_small value)
   mpz_t    vtmp;
   mp_digit vbuf[MP_VALUE_DIGITS(value)];
 
+  /*Fluxion: one digit, which is most of them, goes straight in*/
+  if (z != NULL && value > -(mp_small) MP_DIGIT_MAX && value < (mp_small) MP_DIGIT_MAX) {
+    MP_DIGITS(z)[0] = (mp_digit) (value < 0 ? -value : value);
+    MP_USED(z) = 1;
+    MP_SIGN(z) = value < 0 ? MP_NEG : MP_ZPOS;
+    return MP_OK;
+  }
+
   s_fake(&vtmp, value, vbuf);
   return mp_int_copy(&vtmp, z);
 }
@@ -470,6 +478,13 @@ mp_result  mp_int_set_uvalue(mp_int z, mp_usmall uvalue)
 {
   mpz_t    vtmp;
   mp_digit vbuf[MP_VALUE_DIGITS(uvalue)];
+
+  if (z != NULL && uvalue <= MP_DIGIT_MAX) {
+    MP_DIGITS(z)[0] = (mp_digit) uvalue;
+    MP_USED(z) = 1;
+    MP_SIGN(z) = MP_ZPOS;
+    return MP_OK;
+  }
 
   s_ufake(&vtmp, uvalue, vbuf);
   return mp_int_copy(&vtmp, z);
