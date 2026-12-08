@@ -1349,7 +1349,7 @@ static bool factor_polynomial(pcas_ast_t *e) {
 static pcas_ast_t *power_base(pcas_ast_t *e, mp_small *n) {
     mp_small den;
 
-    if(isoptype(e, OP_POW) && ast_ChildGet(e, 1)->type == NODE_NUMBER
+    if(isoptype(e, OP_POW) && ast_ChildGet(e, 1) != NULL && ast_ChildGet(e, 1)->type == NODE_NUMBER
        && mp_rat_to_ints(ast_ChildGet(e, 1)->op.num, n, &den) == MP_OK && den == 1 && *n > 0)
         return ast_ChildGet(e, 0);
     *n = 1;
@@ -1903,15 +1903,21 @@ static bool mono_root(const mono_t *m, mp_small k, mono_t *out) {
 static pcas_ast_t *mono_ast(const mono_t *m, const pat_vars_t *v, int sign) {
     pcas_ast_t *prod = ast_MakeOperator(OP_MULT), *only;
     mp_rat c = num_Copy(m->c);
+    bool unit;
     int i;
 
+    if(c == NULL) { /*oom*/
+        ast_Cleanup(prod);
+        return NULL;
+    }
     if(sign < 0)
         mp_rat_neg(c, c);
+    unit = mp_rat_compare_value(c, 1, 1) == 0; /*MakeNumber takes c*/
     ast_ChildAppend(prod, ast_MakeNumber(c));
     for(i = 0; i < v->n; i++)
         if(m->x[i] > 0)
             ast_ChildAppend(prod, power_or_self(ast_MakeSymbol((Symbol)v->sym[i]), m->x[i]));
-    if(ast_ChildLength(prod) > 1 && mp_rat_compare_value(c, 1, 1) == 0)
+    if(ast_ChildLength(prod) > 1 && unit)
         ast_Cleanup(ast_ChildRemoveIndex(prod, 0));
     if(ast_ChildLength(prod) == 1) {
         only = ast_ChildRemoveIndex(prod, 0);

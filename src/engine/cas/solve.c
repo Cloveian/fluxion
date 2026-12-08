@@ -305,6 +305,15 @@ static int solve_quadratic(coefs_t *p, pcas_ast_t **out, int n, bool complex) {
     mid = num_FromInt(0);
     q = num_FromInt(0);
     t = num_FromInt(0);
+    if(a == NULL || b == NULL || c == NULL || mid == NULL || q == NULL || t == NULL) { /*oom*/
+        num_Cleanup(a);
+        num_Cleanup(b);
+        num_Cleanup(c);
+        num_Cleanup(mid);
+        num_Cleanup(q);
+        num_Cleanup(t);
+        return SOLVE_UNKNOWN;
+    }
 
     /*mid = -b/2a, q = mid^2 - c/a (= (b^2 - 4ac)/4a^2)*/
     mp_rat_set_value(t, -2, 1);
@@ -2121,6 +2130,11 @@ static bool zero_at(pcas_ast_t *b, Symbol var, pcas_ast_t *root) {
     pcas_ast_t *c = ast_Copy(b), *sym = ast_MakeSymbol(var);
     bool zero;
 
+    if(c == NULL || sym == NULL) { /*oom*/
+        ast_Cleanup(c);
+        ast_Cleanup(sym);
+        return false;
+    }
     substitute(c, sym, root);
     simplify(c, SIMP_SOLVE);
     expand(c, EXP_ALL);

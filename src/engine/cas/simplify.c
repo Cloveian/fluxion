@@ -283,7 +283,7 @@ static bool pull_coefficients(pcas_ast_t *e) {
     }
     rt = without_numbers(top);
     rb = without_numbers(bottom);
-    if(rt == NULL || rb == NULL) { /*oom*/
+    if(rt == NULL || rb == NULL) { /*Fluxion: oom*/
         ast_Cleanup(rt);
         ast_Cleanup(rb);
         num_Cleanup(c);

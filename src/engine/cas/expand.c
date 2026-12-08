@@ -54,7 +54,8 @@ static pcas_ast_t *split_product(pcas_ast_t *base, pcas_ast_t *power) {
         } else if(c->type == NODE_NUMBER && mp_rat_compare_zero(c->op.num) < 0) { /*-3 is 3 and a -1*/
             if(mp_rat_compare_value(c->op.num, -1, 1) != 0) {
                 p = ast_Copy(c);
-                mp_rat_abs(p->op.num, p->op.num);
+                if(p != NULL) /*oom*/
+                    mp_rat_abs(p->op.num, p->op.num);
                 ast_ChildAppend(out, ast_MakeBinary(OP_POW, p, ast_Copy(power)));
             }
             ast_ChildAppend(rest, ast_MakeNumber(num_FromInt(-1)));

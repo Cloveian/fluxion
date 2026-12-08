@@ -3781,7 +3781,7 @@ static void asinh_logs(pcas_ast_t *e, pcas_ast_t *x) {
         return;
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
         asinh_logs(c, x);
-    if(!isoptype(e, OP_LOG) || ast_ChildGet(e, 0)->type != NODE_SYMBOL || ast_ChildGet(e, 0)->op.symbol != SYM_EULER)
+    if(!isoptype(e, OP_LOG) || ast_ChildLength(e) != 2 || ast_ChildGet(e, 0)->type != NODE_SYMBOL || ast_ChildGet(e, 0)->op.symbol != SYM_EULER)
         return;
     arg = ast_ChildGet(e, 1);
     if(!isoptype(arg, OP_ADD) || ast_ChildLength(arg) != 2)

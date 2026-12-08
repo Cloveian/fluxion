@@ -234,12 +234,12 @@ static bool polynomial(pcas_ast_t *e, const Symbol *vars) {
         return true;
     if(isoptype(e, OP_POW)) {
         p = ast_ChildGet(e, 1);
-        return p->type == NODE_NUMBER && mp_rat_is_integer(p->op.num) && mp_rat_compare_zero(p->op.num) > 0
+        return p != NULL && p->type == NODE_NUMBER && mp_rat_is_integer(p->op.num) && mp_rat_compare_zero(p->op.num) > 0
             && polynomial(ast_ChildGet(e, 0), vars);
     }
     if(isoptype(e, OP_DIV)) {
         p = ast_ChildGet(e, 1);
-        return !has_symbol(p, vars[0]) && !has_symbol(p, vars[1]) && polynomial(ast_ChildGet(e, 0), vars);
+        return p != NULL && !has_symbol(p, vars[0]) && !has_symbol(p, vars[1]) && polynomial(ast_ChildGet(e, 0), vars);
     }
     if(!isoptype(e, OP_ADD) && !isoptype(e, OP_MULT))
         return false;
@@ -438,6 +438,8 @@ static void sort_sets(pcas_ast_t *out[][SYSTEM_MAX], int sets) {
 }
 
 static bool half(pcas_ast_t *e) {
+    if(e == NULL) /*oom*/
+        return false;
     if(e->type == NODE_NUMBER)
         return mp_rat_compare_value(e->op.num, 1, 2) == 0;
     return isoptype(e, OP_DIV) && is_ast_int(ast_ChildGet(e, 0), 1) && is_ast_int(ast_ChildGet(e, 1), 2);
