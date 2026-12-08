@@ -262,7 +262,8 @@ static bool _expand(pcas_ast_t *e, unsigned char flags) {
 
     } while(intermediate_change && !pcas_check());
 
-    simplify(e, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
+    if(did_change) /*Fluxion: a node nothing happened under was just put in order at the top of the loop*/
+        simplify(e, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
 
     return did_change;
 }
