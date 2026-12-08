@@ -87,7 +87,8 @@ pcas_ast_t *ast_MakeNumber(mp_rat num) {
     ret->type = NODE_NUMBER;
     ret->next = NULL;
 
-    ret->op.num = num;
+    ret->op.number.q = num;
+    ret->op.number.approx = false;
 
     return ret;
 }
@@ -95,6 +96,14 @@ pcas_ast_t *ast_MakeNumber(mp_rat num) {
 /*Fluxion*/
 pcas_ast_t *ast_MakeInt(mp_small n) {
     return ast_MakeNumber(num_FromInt(n));
+}
+
+pcas_ast_t *ast_MakeApprox(mp_rat num) {
+    pcas_ast_t *ret = ast_MakeNumber(num);
+
+    if(ret != NULL)
+        ret->op.number.approx = true;
+    return ret;
 }
 
 pcas_ast_t *ast_MakeSymbol(char symbol) {
@@ -149,8 +158,13 @@ pcas_ast_t *ast_Copy(pcas_ast_t *e) {
         return NULL;
 
     switch(e->type) {
-    case NODE_NUMBER:
-        return ast_MakeNumber(num_Copy(e->op.num));
+    case NODE_NUMBER: {
+        pcas_ast_t *copy = ast_MakeNumber(num_Copy(e->op.num));
+
+        if(copy != NULL)
+            copy->op.number.approx = e->op.number.approx;
+        return copy;
+    }
     case NODE_SYMBOL:
         return ast_MakeSymbol(e->op.symbol);
     case NODE_OPERATOR: {

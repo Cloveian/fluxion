@@ -672,7 +672,7 @@ static pcas_ast_t *rounded(pcas_ast_t *e) {
         mp_int_free(p);
         mp_rat_reduce(q);
     }
-    return ast_MakeNumber(q);
+    return ast_MakeApprox(q);
 }
 
 /* steps page: f' first, then per guess x = x1 - f(x1)/f'(x1) as typed and what it came to, as decimels. no page when it doesn't all fit */

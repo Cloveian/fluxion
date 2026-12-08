@@ -1,10 +1,20 @@
 #include "cas.h"
 
+static pcas_ast_t *number_made(mp_rat q, bool rounded) {
+    pcas_ast_t *n = ast_MakeNumber(q);
+
+    if(n != NULL)
+        n->op.number.approx = rounded;
+    return n;
+}
+
 static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
     /*How many numbers were accumulated. If <= 1, nothing changed*/
     unsigned num_changed = false;
     unsigned i;
     mp_rat accumulator;
+    bool rounded = false; /*one of the numbers was*/
+    pcas_ast_t *made;
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
@@ -41,6 +51,7 @@ static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
         pcas_ast_t *child = ast_ChildGet(e, i);
 
         if(child->type == NODE_NUMBER) {
+            rounded |= child->op.number.approx;
             if(optype(e) == OP_MULT)
                 mp_rat_mul(accumulator, child->op.num, accumulator);
             else
@@ -112,13 +123,15 @@ static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
     /*If all children nodes were numbers or if multiplied by -*/
     if(ast_ChildLength(e) == 0
         || (optype(e) == OP_MULT && mp_rat_compare_zero(accumulator) == 0)) {
-        replace_node(e, ast_MakeNumber(accumulator));
+        made = number_made(accumulator, rounded);
+        replace_node(e, made);
         return true;
     }
     /*Do not append accumulator if multiplying by 1 or adding 0*/
     else if(!((optype(e) == OP_ADD && mp_rat_compare_zero(accumulator) == 0)
         || (optype(e) == OP_MULT && mp_rat_compare_value(accumulator, 1, 1) == 0))) {
-        ast_ChildInsert(e, ast_MakeNumber(accumulator), 0);
+        made = number_made(accumulator, rounded);
+        ast_ChildInsert(e, made, 0);
     }
     else
         num_Cleanup(accumulator);

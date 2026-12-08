@@ -65,7 +65,7 @@ static box_t *build_number(pcas_ast_t *e, unsigned char level) {
     mp_rat r = e->op.num;
     box_t *b;
 
-    if(decimal && !mp_rat_is_integer(r)) {
+    if((decimal || is_approx(e)) && !mp_rat_is_integer(r)) {
         char s[24]; /* approx_format writes its own minus, so bail before the one below adds a second */
 
         approx_format(r, 6, s);

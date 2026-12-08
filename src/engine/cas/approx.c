@@ -319,7 +319,7 @@ bool approx(pcas_ast_t *e) {
     /*sums, products and fractions stay exact (simplify's eval does them), only the
     irrational parts are rounded: 7e^15+1 has the error of e^15 alone*/
     if(!isoptype(e, OP_ADD) && !isoptype(e, OP_MULT) && !isoptype(e, OP_DIV) && value(e, &x)) {
-        replace_node(e, ast_MakeNumber(rat_from(x)));
+        replace_node(e, ast_MakeApprox(rat_from(x)));
         return true;
     }
 

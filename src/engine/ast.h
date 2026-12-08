@@ -88,6 +88,9 @@ typedef enum {
 #define isoptype(e, op) ((e)->type == NODE_OPERATOR && optype(e) == (op))
 #define opbase(e)       e->op.operator.base
 
+/*Fluxion: a rounded number, prints as a decimal*/
+#define is_approx(e) ((e)->type == NODE_NUMBER && (e)->op.number.approx)
+
 #define is_ast_int(e, val) ((e)->type == NODE_NUMBER && mp_rat_compare_value((e)->op.num, val, 1) == 0)
 
 typedef struct _pcas_Node {
@@ -99,6 +102,12 @@ typedef struct _pcas_Node {
     union {
         /*NODE_NUMBER*/
         mp_rat num;
+
+        /*Fluxion: q is num, approx = rounded so it prints as a decimal. read through is_approx*/
+        struct {
+            mp_rat q;
+            bool approx;
+        } number;
 
         /*NODE_SYMBOL*/
         Symbol symbol;
@@ -126,6 +135,7 @@ void num_Cleanup(mp_rat num);
 
 pcas_ast_t *ast_MakeNumber(mp_rat num);
 pcas_ast_t *ast_MakeInt(mp_small n); /*Fluxion*/
+pcas_ast_t *ast_MakeApprox(mp_rat num); /*Fluxion: a rounded number*/
 pcas_ast_t *ast_MakeSymbol(char symbol);
 
 pcas_ast_t *ast_MakeOperator(OperatorType type);

@@ -22,6 +22,11 @@ static uint8_t precedence_type(OperatorType type) {
     }
 }
 
+/*a/b printed as a fraction, a rounded number is a decimal*/
+static bool is_exact_fraction(pcas_ast_t *e) {
+    return e->type == NODE_NUMBER && !is_approx(e) && !mp_rat_is_integer(e->op.num);
+}
+
 static uint8_t precedence(pcas_ast_t *e) {
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return 0;
@@ -29,6 +34,8 @@ static uint8_t precedence(pcas_ast_t *e) {
         return 0;
     if(e->type == NODE_OPERATOR)
         return precedence_type(optype(e));
+    if(is_exact_fraction(e))
+        return precedence_type(OP_DIV);
     return 255;
 }
 
@@ -87,6 +94,22 @@ static unsigned _to_binary(pcas_ast_t *e, uint8_t *data, unsigned index, struct 
     case NODE_NUMBER: {
         char *buffer;
         unsigned i;
+
+        if(is_exact_fraction(e)) {
+            pcas_ast_t *top = ast_MakeNumber(num_FromInt(1)), *bottom = ast_MakeNumber(num_FromInt(1));
+
+            if(top != NULL && bottom != NULL) {
+                mp_rat_reduce(e->op.num);
+                mp_int_copy(mp_rat_numer_ref(e->op.num), mp_rat_numer_ref(top->op.num));
+                mp_int_copy(mp_rat_denom_ref(e->op.num), mp_rat_numer_ref(bottom->op.num));
+                index = _to_binary(top, data, index, lookup, err);
+                add_token(TOK_FRACTION);
+                index = _to_binary(bottom, data, index, lookup, err);
+            }
+            ast_Cleanup(top);
+            ast_Cleanup(bottom);
+            break;
+        }
 
         buffer = num_ToString(e->op.num, 6);
 
