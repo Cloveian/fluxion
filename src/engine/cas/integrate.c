@@ -1563,7 +1563,7 @@ static void open_inverse_multiples(pcas_ast_t *e) {
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
         open_inverse_multiples(c);
     w = ast_ChildGet(e, 0);
-    if((!isoptype(e, OP_SIN) && !isoptype(e, OP_COS)) || !isoptype(w, OP_MULT) || ast_ChildLength(w) != 2)
+    if((!isoptype(e, OP_SIN) && !isoptype(e, OP_COS)) || w == NULL || !isoptype(w, OP_MULT) || ast_ChildLength(w) != 2)
         return;
     inv = ast_ChildGet(w, 1);
     if(!is_inverse_trig(inv) || !approx_double(ast_ChildGet(w, 0), &k) || k != floor(k) || k < 2 || k > MULTI_MAX)

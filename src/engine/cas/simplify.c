@@ -1129,7 +1129,7 @@ static pcas_ast_t *base_power(pcas_ast_t *w, mp_small *b) {
 
     if(isoptype(w, OP_POW)) {
         ex = ast_ChildGet(w, 1);
-        if(ast_ChildGet(w, 0)->type == NODE_NUMBER && ex->type == NODE_NUMBER && !mp_rat_is_integer(ex->op.num) && !is_approx(ex)
+        if(ex != NULL && ast_ChildGet(w, 0)->type == NODE_NUMBER && ex->type == NODE_NUMBER && !mp_rat_is_integer(ex->op.num) && !is_approx(ex)
            && mp_rat_to_ints(ast_ChildGet(w, 0)->op.num, b, &n) == MP_OK && n == 1 && *b >= 2)
             return ex;
         return NULL;
