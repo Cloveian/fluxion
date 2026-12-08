@@ -2064,6 +2064,7 @@ bool factor(pcas_ast_t *e, unsigned char flags) {
 
     if(pcas_cancelled)
         return false;
+    TRACE_TREE("factor", e);
 
     /*Fluxion: a whole number is a polynomial of degree 0, so the same flag. simplify's own
     factor calls don't pass it and never take 12 apart*/

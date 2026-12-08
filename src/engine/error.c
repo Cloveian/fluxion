@@ -1,4 +1,5 @@
 #include "error.h"
+#include "trace.h"
 
 #include <stdlib.h>
 
@@ -51,6 +52,7 @@ static void *hit(void *p) {
 }
 
 void *pcas_malloc(size_t size) {
+    TRACE("pcas_malloc");
     return hit(fail_this_one() ? NULL : malloc(size));
 }
 

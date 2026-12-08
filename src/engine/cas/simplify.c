@@ -340,6 +340,7 @@ bool simplify_normalize(pcas_ast_t *e) {
     pcas_ast_t *child;
     bool changed = false;
 
+    TRACE("normalize");
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
 
@@ -1465,6 +1466,7 @@ bool simplify_identities(pcas_ast_t *e, unsigned short flags) {
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
+    TRACE_TREE("identities", e);
 
     if(flags & SIMP_ID_GENERAL)
         changed |= id_ExecuteTable(e, id_general, ID_NUM_GENERAL, true);
@@ -1580,6 +1582,7 @@ bool simplify(pcas_ast_t *e, unsigned short flags) {
     /*Fluxion: every simplify inside a cancelled one returns at once*/
     if(pcas_cancelled)
         return false;
+    TRACE_TREE("simplify", e);
 
     do {
         intermediate_change = false;

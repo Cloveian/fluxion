@@ -607,7 +607,7 @@ bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
 bool id_Execute(pcas_ast_t *e, pcas_id_t *id, bool recursive) {
     pcas_ast_t *child;
     pcas_ast_t *dict[AMOUNT_SYMBOLS] = {0};
-    bool changed = false;
+    bool changed = false, matched;
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
@@ -619,7 +619,9 @@ bool id_Execute(pcas_ast_t *e, pcas_id_t *id, bool recursive) {
         }
     }
 
-    if(matches(id->from, e, dict)) {
+    matched = matches(id->from, e, dict);
+    TRACE_RULE(id->from_text, matched);
+    if(matched) {
         pcas_ast_t *to = ast_Copy(id->to);
 
         fill(to, dict);

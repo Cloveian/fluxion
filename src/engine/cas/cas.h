@@ -2,6 +2,7 @@
 #define CAS_H_
 
 #include "../ast.h"
+#include "../trace.h"
 #include "derivative.h"
 
 /*

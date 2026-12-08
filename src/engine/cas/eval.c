@@ -1141,6 +1141,7 @@ bool eval(pcas_ast_t *e, unsigned short flags) {
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
+    TRACE_TREE("eval", e);
 
     /*Get a head start to evaluate the identity ln(A^B)=Bln(A)
     before child power node is evaluated*/

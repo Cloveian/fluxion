@@ -272,6 +272,7 @@ bool expand(pcas_ast_t *e, unsigned char flags) {
 
     if(pcas_cancelled)
         return false;
+    TRACE_TREE("expand", e);
     /*Fluxion: the plain polynomial parts get done flat first (poly.c), the tree
     way below is minutes on the calculator for (x+1)^8*/
     if(flags & EXP_EXPAND_POWERS)

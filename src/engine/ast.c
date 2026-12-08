@@ -1,4 +1,5 @@
 #include "ast.h"
+#include "trace.h"
 
 #include <string.h>
 
@@ -78,6 +79,7 @@ void num_Cleanup(mp_rat num) {
 pcas_ast_t *ast_MakeNumber(mp_rat num) {
     pcas_ast_t *ret;
 
+    TRACE("ast_MakeNumber");
     /*Fluxion: oom. a NULL num is read_num's buffer not fitting, imath itself hands out its spare*/
     if(num == NULL)
         return NULL;
@@ -228,6 +230,7 @@ pcas_ast_t *ast_MakeBinary(OperatorType type, pcas_ast_t *left, pcas_ast_t *righ
 pcas_ast_t *ast_Copy(pcas_ast_t *e) {
     if(e == NULL)
         return NULL;
+    TRACE("ast_Copy");
 
     switch(e->type) {
     case NODE_NUMBER: {
