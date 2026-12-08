@@ -3,7 +3,7 @@
 
 /*Executes the SIMP_COMMUTATIVE flag*/
 bool simplify_commutative(pcas_ast_t *e) {
-    unsigned i;
+    pcas_ast_t *child, *next;
     bool changed = false;
 
     if(e->type != NODE_OPERATOR)
@@ -16,26 +16,28 @@ bool simplify_commutative(pcas_ast_t *e) {
         return true;
     }
 
-    for(i = 0; i < ast_ChildLength(e); i++) {
+    for(child = ast_ChildGet(e, 0); child != NULL; child = next) {
 
-        pcas_ast_t *child = ast_ChildGet(e, i);
+        next = child->next;
 
         /*If this child is the same type as parent and
         the parent's type is commutative*/
-        if(child->type == NODE_OPERATOR 
+        if(child->type == NODE_OPERATOR
             && is_op_commutative(optype(e))
             && optype(child) == optype(e)) {
 
+            /*merged last child, its children come next*/
+            if(next == NULL)
+                next = child->op.operator.base;
             /*Append children of child to end of parent*/
             ast_ChildGetLast(e)->next = child->op.operator.base;
             /*Remove child node*/
-            ast_ChildRemoveIndex(e, i);
+            ast_ChildRemove(e, child);
             /*Remove reference to our new children so we can dealloc it*/
             child->op.operator.base = NULL;
             ast_Cleanup(child);
 
             changed = true;
-            i--;
         } else {
             changed |= simplify_commutative(child);
         }
