@@ -90,7 +90,7 @@ static bool cubic_numbers(pcas_ast_t *f, Symbol var, mp_rat *c) {
         v = ast_Copy(d);
         substitute(v, x, z);
         simplify(v, SIMP_ALL);
-        fold_fraction(v);
+        fold_number_divs(v);
         ok = v->type == NODE_NUMBER && mp_rat_div(v->op.num, fact, c[k]) == MP_OK;
         ast_Cleanup(v);
         next = ok ? slope_of(d, x) : NULL;

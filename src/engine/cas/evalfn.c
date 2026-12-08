@@ -13,7 +13,7 @@ static bool rational_of(pcas_ast_t *e, mp_rat out) {
 
     if(c == NULL)
         return false;
-    fold_fraction(c);
+    fold_number_divs(c);
     ok = c->type == NODE_NUMBER && mp_rat_copy(c->op.num, out) == MP_OK;
     ast_Cleanup(c);
     return ok;

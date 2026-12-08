@@ -110,25 +110,6 @@ static bool split_term(pcas_ast_t *e, Symbol var, pcas_ast_t *coef, int *k) {
     return false;
 }
 
-/*a/b with both numbers becomes the one rational. normalize splits every
-  rational into a/b, so right after a simplify is where this is needed*/
-void fold_fraction(pcas_ast_t *e) {
-    pcas_ast_t *a, *b, *r;
-
-    if(!isoptype(e, OP_DIV))
-        return;
-    a = ast_ChildGet(e, 0);
-    b = ast_ChildGet(e, 1);
-    if(a == NULL || b == NULL || a->type != NODE_NUMBER || b->type != NODE_NUMBER || is_zero(b)) /*oom leaves a child out*/
-        return;
-    r = ast_MakeInt(0);
-    if(r == NULL || mp_rat_div(a->op.num, b->op.num, r->op.num) != MP_OK) {
-        ast_Cleanup(r);
-        return;
-    }
-    replace_node(e, r);
-}
-
 static void coefs_free(coefs_t *p) {
     int i;
 
@@ -156,7 +137,7 @@ static bool read_term(pcas_ast_t *term, Symbol var, coefs_t *p) {
         return false;
     }
     simplify(coef, SIMP_SOLVE);
-    fold_fraction(coef); /*1/2 is a number, not a tree, or x^2/2 isn't "numeric"*/
+    fold_number_divs(coef); /*1/2 is a number, not a tree, or x^2/2 isn't "numeric"*/
 
     if(k > p->deg) {
         p->deg = k;
@@ -1056,7 +1037,7 @@ static bool nth_roots(pcas_ast_t *p, int n, pcas_ast_t **out) {
         return false;
     ast_Cleanup(p); /*out[0] is where it was*/
     simplify(o, SIMP_ALL);
-    fold_fraction(o); /*-3/2 comes back a/b, then (-3/2)^(1/6) goes complex in every root*/
+    fold_number_divs(o); /*-3/2 comes back a/b, then (-3/2)^(1/6) goes complex in every root*/
     s = o->type == NODE_NUMBER && mp_rat_compare_zero(o->op.num) < 0;
     if(s)
         mp_rat_neg(o->op.num, o->op.num);
@@ -1138,7 +1119,7 @@ static bool past_range(pcas_ast_t *side, pcas_ast_t *in, pcas_ast_t *v, bool com
             bool even = false;
 
             if(p != NULL) {
-                fold_fraction(p);
+                fold_number_divs(p);
                 even = p->type == NODE_NUMBER && mp_int_is_even(mp_rat_denom_ref(p->op.num));
             }
             ast_Cleanup(p);
@@ -1325,7 +1306,7 @@ pcas_ast_t *approx_number(pcas_ast_t *e) {
         return NULL;
     approx(a);
     simplify(a, SIMP_EVAL); /*only numbers left to fold, SIMP_SOLVE would run them through expand for nothing*/
-    fold_fraction(a); /*eval leaves a/b*/
+    fold_number_divs(a); /*eval leaves a/b*/
     if(a->type == NODE_NUMBER)
         return a;
     ast_Cleanup(a);
@@ -1552,7 +1533,7 @@ static bool half_power(pcas_ast_t *e) {
 
     if(!isoptype(e, OP_POW) || (p = ast_Copy(ast_ChildGet(e, 1))) == NULL)
         return false;
-    fold_fraction(p);
+    fold_number_divs(p);
     half = p->type == NODE_NUMBER && mp_rat_compare_value(p->op.num, 1, 2) == 0;
     ast_Cleanup(p);
     return half;
@@ -2172,7 +2153,7 @@ static int solve_over(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool compl
         return SOLVE_UNKNOWN;
     simplify(c, SIMP_SOLVE);
     comdenom(c, false);
-    fold_fraction(c); /*-3/2 is a number too*/
+    fold_number_divs(c); /*-3/2 is a number too*/
     if(!pcas_cancelled && !has_symbol(c, var)) {
         /*nothing with var left, x/(x-1) = 1/(x-1) ends up 1 = 0. the x = 1 that made it cancel is out anyway*/
         n = is_zero(c) ? SOLVE_ALL : c->type == NODE_NUMBER ? 0 : SOLVE_UNKNOWN;
@@ -2282,7 +2263,7 @@ static bool swap_atom(pcas_ast_t *e, pcas_ast_t *g, Symbol var, Symbol u) {
         if(q == NULL)
             return false;
         simplify(q, SIMP_SOLVE);
-        fold_fraction(q);
+        fold_number_divs(q);
         if(q->type != NODE_NUMBER || !mp_rat_is_integer(q->op.num)) {
             ast_Cleanup(q);
             return shift_atom(e, g, var, u, k); /*3^(x+1) is 3 u, 2^(2x+1) is 2 u^2*/

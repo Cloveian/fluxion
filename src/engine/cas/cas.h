@@ -257,8 +257,8 @@ what solve and system sort their roots by*/
 pcas_ast_t *approx_number(pcas_ast_t *e);
 /*Fluxion: the same as a double, false when it isn't a plain real number (pi/2 + pi n, i)*/
 bool approx_double(pcas_ast_t *e, double *v);
-/*Fluxion: a/b with both numbers becomes the one rational, in place. right after a simplify, that leaves them split*/
-void fold_fraction(pcas_ast_t *e);
+/*Fluxion: every a/b of two numbers in e becomes the one rational, in place (simplify.c). true when something folded*/
+bool fold_number_divs(pcas_ast_t *e);
 /*Fluxion: p/q of an exact number, or of a/b over two whole numbers, false when it doesn't fit (simplify.c)*/
 bool fraction_ints(pcas_ast_t *e, mp_small *p, mp_small *q);
 /*Fluxion: is the symbol s anywhere in e*/

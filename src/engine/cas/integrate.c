@@ -1814,7 +1814,7 @@ int partial_roots(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var, pcas_ast_t *r
     }
     n = solve_ex(bottom, var, roots, false);
     for(i = 0; i < n && ok; i++) {
-        fold_fraction(roots[i]);
+        fold_number_divs(roots[i]);
         ok = roots[i]->type == NODE_NUMBER;
     }
     if(n != dq || !ok) {

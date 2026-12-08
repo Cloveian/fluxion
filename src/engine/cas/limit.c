@@ -80,7 +80,7 @@ static bool real_node(pcas_ast_t *v) {
         return true;
     /*a number to a number's power goes by the base's sign and the power's bottom. as a decimal (-1)^(1/2) took 7 s on the calc*/
     if(p != NULL)
-        fold_fraction(p);   /*the 1/2 out of the simplify is a /*/
+        fold_number_divs(p);   /*the 1/2 out of the simplify is a /*/
     if(b != NULL && b->type == NODE_NUMBER && p->type == NODE_NUMBER) {
         if(mp_rat_compare_zero(b->op.num) >= 0)
             return true;
@@ -163,7 +163,7 @@ static bool defined_at(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t *a) {
         }
         v = value_at(ast_ChildGet(e, 1), var, a);
         if(v != NULL)
-            fold_fraction(v);   /*simplify leaves the 1/2 of sqrt as a /*/
+            fold_number_divs(v);   /*simplify leaves the 1/2 of sqrt as a /*/
         ok = v != NULL && v->type == NODE_NUMBER && mp_rat_compare_zero(v->op.num) > 0;
         ast_Cleanup(v);
         return ok;
@@ -825,7 +825,7 @@ static int far_pow(pcas_ast_t *base, pcas_ast_t *ex, pcas_ast_t *var, pcas_ast_t
     fx = far(ex, var, &x, tries);
     if(fb == FAR_NONE || fx == FAR_NONE) {
     } else if(fx == FAR_FIN) { /*x only in the base*/
-        fold_fraction(x);   /*the light simplify leaves 1/3 as a / to read the bottom off*/
+        fold_number_divs(x);   /*the light simplify leaves 1/3 as a / to read the bottom off*/
         s = sign_of(x);
         if(fb == FAR_FIN) {
             if(sign_of(b) == 0 && s == 1 && x->type == NODE_NUMBER && mp_int_is_even(mp_rat_denom_ref(x->op.num))

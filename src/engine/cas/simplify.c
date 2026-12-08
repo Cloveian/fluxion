@@ -1245,6 +1245,29 @@ static bool real_odd_roots(pcas_ast_t *e) {
     return true;
 }
 
+/*a over b of two numbers is the one rational. eval and the helpers around it still leave one now and then, a zero bottom stays*/
+bool fold_number_divs(pcas_ast_t *e) {
+    pcas_ast_t *c, *a, *b, *r;
+    bool changed = false;
+
+    if(e == NULL || e->type != NODE_OPERATOR)
+        return false;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        changed |= fold_number_divs(c);
+    if(!isoptype(e, OP_DIV) || (a = ast_ChildGet(e, 0)) == NULL || (b = ast_ChildGet(e, 1)) == NULL)
+        return changed;
+    if(a->type != NODE_NUMBER || b->type != NODE_NUMBER || mp_rat_compare_zero(b->op.num) == 0)
+        return changed;
+    r = ast_MakeInt(0);
+    if(r == NULL || mp_rat_div(a->op.num, b->op.num, r->op.num) != MP_OK) {
+        ast_Cleanup(r);
+        return changed;
+    }
+    r->op.number.approx = is_approx(a) || is_approx(b);
+    replace_node(e, r);
+    return true;
+}
+
 bool simplify(pcas_ast_t *e, unsigned short flags) {
     bool did_change = false, intermediate_change, expand_changed;
 
@@ -1318,5 +1341,7 @@ bool simplify(pcas_ast_t *e, unsigned short flags) {
 
     } while(intermediate_change && !pcas_check());
 
+    if((flags & (SIMP_NORMALIZE | SIMP_EVAL)) == (SIMP_NORMALIZE | SIMP_EVAL) && fold_number_divs(e))
+        did_change = true;
     return did_change;
 }
