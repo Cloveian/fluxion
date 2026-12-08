@@ -1034,7 +1034,7 @@ pcas_ast_t *others(pcas_ast_t *e, pcas_ast_t *in) {
 bool whole_number(pcas_ast_t *e, mp_small *n) {
     mp_small den;
 
-    return e->type == NODE_NUMBER && mp_rat_to_ints(e->op.num, n, &den) == MP_OK && den == 1;
+    return e != NULL && e->type == NODE_NUMBER && mp_rat_to_ints(e->op.num, n, &den) == MP_OK && den == 1;
 }
 
 /*p is o^(1/n) from isolate, out gets all n roots of o: r(cos t + isin t), t going round 2pi/n

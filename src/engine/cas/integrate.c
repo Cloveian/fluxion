@@ -3036,7 +3036,7 @@ static bool has_inverse_trig(pcas_ast_t *e) {
 static void acos_of_sin(pcas_ast_t *e, pcas_ast_t *s, pcas_ast_t *u) {
     pcas_ast_t *c;
 
-    if(e->type != NODE_OPERATOR)
+    if(e == NULL || e->type != NODE_OPERATOR) /*oom*/
         return;
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
         acos_of_sin(c, s, u);
@@ -3057,7 +3057,7 @@ static const char *trig_sub(pcas_ast_t *e, subs_t *subs) {
 
     if(subs->n >= SUBS_MAX || (has_inverse_trig(f) && !trig_first) || (P = quad_root(f, x, cq)) == NULL) /*acos(sin(u)) doesn't simplify, by parts goes first and this is the second try*/
         return NULL;
-    if(approx_double(cq[2], &av) && approx_double(cq[0], &cv) && is_ast_int(cq[1], 0) && (u = fresh(subs)) != NULL) {
+    if(cq[1] != NULL && approx_double(cq[2], &av) && approx_double(cq[0], &cv) && is_ast_int(cq[1], 0) && (u = fresh(subs)) != NULL) {
         kind = av < 0 && cv > 0 ? 1 : av > 0 && cv > 0 ? 2 : av > 0 && cv < 0 ? 3 : 0;
         if(kind == 3)
             par = parity(f, x); /*x = a sec(u) is the x over a side, the other one needs |x| in the answer and a sign for an even f*/

@@ -1200,6 +1200,8 @@ bool eval(pcas_ast_t *e, unsigned short flags) {
 
 bool substitute(pcas_ast_t *e, pcas_ast_t *from, pcas_ast_t *to) {
 
+    if(e == NULL) /*Fluxion: oom*/
+        return false;
     if(ast_Compare(e, from)) {
         replace_node(e, ast_Copy(to));
         return true;
