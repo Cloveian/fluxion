@@ -828,7 +828,7 @@ static bool hole_in(pcas_ast_t *e) {
         return false;
     if(isoptype(e, OP_DIV) || isoptype(e, OP_LOG))
         b = ast_ChildGet(e, 1);
-    else if(isoptype(e, OP_POW) && ast_ChildGet(e, 1)->type == NODE_NUMBER && mp_rat_compare_zero(ast_ChildGet(e, 1)->op.num) < 0)
+    else if(isoptype(e, OP_POW) && ast_ChildGet(e, 1) != NULL && ast_ChildGet(e, 1)->type == NODE_NUMBER && mp_rat_compare_zero(ast_ChildGet(e, 1)->op.num) < 0)
         b = ast_ChildGet(e, 0);
     if(b != NULL && b->type == NODE_NUMBER && mp_rat_compare_zero(b->op.num) == 0)
         return true;
@@ -1492,7 +1492,8 @@ static ans_t *curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol v
     expand(root, EXP_ALL);
     simplify(root, SIMP_ALL);
     comdenom(root, true);
-    square_form(isoptype(root, OP_DIV) ? ast_ChildGet(root, 0) : root, var);
+    if(root != NULL) /* oom */
+        square_form(isoptype(root, OP_DIV) ? ast_ChildGet(root, 0) : root, var);
     root = ast_MakeBinary(OP_POW, root, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(2)));
     simplify(root, SIMP_ALL);
     drop_abs(root, var, a, b);

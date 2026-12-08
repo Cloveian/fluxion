@@ -268,7 +268,7 @@ static ans_t *taylor(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *order, Symbol var
         for(k = 0; k <= n && d != NULL && !pcas_cancelled; k++) {
             c = ast_MakeBinary(OP_DIV, value_at(d, var, a), ast_MakeInt(fact));
             simplify(c, SIMP_ALL);
-            if(!is_ast_int(c, 0))
+            if(c != NULL && !is_ast_int(c, 0))
                 ast_ChildAppend(sum, taylor_term(c, a, var, (int)k));
             else
                 ast_Cleanup(c);
