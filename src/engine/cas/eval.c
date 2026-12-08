@@ -25,20 +25,28 @@ static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
     it the number a/b and returned false, normalize made that a/b again and returned
     true, forever and ever: X/2_1/2 hung simplify without SIMP_LIKE_TERMS*/
     /*:P*/
-    if(optype(e) == OP_ADD) {
+    {
         pcas_ast_t *child, *only = NULL;
-        unsigned constants = 0;
+        unsigned constants = 0, length = 0;
+        bool is_add = optype(e) == OP_ADD;
 
         for(child = opbase(e); child != NULL; child = child->next) {
+            length++;
             if(child->type == NODE_NUMBER
-               || (isoptype(child, OP_DIV) && ast_ChildGet(child, 0)->type == NODE_NUMBER
+               || (is_add && isoptype(child, OP_DIV) && ast_ChildGet(child, 0)->type == NODE_NUMBER
                    && ast_ChildGet(child, 1)->type == NODE_NUMBER)) {
                 constants++;
                 only = child;
             }
         }
-        if(constants == 1 && ast_ChildLength(e) > 1 && (only->type == NODE_OPERATOR
+        if(is_add && constants == 1 && length > 1 && (only->type == NODE_OPERATOR
                               || (!mp_rat_is_integer(only->op.num) && !only->op.number.approx))) /*Fluxion: the a/b number keeps its place like a DIV did*/
+            return false;
+
+        /*no constant, or one in front that 0 / 1 and times 0 wouldn't touch: nothing for the accumulator to change*/
+        if(length > 0 && (constants == 0
+           || (constants == 1 && length > 1 && only == opbase(e) && only->type == NODE_NUMBER
+               && !(is_add ? mp_rat_compare_zero(only->op.num) == 0 : mp_rat_compare_value(only->op.num, 1, 1) == 0 || mp_rat_compare_zero(only->op.num) == 0))))
             return false;
     }
 
@@ -102,6 +110,7 @@ static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
 
                 mp_int_copy(num, a);
                 mp_int_copy(den, b);
+                mp_rat_reduce(accumulator); /*ad + bc over bd isnt in lowest terms*/
 
                 mp_int_free(first);
                 mp_int_free(second);
