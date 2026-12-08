@@ -382,6 +382,10 @@ bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
         We do not fill the dictionary with bad values*/
         pcas_ast_t *dict_copy[AMOUNT_SYMBOLS];
 
+        /*Fluxion: wrong kind of node is nearly every call, no dict copy for it*/
+        if(!is_op_commutative(optype(id)) && (e->type != NODE_OPERATOR || optype(e) != optype(id) || ast_ChildLength(e) != ast_ChildLength(id)))
+            return false;
+
         dict_Copy(dict_copy, dict);
 
         if(is_op_commutative(optype(id))) {
@@ -568,16 +572,6 @@ bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
         } else {
             /*Order and length do matter*/
             int i;
-
-            if(e->type != NODE_OPERATOR) {
-                dict_Cleanup(dict_copy);
-                return false;
-            }
-
-            if(optype(e) != optype(id) || ast_ChildLength(e) != ast_ChildLength(id)) {
-                dict_Cleanup(dict_copy);				
-                return false;
-            }
 
             /*Reverse loop to better guess variables for derivative nodes*/
             for(i = ast_ChildLength(e) - 1; i >= 0; i--) {
