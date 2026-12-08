@@ -625,14 +625,13 @@ bool id_Execute(pcas_ast_t *e, pcas_id_t *id, bool recursive) {
         /*LOG(("Matched identity from=%s to=%s", id->from_text, id->to_text));*/
 
         changed = true;
+        dict_Cleanup(dict); /*Fluxion: a failed match leaves it empty*/
     }
 
     if(recursive && e->type == NODE_OPERATOR) {
         for(child = ast_ChildGet(e, 0); child != NULL; child = child->next)
             changed |= id_Execute(child, id, recursive);
     }
-
-    dict_Cleanup(dict);
 
     return changed;
 }
