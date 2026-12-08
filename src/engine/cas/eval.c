@@ -11,10 +11,9 @@ static pcas_ast_t *number_made(mp_rat q, bool rounded) {
 static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
     /*How many numbers were accumulated. If <= 1, nothing changed*/
     unsigned num_changed = false;
-    unsigned i;
     mp_rat accumulator;
     bool rounded = false; /*one of the numbers was*/
-    pcas_ast_t *made;
+    pcas_ast_t *made, *child, *next;
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
@@ -48,9 +47,8 @@ static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
     if(accumulator == NULL) /*Fluxion: oom*/
         return false;
 
-    for(i = 0; i < ast_ChildLength(e); i++) {
-        pcas_ast_t *child = ast_ChildGet(e, i);
-
+    for(child = opbase(e); child != NULL; child = next) {
+        next = child->next; /*removing a child clears its next*/
         if(child->type == NODE_NUMBER) {
             rounded |= child->op.number.approx;
             if(optype(e) == OP_MULT)
@@ -58,8 +56,7 @@ static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
             else
                 mp_rat_add(accumulator, child->op.num, accumulator);
 
-            ast_Cleanup(ast_ChildRemoveIndex(e, i));
-            i--;
+            ast_Cleanup(ast_ChildRemove(e, child));
             num_changed++;
         } else if(isoptype(e, OP_ADD) && isoptype(child, OP_DIV)) {
 
@@ -113,9 +110,7 @@ static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
                 mp_int_free(c);
                 mp_int_free(d);
 
-                ast_Cleanup(ast_ChildRemoveIndex(e, i));
-
-                i--;
+                ast_Cleanup(ast_ChildRemove(e, child));
                 num_changed++;
             }
         }
