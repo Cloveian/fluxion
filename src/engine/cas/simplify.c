@@ -775,7 +775,7 @@ static bool bars(pcas_ast_t *e, bool sums) {
     if(!isoptype(e, OP_MULT))
         return changed;
     for(k = ast_ChildGet(e, 0); k != NULL; k = k->next)
-        if(isoptype(k, OP_DIV) && ast_ChildGet(k, 0)->type == NODE_NUMBER && ast_ChildGet(k, 1)->type == NODE_NUMBER)
+        if(isoptype(k, OP_DIV) && ast_ChildLength(k) == 2 && ast_ChildGet(k, 0)->type == NODE_NUMBER && ast_ChildGet(k, 1)->type == NODE_NUMBER)
             changed |= fold_number_divs(k); /*a step's 1/2 not folded yet*/
     for(k = ast_ChildGet(e, 0); k != NULL; k = k->next)
         if(k->type == NODE_NUMBER && !is_approx(k) && !mp_rat_is_integer(k->op.num) && mp_rat_to_ints(k->op.num, &p, &q) == MP_OK) {
