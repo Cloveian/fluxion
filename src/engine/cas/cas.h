@@ -259,6 +259,11 @@ pcas_ast_t *approx_number(pcas_ast_t *e);
 bool approx_double(pcas_ast_t *e, double *v);
 /*Fluxion: every a/b of two numbers in e becomes the one rational, in place (simplify.c). true when something folded*/
 bool fold_number_divs(pcas_ast_t *e);
+/*Fluxion: e is (1/2)pi, where acos(0) lands (solve.c)*/
+bool is_half_pi(pcas_ast_t *e);
+/*Fluxion: the 1/2 of (1/2)x goes under a bar, x/2, in place, one bar per product (simplify.c). true when something moved*/
+bool fractions_to_bars(pcas_ast_t *e);
+bool fractions_to_bars_text(pcas_ast_t *e);
 /*Fluxion: p/q of an exact number, or of a/b over two whole numbers, false when it doesn't fit (simplify.c)*/
 bool fraction_ints(pcas_ast_t *e, mp_small *p, mp_small *q);
 /*Fluxion: is the symbol s anywhere in e*/

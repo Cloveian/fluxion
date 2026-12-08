@@ -1132,6 +1132,7 @@ static step_t *inf_lhopital(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *va
     if(s == NULL || (g = ast_Copy(f)) == NULL)
         return l;
     simplify(g, SIMP_LIGHT); /*x e^(-x) is x/e^x*/
+    fractions_to_bars(g); /*(1/3)e^x/x^2 is a top and a bottom*/
     for(rounds = 0; rounds < 4 && isoptype(g, OP_DIV) && !pcas_cancelled; rounds++) {
         r = NULL;
         kt = far(ast_ChildGet(g, 0), var, &r, 2);
@@ -1145,6 +1146,7 @@ static step_t *inf_lhopital(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *va
         simplify(next, SIMP_ALL);
         ast_Cleanup(g);
         g = next;
+        fractions_to_bars(g);
         steps_rule(l, "inf/inf");
         l = step(s, l, "lim f/g = lim f'/g'", lim(g, var, a, 0));
     }

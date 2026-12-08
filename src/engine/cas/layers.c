@@ -317,8 +317,7 @@ bool steps_layers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out)
             exact = true;
             trig = true;
             half = op == OP_SIN ? is_ast_int(inv, 0)
-                : op == OP_COS && isoptype(inv, OP_DIV) && is_ast_int(ast_ChildGet(inv, 1), 2)
-                  && ast_ChildGet(inv, 0)->type == NODE_SYMBOL && ast_ChildGet(inv, 0)->op.symbol == SYM_PI;
+                : op == OP_COS && is_half_pi(inv);
             next[0] = ast_MakeBinary(OP_ADD, inv, turns_of(op == OP_TAN || half ? 1 : 2));
             if(op != OP_TAN && !half) { /*sin: pi - inv, cos: -inv, a turn later each*/
                 pcas_ast_t *neg = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(inv));

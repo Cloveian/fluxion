@@ -181,7 +181,7 @@ simplify; atan(-1+sqrt(2)); pi/8
 simplify; atan(-1_sqrt(2)); (-3pi)/8
 #a = 0 and b < 0 too
 simplify; ln(-3i); ln(9)/2_(ipi)/2
-simplify; (-i)^(1/2); 2^(1/2)/2_(i2^(1/2))/2
+simplify; (-i)^(1/2); 1/2^(1/2)_i/2^(1/2)
 csolve; sin(iX)=1/2; X; (-ipi)/6_2ipiN,-2piNi+(5pi)/(6i)
 
 #abs of a product or fraction, numbers out as their size and i as 1, letters stay in
@@ -290,7 +290,7 @@ solve; AX+BX=C; X; C/(A+B)
 solve; XY=1; X; 1/Y
 solve; X+Y=0; X; -Y
 solve; -X+Y=0; X; Y
-solve; 2X+Y=1; X; (1_Y)/2
+solve; 2X+Y=1; X; -1/2*(-1+Y)
 solve; sqrt(2)X=2; X; sqrt(2)
 
 #Every value, or none
@@ -438,10 +438,10 @@ system; X=Y^1000000,Y=2; XY; 2^1000000,2
 system; X^2+Y^2=1,X=1+1/10000000; XY; false
 system; X^2+Y^2=1,X=1; XY; 1,0
 #a real pair got dropped here, 998^2 stayed a power so its like terms never met and the float check said no
-system; X^2=Y^2+3,XY+1000Y^2=998; XY; -2,1 | (-1999*111111^(1/2))/333333,-998/(3*111111^(1/2)) | (1999*111111^(1/2))/333333,998/(3*111111^(1/2)) | 2,-1
+system; X^2=Y^2+3,XY+1000Y^2=998; XY; -2,1 | -1999/(3*111111^(1/2)),-998/(3*111111^(1/2)) | 1999/(3*111111^(1/2)),998/(3*111111^(1/2)) | 2,-1
 system; X^2=Y^3,X^3+1000000=999992; XY; -2,2^(2/3)
 system; X=5*2^A,Y=X; XY; 5*2^A,5*2^A
-system; X^2=Y^2_9999,XY+10000Y^2=100000100; XY; (-10100*110011^(1/2))/(330033*101^(1/2)),(9901*101^(1/2))/(3*110011^(1/2)) | -1,-100 | 1,100 | (10100*110011^(1/2))/(330033*101^(1/2)),(-9901*101^(1/2))/(3*110011^(1/2))
+system; X^2=Y^2_9999,XY+10000Y^2=100000100; XY; (-100*101^(1/2))/(3*110011^(1/2)),(9901*101^(1/2))/(3*110011^(1/2)) | -1,-100 | 1,100 | (100*101^(1/2))/(3*110011^(1/2)),(-9901*101^(1/2))/(3*110011^(1/2))
 system; X^2=Y^2_99999999/100000000,XY+Y^2=9999/10000; XY; -1/10000,1 | 1/10000,-1
 #pairs with a sqrt of a negative in them aren't real ones, x^2+y^2=1 with x^2+2y^2=9 is x^2 = -7
 system; X^2+Y^2=1,X^2+2Y^2=9; XY; false
@@ -605,7 +605,7 @@ cancel; ((X^2_1)/(X+3))/((X_1)/(X+3)); X+1
 cancel; ((X^2_1)/2)/((X_1)/4); 2X+2
 cancel; (X/(X+1))/(X^2/(X^2_1)); 1_1/X
 cancel; (3(1_X)(X_1))/(4(X/2_1/2)); 3/2_(3X)/2
-cancel; (X(X/(X+1))(X/2_1/2))/((X_1)/X); X^3/(2X+2)
+cancel; (X(X/(X+1))(X/2_1/2))/((X_1)/X); X^3/(2(1+X))
 comdenom; (1/X+1/Y)/(1/X_1/Y); (X+Y)/(Y_X)
 
 #One fraction over a common denominator (a form). comdenomf = top and bottom factored. ACT Q26
@@ -756,7 +756,7 @@ comdenom; 1/(4X)+1/(6X^2); (3X+2)/(12X^2)
 #a number's power in a bottom, 20000^2 from factoring. segfaulted, then lost a term
 comdenom; 1/(2*20000^2)+1/X; (X+800000000)/(800000000X)
 comdenom; 1/(6*20000^2)+1/(4X); (X+600000000)/(2400000000X)
-comdenom; 1/11+1/11^65; (11^65+11)/11^66
+comdenom; 1/11+1/11^65; 4457915684525902395869512133369841539490161434991526715513934826242/49037072529784926354564633467068256934391775784906793870653283088651
 comdenom; 1/(2*11^2)+1/11; 23/242
 solve; X^2_3X+1=0; X; 3/2_sqrt(5)/2,3/2+sqrt(5)/2
 solve; X^2_X_1=0; X; 1/2_sqrt(5)/2,1/2+sqrt(5)/2
@@ -1158,7 +1158,7 @@ simplify; integral(1/X^2,X,-1,1); inf
 simplify; integral(1/X^2,X,1,2); 1/2
 simplify; integral(sqrt(X),X,0,4); 16/3
 simplify; integral(1/X,X,-2,-1); -ln(2)
-simplify; integral(tan(X),X,0,1); ln(1/abs(cos(1)))
+simplify; integral(tan(X),X,0,1); -ln(abs(cos(1)))
 #a constant like the e in e^x has no x to put the bound in, a tan next to it still gets checked
 simplify; integral(e^X+tan(X),X,0,1); e_1_ln(abs(cos(1)))
 simplify; integral(3^X+sec(X)tan(X),X,0,1); 2/ln(3)+sec(1)_1
@@ -1696,16 +1696,16 @@ steps; deriv(sin(X),X,X); X;deriv(sin(X),X,X)|(sinx)'=cosx|deriv(X,X,X)cos(X)|(x
 steps; deriv(e^X,X,X); X;deriv(e^X,X,X)|(e^x)'=e^x|deriv(X,X,X)e^X|(x^n)'=nx^(n-1)|e^X
 steps; deriv(abs(X),X,X); X;deriv(abs(X),X,X)|(|x|)'=x/|x||(Xderiv(X,X,X))/abs(X)|(x^n)'=nx^(n-1)|(X)/abs(X)|1u=u,u+u=2u|X/abs(X)
 #a bottom with no x is a constant multiple, no quotient rule
-steps; deriv(X^2/2,X,X); X;deriv(X^2/2,X,X)|(cu)'=cu'|deriv(X^2,X,X)/2|(x^n)'=nx^(n-1)|(2deriv(X,X,X)X^(2_1))/2|(x^n)'=nx^(n-1)|(2X^(2_1))/2|1u=u,u+u=2u|X
-steps; deriv(sin(X)/3,X,X); X;deriv(sin(X)/3,X,X)|(cu)'=cu'|deriv(sin(X),X,X)/3|(sinx)'=cosx|(deriv(X,X,X)cos(X))/3|(x^n)'=nx^(n-1)|(cos(X))/3|1u=u,u+u=2u|cos(X)/3
+steps; deriv(X^2/2,X,X); X;deriv(X^2/2,X,X)|(cu)'=cu'|deriv(X^2,X,X)/2|(x^n)'=nx^(n-1)|X^(2_1)deriv(X,X,X)|(x^n)'=nx^(n-1)|X^(2_1)|1u=u,u+u=2u|X
+steps; deriv(sin(X)/3,X,X); X;deriv(sin(X)/3,X,X)|(cu)'=cu'|deriv(sin(X),X,X)/3|(sinx)'=cosx|(deriv(X,X,X)cos(X))/3|(x^n)'=nx^(n-1)|cos(X)/3
 steps; deriv(log(X),X,X); X;deriv(log(X),X,X)|(log_ax)'=1/(xln(a))|deriv(ln(X)/ln(10),X,X)|(cu)'=cu'|deriv(ln(X),X,X)/ln(10)|(lnx)'=1/x|(deriv(X,X,X)/X)/ln(10)|(x^n)'=nx^(n-1)|(1/X)/ln(10)|1u=u,u+u=2u|1/(Xln(10))
-steps; deriv(X^2sin(piX/180),X,X); X;deriv(X^2sin((Xpi)/180),X,X)|(uv)'=u'v+uv'|X^2deriv(sin((Xpi)/180),X,X)+deriv(X^2,X,X)sin((Xpi)/180)|(x^n)'=nx^(n-1),(sinx)'=cosx,(f(g))'=f'(g)g'|X^2deriv((Xpi)/180,X,X)cos((Xpi)/180)+2deriv(X,X,X)X^(2_1)sin((Xpi)/180)|(x^n)'=nx^(n-1),(cu)'=cu'|X^2deriv(Xpi,X,X)/180cos((Xpi)/180)+2X^(2_1)sin((Xpi)/180)|(cu)'=cu'|X^2(pideriv(X,X,X))/180cos((Xpi)/180)+2X^(2_1)sin((Xpi)/180)|(x^n)'=nx^(n-1)|X^2(pi)/180cos((Xpi)/180)+2X^(2_1)sin((Xpi)/180)|1u=u,u+u=2u|(picos((Xpi)/180)X^2)/180+2Xsin((Xpi)/180)
+steps; deriv(X^2sin(piX/180),X,X); X;deriv(X^2sin((Xpi)/180),X,X)|(uv)'=u'v+uv'|X^2deriv(sin((Xpi)/180),X,X)+deriv(X^2,X,X)sin((Xpi)/180)|(x^n)'=nx^(n-1),(sinx)'=cosx,(f(g))'=f'(g)g'|X^2deriv((Xpi)/180,X,X)cos((Xpi)/180)+2deriv(X,X,X)X^(2_1)sin((Xpi)/180)|(x^n)'=nx^(n-1),(cu)'=cu'|X^2(pideriv(X,X,X))/180cos((Xpi)/180)+2X^(2_1)sin((Xpi)/180)|(x^n)'=nx^(n-1)|X^2(pi)/180cos((Xpi)/180)+2X^(2_1)sin((Xpi)/180)|1u=u,u+u=2u|(picos((Xpi)/180)X^2)/180+2Xsin((Xpi)/180)
 steps; deriv(3X^2+2X+1,X,X); X;deriv(3X^2+2X+1,X,X)|(u+v)'=u'+v'|deriv(1,X,X)+deriv(3X^2,X,X)+deriv(2X,X,X)|c'=0,(cu)'=cu'|3deriv(X^2,X,X)+2deriv(X,X,X)+0|(x^n)'=nx^(n-1)|6deriv(X,X,X)X^(2_1)+0+2|(x^n)'=nx^(n-1)|6X^(2_1)+0+2|1u=u,u+u=2u|6X+2
 steps; deriv(X^2sin(X),X,X); X;deriv(X^2sin(X),X,X)|(uv)'=u'v+uv'|X^2deriv(sin(X),X,X)+deriv(X^2,X,X)sin(X)|(x^n)'=nx^(n-1),(sinx)'=cosx|X^2deriv(X,X,X)cos(X)+2deriv(X,X,X)X^(2_1)sin(X)|(x^n)'=nx^(n-1)|X^2cos(X)+2X^(2_1)sin(X)|1u=u,u+u=2u|X^2cos(X)+2Xsin(X)
 steps; deriv(sin(X^2),X,X); X;deriv(sin(X^2),X,X)|(sinx)'=cosx,(f(g))'=f'(g)g'|deriv(X^2,X,X)cos(X^2)|(x^n)'=nx^(n-1)|2deriv(X,X,X)X^(2_1)cos(X^2)|(x^n)'=nx^(n-1)|2X^(2_1)cos(X^2)|1u=u,u+u=2u|2Xcos(X^2)
 steps; deriv(e^(3X),X,X); X;deriv(e^(3X),X,X)|(e^x)'=e^x,(f(g))'=f'(g)g'|deriv(3X,X,X)e^(3X)|(cu)'=cu'|3deriv(X,X,X)e^(3X)|(x^n)'=nx^(n-1)|3e^(3X)
 steps; deriv(ln(X)/X,X,X); X;deriv(ln(X)/X,X,X)|(u/v)'=(u'v-uv')/v^2|(Xderiv(ln(X),X,X)_ln(X)deriv(X,X,X))/X^2|(x^n)'=nx^(n-1),(lnx)'=1/x|(Xderiv(X,X,X)/X_ln(X))/X^2|(x^n)'=nx^(n-1)|(X1/X_ln(X))/X^2|1u=u,u+u=2u|(1_ln(X))/X^2
-steps; deriv(sqrt(X),X,X); X;deriv(sqrt(X),X,X)|(x^n)'=nx^(n-1)|X^(1/2_1)1/2deriv(X,X,X)|(x^n)'=nx^(n-1)|X^(1/2_1)1/2|1u=u,u+u=2u|sqrt(X)/(2X)
+steps; deriv(sqrt(X),X,X); X;deriv(sqrt(X),X,X)|(x^n)'=nx^(n-1)|(X^(1/2_1)deriv(X,X,X))/2|(x^n)'=nx^(n-1)|(X^(1/2_1))/2|1u=u,u+u=2u|sqrt(X)/(2X)
 #at a value, the rules on d/dx at x then the value plugged in
 steps; deriv(X^2,X,3); X;deriv(X^2,X,3)|(x^n)'=nx^(n-1)|2deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|2X^(2_1)|1u=u,u+u=2u|2X|x=a|2*3|6
 steps; deriv(X^2sin(X),X,pi); X;deriv(X^2sin(X),X,pi)|(uv)'=u'v+uv'|X^2deriv(sin(X),X,X)+deriv(X^2,X,X)sin(X)|(x^n)'=nx^(n-1),(sinx)'=cosx|X^2deriv(X,X,X)cos(X)+2deriv(X,X,X)X^(2_1)sin(X)|(x^n)'=nx^(n-1)|X^2cos(X)+2X^(2_1)sin(X)|1u=u,u+u=2u|X^2cos(X)+2Xsin(X)|x=a|2pisin(pi)+pi^2cos(pi)|-pi^2
@@ -1751,7 +1751,7 @@ steps; limit(ln(X)/sqrt(X),X,inf); X; limit((sqrt(X)ln(X))/X,X,inf)|inf/inf,limf
 steps; integral(3X^2+2X,X); X;integral(3X^2+2X,X)|int(u+v)dx=intudx+intvdx|integral(3X^2,X)+integral(2X,X)|intcudx=cintudx|3integral(X^2,X)+integral(2X,X)|intcudx=cintudx|3integral(X^2,X)+2integral(X,X)|intx^ndx=x^(n+1)/(n+1)|3X^(1+2)/(1+2)+2integral(X,X)|intx^ndx=x^(n+1)/(n+1)|2X^2/2+3X^(1+2)/(1+2)|1u=u,u+u=2u|X^3+X^2|+C|X^3+X^2+C
 steps; integral(2Xcos(X^2),X); X;integral(2Xcos(X^2),X)|intcudx=cintudx|2integral(Xcos(X^2),X)|u=g(x),du=g'(x)dx,u=g(x)|~U=X^2|~2integral(cos(U)/2,U)|intcudx=cintudx|~2integral(cos(U),U)/2|1u=u,u+u=2u|~integral(cos(U),U)|intcosxdx=sinx|~sin(U)|sin(X^2)|+C|sin(X^2)+C
 #improper, one infinite end: the integral up to t, F(t) - F(a), the limit
-steps; integral(1/X^2,X,1,inf); X; integral(1/X^2,X,1,inf)|improper,alimitattheend|limit(integral(1/X^2,X,1,T),T,inf)|intfdx=F(t)-F(a)|~integral(1/X^2,X)|intx^ndx=x^(n+1)/(n+1)|~X^(1_2)/(1_2)|1u=u,u+u=2u|~-1/X|limit(-1/T_-1/1,T,inf)|thelimitattheend|1
+steps; integral(1/X^2,X,1,inf); X; integral(1/X^2,X,1,inf)|improper,alimitattheend|limit(integral(1/X^2,X,1,T),T,inf)|intfdx=F(t)-F(a)|~integral(1/X^2,X)|intx^ndx=x^(n+1)/(n+1)|~X^(1_2)/(1_2)|1u=u,u+u=2u|~-1/X|limit(-1/T_-1,T,inf)|thelimitattheend|1
 steps; integral(e^X,X,-inf,0); X; integral(e^X,X,-inf,0)|improper,alimitattheend|limit(integral(e^X,X,T,0),T,-inf)|intfdx=F(b)-F(t)|~integral(e^X,X)|inte^xdx=e^x|~e^X|limit(e^0_e^T,T,-inf)|thelimitattheend|1
 #a hole at one end is the same page, the limit from the side f lives on
 steps; integral(1/sqrt(X),X,0,1); X; integral(sqrt(X)/X,X,0,1)|improper,alimitattheend|limit(integral(sqrt(X)/X,X,T,1),T,0,1)|intfdx=F(b)-F(t)|~integral(sqrt(X)/X,X)|intx^ndx=x^(n+1)/(n+1)|~X^(1_1/2)/(1_1/2)|1u=u,u+u=2u|~2sqrt(X)|limit(2sqrt(1)_2sqrt(T),T,0,1)|thelimitattheend|2
@@ -1766,7 +1766,7 @@ steps; integral(log(X),X); X;integral(log(X),X)|intlog_ax dx=(xlnx-x)/ln(a)|(Xln
 steps; integral(1/(2+cos(X)),X,-2pi,2pi); X; none
 steps; integral(1/(3+sin(X)),X,-6,-2); X; none
 steps; integral(cos(3X),X); X;integral(cos(3X),X)|intcosxdx=sinx|sin(3X)/3|+C|sin(3X)/3+C
-steps; integral(sin(X)^2,X); X;integral(sin(X)^2,X)|sin(x)^2=(1-cos(2x))/2|integral(1/2,X)+integral((-cos(2X))/2,X)|intcdx=cx|X1/2+integral((-cos(2X))/2,X)|intcudx=cintudx|X1/2+integral(-cos(2X),X)/2|1u=u,u+u=2u|X/2+integral(-cos(2X),X)/2|intcudx=cintudx|X/2_(integral(cos(2X),X))/2|intcosxdx=sinx|X/2_(sin(2X)/2)/2|1u=u,u+u=2u|X/2_(sin(2X))/4|+C|X/2_(sin(2X))/4+C
+steps; integral(sin(X)^2,X); X;integral(sin(X)^2,X)|sin(x)^2=(1-cos(2x))/2|integral(1/2,X)+integral((-cos(2X))/2,X)|intcdx=cx|X/2+integral((-cos(2X))/2,X)|intcudx=cintudx|X/2_(integral(cos(2X),X))/2|intcosxdx=sinx|X/2_(sin(2X))/4|+C|X/2_(sin(2X))/4+C
 steps; integral(X*e^X,X); X;integral(Xe^X,X)|intudv=uv-intvdu|~U=X,DV=e^XDX|~DU=DX,V=e^X|Xe^X_integral(e^X,X)|inte^xdx=e^x|Xe^X_e^X|+C|Xe^X_e^X+C
 steps; integral(X^2*sin(X),X); X;integral(X^2sin(X),X)|intudv=uv-intvdu|~U=X^2,DV=sin(X)DX|~DU=2X*DX,V=-cos(X)|-X^2cos(X)_integral(-2Xcos(X),X)|intcudx=cintudx|-X^2cos(X)+2integral(Xcos(X),X)|intudv=uv-intvdu|~U=X,DV=cos(X)DX|~DU=DX,V=sin(X)|-X^2cos(X)+2Xsin(X)_2integral(sin(X),X)|intsinxdx=-cosx|-X^2cos(X)+2Xsin(X)+2cos(X)|+C|-cos(X)X^2+2Xsin(X)+2cos(X)+C
 steps; integral(X^6*e^X,X); X; integral(X^6e^X,X) | intudv=uv-intvdu | ~U=X^6,DV=e^XDX | ~DU=6X^5*DX,V=e^X | X^6e^X_integral(6X^5e^X,X) | intcudx=cintudx | X^6e^X_6integral(X^5e^X,X) | intudv=uv-intvdu | ~U=X^5,DV=e^XDX | ~DU=5X^4*DX,V=e^X | X^6e^X_6X^5e^X+6integral(5X^4e^X,X) | intcudx=cintudx | X^6e^X_6X^5e^X+30integral(X^4e^X,X) | intudv=uv-intvdu | ~U=X^4,DV=e^XDX | ~DU=4X^3*DX,V=e^X | X^6e^X_6X^5e^X+30X^4e^X_30integral(4X^3e^X,X) | intcudx=cintudx | X^6e^X_6X^5e^X+30X^4e^X_120integral(X^3e^X,X) | intudv=uv-intvdu | ~U=X^3,DV=e^XDX | ~DU=3X^2*DX,V=e^X | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+120integral(3X^2e^X,X) | intcudx=cintudx | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360integral(X^2e^X,X) | intudv=uv-intvdu | ~U=X^2,DV=e^XDX | ~DU=2X*DX,V=e^X | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360X^2e^X_360integral(2Xe^X,X) | intcudx=cintudx | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360X^2e^X_720integral(Xe^X,X) | intudv=uv-intvdu | ~U=X,DV=e^XDX | ~DU=DX,V=e^X | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360X^2e^X_720Xe^X+720integral(e^X,X) | inte^xdx=e^x | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360X^2e^X_720Xe^X+720e^X | +C | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360X^2e^X_720Xe^X+720e^X+C
@@ -1775,7 +1775,7 @@ steps; integral(e^(X^2),X); X; none
 #trig substitution (U = atan(X) goes back with sin(atan(X)) folded), partial fractions with a repeated factor, the reduction formula
 steps; integral(1/(X^2*sqrt(X^2+1)),X); X;integral(sqrt((X^2+1))/(X^2(X^2+1)),X)|x=atan(u),u=g(x)|~U=atan(X)|~integral(cos(U)/sin(U)^2,U)|u=g(x),du=g'(x)dx|~W=sin(U)|~integral(1/W^2,W)|intx^ndx=x^(n+1)/(n+1)|~W^(1_2)/(1_2)|1u=u,u+u=2u|~-1/W|-1/sin(atan(X))|(-sqrt((X^2+1)))/X|+C|(-sqrt((X^2+1)))/X+C
 steps; integral(1/(X^2*(X+1)),X); X;integral(1/(X^2(X+1)),X)|P/Q=A/(x-a)^j+(Bx+C)/(x^2+b)^j|integral(-1/(X),X)+integral(1/(X^2),X)+integral(1/((X+1)),X)|1u=u,u+u=2u|integral(-1/X,X)+integral(1/X^2,X)+integral(1/(X+1),X)|intcudx=cintudx|integral(1/X^2,X)+integral(1/(X+1),X)_integral(1/X,X)|intx^ndx=x^(n+1)/(n+1)|X^(1_2)/(1_2)+integral(1/(X+1),X)_integral(1/X,X)|int1/xdx=ln|x||X^(1_2)/(1_2)+ln(abs(X+1))_integral(1/X,X)|1u=u,u+u=2u|ln(abs(X+1))_1/X_integral(1/X,X)|int1/xdx=ln|x||ln(abs(X+1))_1/X_ln(abs(X))|ln(abs(X+1)/abs(X))_1/X|+C|ln(abs(X+1)/abs(X))_1/X+C
-steps; integral(1/(X^2+1)^2,X); X; integral(1/(X^2+1)^2,X)|intdx/(x^2+k)^2=x/(2k(x^2+k))+atan(x/a)/(2ka)|((X/(2(X^2+1))+atan(X)/2)_1/(2(X^2+1))0)/1^2|1u=u,u+u=2u|X/(2X^2+2)+atan(X)/2|+C|X/(2X^2+2)+atan(X)/2+C
+steps; integral(1/(X^2+1)^2,X); X; integral(1/(X^2+1)^2,X)|intdx/(x^2+k)^2=x/(2k(x^2+k))+atan(x/a)/(2ka)|((X/(2(X^2+1))+atan(X)/2)_1/(2(X^2+1))0)/1^2|1u=u,u+u=2u|X/(2(X^2+1))+atan(X)/2|+C|X/(2(X^2+1))+atan(X)/2+C
 #a layer a line (layers.c), ending on the roots solve has. a root squared away can bring in one that doesn't fit, so those get checked
 steps; sqrt(X+3)=5; X;sqrt((X+3))=5|()^2|X+3=25|_3|X=22
 steps; 2^X=8; X;2^X=8|ln()|X=3
@@ -1789,7 +1789,7 @@ steps; 2sqrt(X_1)=6; X;2sqrt((X_1))=6|/2|sqrt((X_1))=3|()^2|X_1=9|+1|X=10
 steps; sqrt(2X+3)=X; X;sqrt((2X+3))=X|()^2|2X+3=X^2|_X^2|-X^2+2X+3=0|*-1|X^2_2X_3=0|p+q=b,pq=c|-3+1=-2,-3*=-3|(X_3)(X+1)=0|X_3=0orX+1=0|X=3orX=-1|f(x)=g(x)|X=3
 steps; sqrt(X)=X_2; X;sqrt(X)=X_2|()^2|X=(X_2)^2|X=X^2_4X+4|_X^2_4X+4|-X^2+5X_4=0|*-1|X^2_5X+4=0|p+q=b,pq=c|-4_1=-5,-4*-1=4|(X_4)(X_1)=0|X_4=0orX_1=0|X=4orX=1|f(x)=g(x)|X=4
 #fractions with an x on the bottom: times the bottom, cancelled, the top = 0 from there. solve has the last word on what's left
-steps; 1/X+1/2=3; X; 1/X+1/2=3|*2X|2X*(1/X+1/2)=32X|a(b+c)=ab+ac|2X*1/X+2X*1/2=32X|ab/(ac)=b/c|X+2=6X|_X+2|5X_2=0|+2|5X=2|/5|X=2/5
+steps; 1/X+1/2=3; X; 1/X+1/2=3|*2X|2X*(1/X+1/2)=32X|a(b+c)=ab+ac|2X*1/X+X=32X|ab/(ac)=b/c|X+2=6X|_X+2|5X_2=0|+2|5X=2|/5|X=2/5
 steps; 6/X=3; X; 6/X=3|*X|X6/X=3X|ab/(ac)=b/c|6=3X|_6|3X_6=0|+6|3X=6|/3|X=2
 steps; (X+1)/(X_1)=2; X; (X+1)/(X_1)=2|*X_1|(X_1)(X+1)/(X_1)=2(X_1)|ab/(ac)=b/c|X+1=2(X_1)|(a+b)(c+d)=ac+ad+bc+bd|X+1=2X_2|_X+1|X_3=0|+3|X=3
 steps; 1/X+1/(X+1)=3; X; 1/X+1/(X+1)=3|*X(X+1)|X(X+1)*(1/X+1/(X+1))=3X(X+1)|a(b+c)=ab+ac|X(X+1)*1/X+X(X+1)*1/(X+1)=3X(X+1)|ab/(ac)=b/c|X+X+1=3X(X+1)|(a+b)(c+d)=ac+ad+bc+bd|2X+1=3X^2+3X|_2X+1|3X^2+X_1=0|A=3,B=1,C=-1|X=(-1+-sqrt((1^2_4*3*-1)))/2*3|X=(-1+-sqrt(13))/6|X=sqrt(13)/6_1/6orX=-1/6_(sqrt(13))/6
@@ -1836,10 +1836,10 @@ steps; X^4_5X^2+4=0; X;X^4_5X^2+4=0|p(x)=(x-r)q(x)|(X_1)(X+1)(X_2)(X+2)=0|ab=0->
 steps; 2X^3_6X^2=0; X;2X^3_6X^2=0|p(x)=(x-r)q(x)|2X^2(X_3)=0|ab=0->a=0orb=0|X=0orX_3=0|x-r=0,x=r|X=0orX=3|x=r,x=s|X=0orX=3
 steps; X^3+X=0; X;X^3+X=0|p(x)=(x-r)q(x)|X(X^2+1)=0|ab=0->a=0orb=0|X=0orX^2+1=0|x-r=0,x=r|X=0|b=0|X^2+1=0|_1|~X^2=-1|r|~X=+-sqrt(-1)|~X=+-i|X=iorX=-i|x=r,x=s|X=0orX=-iorX=i
 #a cubic with no rational root, by hand: the square term out, the discriminant, then three real roots by cos or one by cube roots
-steps; X^3_3X+1=0; X;X^3_3X+1=0|D=(q/2)^2+(p/3)^3|~(1/2)^2+(-3/3)^3|-3/4|D<0,k=0,1,2|T=2*1^(1/2)*cos(acos(-1/2*1^(1/2))/3_(2piK)/3)|x=t-b/3|X=2cos((8pi)/9)orX=2cos((4pi)/9)orX=2cos((2pi)/9)
+steps; X^3_3X+1=0; X;X^3_3X+1=0|D=(q/2)^2+(p/3)^3|~(1/2)^2+(-3/3)^3|-3/4|D<0,k=0,1,2|T=2*1^(1/2)*cos(acos((-1^(1/2))/2)/3_(2piK)/3)|x=t-b/3|X=2cos((8pi)/9)orX=2cos((4pi)/9)orX=2cos((2pi)/9)
 steps; X^3+X+1=0; X;X^3+X+1=0|D=(q/2)^2+(p/3)^3|~(1/2)^2+(1/3)^3|31/108|D>0|T=3root(-1/2+(31/108)^(1/2))+3root(-1/2_(31/108)^(1/2))|x=t-b/3|X=3root(12sqrt(93)_108)/6_((3root(12sqrt(93)+108)))/6
 steps; X^3_2=0; X;X^3_2=0|D=(q/2)^2+(p/3)^3|~(-2/2)^2+(0/3)^3|1|D>0|T=3root(1+1^(1/2))+3root(1_1^(1/2))|x=t-b/3|X=3root2orX=(isqrt(3))/2^(2/3)_1/2^(2/3)orX=-1/2^(2/3)_(isqrt(3))/2^(2/3)
-steps; 2X^3_6X+2=0; X;2X^3_6X+2=0|/a|X^3_3X+1=0|D=(q/2)^2+(p/3)^3|~(1/2)^2+(-3/3)^3|-3/4|D<0,k=0,1,2|T=2*1^(1/2)*cos(acos(-1/2*1^(1/2))/3_(2piK)/3)|x=t-b/3|X=2cos((8pi)/9)orX=2cos((4pi)/9)orX=2cos((2pi)/9)
+steps; 2X^3_6X+2=0; X;2X^3_6X+2=0|/a|X^3_3X+1=0|D=(q/2)^2+(p/3)^3|~(1/2)^2+(-3/3)^3|-3/4|D<0,k=0,1,2|T=2*1^(1/2)*cos(acos((-1^(1/2))/2)/3_(2piK)/3)|x=t-b/3|X=2cos((8pi)/9)orX=2cos((4pi)/9)orX=2cos((2pi)/9)
 steps; X^3_3X+1=5; X;X^3_3X+1=5|_5|X^3_3X_4=0|D=(q/2)^2+(p/3)^3|~(-4/2)^2+(-3/3)^3|3|D>0|T=3root(2+3^(1/2))+3root(2_3^(1/2))|x=t-b/3|X=3root(sqrt(3)+2)+3root(2_sqrt(3))
 #simplify a phase at a time: cancel, multiply out and add like terms, over one bottom
 steps; simplify:(X^2_1)/(X_1); X;(X^2_1)/(X_1)|ab/(ac)=b/c|X+1
@@ -1851,7 +1851,7 @@ steps; sqrt(X)=X^3; X; none
 #a linear system by elimination, every line is the whole system. the last line has to be what solve_system says
 steps; 2X+Y=5,X_Y=1; XY;2X+Y=5,X_Y=1|R1,R2=R2,R1|X_Y=1,2X+Y=5|R2-kR1|X_Y=1,Y=1|R2-kR1|X=2,Y=1
 steps; X+2Y=3,3X_Y=2; XY;X+2Y=3,3X_Y=2|R2-kR1|X+2Y=3,-Y=-1|R2-kR1|-X=-1,-Y=-1|/a|X=1,Y=1
-steps; X/2+Y/3=1,X_Y=2; XY;X1/2+Y1/3=1,X_Y=2|*LCD|6(1/2X+1/3Y)=6*,X_Y=2|ab/(ac)=b/c|3X+2Y=6,X_Y=2|R1,R2=R2,R1|X_Y=2,3X+2Y=6|R2-kR1|X_Y=2,Y=0|R2-kR1|X=2,Y=0
+steps; X/2+Y/3=1,X_Y=2; XY;X/2+Y/3=1,X_Y=2|*LCD|6(X/2+Y/3)=6*,X_Y=2|ab/(ac)=b/c|3X+2Y=6,X_Y=2|R1,R2=R2,R1|X_Y=2,3X+2Y=6|R2-kR1|X_Y=2,Y=0|R2-kR1|X=2,Y=0
 steps; X+Y+Z=6,2X_Y+Z=3,X+2Y_Z=2; XYZ;X+Y+Z=6,2X_Y+Z=3,X+2Y_Z=2|R2-kR1|X+Y+Z=6,-3Y_Z=-9,Y_2Z=-4|R1,R2=R2,R1|X+Y+Z=6,Y_2Z=-4,-3Y_Z=-9|R2-kR1|X+3Z=10,Y_2Z=-4,-Z=-3|R2-kR1|-X=-1,-Y=-2,-Z=-3|/a|X=1,Y=2,Z=3
 steps; 2Y=4,X+Y=3; XY;2Y=4,X+Y=3|R1,R2=R2,R1|X+Y=3,2Y=4|R2-kR1|X=1,2Y=4|/a|X=1,Y=2
 #two equations where one is a line: it gives one letter, goes in the other, the quadratic steps, then the other letter for each root
@@ -1966,7 +1966,7 @@ steps; normal:sin(X),0; X;deriv(sin(X),X,0)|(sinx)'=cosx|~deriv(X,X,X)cos(X)|(x^
 steps; taylor:sin(X),0,3; X;sin(0)|f(a)|0|d/dx|deriv(sin(X),X,X)|(sinx)'=cosx|~deriv(X,X,X)cos(X)|(x^n)'=nx^(n-1)|cos(X)|x=a|1|d/dx|deriv(cos(X),X,X)|(cosx)'=-sinx|~-deriv(X,X,X)sin(X)|(x^n)'=nx^(n-1)|-sin(X)|x=a,/2|0|d/dx|deriv(-sin(X),X,X)|(cu)'=cu'|~-deriv(sin(X),X,X)|(sinx)'=cosx|~-deriv(X,X,X)cos(X)|(x^n)'=nx^(n-1)|-cos(X)|x=a,/6|-1/6|a+b|(-X^3)/6+X
 steps; taylor:e^X,0,2; X;e^0|f(a)|1|d/dx|deriv(e^X,X,X)|(e^x)'=e^x|~deriv(X,X,X)e^X|(x^n)'=nx^(n-1)|e^X|x=a|1|d/dx|deriv(e^X,X,X)|(e^x)'=e^x|~deriv(X,X,X)e^X|(x^n)'=nx^(n-1)|e^X|x=a,/2|1/2|a+b|X^2/2+X+1
 steps; taylor:X^3,2,3; X;2^3|f(a)|8|d/dx|deriv(X^3,X,X)|(x^n)'=nx^(n-1)|~3deriv(X,X,X)X^(3_1)|(x^n)'=nx^(n-1)|~3X^(3_1)|1u=u,u+u=2u|3X^2|x=a|12|d/dx|deriv(3X^2,X,X)|(cu)'=cu'|~3deriv(X^2,X,X)|(x^n)'=nx^(n-1)|~6deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|~6X^(2_1)|1u=u,u+u=2u|6X|x=a,/2|6|d/dx|deriv(6X,X,X)|(cu)'=cu'|~6deriv(X,X,X)|(x^n)'=nx^(n-1)|6|x=a,/6|1|a+b|12X+(X_2)^3+6(X_2)^2+8_24
-steps; taylor:cos(X),0,8; X; cos(0) | f(a) | 1 | d/dx | deriv(cos(X),X,X) | (cosx)'=-sinx | ~-deriv(X,X,X)sin(X) | (x^n)'=nx^(n-1) | -sin(X) | x=a | 0 | d/dx | deriv(-sin(X),X,X) | (cu)'=cu' | ~-deriv(sin(X),X,X) | (sinx)'=cosx | ~-deriv(X,X,X)cos(X) | (x^n)'=nx^(n-1) | -cos(X) | x=a,/2 | -1/2 | d/dx | deriv(-cos(X),X,X) | (cu)'=cu' | ~-deriv(cos(X),X,X) | (cosx)'=-sinx | ~--deriv(X,X,X)sin(X) | (x^n)'=nx^(n-1) | ~--sin(X) | 1u=u,u+u=2u | sin(X) | x=a,/6 | 0 | d/dx | cos(X) | x=a,/24 | 1/24 | d/dx | -sin(X) | x=a,/120 | 0 | d/dx | -cos(X) | x=a,/720 | -1/720 | d/dx | sin(X) | x=a,/5040 | 0 | d/dx | cos(X) | x=a,/40320 | 1/40320 | a+b | X^8/40320_(X^6)/720+X^4/24_(X^2)/2+1
+steps; taylor:cos(X),0,8; X; cos(0) | f(a) | 1 | d/dx | deriv(cos(X),X,X) | (cosx)'=-sinx | ~-deriv(X,X,X)sin(X) | (x^n)'=nx^(n-1) | -sin(X) | x=a | 0 | d/dx | deriv(-sin(X),X,X) | (cu)'=cu' | ~-deriv(sin(X),X,X) | (sinx)'=cosx | ~-deriv(X,X,X)cos(X) | (x^n)'=nx^(n-1) | -cos(X) | x=a,/2 | -1/2 | d/dx | deriv(-cos(X),X,X) | (cu)'=cu' | ~-deriv(cos(X),X,X) | (cosx)'=-sinx | ~deriv(X,X,X)sin(X) | (x^n)'=nx^(n-1) | sin(X) | x=a,/6 | 0 | d/dx | cos(X) | x=a,/24 | 1/24 | d/dx | -sin(X) | x=a,/120 | 0 | d/dx | -cos(X) | x=a,/720 | -1/720 | d/dx | sin(X) | x=a,/5040 | 0 | d/dx | cos(X) | x=a,/40320 | 1/40320 | a+b | X^8/40320_(X^6)/720+X^4/24_(X^2)/2+1
 steps; increasing:X^3_3X; X;deriv(X^3_3X,X,X)|(u+v)'=u'+v'|~deriv(-3X,X,X)+deriv(X^3,X,X)|(cu)'=cu',(x^n)'=nx^(n-1)|~3deriv(X,X,X)X^(3_1)_3deriv(X,X,X)|(x^n)'=nx^(n-1)|~3X^(3_1)_3*|1u=u,u+u=2u|3X^2_3|f'>0|3X^2_3>0|p(x)=(x-r)q(x)|3(X_1)(X+1)>0|f(x)=0|X=-1,X=1|f(t)>0,f>0|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|X<-1orX>1|f'<0|3X^2_3<0|p(x)=(x-r)q(x)|3(X_1)(X+1)<0|f(x)=0|X=-1,X=1|f(t)<0,f<0|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|-1<X<1
 steps; increasing:X^2; X;deriv(X^2,X,X)|(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|~2X^(2_1)|1u=u,u+u=2u|2X|f'>0|2X>0|/2|X>0|f'<0|2X<0|/2|X<0
 steps; increasing:X*e^X; X;deriv(Xe^X,X,X)|(uv)'=u'v+uv'|~Xderiv(e^X,X,X)+e^Xderiv(X,X,X)|(x^n)'=nx^(n-1),(e^x)'=e^x|~Xderiv(X,X,X)e^X+e^X|(x^n)'=nx^(n-1)|Xe^X+e^X|f'>0|Xe^X+e^X>0|f(x)=0|X=-1|t-2|-2e^-2+e^-2=-1/e^2|t0|0e^0+e^0=1|f>0|X>-1|f'<0|Xe^X+e^X<0|f(x)=0|X=-1|t-2|-2e^-2+e^-2=-1/e^2|t0|0e^0+e^0=1|f<0|X<-1

@@ -1676,6 +1676,8 @@ bool comdenom(pcas_ast_t *e, bool factored) {
 
             if(split != NULL)
                 replace_node(child, split);
+            else
+                fractions_to_bars(child); /*and (1/4)x is x over 4*/
         }
         for(child = ast_ChildGet(e, 0); child != NULL; child = child->next) {
             if(isoptype(child, OP_DIV)) {

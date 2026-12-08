@@ -434,13 +434,21 @@ static unsigned _to_binary(pcas_ast_t *e, uint8_t *data, unsigned index, struct 
 
 uint8_t *export_to_binary(pcas_ast_t *e, unsigned *len, struct Identifier *lookup, pcas_error_t *err) {
     uint8_t *data;
+    pcas_ast_t *shown = e != NULL ? ast_Copy(e) : NULL; /*(1/2)x is written x/2*/
 
     *err = E_SUCCESS;
+    if(e != NULL && shown == NULL) { /*oom*/
+        *len = 0;
+        *err = E_OUT_OF_MEMORY;
+        return NULL;
+    }
+    fractions_to_bars_text(shown);
 
-    *len = _to_binary(e, NULL, 0, lookup, err);
+    *len = _to_binary(shown, NULL, 0, lookup, err);
 
     if(*err != E_SUCCESS) {
         *len = 0;
+        ast_Cleanup(shown);
         return NULL;
     }
 
@@ -448,9 +456,11 @@ uint8_t *export_to_binary(pcas_ast_t *e, unsigned *len, struct Identifier *looku
     if(data == NULL) { /*Fluxion: oom*/
         *len = 0;
         *err = E_OUT_OF_MEMORY;
+        ast_Cleanup(shown);
         return NULL;
     }
-    _to_binary(e, data, 0, lookup, err);
+    _to_binary(shown, data, 0, lookup, err);
+    ast_Cleanup(shown);
 
     return data;
 }

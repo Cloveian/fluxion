@@ -1140,6 +1140,14 @@ static bool past_range(pcas_ast_t *side, pcas_ast_t *in, pcas_ast_t *v, bool com
     return x < lo - 1e-5 || x > hi + 1e-5;
 }
 
+/*(1/2)pi, what acos(0) comes back as*/
+bool is_half_pi(pcas_ast_t *e) {
+    mp_small p, q;
+
+    return isoptype(e, OP_MULT) && ast_ChildLength(e) == 2 && fraction_ints(ast_ChildGet(e, 0), &p, &q) && p == 1 && q == 2
+           && ast_ChildGet(e, 1)->type == NODE_SYMBOL && ast_ChildGet(e, 1)->op.symbol == SYM_PI;
+}
+
 static int isolate(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex) {
     pcas_ast_t *side = e, *other[SOLVE_MAX];
     int m = 1, i;
@@ -1203,8 +1211,7 @@ static int isolate(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex) {
                 }
                 if(op == OP_SIN && is_zero(inv))
                     half = true;
-                if(op == OP_COS && isoptype(inv, OP_DIV) && is_ast_int(ast_ChildGet(inv, 1), 2)
-                   && ast_ChildGet(inv, 0)->type == NODE_SYMBOL && ast_ChildGet(inv, 0)->op.symbol == SYM_PI)
+                if(op == OP_COS && is_half_pi(inv))
                     half = true;
                 t = ast_MakeBinary(OP_ADD, inv, turns_of(op == OP_TAN || half ? 1 : 2));
                 family = true;
@@ -1301,12 +1308,14 @@ pcas_ast_t *turns_of(int k) {
 /*e as a decimal, a NUMBER node. NULL if there's still a letter in it*/
 pcas_ast_t *approx_number(pcas_ast_t *e) {
     pcas_ast_t *a = ast_Copy(e);
+    int i;
 
     if(a == NULL)
         return NULL;
     approx(a);
     simplify(a, SIMP_EVAL); /*only numbers left to fold, SIMP_SOLVE would run them through expand for nothing*/
-    fold_number_divs(a); /*eval leaves a/b*/
+    for(i = 0; i < 8 && a->type != NODE_NUMBER && fold_number_divs(a); i++) /*eval leaves a/b, and then (5/2)(1/sqrt(6)) is two numbers to multiply, a fraction of those another a/b*/
+        simplify(a, SIMP_EVAL);
     if(a->type == NODE_NUMBER)
         return a;
     ast_Cleanup(a);

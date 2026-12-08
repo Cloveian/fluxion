@@ -4200,6 +4200,13 @@ static pcas_ast_t *between(pcas_ast_t *I, pcas_ast_t *F, steps_t *s) {
         if((l = steps_expr(s, ast_Copy(d))) != NULL)
             l->as_is = true; /*F(b) first like on paper, sorted it puts the minus first*/
     }
+    /*each end worked out before they meet, -ln(a)/2 - -ln(abs(cos(0)))/2 would join the two logs into ln(1/a) before the cos(0) is a 1*/
+    if(ast_ChildLength(d) == 2 && ast_ChildLength(ast_ChildGet(d, 1)) == 2) {
+        pcas_ast_t *te = ast_ChildGet(d, 0), *fe = ast_ChildGet(ast_ChildGet(d, 1), 1);
+
+        simplify(te, SIMP_ALL);
+        simplify(fe, SIMP_ALL);
+    }
     simplify(d, SIMP_ALL);
     if(tv != NULL) { /*512/3 - 0, unless that already reads as the answer (sqrt(2) - 1)*/
         bool plain = fv->type == NODE_NUMBER && mp_rat_compare_zero(fv->op.num) != 0; /*a number goes in as its negative, 0 stays - 0*/

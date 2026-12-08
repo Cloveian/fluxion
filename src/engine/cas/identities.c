@@ -656,8 +656,8 @@ bool id_Load(pcas_id_t *id) {
 
     if(id->from != NULL && id->to != NULL) {
         /*Assumes that from and to are already simplified. This just puts it into a form we can compare*/
-        simplify(id->from, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
-        simplify(id->to, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
+        simplify(id->from, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL);
+        simplify(id->to, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL);
         id->funcs = func_mask(id->from);
         id->funcs_known = true;
         return true;
