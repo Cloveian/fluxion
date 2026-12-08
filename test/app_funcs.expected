@@ -105,3 +105,25 @@ answer: F'(2)G(2)+G'(2)F(2)
 answer: 2X+deriv(F(X),X,X)
 == f(1)/f(1)
 answer: 1
+== var(rate);rate+rate
+message: variable
+answer: 2RATE
+== var(time);var(rate);solve(rate*time=6,time)
+message: variable
+message: variable
+answer: TIME=((6)/(RATE))
+== var(rate);solve(rate^2=4,rate)
+message: variable
+answer: RATE=-2,2
+== var(rate);integral(rate*x,rate)
+message: variable
+answer: ((XRATE^(2))/(2))+C
+== var(rate);factor(rate^2-4)
+message: variable
+answer: (RATE_2)(RATE+2)
+== var(rate);var(rate)
+message: variable
+== var(sin);sin+1
+message: Invalid token
+== var(a);a+1
+answer: A+1

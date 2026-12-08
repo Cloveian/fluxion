@@ -488,7 +488,7 @@ static pcas_ast_t *given_integrals(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pc
 /*limit laws: facts limit(f,x,a) = value about letters, a target made of them with sum, constant multiple, product, quotient, power and root*/
 
 typedef struct {
-    char sym[GIVEN_FACTS];
+    Symbol sym[GIVEN_FACTS];
     pcas_ast_t *at[GIVEN_FACTS], *value[GIVEN_FACTS];
     int side[GIVEN_FACTS], n;
     const char *why;
@@ -813,7 +813,7 @@ static pcas_ast_t *given_limits(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_
 sums, numbers times, products, quotients, powers of a number and f(g(x)) put together*/
 
 typedef struct {
-    char sym[GIVEN_FACTS];
+    Symbol sym[GIVEN_FACTS];
     int order[GIVEN_FACTS]; /*0 the value, 1 the slope*/
     pcas_ast_t *at[GIVEN_FACTS], *value[GIVEN_FACTS];
     int n;
@@ -1056,7 +1056,7 @@ static pcas_ast_t *slope_of_at(dv_t *c, pcas_ast_t *e, pcas_ast_t *var, pcas_ast
 }
 
 /*the fact for the letter's value or slope at pt, -1 for none. points compare simpified (1+1 is 2)*/
-static int dfact(dv_t *c, char sym, int order, pcas_ast_t *pt) {
+static int dfact(dv_t *c, Symbol sym, int order, pcas_ast_t *pt) {
     pcas_ast_t *want = ast_Copy(pt), *have;
     int i, found = -1;
 

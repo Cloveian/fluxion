@@ -182,7 +182,7 @@ typedef struct {
 } gm_t;
 
 static bool gm_letter(Symbol s) {
-    return (s >= SYM_A && s <= SYM_Z) || s == SYM_THETA; /*i has its own power rules, pi and e can go the slow way*/
+    return sym_is_variable(s); /*i has its own power rules, pi and e can go the slow way*/
 }
 
 /*outer is the power it's under, the canonical form writes x^2z^2 as (xz)^2*/
@@ -461,7 +461,7 @@ bool gm_order(pcas_ast_t *a, pcas_ast_t *b, int *val) {
     for(i = 0; i < tb.m.count; i++)
         db += tb.m.pow[i];
     *val = da > db ? -1 : da < db ? 1 : 0;
-    for(s = SYM_A; *val == 0 && s <= SYM_THETA; s++) {
+    for(s = SYM_A; *val == 0 && s < SYM_NAME0 + SYM_NAMES_MAX; s = s == SYM_THETA ? SYM_NAME0 : s + 1) {
         if(!gm_letter((Symbol)s))
             continue;
         pa = gm_pow(&ta.m, (Symbol)s);
@@ -1172,7 +1172,7 @@ static pcas_ast_t *power_or_self(pcas_ast_t *e, int n) {
 
 /*qX^k - p*/
 static pcas_ast_t *poly_binomial(Symbol var, mp_small p, mp_small q, int k) {
-    pcas_ast_t *x = power_or_self(ast_MakeSymbol((char)var), k);
+    pcas_ast_t *x = power_or_self(ast_MakeSymbol((Symbol)var), k);
 
     if(q != 1)
         x = ast_MakeBinary(OP_MULT, ast_MakeNumber(num_FromInt(q)), x);
@@ -1192,7 +1192,7 @@ static pcas_ast_t *poly_to_ast(Symbol var, mp_int *c, int deg) {
         if(i == 0) {
             term = int_number(c[i]);
         } else {
-            term = power_or_self(ast_MakeSymbol((char)var), i);
+            term = power_or_self(ast_MakeSymbol((Symbol)var), i);
             if(mp_int_compare_value(c[i], 1) != 0)
                 term = ast_MakeBinary(OP_MULT, int_number(c[i]), term);
         }
@@ -1291,7 +1291,7 @@ static pcas_ast_t *poly_factor(pcas_ast_t *e) {
             poly->scale = NULL;
         }
         if(poly->low > 0)
-            ast_ChildAppend(result, power_or_self(ast_MakeSymbol((char)poly->var), poly->low));
+            ast_ChildAppend(result, power_or_self(ast_MakeSymbol((Symbol)poly->var), poly->low));
         for(i = 0; i < poly->found; i++)
             ast_ChildAppend(result, power_or_self(poly_binomial(poly->var, poly->fp[i], poly->fq[i], poly->fk[i]), poly->mult[i]));
         if(pair != NULL)
@@ -1908,7 +1908,7 @@ static pcas_ast_t *mono_ast(const mono_t *m, const pat_vars_t *v, int sign) {
     ast_ChildAppend(prod, ast_MakeNumber(c));
     for(i = 0; i < v->n; i++)
         if(m->x[i] > 0)
-            ast_ChildAppend(prod, power_or_self(ast_MakeSymbol((char)v->sym[i]), m->x[i]));
+            ast_ChildAppend(prod, power_or_self(ast_MakeSymbol((Symbol)v->sym[i]), m->x[i]));
     if(ast_ChildLength(prod) > 1 && mp_rat_compare_value(c, 1, 1) == 0)
         ast_Cleanup(ast_ChildRemoveIndex(prod, 0));
     if(ast_ChildLength(prod) == 1) {

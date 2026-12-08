@@ -47,11 +47,12 @@
 
 /* "x = 1.1673, 2.5 (numeric)" */
 static ans_t *numeric_ans(char var, const double *r, int n) {
-    char text[NUMERIC_MAX * 18 + 32];
-    int i, len = 4;
+    char text[NUMERIC_MAX * 18 + 32], one[2];
+    const char *name = names_shown(var, one);
+    int i, len = (int)strlen(name) + 3;
 
-    text[0] = var;
-    strcpy(text + 1, " = ");
+    strcpy(text, name);
+    strcpy(text + len - 3, " = ");
     for(i = 0; i < n && len < (int)sizeof text - 32; i++) {
         if(i > 0) {
             strcpy(text + len, ", ");
@@ -145,7 +146,7 @@ static const char *asym_work(char *src) {
     }
     zero = ast_MakeInt(0);
     far = ast_MakeSymbol(SYM_INF);
-    x = ast_MakeSymbol((char)var);
+    x = ast_MakeSymbol((Symbol)var);
     st = work_prepare();
     steps_rule(steps_expr(st, ast_Copy(e)), "vertical: the bottom is 0");
     ok = ok && zero != NULL && far != NULL && x != NULL && steps_eq(st, ast_Copy(ast_ChildGet(e, 1)), ast_Copy(zero)) != NULL
@@ -225,10 +226,10 @@ static void run_asym(char *src) {
 
 /* x >= 2, one side of a domain() answer. rel is one character, the font has >= and <= */
 static ans_t *bound_ans(char var, char rel, pcas_ast_t *v) {
-    char name[2] = { var, '\0' }, op[2] = { rel, '\0' };
+    char one[2], op[2] = { rel, '\0' };
     ans_t *row = ans_row(0);
 
-    ans_add(row, ans_text(name, 0));
+    ans_add(row, ans_text(names_shown(var, one), 0));
     ans_add(row, ans_space(1));
     ans_add(row, ans_text(op, 0));
     ans_add(row, ans_space(1));
@@ -569,6 +570,21 @@ static bool run_one(editor_t *line, editor_t *shown) {
             push_message("stored", 0);
             if(!names_save())
                 core.status = "stored, not saved";
+            return true;
+        }
+    }
+
+    /* var(rate) declares a variable */
+    {
+        bool handled;
+        const char *err = names_declare_line(line->root, &handled);
+
+        if(handled) {
+            if(err != NULL) {
+                core.status = err;
+                return false;
+            }
+            push_message("variable", 0);
             return true;
         }
     }

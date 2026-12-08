@@ -36,7 +36,7 @@ static bool has_letter(pcas_ast_t *e) {
     pcas_ast_t *c;
 
     if(e->type == NODE_SYMBOL)
-        return (e->op.symbol >= SYM_A && e->op.symbol <= SYM_Z) || e->op.symbol == SYM_THETA;
+        return sym_is_variable(e->op.symbol);
     if(e->type == NODE_OPERATOR)
         for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
             if(has_letter(c))

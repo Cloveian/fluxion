@@ -33,7 +33,7 @@ static bool is_var(const pcas_ast_t *e) {
 
 /* var - r. no subtract node, it's a plus the negative */
 static pcas_ast_t *factor_of(Symbol var, pcas_ast_t *r) {
-    return ast_MakeBinary(OP_ADD, ast_MakeSymbol((char)var),
+    return ast_MakeBinary(OP_ADD, ast_MakeSymbol((Symbol)var),
                           ast_MakeBinary(OP_MULT, ast_MakeInt(-1), r));
 }
 
@@ -101,7 +101,7 @@ static ans_t *inverse_of(pcas_ast_t *f, Symbol var, const char **message) {
     if(setting_angle == ANGLE_DEGREES)
         e = degrees_in(e);
     e = ast_MakeBinary(OP_ADD, e, ast_MakeBinary(OP_MULT, ast_MakeInt(-1),
-                                                 ast_MakeSymbol((char)tmp)));
+                                                 ast_MakeSymbol((Symbol)tmp)));
     n = solve_ex(e, var, roots, false);
     ast_Cleanup(e);
 
@@ -116,8 +116,8 @@ static ans_t *inverse_of(pcas_ast_t *f, Symbol var, const char **message) {
         return NULL;
     }
 
-    t = ast_MakeSymbol((char)tmp);
-    x = ast_MakeSymbol((char)var);
+    t = ast_MakeSymbol((Symbol)tmp);
+    x = ast_MakeSymbol((Symbol)var);
     for(i = 0; i < n; i++) {
         substitute(roots[i], t, x);
         simplify(roots[i], SIMP_ALL);
@@ -258,7 +258,7 @@ static void tidy(pcas_ast_t *e, bool multiply) {
 
 /* steps page for divide, one term of the quotient a round. false when it doesn't fit the page */
 static bool divide_lines(steps_t *st, pcas_ast_t *p, pcas_ast_t *q, Symbol var) {
-    pcas_ast_t *r = ast_Copy(p), *quo = ast_MakeOperator(OP_ADD), *x = ast_MakeSymbol((char)var), *lq = NULL, *lr = NULL, *term, *prod, *rest, *qc = ast_Copy(q);
+    pcas_ast_t *r = ast_Copy(p), *quo = ast_MakeOperator(OP_ADD), *x = ast_MakeSymbol((Symbol)var), *lq = NULL, *lr = NULL, *term, *prod, *rest, *qc = ast_Copy(q);
     int dq = poly_degree(q, var, &lq), dr;
     step_t *l;
     bool ok = r != NULL && quo != NULL && x != NULL && qc != NULL && dq >= 0;
@@ -360,7 +360,7 @@ static bool fromroots_lines(steps_t *st, pcas_ast_t **a, int n) {
 static bool inverse_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
     steps_t *scratch = work_scratch();
     Symbol tmp = free_letter(f, var);
-    pcas_ast_t *x = ast_MakeSymbol((char)var), *y = tmp <= SYM_Z ? ast_MakeSymbol((char)tmp) : NULL, *swapped = ast_Copy(f);
+    pcas_ast_t *x = ast_MakeSymbol((Symbol)var), *y = tmp <= SYM_Z ? ast_MakeSymbol((Symbol)tmp) : NULL, *swapped = ast_Copy(f);
     bool ok = x != NULL && y != NULL && swapped != NULL;
 
     if(ok) {
@@ -379,7 +379,7 @@ static bool inverse_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
 /* the cover-up way of apart: factor the bottom, a letter over each factor, multiply by the bottom, x at each root, solve, put them in. proper fractions with 2 to 4 rational roots, like partial_sum. false when it isn't one */
 static bool apart_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
     static const Symbol letters[4] = { SYM_A, SYM_B, SYM_C, SYM_D };
-    pcas_ast_t *e = ast_Copy(f), *roots[SOLVE_MAX] = { NULL }, *lead = NULL, *x = ast_MakeSymbol((char)var), *top = NULL, *bottom;
+    pcas_ast_t *e = ast_Copy(f), *roots[SOLVE_MAX] = { NULL }, *lead = NULL, *x = ast_MakeSymbol((Symbol)var), *top = NULL, *bottom;
     pcas_ast_t *prod, *setup, *times, *whole, *sum, *den, *num, *t;
     step_t *l = NULL;
     int i, j, n = 0;

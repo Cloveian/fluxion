@@ -363,6 +363,11 @@ bool args_var(const char *s, Symbol *var, char *shown) {
             *shown = (char)(s[0] - 'A' + 'a');
         return true;
     }
+    if(sym_read_name(s, (unsigned)strlen(s), var) == strlen(s)) { /* a declared name, shown as 1 + its place */
+        if(shown != NULL)
+            *shown = (char)(1 + (*var - SYM_NAME0));
+        return true;
+    }
     return false;
 }
 

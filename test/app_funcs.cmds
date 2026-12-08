@@ -36,3 +36,11 @@ deriv(f(x)^2{R},x,3)
 deriv(f(x)*g(x),x,2)
 deriv(x^2{R}+f(x),x,x)
 f(1)/f(1)
+var(rate);rate+rate
+var(time);var(rate);solve(rate*time=6,time)
+var(rate);solve(rate^2{R}=4,rate)
+var(rate);integral(rate*x,rate)
+var(rate);factor(rate^2{R}-4)
+var(rate);var(rate)
+var(sin);sin+1
+var(a);a+1

@@ -2424,6 +2424,22 @@ int ed_row_definition(const ed_row_t *r, char *name, int max, char *param) {
     return at + 4;
 }
 
+int ed_row_call(const ed_row_t *r, const char *fn, char *arg, int max) {
+    int fl = (int)strlen(fn), n, at;
+    char word[16];
+
+    if(fl >= (int)sizeof word || letter_run(r, 0, word, fl + 1) < fl || strncmp(word, fn, (size_t)fl) != 0)
+        return -1;
+    at = fl;
+    if(at + 2 > r->len || !(r->items[at]->kind == ED_CHAR && r->items[at]->ch == '('))
+        return -1;
+    n = letter_run(r, at + 1, arg, max);
+    if(n == 0 || at + 1 + n + 1 != r->len || !(r->items[r->len - 1]->kind == ED_CHAR && r->items[r->len - 1]->ch == ')'))
+        return -1;
+    arg[n] = '\0';
+    return n;
+}
+
 bool ed_row_reaches(const ed_row_t *r, const ed_row_t *target) {
     int i;
 

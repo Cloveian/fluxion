@@ -1,5 +1,7 @@
 #include "ast.h"
 
+#include <string.h>
+
 mp_rat num_FromString(const char *str) {
     mp_rat n = mp_rat_alloc();
     if(n == NULL) /*Fluxion: oom*/
@@ -130,7 +132,53 @@ pcas_ast_t *ast_MakeApprox(mp_rat num) {
     return ret;
 }
 
-pcas_ast_t *ast_MakeSymbol(char symbol) {
+static char sym_names[SYM_NAMES_MAX][SYM_NAME_LEN + 1];
+
+Symbol sym_declare(const char *name) {
+    unsigned i, n = 0;
+
+    while(name[n] >= 'A' && name[n] <= 'Z')
+        n++;
+    if(n < 2 || n > SYM_NAME_LEN || name[n] != '\0')
+        return SYM_INVALID;
+    for(i = 0; i < SYM_NAMES_MAX; i++) {
+        if(sym_names[i][0] == '\0') {
+            memcpy(sym_names[i], name, n + 1);
+            return (Symbol)(SYM_NAME0 + i);
+        }
+        if(strcmp(sym_names[i], name) == 0)
+            return (Symbol)(SYM_NAME0 + i);
+    }
+    return SYM_INVALID;
+}
+
+const char *sym_name(Symbol s) {
+    return is_name_symbol(s) && sym_names[s - SYM_NAME0][0] != '\0' ? sym_names[s - SYM_NAME0] : NULL;
+}
+
+unsigned sym_read_name(const char *text, unsigned avail, Symbol *s) {
+    unsigned i, best = 0;
+
+    for(i = 0; i < SYM_NAMES_MAX; i++) {
+        unsigned n = (unsigned)strlen(sym_names[i]);
+
+        if(n > best && n <= avail && memcmp(text, sym_names[i], n) == 0) {
+            best = n;
+            *s = (Symbol)(SYM_NAME0 + i);
+        }
+    }
+    return best;
+}
+
+void sym_forget_names(void) {
+    memset(sym_names, 0, sizeof sym_names);
+}
+
+bool sym_is_variable(Symbol s) {
+    return (s >= SYM_A && s <= SYM_Z) || s == SYM_THETA || sym_name(s) != NULL;
+}
+
+pcas_ast_t *ast_MakeSymbol(Symbol symbol) {
     pcas_ast_t *ret = pcas_malloc(sizeof(pcas_ast_t));
     if(ret == NULL) /*Fluxion: oom*/
         return NULL;

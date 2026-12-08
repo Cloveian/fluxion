@@ -34,7 +34,7 @@ static const struct {
 };
 
 pcas_ast_t *derive(pcas_ast_t *f, Symbol var, int times) {
-    pcas_ast_t *e = ast_Copy(f), *x = ast_MakeSymbol((char)var), *d;
+    pcas_ast_t *e = ast_Copy(f), *x = ast_MakeSymbol((Symbol)var), *d;
 
     for(; times > 0 && e != NULL; times--) {
         d = slope_of(e, x);
@@ -47,7 +47,7 @@ pcas_ast_t *derive(pcas_ast_t *f, Symbol var, int times) {
 
 /* f with v put in for var, worked out */
 pcas_ast_t *value_at(pcas_ast_t *f, Symbol var, pcas_ast_t *v) {
-    pcas_ast_t *e = ast_Copy(f), *x = ast_MakeSymbol((char)var);
+    pcas_ast_t *e = ast_Copy(f), *x = ast_MakeSymbol((Symbol)var);
 
     if(e == NULL) { /* oom */
         ast_Cleanup(x);
@@ -69,7 +69,7 @@ pcas_ast_t *limit_at(pcas_ast_t *f, Symbol var, pcas_ast_t *a, int side) {
     pcas_ast_t *e = ast_MakeOperator(OP_LIMIT);
 
     ast_ChildAppend(e, ast_Copy(f));
-    ast_ChildAppend(e, ast_MakeSymbol((char)var));
+    ast_ChildAppend(e, ast_MakeSymbol((Symbol)var));
     ast_ChildAppend(e, ast_Copy(a));
     ast_ChildAppend(e, ast_MakeInt(side));
     simplify(e, SIMP_ALL);
@@ -157,7 +157,7 @@ static ans_t *tangent(pcas_ast_t *f, pcas_ast_t *a, Symbol var, bool normal, con
     /* fa - m a + m x */
     line = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, fa, ast_MakeBinary(OP_MULT, ast_MakeInt(-1),
                           ast_MakeBinary(OP_MULT, ast_Copy(m), ast_Copy(a)))),
-                          ast_MakeBinary(OP_MULT, m, ast_MakeSymbol((char)var)));
+                          ast_MakeBinary(OP_MULT, m, ast_MakeSymbol((Symbol)var)));
     simplify(line, SIMP_ALL);
     if(!pcas_cancelled)
         out = labelled_ans("y =", value_ans(line));
@@ -326,8 +326,8 @@ static void implicit(char **piece, int n) {
         push_ans(NULL, message, 0);
         return;
     }
-    x = ast_MakeSymbol((char)ind);
-    y = ast_MakeSymbol((char)dep);
+    x = ast_MakeSymbol((Symbol)ind);
+    y = ast_MakeSymbol((Symbol)dep);
     fx = slope_of(f, x);
     fy = slope_of(f, y);
     if(fx == NULL || fy == NULL)
@@ -475,7 +475,7 @@ const char *calc1_work(const char *cmd, char *src) {
 
         message = read_implicit(piece, n, &a[0], &dep, &ind, label);
         if(message == NULL) {
-            a[1] = ast_MakeSymbol((char)dep); /*the y, for the steps*/
+            a[1] = ast_MakeSymbol((Symbol)dep); /*the y, for the steps*/
             message = work_open_command(STEPS_IMPLICIT, a[0], a[1], 0, ind);
         }
         for(i = 0; i < ARGS_MAX; i++)

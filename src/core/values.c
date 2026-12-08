@@ -1,5 +1,6 @@
 #include "values.h"
 #include "form.h"
+#include "names.h"
 
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
@@ -92,10 +93,10 @@ ans_t *values_ans(pcas_ast_t **v, int n) {
 
 /* x = -5, 6 */
 ans_t *solutions_ans(char var, pcas_ast_t **roots, int n) {
-    char name[2] = { var, '\0' };
+    char one[2];
     ans_t *row = ans_row(0);
 
-    ans_add(row, ans_text(name, 0));
+    ans_add(row, ans_text(names_shown(var, one), 0));
     ans_add(row, ans_space(1));
     ans_add(row, ans_text("=", 0));
     ans_add(row, ans_space(1));

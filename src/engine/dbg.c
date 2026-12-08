@@ -58,6 +58,8 @@ void _print_tree(pcas_ast_t *e, unsigned indent, unsigned index) {
     } case NODE_SYMBOL:
         if(e->op.symbol >= SYM_IMAG && e->op.symbol <= SYM_DNE)
             DBG(("SYMBOL: %s\n", symbols[e->op.symbol - SYM_IMAG]));
+        else if(sym_name(e->op.symbol) != NULL)
+            DBG(("SYMBOL: %s\n", sym_name(e->op.symbol)));
         else
             DBG(("SYMBOL: %c\n", e->op.symbol));
         break;

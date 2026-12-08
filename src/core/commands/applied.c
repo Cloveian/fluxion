@@ -58,7 +58,7 @@ static pcas_ast_t *integral_of(pcas_ast_t *f, Symbol var, pcas_ast_t *a, pcas_as
     pcas_ast_t *e = ast_MakeOperator(OP_INTEGRAL);
 
     ast_ChildAppend(e, f);
-    ast_ChildAppend(e, ast_MakeSymbol((char)var));
+    ast_ChildAppend(e, ast_MakeSymbol((Symbol)var));
     if(a != NULL) {
         ast_ChildAppend(e, ast_Copy(a));
         ast_ChildAppend(e, ast_Copy(b));
@@ -264,7 +264,7 @@ static bool point_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **
 
 /* steps page lead-in, f = g where they cross then top - bottom for one piece, sets rec_base */
 static void area_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *d, Symbol var, pcas_ast_t **cross, int n, pcas_ast_t **edge, int edges) {
-    pcas_ast_t *x = ast_MakeSymbol((char)var), *mid, *v, *top, *bottom;
+    pcas_ast_t *x = ast_MakeSymbol((Symbol)var), *mid, *v, *top, *bottom;
     step_t *l;
     double dv;
 
@@ -388,7 +388,7 @@ static bool riemann_note(steps_t *st, pcas_ast_t *f, Symbol var, pcas_ast_t *a, 
     l = steps_eq(st, h, ast_Copy(w));
     if(n <= RIEMANN_LIST) {
         steps_rule(l, where[(int)side + 1]);
-        x = ast_MakeSymbol((char)var);
+        x = ast_MakeSymbol((Symbol)var);
         ok = point_lines(st, NULL, x, pts, NULL, 0, n);
         if(ok) {
             steps_rule(&st->line[st->n - 1], "y = f(x)");
@@ -473,13 +473,13 @@ static ans_t *linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, c
 
     if(m == NULL)
         return NULL;
-    line = ast_MakeBinary(OP_ADD, value_at(f, var, a), ast_MakeBinary(OP_MULT, m, minus(ast_MakeSymbol((char)var), ast_Copy(a))));
+    line = ast_MakeBinary(OP_ADD, value_at(f, var, a), ast_MakeBinary(OP_MULT, m, minus(ast_MakeSymbol((Symbol)var), ast_Copy(a))));
     est = value_at(line, var, x0);
     real = bottom_zero(f, var, x0) ? NULL : value_at(f, var, x0);
     simplify(line, SIMP_ALL);
     /* tangent steps, then the number put in */
     if(rec != NULL && real != NULL && steps_command(STEPS_TANGENT, f, a, 0, var, rec)) {
-        pcas_ast_t *x = ast_MakeSymbol((char)var), *shown;
+        pcas_ast_t *x = ast_MakeSymbol((Symbol)var), *shown;
         step_t *l;
 
         steps_rule(&rec->line[rec->n - 1], "x = x0");
@@ -512,8 +512,8 @@ static bool derivative_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *at, Symbol 
     bool ok;
 
     ast_ChildAppend(d, ast_Copy(f));
-    ast_ChildAppend(d, ast_MakeSymbol((char)var));
-    ast_ChildAppend(d, at != NULL ? ast_Copy(at) : ast_MakeSymbol((char)var));
+    ast_ChildAppend(d, ast_MakeSymbol((Symbol)var));
+    ast_ChildAppend(d, at != NULL ? ast_Copy(at) : ast_MakeSymbol((Symbol)var));
     ok = st->n == 0 && steps_derivative(d, st);
     ast_Cleanup(d);
     return ok;
@@ -521,7 +521,7 @@ static bool derivative_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *at, Symbol 
 
 /* steps page: f'(a) with its rule lines, times dx for dy, then the real change */
 static void differential_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *to, Symbol var, pcas_ast_t *typed, pcas_ast_t *dy, pcas_ast_t *change) {
-    pcas_ast_t *x = ast_MakeSymbol((char)var);
+    pcas_ast_t *x = ast_MakeSymbol((Symbol)var);
     step_t *l;
 
     if(!derivative_lines(st, f, a, var)) {
@@ -598,11 +598,11 @@ static ans_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
         *message = "f: uses h k j m";
         return NULL;
     }
-    at = a != NULL ? ast_Copy(a) : ast_MakeSymbol((char)var);
-    plus = ast_MakeBinary(OP_ADD, ast_Copy(at), ast_MakeSymbol((char)h));
+    at = a != NULL ? ast_Copy(a) : ast_MakeSymbol((Symbol)var);
+    plus = ast_MakeBinary(OP_ADD, ast_Copy(at), ast_MakeSymbol((Symbol)h));
     shifted = ast_Copy(f);
     level = ast_Copy(f);
-    letter = ast_MakeSymbol((char)var);
+    letter = ast_MakeSymbol((Symbol)var);
     if(at == NULL || plus == NULL || shifted == NULL || level == NULL || letter == NULL) {
         ast_Cleanup(at);
         ast_Cleanup(plus);
@@ -618,8 +618,8 @@ static ans_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
     setup = minus(ast_Copy(shifted), level); /* takes level */
     simplify(setup, SIMP_ALL);
     lim = ast_MakeOperator(OP_LIMIT);
-    ast_ChildAppend(lim, ast_MakeBinary(OP_DIV, ast_Copy(setup), ast_MakeSymbol((char)h)));
-    ast_ChildAppend(lim, ast_MakeSymbol((char)h));
+    ast_ChildAppend(lim, ast_MakeBinary(OP_DIV, ast_Copy(setup), ast_MakeSymbol((Symbol)h)));
+    ast_ChildAppend(lim, ast_MakeSymbol((Symbol)h));
     ast_ChildAppend(lim, ast_MakeInt(0));
     if(rec != NULL)
         definition_note(rec, shifted, setup, lim);
@@ -677,7 +677,7 @@ static pcas_ast_t *rounded(pcas_ast_t *e) {
 
 /* steps page: f' first, then per guess x = x1 - f(x1)/f'(x1) as typed and what it came to, as decimels. no page when it doesn't all fit */
 static void newton_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, pcas_ast_t *x1, int n, Symbol var) {
-    pcas_ast_t *x = ast_MakeSymbol((char)var), *at = ast_Copy(x1), *fc = ast_Copy(f), *dc = ast_Copy(d), *typed, *next;
+    pcas_ast_t *x = ast_MakeSymbol((Symbol)var), *at = ast_Copy(x1), *fc = ast_Copy(f), *dc = ast_Copy(d), *typed, *next;
     step_t *l;
     bool ok = derivative_lines(st, f, NULL, var);
     int k;
@@ -717,7 +717,7 @@ static ans_t *newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol va
         *message = "n: 2-10";
     } else if(!approx_double(x1, &x)) {
         *message = "guess: number";
-    } else if((letter = ast_MakeSymbol((char)var)) != NULL) {
+    } else if((letter = ast_MakeSymbol((Symbol)var)) != NULL) {
         col = ans_col(0);
         for(k = 2; k <= (int)n && col != NULL && *message == NULL && !pcas_cancelled; k++) {
             if(!number_at(f, letter, x, &fx) || !number_at(d, letter, x, &dx))
@@ -762,7 +762,7 @@ static pcas_ast_t *antiderivative_of(pcas_ast_t *e, Symbol var) {
 
 /* steps page, the end of an initial value: F(a) + C = A with the point put in, then C. g1 is F, level is A - F(a) as it goes into f. f(a) = A goes on whatever line is last */
 static void initial_tail(steps_t *st, pcas_ast_t *g1, pcas_ast_t *a, pcas_ast_t *y0, pcas_ast_t *level, Symbol var) {
-    pcas_ast_t *x = ast_MakeSymbol((char)var), *c = ast_MakeSymbol(SYM_C), *worked = ast_Copy(level);
+    pcas_ast_t *x = ast_MakeSymbol((Symbol)var), *c = ast_MakeSymbol(SYM_C), *worked = ast_Copy(level);
     step_t *l, *r;
 
     steps_rule(&st->line[st->n - 1], "f(a) = A");
@@ -796,7 +796,7 @@ static void initial2_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g1, pcas_ast_t
         return;
     steps_rule(&st->line[st->n - 1], "F + C");
     f = ast_MakeSymbol(SYM_F);
-    x = ast_MakeSymbol((char)var);
+    x = ast_MakeSymbol((Symbol)var);
     d = ast_MakeOperator(OP_DERIV);
     ast_ChildAppend(d, ast_Copy(f));
     ast_ChildAppend(d, ast_Copy(x));
@@ -854,7 +854,7 @@ static bool bad_value(pcas_ast_t *e, Symbol var, pcas_ast_t *a) {
 
 /* steps page for f'' = g with f(a) = A and f(b) = B: F twice, f = G + C x + K, both points put in, C and K solved for. the page is cut when something doesn't fit */
 static void initial3_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g2, pcas_ast_t *a, pcas_ast_t *y0, pcas_ast_t *b, pcas_ast_t *y1, pcas_ast_t *slope, pcas_ast_t *level, Symbol var) {
-    pcas_ast_t *x = ast_MakeSymbol((char)var), *f = ast_MakeSymbol(SYM_F), *form, *d, *left, *worked[2];
+    pcas_ast_t *x = ast_MakeSymbol((Symbol)var), *f = ast_MakeSymbol(SYM_F), *form, *d, *left, *worked[2];
     step_t *l;
     int i;
 
@@ -965,7 +965,7 @@ static ans_t *initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol v
                 initial2_note(rec, g, g1, g2, c[0], c[1], c[2], slope, level, var);
             else if(rec != NULL && nc == 4)
                 initial3_note(rec, g, g2, c[0], c[1], c[2], c[3], slope, level, var);
-            f = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, g2, ast_MakeBinary(OP_MULT, slope, ast_MakeSymbol((char)var))), level);
+            f = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, g2, ast_MakeBinary(OP_MULT, slope, ast_MakeSymbol((Symbol)var))), level);
             g2 = NULL;
         }
         ast_Cleanup(g1);
@@ -1013,7 +1013,7 @@ static bool point_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **
 
 /* steps page: f' with its rules, f' = 0 and where, f at those and the ends, then the max and min. cand is the ends first, y their f. a page that doesn't fit is no page */
 static void absolute_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, Symbol var, pcas_ast_t **cand, pcas_ast_t **y, const double *v, int n, double top, double bottom) {
-    pcas_ast_t *x = ast_MakeSymbol((char)var);
+    pcas_ast_t *x = ast_MakeSymbol((Symbol)var);
     bool level = numbers_same(top, bottom), ok;
     int i, hi = 0, lo = 0;
 
@@ -1066,7 +1066,7 @@ static ans_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, 
         *message = "a < b";
         return NULL;
     }
-    x = ast_MakeSymbol((char)var);
+    x = ast_MakeSymbol((Symbol)var);
     ok = x != NULL && defined_across(f, x, a, b);
     ast_Cleanup(x);
     if(!ok) {
@@ -1128,7 +1128,7 @@ static ans_t *absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, 
 
 /* a shell's |x - c| |f - g|. right is x past c, flip is f under g there */
 static pcas_ast_t *shell_piece(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *c, Symbol var, bool right, bool flip) {
-    pcas_ast_t *x = ast_MakeSymbol((char)var);
+    pcas_ast_t *x = ast_MakeSymbol((Symbol)var);
 
     return ast_MakeBinary(OP_MULT, right ? minus(x, ast_Copy(c)) : minus(ast_Copy(c), x),
                           flip ? minus(ast_Copy(g), ast_Copy(f)) : minus(ast_Copy(f), ast_Copy(g)));
@@ -1162,7 +1162,7 @@ static void volume_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *c
     if(st->n > 0)
         return;
     if(shells) {
-        x = ast_MakeSymbol((char)var);
+        x = ast_MakeSymbol((Symbol)var);
         l = steps_expr(st, from_axis(x, c, !right));
         ast_Cleanup(x);
         if(l != NULL) {
@@ -1323,7 +1323,7 @@ static ans_t *tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, con
     at = ast_MakeBinary(OP_ADD, ast_Copy(a), ast_MakeBinary(OP_MULT, ast_Copy(i), ast_Copy(step)));
     simplify(at, SIMP_ALL);
     simplify(step, SIMP_ALL);
-    x = ast_MakeSymbol((char)var);
+    x = ast_MakeSymbol((Symbol)var);
     body = ast_Copy(f);
     if(width == NULL || at == NULL || x == NULL || body == NULL || step == NULL || pcas_cancelled) {
         *message = pcas_oom ? "no memory" : "break";
@@ -1469,7 +1469,7 @@ static ans_t *curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol v
         *message = "a < b";
         return NULL;
     }
-    x = ast_MakeSymbol((char)var);
+    x = ast_MakeSymbol((Symbol)var);
     ok = x != NULL && defined_across(f, x, a, b);
     ast_Cleanup(x);
     if(!ok) {
@@ -1581,7 +1581,7 @@ static void continuity_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol va
     for(i = 0; i < 2; i++) {
         node = ast_MakeOperator(OP_LIMIT);
         ast_ChildAppend(node, ast_Copy(f));
-        ast_ChildAppend(node, ast_MakeSymbol((char)var));
+        ast_ChildAppend(node, ast_MakeSymbol((Symbol)var));
         ast_ChildAppend(node, ast_Copy(a));
         ast_ChildAppend(node, ast_MakeInt(i == 0 ? -1 : 1));
         l = steps_expr(st, ast_Copy(node));

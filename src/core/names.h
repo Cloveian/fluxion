@@ -43,6 +43,13 @@ const char *names_store_line(const ed_row_t *line, int arrow, bool *deleted);
 /* a line that is name(letter)=body defines a function: stored under the name, the body read live like a stored value. *handled says the line had that shape. NULL when it went fine, else the message to show */
 const char *names_define_line(const ed_row_t *line, bool *handled);
 
+/* var(rate) declares a name of 2-8 letters as one variable (plain, no value), [sto->] rate on its own undoes it. same return as the two above */
+const char *names_declare_line(const ed_row_t *line, bool *handled);
+int names_declared_count(void);
+/* what a command's "shown" variable char says: 1-8 is a declared name, else the char itself (put in buf, 2 bytes) */
+const char *names_shown(char shown, char *buf);
+const char *names_declared(int i);
+
 /* does this one-letter variable have a value, for "x is stored" in solve */
 bool names_is_stored_letter(char c);
 

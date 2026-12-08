@@ -193,6 +193,8 @@ bool ed_fold_command(editor_t *ed);
 /* the letters from item `from` to the end of the row, lowercased into buf (max + 1
    long). -1 if anything there isn't a letter or there are more than max */
 int ed_row_word(const ed_row_t *r, int from, char *buf, int max);
+/* the letters of a row that is exactly fn(letters), lowercased into arg, their count. -1 if it isn't one */
+int ed_row_call(const ed_row_t *r, const char *fn, char *arg, int max);
 /* name(letter)=body at the start of the row: the item the body starts at, name and the letter filled in (name up to max letters). -1 when the row isn't one, 0 length body counts */
 int ed_row_definition(const ed_row_t *r, char *name, int max, char *param);
 int ed_row_length(const ed_row_t *r);

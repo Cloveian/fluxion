@@ -158,6 +158,16 @@ static box_t *build_symbol(pcas_ast_t *e, unsigned char level) {
     case SYM_INF:   s[0] = CH_INF;   break;
     case SYM_DNE:   return layout_text("DNE", level);
     default:
+        if(sym_name(e->op.symbol) != NULL) { /* a declared name, rate */
+            char word[SYM_NAME_LEN + 1];
+            const char *name = sym_name(e->op.symbol);
+            int i;
+
+            for(i = 0; name[i] != '\0'; i++)
+                word[i] = (char)(name[i] - 'A' + 'a');
+            word[i] = '\0';
+            return layout_text(word, level);
+        }
         /* the engine's variables are A-Z, shown lowercase like the nspire.
            there's only one x and it's lowercase, sorry X */
         s[0] = (char)(e->op.symbol - 'A' + 'a');
@@ -241,7 +251,7 @@ static int degree(pcas_ast_t *e) {
     switch(e->type) {
     case NODE_SYMBOL:
         /* pi, e, i, theta are constants */
-        return e->op.symbol < SYM_IMAG ? 1 : 0;
+        return e->op.symbol < SYM_IMAG || sym_name(e->op.symbol) != NULL ? 1 : 0;
     case NODE_NUMBER:
         return 0;
     case NODE_OPERATOR:
@@ -307,7 +317,7 @@ static int power_of(pcas_ast_t *e, Symbol s) {
 static bool comes_before(pcas_ast_t *a, pcas_ast_t *b) {
     int s;
 
-    for(s = SYM_A; s <= SYM_Z; s++) {
+    for(s = SYM_A; s < SYM_NAME0 + SYM_NAMES_MAX; s = s == SYM_Z ? SYM_NAME0 : s + 1) {
         int pa = power_of(a, (Symbol)s), pb = power_of(b, (Symbol)s);
         if(pa != pb)
             return pa > pb;

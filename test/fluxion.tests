@@ -1975,3 +1975,20 @@ steps; 3X+5=-3; Xformula; none
 simplify; 0^(-1/2); 1/0
 simplify; 0^(-3/2); 1/0
 simplify; 0^(1/2); 0
+
+# multi-letter variables, declared ones read as one variable (RATE, TIME), the rest of the file has them
+declare; RATE;
+declare; TIME;
+simplify; RATE+RATE; 2RATE
+simplify; RATE*TIME+RATE*TIME; 2RATE*TIME
+simplify; RATE^2*RATE; RATE^3
+simplify; RATE*X; X*RATE
+solve; 2RATE=6; RATE; 3
+solve; RATE^2=4; RATE; -2,2
+solve; RATE*TIME=6; TIME; 6/RATE
+solve; RATE^2+RATE=0; RATE; -1,0
+deriv; RATE^3; RATE; 3RATE^2
+deriv; RATE*TIME; TIME; RATE
+factor; RATE^2_4; (RATE_2)(RATE+2)
+simplify; integral(RATE*TIME,TIME); (RATE*TIME^2)/2
+simplify; limit(RATE/TIME,TIME,inf); 0

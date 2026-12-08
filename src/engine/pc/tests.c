@@ -56,6 +56,7 @@ TestType resolve_type(char *type) {
     if(!strcmp(type, "turn"))       return TEST_TURN;
     if(!strcmp(type, "csolve"))     return TEST_CSOLVE;
     if(!strcmp(type, "antideriv"))  return TEST_ANTIDERIV;
+    if(!strcmp(type, "declare"))    return TEST_DECLARE;
 
     return TEST_INVALID;
 }
@@ -174,6 +175,15 @@ bool check(test_t *t, pcas_ast_t *actual, pcas_ast_t *expected) {
     return true;
 }
 
+/*the variable a test line names, a declared RATE or one letter*/
+static Symbol var_of(const char *s) {
+    Symbol name;
+
+    if(sym_read_name(s, (unsigned)strlen(s), &name) > 0)
+        return name;
+    return (Symbol)s[0];
+}
+
 /*Fluxion: solve; equation; var; expected. the equation is A=B, or A for A=0.
 expected is the roots smallest first (A,B,...), or true / false / unknown.
 one_turn is turn; the same, then solve_in_range() to 2pi like the one turn mode row.
@@ -202,7 +212,7 @@ static bool solve_roots(test_t *t, bool one_turn, bool complex) {
         return false;
     }
 
-    n = solve_ex(e, (Symbol)t->arg2[0], roots, complex);
+    n = solve_ex(e, var_of(t->arg2), roots, complex);
 
     if(one_turn && n > 0) {
         hi = parse((uint8_t*)"2pi", 3, str_table, &err);
@@ -353,7 +363,7 @@ static bool test_cmd_steps(test_t *t) {
         return false;
     }
     s.depth = 0;
-    if(!steps_command(kind, f, a, order, (Symbol)t->arg2[0], &s))
+    if(!steps_command(kind, f, a, order, var_of(t->arg2), &s))
         strcpy(got, "none");
     else
         steps_text(&s, got, sizeof(got));
@@ -614,7 +624,7 @@ static bool test_numeric(test_t *t) {
     if(!parse_relation(t, "equation", &left, &right, &rel))
         return false;
     e = ast_MakeBinary(OP_ADD, left, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), right));
-    n = solve_numeric(e, (Symbol)t->arg2[0], got, 8);
+    n = solve_numeric(e, var_of(t->arg2), got, 8);
     for(i = 0; passed && i < n; i++) {
         want = strtod(p, &end);
         passed = end != p && fabs(got[i] - want) <= 1e-5 * (1 + fabs(want));
@@ -637,7 +647,7 @@ static bool test_ineq_steps(test_t *t) {
     if(!parse_relation(t, "inequality", &left, &right, &rel))
         return false;
     s.depth = 0;
-    if(!steps_ineq(left, right, rel, (Symbol)t->arg2[0], &s))
+    if(!steps_ineq(left, right, rel, var_of(t->arg2), &s))
         strcpy(got, "none");
     else
         steps_text(&s, got, sizeof(got));
@@ -689,7 +699,7 @@ static bool test_steps(test_t *t) {
     }
 
     s.depth = 0;
-    if(!steps_solve(left, right, (Symbol)t->arg2[0], (Method)m, &s))
+    if(!steps_solve(left, right, var_of(t->arg2), (Method)m, &s))
         strcpy(got, "none");
     else
         steps_text(&s, got, sizeof(got));
@@ -701,9 +711,9 @@ static bool test_steps(test_t *t) {
     last = s.n > 0 ? &s.line[s.n - 1] : NULL;
     if(passed && last != NULL && last->eq[0].left->type == NODE_SYMBOL && last->eq[0].pm == NULL) {
         e = ast_MakeBinary(OP_ADD, ast_Copy(left), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(right)));
-        n = solve_ex(e, (Symbol)t->arg2[0], roots, true);
+        n = solve_ex(e, var_of(t->arg2), roots, true);
         if(n < 0) /*a cubic's complex pair isn't found, its real root is*/
-            n = solve_ex(e, (Symbol)t->arg2[0], roots, false);
+            n = solve_ex(e, var_of(t->arg2), roots, false);
         for(j = 0; j < last->eqs; j++) {
             for(i = 0; i < n && !same_value(roots[i], last->eq[j].right); i++);
             if(n < 0 || i == n) {
@@ -768,7 +778,7 @@ static bool test_asym(test_t *t) {
         return false;
     }
 
-    if(asym(e, (Symbol)t->arg2[0], &a)) {
+    if(asym(e, var_of(t->arg2), &a)) {
         strcpy(got, "holes");
         asym_list(got, sizeof(got), a.holes, a.nholes);
         strncat(got, " | vert", sizeof(got) - strlen(got) - 1);
@@ -810,7 +820,7 @@ static bool test_domain(test_t *t) {
         return false;
     }
 
-    if(!domain(e, (Symbol)t->arg2[0], &d)) {
+    if(!domain(e, var_of(t->arg2), &d)) {
         strcpy(got, "unknown");
     } else if(d.empty) {
         strcpy(got, "empty");
@@ -1118,6 +1128,13 @@ bool test_Run(test_t *t) {
         return test_numeric(t);
     if(t->type == TEST_ANTIDERIV)
         return test_antideriv(t);
+    if(t->type == TEST_DECLARE) { /*the names stay for the lines after it, none declared is how the file starts*/
+        if(sym_declare(t->arg1) == SYM_INVALID) {
+            printf("Test failed on line %u. Can't declare %s\n", t->line, t->arg1);
+            return false;
+        }
+        return true;
+    }
 
     a = parse((uint8_t*)t->arg1, strlen(t->arg1), str_table, &err);
     if(err != E_SUCCESS) {

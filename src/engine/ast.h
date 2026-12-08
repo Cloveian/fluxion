@@ -138,7 +138,18 @@ pcas_ast_t *ast_MakeInt(mp_small n); /*Fluxion*/
 pcas_ast_t *ast_MakeFraction(mp_small p, mp_small q); /*Fluxion: the number p/q*/
 pcas_ast_t *ast_SplitFraction(pcas_ast_t *e); /*Fluxion: 3/4 as the DIV of 3 and 4, a new tree*/
 pcas_ast_t *ast_MakeApprox(mp_rat num); /*Fluxion: a rounded number*/
-pcas_ast_t *ast_MakeSymbol(char symbol);
+pcas_ast_t *ast_MakeSymbol(Symbol symbol);
+
+/*Fluxion: declared multi-letter variables. ids from SYM_NAME0 up, names are capitals as the engine text has them*/
+#define SYM_NAME0 128
+#define SYM_NAMES_MAX 8
+#define SYM_NAME_LEN 8
+#define is_name_symbol(s) ((s) >= SYM_NAME0 && (s) < SYM_NAME0 + SYM_NAMES_MAX)
+Symbol sym_declare(const char *name); /*SYM_INVALID when it's full or not 2 to 8 capitals*/
+const char *sym_name(Symbol s); /*NULL if s isn't a declared name*/
+unsigned sym_read_name(const char *text, unsigned avail, Symbol *s); /*longest declared name at the start, its length or 0*/
+void sym_forget_names(void);
+bool sym_is_variable(Symbol s); /*a letter, theta or a declared name*/
 
 pcas_ast_t *ast_MakeOperator(OperatorType type);
 pcas_ast_t *ast_MakeUnary(OperatorType type, pcas_ast_t *operand);
