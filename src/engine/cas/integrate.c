@@ -1702,8 +1702,9 @@ static bool over_one(pcas_ast_t *e, pcas_ast_t **N, pcas_ast_t **D) {
     }
     if(isoptype(e, OP_ADD)) {
         t = ast_Copy(e);
-        comdenom(t, false);
-        if(isoptype(t, OP_DIV) && !has_fraction(ast_ChildGet(t, 0)) && !has_fraction(ast_ChildGet(t, 1))) {
+        if(t != NULL) /* oom */
+            comdenom(t, false);
+        if(t != NULL && isoptype(t, OP_DIV) && ast_ChildLength(t) == 2 && !has_fraction(ast_ChildGet(t, 0)) && !has_fraction(ast_ChildGet(t, 1))) {
             *N = ast_Copy(ast_ChildGet(t, 0));
             *D = ast_Copy(ast_ChildGet(t, 1));
         }
