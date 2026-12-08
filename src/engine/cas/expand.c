@@ -237,9 +237,10 @@ static bool _expand(pcas_ast_t *e, unsigned char flags) {
 
                 /*Fluxion: the power has to be a number before it's read as one
                 (sqrt(2+i) crashed here), and a huge one isn't multiplied out:
-                (X+1)^(10^9) would be 10^9 copies*/
+                (X+1)^(10^9) would be 10^9 copies, and a power <= 0 would
+                come out as an empty product*/
                 if(isoptype(base, OP_ADD) && power->type == NODE_NUMBER && mp_rat_is_integer(power->op.num)
-                   && mp_rat_compare_value(power->op.num, EXPAND_MAX_POWER, 1) <= 0) {
+                   && mp_rat_compare_zero(power->op.num) > 0 && mp_rat_compare_value(power->op.num, EXPAND_MAX_POWER, 1) <= 0) {
                     val = &power->op.num->num;
                     replacement = ast_MakeOperator(OP_MULT);
 
