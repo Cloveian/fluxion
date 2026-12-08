@@ -101,9 +101,13 @@ bool simplify_rational(pcas_ast_t *e) {
         return false;
 
     for(i = 0; i < ast_ChildLength(e); i++) {
-        pcas_ast_t *child = ast_ChildGet(e, i);
+        pcas_ast_t *child = ast_ChildGet(e, i), *split;
         if(pcas_cancelled) /*Fluxion: replace_node does nothing now, the i-- below would spin forever*/
             break;
+
+        /*Fluxion: a 3/2 among the factors goes over one bar like a 3 on a 2 would*/
+        if((optype(e) == OP_MULT || optype(e) == OP_DIV) && (split = ast_SplitFraction(child)) != NULL)
+            replace_node(child, split);
 
         if(isoptype(child, OP_DIV)) {
             pcas_ast_t *child_num, *child_den;
@@ -223,6 +227,58 @@ bool simplify_normalize(pcas_ast_t *e) {
             changed = true;
         }
 
+        if((optype(e) == OP_ADD || optype(e) == OP_MULT) && ast_ChildLength(e) > 1) {
+            /*Fluxion: a sum or product of numbers only is the one number, so -1/2 written as (-1*1)/2 is too*/
+            pcas_ast_t *sum_made;
+            mp_rat total = num_FromInt(optype(e) == OP_MULT ? 1 : 0);
+            bool rounded = false;
+
+            for(child = opbase(e); child != NULL && total != NULL; child = child->next) {
+                if(child->type != NODE_NUMBER)
+                    break;
+                rounded |= child->op.number.approx;
+                if(optype(e) == OP_MULT)
+                    mp_rat_mul(total, child->op.num, total);
+                else
+                    mp_rat_add(total, child->op.num, total);
+            }
+            if(child == NULL && total != NULL) {
+                sum_made = ast_MakeNumber(total);
+                if(sum_made != NULL)
+                    sum_made->op.number.approx = rounded;
+                replace_node(e, sum_made);
+                return true;
+            }
+            num_Cleanup(total);
+        }
+
+        if(optype(e) == OP_DIV && ast_ChildGet(e, 0)->type == NODE_NUMBER && ast_ChildGet(e, 1)->type == NODE_NUMBER
+           && mp_rat_compare_zero(ast_ChildGet(e, 1)->op.num) != 0) {
+            /*Fluxion: a/b of two numbers is one number*/
+            pcas_ast_t *top = ast_ChildGet(e, 0), *bottom = ast_ChildGet(e, 1);
+            mp_rat q = num_Copy(top->op.num);
+            pcas_ast_t *folded;
+
+            if(q != NULL)
+                mp_rat_div(q, bottom->op.num, q);
+            folded = ast_MakeNumber(q);
+            if(folded != NULL)
+                folded->op.number.approx = top->op.number.approx || bottom->op.number.approx;
+            replace_node(e, folded);
+            return true;
+        }
+
+        /*Fluxion: x/(p/q) is (q/p)x*/
+        if(optype(e) == OP_DIV && ast_ChildGet(e, 1)->type == NODE_NUMBER && !mp_rat_is_integer(ast_ChildGet(e, 1)->op.num)
+           && mp_rat_compare_zero(ast_ChildGet(e, 1)->op.num) != 0) {
+            pcas_ast_t *bottom = ast_ChildGet(e, 1), *factor = ast_Copy(bottom);
+
+            if(factor != NULL)
+                mp_rat_recip(factor->op.num, factor->op.num);
+            replace_node(e, ast_MakeBinary(OP_MULT, factor, ast_Copy(ast_ChildGet(e, 0))));
+            return true;
+        }
+
         /*Fluxion: a minus on the bottom goes up top, 17/-28 is -17/28. the
           fraction code keeps the sign wherever the arithmetic left it*/
         if(optype(e) == OP_DIV && ast_ChildGet(e, 1)->type == NODE_NUMBER
@@ -236,20 +292,6 @@ bool simplify_normalize(pcas_ast_t *e) {
                 replace_node(num, ast_MakeBinary(OP_MULT, ast_MakeNumber(num_FromInt(-1)), ast_Copy(num)));
             changed = true;
         }
-    } else if(e->type == NODE_NUMBER && !mp_rat_is_integer(e->op.num)) {
-        mp_rat num, den;
-
-        num = num_FromInt(1);
-        den = num_FromInt(1);
-
-        mp_rat_reduce(e->op.num);
-
-        mp_int_copy(&e->op.num->num, &num->num);
-        mp_int_copy(&e->op.num->den, &den->num);
-
-        replace_node(e, ast_MakeBinary(OP_DIV, ast_MakeNumber(num), ast_MakeNumber(den)));
-
-        changed = true;
     }
 
     return changed;
@@ -318,7 +360,7 @@ static int compare_depth;
 
 /*returns negative if a < b, 0 if a=b, positive if a > b in terms of sorting order*/
 int compare(pcas_ast_t *a, pcas_ast_t *b, bool add) {
-    pcas_ast_t *temp;
+    pcas_ast_t *temp, *split;
     int multiplier = 1, order;
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
@@ -326,6 +368,18 @@ int compare(pcas_ast_t *a, pcas_ast_t *b, bool add) {
 
     if(a == NULL || b == NULL) /*Fluxion: oom*/
         return 0;
+
+    /*Fluxion: a fraction number sorts like a/b, with the operators*/
+    if((split = ast_SplitFraction(a)) != NULL) {
+        order = compare(split, b, add);
+        ast_Cleanup(split);
+        return order;
+    }
+    if((split = ast_SplitFraction(b)) != NULL) {
+        order = compare(a, split, add);
+        ast_Cleanup(split);
+        return order;
+    }
 
     if(add && gm_order(a, b, &order)) /*Fluxion: terms of a sum go by their letters*/
         return order;
@@ -432,22 +486,33 @@ int compare(pcas_ast_t *a, pcas_ast_t *b, bool add) {
 
     Sorting for addition and multiplication is O(n^2) by insertion sort
 */
+/*Fluxion: p/q in lowest terms of an exact number, or of a/b over two whole numbers that normalize hasn't folded yet*/
+bool fraction_ints(pcas_ast_t *e, mp_small *p, mp_small *q) {
+    mp_rat r;
+    bool ok;
+
+    if(e == NULL || is_approx(e))
+        return false;
+    if(e->type == NODE_NUMBER) {
+        mp_rat_reduce(e->op.num);
+        return mp_rat_to_ints(e->op.num, p, q) == MP_OK;
+    }
+    if(isoptype(e, OP_DIV) && ast_ChildGet(e, 0)->type == NODE_NUMBER && ast_ChildGet(e, 1)->type == NODE_NUMBER
+       && mp_rat_compare_zero(ast_ChildGet(e, 1)->op.num) != 0) {
+        r = num_Copy(ast_ChildGet(e, 0)->op.num);
+        if(r == NULL)
+            return false;
+        mp_rat_div(r, ast_ChildGet(e, 1)->op.num, r);
+        ok = mp_rat_to_ints(r, p, q) == MP_OK;
+        num_Cleanup(r);
+        return ok;
+    }
+    return false;
+}
+
 /*Fluxion: an exponent p/q (a number, or a number over a number), small enough to use*/
 static bool small_fraction(pcas_ast_t *power, mp_small *p, mp_small *q) {
-    if(power->type == NODE_NUMBER) {
-        if(mp_rat_to_ints(power->op.num, p, q) != MP_OK)
-            return false;
-    } else if(isoptype(power, OP_DIV)) {
-        pcas_ast_t *top = ast_ChildGet(power, 0), *bottom = ast_ChildGet(power, 1);
-
-        if(top->type != NODE_NUMBER || bottom->type != NODE_NUMBER
-           || !mp_rat_is_integer(top->op.num) || !mp_rat_is_integer(bottom->op.num)
-           || mp_int_to_int(&top->op.num->num, p) != MP_OK || mp_int_to_int(&bottom->op.num->num, q) != MP_OK)
-            return false;
-    } else {
-        return false;
-    }
-    return *p > 0 && *q > 0 && *p <= 64 && *q <= 64;
+    return fraction_ints(power, p, q) && *p > 0 && *q > 0 && *p <= 64 && *q <= 64;
 }
 
 /*Fluxion: what a root below gets multiplied by to leave its base, root(n, b)^(n-1). a square root is just itself*/
@@ -624,11 +689,14 @@ bool simplify_canonical_form(pcas_ast_t *e, unsigned char flags) {
                 mp_int_expt(&base->op.num->num, p % q, &part->num);
                 replace_node(e, ast_MakeBinary(OP_MULT,
                                     ast_MakeNumber(whole),
-                                    ast_MakeBinary(OP_POW,
-                                        ast_MakeNumber(part),
-                                        ast_MakeBinary(OP_DIV, ast_MakeNumber(num_FromInt(1)), ast_MakeNumber(num_FromInt(q))))));
+                                    ast_MakeBinary(OP_POW, ast_MakeNumber(part), ast_MakeFraction(1, q))));
                 intermediate_change = changed = true;
-            } else if(isoptype(power, OP_DIV) && is_ast_int(ast_ChildGet(power, 0), 1)) {
+            } else if(fraction_ints(power, &p, &q) && p == 1 && q > 1) {
+                replace_node(e, ast_MakeBinary(OP_ROOT,
+                                    ast_MakeInt(q),
+                                    ast_Copy(base)));
+                intermediate_change = changed = true;
+            } else if(isoptype(power, OP_DIV) && is_ast_int(ast_ChildGet(power, 0), 1)) { /*a 1 over something that isn't a number*/
                 replace_node(e, ast_MakeBinary(OP_ROOT,
                                     ast_Copy(ast_ChildGet(power, 1)),
                                     ast_Copy(base)));
@@ -931,10 +999,11 @@ bool simplify_periodic(pcas_ast_t *e) {
     is_negative = is_negative_for_sure(copy);
 
     if(copy->type == NODE_NUMBER) {
+        mp_rat_reduce(copy->op.num);
         a = mp_int_alloc();
         mp_int_init_copy(a, &copy->op.num->num);
         b = mp_int_alloc();
-        mp_int_init_value(b, 1);
+        mp_int_init_copy(b, &copy->op.num->den);
     } else if(isoptype(copy, OP_DIV)) {
         pcas_ast_t *num, *den;
 

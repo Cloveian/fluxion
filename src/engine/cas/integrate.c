@@ -522,7 +522,7 @@ static pcas_ast_t *ratio_step(pcas_ast_t *f, pcas_ast_t *x) {
         ast_Cleanup(c2);
         n = den[0] / (int)gcd_small(den[0], den[1]) * den[1];
         if(n <= 6)
-            g = ast_MakeBinary(OP_POW, ast_MakeBinary(OP_DIV, ast_Copy(lin[0]), ast_Copy(lin[1])), ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(n)));
+            g = ast_MakeBinary(OP_POW, ast_MakeBinary(OP_DIV, ast_Copy(lin[0]), ast_Copy(lin[1])), ast_MakeFraction(1, n));
     }
     ast_Cleanup(lin[0]);
     ast_Cleanup(lin[1]);
@@ -747,7 +747,7 @@ static const char *usub(pcas_ast_t *e, subs_t *subs) {
     if(n < CANDS_MAX && high_even_power(f, x) && (sq = ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(2))) != NULL)
         cand[n++] = sq; /*tried last*/
     root = root_index(f, x, 1);
-    if(n < CANDS_MAX && root > 1 && (rt = ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(root)))) != NULL) {
+    if(n < CANDS_MAX && root > 1 && (rt = ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeFraction(1, root))) != NULL) {
         cand[n++] = rt; /*x^(2/3) and x^(1/2) are u^4 and u^3 for u = x^(1/6)*/
         cand[n - 1] = cand[0]; /*first, the sqrt(x) candidate leaves |u|^(2/3) behind*/
         cand[0] = rt;
@@ -2441,7 +2441,7 @@ static const char *scale_binomial(pcas_ast_t *e, subs_t *subs) {
     kc = ast_MakeBinary(OP_MULT, ast_MakeInt(lead != NULL && lv < 0 ? -(kv < 0 ? -1 : 1) : (kv < 0 ? -1 : 1)),
                         ast_MakeBinary(OP_DIV, ast_Copy(k), lead != NULL ? ast_Copy(lead) : ast_MakeInt(1)));
     simplify(kc, SIMP_ALL);
-    c = ast_MakeBinary(OP_POW, kc, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(n))); /*left as (3/2)^(1/3), simplified it won't cube back*/
+    c = ast_MakeBinary(OP_POW, kc, ast_MakeFraction(1, n)); /*left as (3/2)^(1/3), simplified it won't cube back*/
     t = ast_Copy(c);
     simplify(t, SIMP_ALL);
     rational = t->type == NODE_NUMBER || (isoptype(t, OP_DIV) && ast_ChildGet(t, 0)->type == NODE_NUMBER && ast_ChildGet(t, 1)->type == NODE_NUMBER);

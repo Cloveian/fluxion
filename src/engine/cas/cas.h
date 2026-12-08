@@ -259,6 +259,8 @@ pcas_ast_t *approx_number(pcas_ast_t *e);
 bool approx_double(pcas_ast_t *e, double *v);
 /*Fluxion: a/b with both numbers becomes the one rational, in place. right after a simplify, that leaves them split*/
 void fold_fraction(pcas_ast_t *e);
+/*Fluxion: p/q of an exact number, or of a/b over two whole numbers, false when it doesn't fit (simplify.c)*/
+bool fraction_ints(pcas_ast_t *e, mp_small *p, mp_small *q);
 /*Fluxion: is the symbol s anywhere in e*/
 bool has_symbol(const pcas_ast_t *e, Symbol s);
 /*Fluxion: the operator op anywhere in e (limit.c)*/

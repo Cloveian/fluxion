@@ -134,7 +134,7 @@ static pcas_ast_t *gcd_pow(pcas_ast_t *pow, pcas_ast_t *b) {
 
         /*Fluxion: a/b powers only for the same base or two numbers. cbrt(1/2+sqrt(93)/18) and cbrt(-1/2+sqrt(93)/18)
         "shared" 1/2^(1/3), the 2^(1/3) left after dividing never went back in the root and compare() bounced forever*/
-        if((power1->type != NODE_NUMBER || power2->type != NODE_NUMBER) && !ast_Compare(base1, base2)
+        if((!is_whole_node(power1) || !is_whole_node(power2)) && !ast_Compare(base1, base2)
             && (base1->type != NODE_NUMBER || base2->type != NODE_NUMBER)) {
             num_Cleanup(value1);
             num_Cleanup(value2);
@@ -529,6 +529,18 @@ static pcas_ast_t *gcd_body(pcas_ast_t *a, pcas_ast_t *b) {
         return ret;
     }
 
+    /*Fluxion: a fraction number goes through as its a over b, gcd(4X, 4/3) is 4*/
+    if(a->type == NODE_NUMBER || b->type == NODE_NUMBER) {
+        pcas_ast_t *sa = ast_SplitFraction(a), *sb = ast_SplitFraction(b);
+
+        if(sa != NULL || sb != NULL) {
+            ret = gcd(sa != NULL ? sa : a, sb != NULL ? sb : b);
+            ast_Cleanup(sa);
+            ast_Cleanup(sb);
+            return ret;
+        }
+    }
+
     if(a->type == NODE_NUMBER && b->type == NODE_NUMBER) {
         if(mp_rat_is_integer(a->op.num) && mp_rat_is_integer(b->op.num)) {
             mp_rat gcd;
@@ -667,14 +679,20 @@ static bool take_pairs(pcas_ast_t *e) {
 
 /*Fluxion: A/D and B/D give gcd(A,B)/D with D as is, NULL when the bottoms differ. gcd() simplifies its answer (4(X_1) -> 4X_4) so A/D never cancelled it and 1/D+X/D grew a D^2*/
 static pcas_ast_t *gcd_same_bottom(pcas_ast_t *a, pcas_ast_t *b) {
-    pcas_ast_t *top;
+    pcas_ast_t *top, *ret = NULL, *sa = ast_SplitFraction(a), *sb = ast_SplitFraction(b); /*a 1/2 is a 1 over a 2 here*/
 
-    if(!isoptype(a, OP_DIV) || !isoptype(b, OP_DIV) || !ast_Compare(ast_ChildGet(a, 1), ast_ChildGet(b, 1)))
-        return NULL;
-    top = gcd(ast_ChildGet(a, 0), ast_ChildGet(b, 0));
-    if(top == NULL) /*oom*/
-        return NULL;
-    return ast_MakeBinary(OP_DIV, top, ast_Copy(ast_ChildGet(a, 1)));
+    if(sa != NULL)
+        a = sa;
+    if(sb != NULL)
+        b = sb;
+    if(isoptype(a, OP_DIV) && isoptype(b, OP_DIV) && ast_Compare(ast_ChildGet(a, 1), ast_ChildGet(b, 1))) {
+        top = gcd(ast_ChildGet(a, 0), ast_ChildGet(b, 0));
+        if(top != NULL) /*oom*/
+            ret = ast_MakeBinary(OP_DIV, top, ast_Copy(ast_ChildGet(a, 1)));
+    }
+    ast_Cleanup(sa);
+    ast_Cleanup(sb);
+    return ret;
 }
 
 /*Fluxion: a fraction with something other than a number on the bottom*/
@@ -1653,6 +1671,12 @@ bool comdenom(pcas_ast_t *e, bool factored) {
         changed |= comdenom(child, factored);
 
     if(isoptype(e, OP_ADD)) {
+        for(child = ast_ChildGet(e, 0); child != NULL; child = child->next) {
+            pcas_ast_t *split = ast_SplitFraction(child); /*1/4 is a 1 over a 4 here*/
+
+            if(split != NULL)
+                replace_node(child, split);
+        }
         for(child = ast_ChildGet(e, 0); child != NULL; child = child->next) {
             if(isoptype(child, OP_DIV)) {
                 comdenom_sum(e, factored);

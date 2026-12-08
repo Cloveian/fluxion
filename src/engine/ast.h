@@ -135,6 +135,8 @@ void num_Cleanup(mp_rat num);
 
 pcas_ast_t *ast_MakeNumber(mp_rat num);
 pcas_ast_t *ast_MakeInt(mp_small n); /*Fluxion*/
+pcas_ast_t *ast_MakeFraction(mp_small p, mp_small q); /*Fluxion: the number p/q*/
+pcas_ast_t *ast_SplitFraction(pcas_ast_t *e); /*Fluxion: 3/4 as the DIV of 3 and 4, a new tree*/
 pcas_ast_t *ast_MakeApprox(mp_rat num); /*Fluxion: a rounded number*/
 pcas_ast_t *ast_MakeSymbol(char symbol);
 

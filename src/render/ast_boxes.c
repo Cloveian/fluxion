@@ -87,9 +87,19 @@ static box_t *build_number(pcas_ast_t *e, unsigned char level) {
         char *num = digits(mp_rat_numer_ref(r));
         char *den = digits(mp_rat_denom_ref(r));
 
-        b = (num && den) ? pair(BOX_FRAC, layout_text(num, level), layout_text(den, level), level) : NULL;
+        box_t *top = num ? layout_text(num, level) : NULL;
+
+        if(top != NULL && mp_rat_compare_zero(r) < 0) { /*the minus goes on the top, (-3)/2*/
+            box_t *row = layout_box(BOX_ROW, level);
+
+            layout_add(row, layout_text(STR_MINUS, level));
+            layout_add(row, top);
+            top = row;
+        }
+        b = (top && den) ? pair(BOX_FRAC, top, layout_text(den, level), level) : NULL;
         free(num);
         free(den);
+        return b;
     }
 
     if(mp_rat_compare_zero(r) < 0) {

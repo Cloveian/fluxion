@@ -177,7 +177,7 @@ static void add_sides(steps_t *s, side_t *side, Symbol var) {
 
 /*d times c, a plain number goes in front of a bracket or a letter: 3x(x+1)*/
 static pcas_ast_t *times_of(pcas_ast_t *d, pcas_ast_t *c) {
-    if(d->type != NODE_NUMBER && c->type == NODE_NUMBER)
+    if(d->type != NODE_NUMBER && c->type == NODE_NUMBER && (mp_rat_is_integer(c->op.num) || is_approx(c))) /*a 1/2 stays behind, 2x*1/2*/
         return ast_MakeBinary(OP_MULT, ast_Copy(c), ast_Copy(d));
     return ast_MakeBinary(OP_MULT, ast_Copy(d), ast_Copy(c));
 }
@@ -365,7 +365,7 @@ static void add_split(steps_t *s, Symbol var, pcas_ast_t *base, pcas_ast_t *pm, 
 
 /*sqrt(8) as written*/
 pcas_ast_t *sqrt_of(pcas_ast_t *v) {
-    return ast_MakeBinary(OP_POW, v, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(2)));
+    return ast_MakeBinary(OP_POW, v, ast_MakeFraction(1, 2));
 }
 
 /*sqrt(v) worked out: 2sqrt(2), 3/2, and 2i for -4. sqrt(-n) is i sqrt(n) by hand, the identity passes took ~10 s on the CE for it*/

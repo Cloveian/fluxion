@@ -352,6 +352,18 @@ bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
 
+    /*Fluxion: a/b in an identity takes the top and the bottom of a fraction number, 1/2 is the 1 and the 2*/
+    if(isoptype(id, OP_DIV) && e->type == NODE_NUMBER) {
+        pcas_ast_t *split = ast_SplitFraction(e);
+        bool result;
+
+        if(split == NULL)
+            return false;
+        result = matches(id, split, dict);
+        ast_Cleanup(split);
+        return result;
+    }
+
     if(id->type == NODE_SYMBOL && id->op.symbol < SYM_IMAG) {
         if(!letter_fits(id->op.symbol, e))
             return false;

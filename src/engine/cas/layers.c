@@ -21,7 +21,12 @@ static pcas_ast_t *var_child(pcas_ast_t *e, Symbol var) {
 
 /*the k of x^(1/k), the way normalize leaves a root*/
 static bool root_index(pcas_ast_t *p, mp_small *k) {
-    return isoptype(p, OP_DIV) && is_ast_int(ast_ChildGet(p, 0), 1) && whole_number(ast_ChildGet(p, 1), k) && *k >= 2;
+    mp_small top, bottom;
+
+    if(!fraction_ints(p, &top, &bottom) || top != 1 || bottom < 2)
+        return false;
+    *k = bottom;
+    return true;
 }
 
 /*next[m..2m) = the negatives of next[0..m), for +-. false when a line has no room for them*/

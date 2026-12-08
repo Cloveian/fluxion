@@ -98,6 +98,30 @@ pcas_ast_t *ast_MakeInt(mp_small n) {
     return ast_MakeNumber(num_FromInt(n));
 }
 
+pcas_ast_t *ast_MakeFraction(mp_small p, mp_small q) {
+    return ast_MakeNumber(num_FromFraction(p, q));
+}
+
+/*the DIV of a fraction number's top and bottom, NULL for anything else (or oom)*/
+pcas_ast_t *ast_SplitFraction(pcas_ast_t *e) {
+    pcas_ast_t *top, *bottom, *ret;
+
+    if(e->type != NODE_NUMBER || is_approx(e) || mp_rat_is_integer(e->op.num))
+        return NULL;
+    top = ast_MakeNumber(num_FromInt(1));
+    bottom = ast_MakeNumber(num_FromInt(1));
+    if(top == NULL || bottom == NULL) {
+        ast_Cleanup(top);
+        ast_Cleanup(bottom);
+        return NULL;
+    }
+    mp_rat_reduce(e->op.num);
+    mp_int_copy(mp_rat_numer_ref(e->op.num), mp_rat_numer_ref(top->op.num));
+    mp_int_copy(mp_rat_denom_ref(e->op.num), mp_rat_numer_ref(bottom->op.num));
+    ret = ast_MakeBinary(OP_DIV, top, bottom);
+    return ret;
+}
+
 pcas_ast_t *ast_MakeApprox(mp_rat num) {
     pcas_ast_t *ret = ast_MakeNumber(num);
 

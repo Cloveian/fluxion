@@ -122,8 +122,10 @@ static bool _expand(pcas_ast_t *e, unsigned char flags) {
                             /*Yes I am sure I can do this in one line in the if statement
                             but this is clearer*/
 
-                            if(jchild->type == NODE_NUMBER)
+                            if(jchild->type == NODE_NUMBER && (mp_rat_is_integer(jchild->op.num) || is_approx(jchild)))
                                 should_expand = flags & EXP_DISTRIB_NUMBERS;
+                            else if(jchild->type == NODE_NUMBER) /*Fluxion: 1/2 goes with the other fractions*/
+                                should_expand = flags & EXP_DISTRIB_MULTIPLICATION;
                             else if(isoptype(jchild, OP_ADD))
                                 should_expand = flags & EXP_DISTRIB_ADDITION;
                             else
