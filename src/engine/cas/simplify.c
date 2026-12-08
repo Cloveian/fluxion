@@ -686,8 +686,12 @@ static pcas_ast_t *number_power(pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *k) {
         return NULL;
 
     ab = num_Copy(a->op.num);
+    if(ab == NULL) /*Fluxion: oom*/
+        return NULL;
     mp_rat_mul(ab, b->op.num, ab);
     merged = ast_MakeBinary(OP_POW, ast_MakeNumber(ab), ast_Copy(k));
+    if(merged == NULL) /*Fluxion: oom*/
+        return NULL;
     simplify(merged, SIMP_EVAL);
     return merged;
 }
