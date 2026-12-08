@@ -177,6 +177,23 @@ static bool factorial_ratio(pcas_ast_t *e, pcas_ast_t *num, pcas_ast_t *den) {
     return true;
 }
 
+/*Fluxion: false when eval_div can't do anything to a/b, so the pair isn't copied to find out. every case there is here, flags left out*/
+static bool pair_can_divide(pcas_ast_t *a, pcas_ast_t *b) {
+    if(isoptype(a, OP_MULT) || isoptype(b, OP_MULT))
+        return true;
+    if(isoptype(a, OP_FACTORIAL) && isoptype(b, OP_FACTORIAL))
+        return true;
+    if(a->type == NODE_NUMBER && (mp_rat_compare_zero(a->op.num) == 0 || (b->type == NODE_NUMBER && mp_rat_is_integer(a->op.num) && mp_rat_is_integer(b->op.num))))
+        return true;
+    if(b->type == NODE_NUMBER && mp_rat_compare_value(b->op.num, 1, 1) == 0)
+        return true;
+    if(isoptype(a, OP_POW) && (isoptype(b, OP_POW) ? ast_Compare(ast_ChildGet(a, 0), ast_ChildGet(b, 0)) : ast_Compare(ast_ChildGet(a, 0), b)))
+        return true;
+    if(!isoptype(a, OP_POW) && isoptype(b, OP_POW) && ast_Compare(a, ast_ChildGet(b, 0)))
+        return true;
+    return ast_Compare(a, b) || (is_negative_for_sure(a) && is_negative_for_sure(b));
+}
+
 static bool eval_div_mult(pcas_ast_t *num, pcas_ast_t *den, unsigned short flags) {
 
     pcas_ast_t *temp_num, *temp_den, *temp_div;
@@ -200,6 +217,8 @@ static bool eval_div_mult(pcas_ast_t *num, pcas_ast_t *den, unsigned short flags
                 for(j = 0; j < ast_ChildLength(den); j++) {
                     temp_den = ast_ChildGet(den, j);
 
+                    if(!pair_can_divide(temp_num, temp_den))
+                        continue;
                     temp_div = ast_MakeBinary(OP_DIV, ast_Copy(temp_num), ast_Copy(temp_den));
 
                     div_changed = eval_div(temp_div, flags);
@@ -222,6 +241,8 @@ static bool eval_div_mult(pcas_ast_t *num, pcas_ast_t *den, unsigned short flags
             } else {
                 temp_den = den;
 
+                if(!pair_can_divide(temp_num, temp_den))
+                    continue;
                 temp_div = ast_MakeBinary(OP_DIV, ast_Copy(temp_num), ast_Copy(temp_den));
 
                 div_changed = eval_div(temp_div, flags);
@@ -248,6 +269,8 @@ static bool eval_div_mult(pcas_ast_t *num, pcas_ast_t *den, unsigned short flags
         for(j = 0; j < ast_ChildLength(den); j++) {
             temp_den = ast_ChildGet(den, j);
 
+            if(!pair_can_divide(temp_num, temp_den))
+                continue;
             temp_div = ast_MakeBinary(OP_DIV, ast_Copy(temp_num), ast_Copy(temp_den));
 
             div_changed = eval_div(temp_div, flags);
