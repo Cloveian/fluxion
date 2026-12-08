@@ -519,7 +519,9 @@ static void parabola_run(char *src) {
         den = ast_MakeBinary(OP_POW, minus(ast_Copy(a[2]), ast_Copy(h)), ast_MakeInt(2));
     }
     simplify(den, SIMP_ALL);
-    if(is_ast_int(den, 0)) {
+    if(den == NULL) {
+        /* oom, "no memory" gets set below */
+    } else if(is_ast_int(den, 0)) {
         message = n == 3 ? "roots: need two" : "point: on the axis";
     } else if(n == 3) {
         /* k / ((h - r1)(h - r2)) in front of the two factors */
