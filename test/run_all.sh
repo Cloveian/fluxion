@@ -36,6 +36,7 @@ par_fluxion() {
 step pcas ./build-pc/fluxion test test/pcas.tests
 step fluxion par_fluxion
 step masks ./build-pc/identity-masks
+step oom sh test/oom_sweep.sh build-pc/fluxion
 step layers python3 tools/layers.py
 step keys cmp keys_pc_scenarios build-pc/keys-pc-test keys_pc
 step answers lines app_answers build-pc/fluxion-app

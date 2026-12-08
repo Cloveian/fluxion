@@ -157,7 +157,7 @@ bool simplify_rational(pcas_ast_t *e) {
                     i--;
                 }
 
-            } 
+            }
             /*
                 A * (B / C) = (A * B) / C
                 (A / B) * C = (C * A) / B
@@ -283,6 +283,12 @@ static bool pull_coefficients(pcas_ast_t *e) {
     }
     rt = without_numbers(top);
     rb = without_numbers(bottom);
+    if(rt == NULL || rb == NULL) { /*oom*/
+        ast_Cleanup(rt);
+        ast_Cleanup(rb);
+        num_Cleanup(c);
+        return false;
+    }
     if(is_ast_int(rb, 1)) {
         ast_Cleanup(rb);
         body = rt;
