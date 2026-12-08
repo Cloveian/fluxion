@@ -170,21 +170,7 @@ web/build/%.md: docs/%.md
 web: web/build/fluxion.js web/build/fluxion-nspire.js web/build/features.md web/build/releases.md
 
 test: $(TARGET) build-pc/identity-masks build-pc/layout-dump build-pc/view build-pc/editor-test build-pc/fluxion-app build-pc/fluxion-desktop build-pc/keys-pc-test
-	./$(TARGET) test test/pcas.tests
-	./$(TARGET) test test/fluxion.tests
-	./build-pc/identity-masks
-	python3 tools/layers.py
-	sh test/keys_pc_scenarios.sh build-pc/keys-pc-test 2>&1 | diff - test/keys_pc.expected
-	sh test/app_answers.sh build-pc/fluxion-app 2>&1 | diff - test/app_answers.expected
-	sh test/app_steps.sh build-pc/fluxion-app 2>&1 | diff - test/app_steps.expected
-	sh test/app_typed.sh build-pc/fluxion-desktop 2>&1 | diff - test/app_typed.expected
-	sh test/app_paste.sh build-pc/fluxion-desktop 2>&1 | diff - test/app_paste.expected
-	sh test/app_funcs.sh build-pc/fluxion-desktop 2>&1 | diff - test/app_funcs.expected
-	sh test/app_cache.sh build-pc/fluxion-desktop 2>&1 | diff - test/app_cache.expected
-	sh test/editor_tmpl.sh build-pc/editor-test 2>&1 | diff - test/editor_tmpl.expected
-	sh test/keypad.sh build-pc/fluxion-desktop 2>&1 | diff - test/keypad.expected
-	sh test/desktop.sh build-pc/fluxion-desktop 2>&1 | diff - test/desktop.expected
-	python3 tools/check_manual.py build-pc/fluxion-desktop
+	sh test/run_all.sh
 
 budget: $(TARGET)
 	./$(TARGET) budget test/fluxion.tests
