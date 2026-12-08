@@ -1985,7 +1985,7 @@ static pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol v
         else
             num = ast_Copy(out[0][it_u[i]]);
         simplify(num, SIMP_LIGHT | SIMP_LIKE_TERMS); /*top and bottom apart, a whole term splits over its bottom*/
-        if(is_ast_int(num, 0)) {
+        if(num == NULL || is_ast_int(num, 0)) { /*oom*/
             ast_Cleanup(num);
             ast_Cleanup(den);
             ast_Cleanup(pw);
@@ -3440,7 +3440,7 @@ static const char *hyperbolic_form(pcas_ast_t *e) {
 
         expand(terms, EXP_ALL); /*sinh(x)^3 cosh(x)^2 doesnt come out as a sum, it goes over e^(5x) below*/
         simplify(terms, SIMP_LIGHT);
-        if(isoptype(terms, OP_ADD)) {
+        if(terms != NULL && isoptype(terms, OP_ADD)) {
             ast_Cleanup(g);
             split_terms(e, terms, x);
             return has_sinh ? "sinh(x) = (e^x - e^(-x))/2" : "cosh(x) = (e^x + e^(-x))/2";
