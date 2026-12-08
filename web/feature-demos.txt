@@ -108,3 +108,12 @@ Long answers wrap |  | y= 1 ( xt + 1 ) ^ 8 enter
 Floor, ceil, round, sign |  | zoom w 3 . 7 enter
 Mod, min, max |  | zoom up up up up up up up up enter 7 , 3 enter
 Conjugate, re, im, arg |  | zoom up up up up enter 3 + 4 2nd . enter
+Steps for improper integrals | The limit at the end, then the antiderivative's own rules | window 3 1 / xt x^2 down 1 up math 8 enter graph 1
+Steps for inverse, domain of root / log | Swap x and y, then solve for y | 2nd 0 alpha x^2 enter 2 xt + 3 enter graph 1
+Intervals, points as input | a <= x <= b, or the old way with a, b | window d 8 xt x^2 , 0 math 5 xt math 5 1 , 5 , 0 enter
+A limit of sums as an integral, and back (toint, tosum) | tosum writes the limit, toint takes it back | window d g xt x^2 , 0 math 5 xt math 5 1 enter
+Integrals, limits, values and slopes of an unknown f from known ones (given) | The textbook problem: two integrals of f in, a third out | window d h window 3 alpha cos down 1 up 5 right right right right right 2nd math 9 . 2 , window 3 alpha cos down 4 up 5 right right right right right 2nd math 3 . 8 , window 3 alpha cos down 1 up 4 right right right right right enter
+Your own functions: f(x)=x^2+1, then f(3), f(a+1), integral(f(x),x,0,1) | Define it once, use it anywhere | alpha cos ( xt ) 2nd math xt x^2 + 1 enter alpha cos ( 3 ) enter
+Discriminant | Letters allowed in the coefficients | y= l 1 2 xt x^2 - 3 6 xt + alpha prgm enter
+Parabola from roots / vertex | Two roots and the vertex's y | y= m 1 , 5 , 8 enter
+Integral, limit, sum, product, nCr templates | The product from k = 1 to 5 | y= b k down 1 up 5 enter

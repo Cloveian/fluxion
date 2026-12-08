@@ -1,15 +1,55 @@
 # Releases
 
-## Next, not out yet
+## v0.3.0 - 2026-12-07
+
+Type it the way the textbook writes it, and the integrator stops giving up (ﾉ^ヮ^)ﾉ*:･ﾟ♪
 
 ### New toys
 
+- **`given(`.** Give it what the problem gives you and it finds the rest. `given(integral(f,x,1,5)=9.2, integral(f,x,4,5)=3.8, integral(f,x,1,4))` is 5.4. Swapped limits and a renamed variable work, so do the limit laws (`limit(f*g,x,2)`), and so do values and slopes (`f(2)=3`, `deriv(f,x,1)=1`) through the chain and product rules. Up to 8 facts, under Applications.
+- **Your own functions.** `f(x)=x^2+1` defines one, and `f(3)`, `f(a+1)` and `integral(f(x),x,0,1)` use it. It's stored with the names. A letter you never defined is a function too: `deriv(f(x)*g(x),x,2)` is `f'(2)g(2)+g'(2)f(2)`.
+- **More ways to write a command.** `a <= x <= b` and `x = a` in `riemann(`, `area(`, `average(`, `volume(`, `arclength(`, `tangent(`, `taylor(`, `newton(` and the rest, `integral(f, a<=x<=b)`, `limit(f, x = a)` (and `x = 0+` for a side), `sum(f, k=1, 4)`, points as `(x, y)` in `slope(`, `dist(`, `mid(`, `par(`, `perp(` and the conics, `initial(g, f(a)=A)`, and `riemann(` takes left, middle or right as words.
+- **Real templates.** Integral, limit, Σ, Π, d/dx at a point and nCr, in the Templates menu. Paste goes into them, a comma goes on to the next slot, and a typed `integral(`, `limit(`, `sum(` or `product(` folds into the template when it runs. On the desktop Tab and Shift+Tab go box to box and the box you're in is outlined.
+- **`toint(` and `tosum(`.** `tosum(x^2, 0<=x<=1)` writes the limit of sums, `toint(` takes one back to the integral. Answers with an integral, limit or sum go back into the history as the real templates.
 - **`discriminant(` and `parabola(`.** `discriminant(f [,x])` gives b^2 - 4ac, letters allowed. `parabola(r1, r2, vy)` and `parabola((h,k), (x1,y1))` give the quadratic from its roots and a vertex height, or from a vertex and a point on it.
-- **The page's demos** play the new calculus templates and the catalog pages again.
+- **A command inside a command** runs innermost first, and asking the same thing twice gives the answer back from the history without doing the work again.
+- **It says how it's used.** A command with nothing in its brackets prints its usage (`riemann()` is `riemann(f, a<=x<=b, n [,l|M|r])`). Usage lines are as short as a calculator's, one form each, `[,x]` for the optional ones, and every error reads the same way: `no memory`, `no steps`, `no solution`, `what: reason`. Right on a catalog row opens its usage page, the forms and an example.
+- **The catalog is a page per section** (Algebra, Calculus, Functions, Templates, Keys and All, which lists everything). Soft keys or left and right switch pages.
+- **Textbook input.** `sin^4(x)` works and `sin^-1(x)` is asin. Typed text works like writing it, so `x^2` ends at the next operator and a `-` after an operator is a negate. Pasted plain text works (`x^2+1`, `x²`, `×`, `π`, nested commands) and copy gives plain text.
+- **More steps, and every line of them.** The in-between lines are all on the page now, with the formula rules, `+ C` on indefinite integrals and the `=` signs lined up. New pages for `divide(`, `apart(`, `inverse(`, `domain(` of a root or a log, `asym(`, `fromroots(`, `subst(`, `radius(` when the ratio goes to 0 or infinity, `initial(` from f(a) and f(b), d/dx of an integral with x as a bound, and improper integrals (an infinite end, a hole at an end, or both ends). `taylor(` pages go to order 8. On the desktop the steps can sit under their answer in the history.
+- **The desktop is a window now.** A menu bar (File, Edit, View, the five folders, Help, Alt + the underlined letter), a status strip, a command palette on Ctrl + K that takes the command and what goes in it, right click on the input line or a history entry, redo on Ctrl + Y, and a button panel under the input line (F8) with the keys that aren't on a keyboard, open from the start and remembering its tab. Typed `π`, `×` and `≤` go in as the keys that make them, `/` makes a fraction, and the window comes back at the size you closed it at. `make run` opens it.
+
+### Glow up
+
+- **Integrals that used to come back as an integral.** Repeated factors of any degree (`1/(x^2+1)^3`, `1/(x^5(4+6x)^2)`), `1/(x^4+1)`, `1/(x^4+3)`, `1/(x^5+1)`, `1/(x^6+1)`, `1/(x^8+1)`, `1/(x^3-2)`, a fraction in the bottom (`1/(13+2/x+15x)`), trig of different multiples of x (`cos(x)tan(3x)`, `sqrt(1+cos(x))`), hyperbolic ones (`sinh(x)^3cosh(x)^2`, `1/cosh(x)^3`, `x sinh(x)cos(x)`), `e^(ax)` times any power of sin or cos, `2^x sin(x)^2`, `3^x cos(2x)`, `x^8 e^x`, `(x^2+x-5)e^x/(x-1)^2`, asinh, acosh, atanh and acot by parts, `ln(x+sqrt(x^2-1))`, and `|q|` between a and b cuts at the roots of q.
+- **Tidier answers.** `cos(2asin(x))`, `sin(4asin(x))` and `3(x-2/3)^2+4/9` don't show up in answers any more, and `ln|sqrt(x)|` is `ln|x|/2`.
+- **Solve.** Exact roots for trig through `t = tan(x/2)` (`sin(x)+cos(x)=1`, `sin(3x)=sin(x)`, `sec(x)=2`), `3^(x+1)-3^x=18`, `2^x=3^(x-1)`, `x^(2/3)-x^(1/3)=2`, `log(x)+log(x-3)=1` in any base, `ln(x)^2-ln(x)-2=0`, and `sinh(x)=1`, `cosh` and `tanh` too. A root that's a whole fraction of pi comes out as that fraction.
+- **Limits.** `(2^x+3^x)^(1/x)` at infinity is 3, `(sin(x)/x)^(1/x^2)` at 0 is `e^(-1/6)`, hyperbolics head off like their e powers, and floor, ceil and sign at a jump are DNE when the two sides differ.
+- **The page.** The demos play `given(`, your own functions, `discriminant(`, `parabola(`, the templates and the catalog pages, and the Nspire ones play on the PC too (`make build-pc/fluxion-app-nspire`, `check_demos.py nspire`).
+- **Smaller on the CE.** The calculator build drops `printf` (8.5 KB) and the steps pages share their working space (9.9 KB of RAM back).
+- **Checked.** The class-problem bench and the Rubi integral bench (1847 right, 0 wrong, the rest it says it can't do) and the sympy fuzz cover all of it.
 
 ### Unbroke
 
-- The CE said `no memory` on almost everything after the layers work. The heap is 16 KB now (history boxes drawn from the rows, undo 4 deep, 6 history entries) and the steps page gave back 9.9 KB of bss.
+- The CE said `no memory` on almost everything after the layers work. The heap is 16 KB (history boxes drawn from the rows, undo 4 deep, 6 history entries, a 3 KB save buffer).
+- The catalog crashed the Nspire on its first open. A `char` is unsigned there, so a -1 became 255 and indexed past an array. It was found on the PC with the Nspire's key table, not on the calculator.
+- `limit(floor(x),x,2)` was 2, `e^x = 2^x` had roots at -200, and `sqrt(x)+x^(1/4)=2` squared itself for three minutes.
+- `sin(x)=sqrt(3)cos(x)` printed `2atan(-3/3^(1/2))`, `integral(sec(x)cos(x))` hung, and `x sec(x)` took 20 seconds to say no.
+- `volume(` with a pile of cubic roots took minutes. Over 15 roots it gives a decimal tagged (numeric) in about a second.
+- `inf` inside a word like infinite drew the ∞ sign.
+- Out of memory crashes in `definition(`, `4!-4`, `tosum(`, `apart(` and `slope(`, and two null pointers in the integral rules. Every integral that wasn't a fraction leaked 24 KB over the test file.
+- Picking `discriminant(` from the catalog said unsupported, its name is 12 letters and the buffer held 11.
+
+### Before you install on a CE
+
+- **Back up the whole calculator first.** The installer writes straight into flash, and an earlier build of it left a real calculator with an invalid OS. That bug is fixed and the installer refuses to write when it sees it, but a backup costs nothing.
+- **Fluxion is about 1 MB** on the calculator now (the CE build is 1,012,832 bytes), so check you have the archive room before sending it.
+
+### Not yet
+
+- No graphs, no matrices, and variables are still one letter (`xiy` is x times i times y).
+- The curly ƒ is the desktop's, the calculators draw a plain f.
+- A few things are slow or skipped on the calculator: `x^2/(x^5+1)` and `x^m/(x^12+1)`, and `limit(2 3^x/5^x, x, inf)` isn't solved.
 
 ## v0.2.0 - 2026-11-29
 

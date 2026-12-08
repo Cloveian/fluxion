@@ -15,3 +15,7 @@ taylor: window c sin xt right , 0 , 5 enter
 area: window d 2 xt , xt x^2 , 0 , 1 enter
 by-parts: window 3 xt 2nd ln xt right enter
 trig-roots: y= 3 sin xt right + cos xt right 2nd math 1 , xt enter
+given: window d h window 3 alpha cos down 1 up 5 right right right right right 2nd math 9 . 2 , window 3 alpha cos down 4 up 5 right right right right right 2nd math 3 . 8 , window 3 alpha cos down 1 up 4 right right right right right enter
+define-f: alpha cos ( xt ) 2nd math xt x^2 + 1 enter alpha cos ( 3 ) enter
+quartic: window 3 1 alpha xt xt ^ 4 right + 1 down 0 up 1 enter
+exp-equation: y= 3 3 ^ ( xt + 1 ) right - 3 ^ xt right 2nd math 1 8 , xt enter
