@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <math.h>
+#include <time.h>
 
 #include "../parser.h"
 #include "../ast.h"
@@ -1071,6 +1072,12 @@ static bool same_at(pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *var) {
     return same;
 }
 
+unsigned long test_check_us;
+
+static void check_clock_add(clock_t start) {
+    test_check_us += (unsigned long)((clock() - start) * 1000000.0 / CLOCKS_PER_SEC);
+}
+
 /*Fluxion: a / of two numbers anywhere in e, which a simplified tree never has*/
 static bool number_bar(pcas_ast_t *e) {
     pcas_ast_t *k;
@@ -1109,8 +1116,10 @@ static bool differ_by_constant(pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *var) {
 static bool check_or_equal(test_t *t, pcas_ast_t *actual, pcas_ast_t *expected) {
     if(!ast_Compare(actual, expected) && strstr(t->arg1, "integral(") != NULL) {
         pcas_ast_t *x = ast_MakeSymbol(SYM_X);
+        clock_t start = clock();
         bool same = x != NULL && (same_at(actual, expected, x) || (has_symbol(actual, SYM_X) && differ_by_constant(actual, expected, x)));
 
+        check_clock_add(start);
         ast_Cleanup(x);
         if(same)
             return true;
@@ -1123,6 +1132,7 @@ static bool test_antideriv(test_t *t) {
     char src[256];
     pcas_error_t err;
     pcas_ast_t *f, *F, *d, *v, *left[STEPS_FOUND_MAX];
+    clock_t start;
     bool passed;
 
     sprintf(src, "integral(%.200s,%.8s)", t->arg1, t->arg2);
@@ -1137,9 +1147,11 @@ static bool test_antideriv(test_t *t) {
         return false;
     }
     simplify(F, SIMP_ALL);
+    start = clock();
     d = ast_Copy(F);
     derivative(d, v, v);
     passed = steps_find(F, OP_INTEGRAL, left, 0) == 0 && same_at(d, f, v) && !pcas_cancelled;
+    check_clock_add(start);
     if(!passed) {
         char got[256] = "";
 

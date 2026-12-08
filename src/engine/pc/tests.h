@@ -54,6 +54,8 @@ test_t *test_Parse(char *line);
 test_t **test_Load(char *file, unsigned *len);
 
 bool test_Run(test_t *t);
+/*Fluxion: us test_Run spent checking an answer (numeric compare, d/dx of an antiderivative), budget takes it off*/
+extern unsigned long test_check_us;
 void test_Cleanup(test_t *t);
 void test_CleanupArr(test_t **arr, unsigned len);
 void test_Print(test_t *t);
