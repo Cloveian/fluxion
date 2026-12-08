@@ -617,7 +617,7 @@ static bool take_common(pcas_ast_t *e) {
 
     if(g != NULL)
         simplify(g, SIMP_ALL ^ SIMP_ID_ALL); /*what gcd() does to its answer*/
-    if(g == NULL || is_ast_int(g, 1) || (isoptype(g, OP_DIV) && ast_ChildGet(g, 1)->type != NODE_NUMBER)) { /*a shared 1/(X+3) is comdenom's, 1/2 is fine*/
+    if(g == NULL || is_ast_int(g, 1) || (isoptype(g, OP_DIV) && (ast_ChildGet(g, 1) == NULL || ast_ChildGet(g, 1)->type != NODE_NUMBER))) { /*a shared 1/(X+3) is comdenom's, 1/2 is fine*/
         ast_Cleanup(g);
         return false;
     }
