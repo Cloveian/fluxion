@@ -8,6 +8,9 @@ step() { # name, then the command. its output (a diff, or the test log) goes to 
     n=$1; shift
     ( "$@" > "$D/$n" 2>&1 || echo FAILED >> "$D/$n" ) &
 }
+lines() { # script, binary: a process per line of its .cmds file
+    sh test/par.sh "test/$1.sh" "$2" "test/$1.cmds" 2>&1 | diff - "test/$1.expected"
+}
 cmp() { # script, binary, expected
     sh "test/$1.sh" "$2" 2>&1 | diff - "test/$3.expected"
 }
@@ -35,11 +38,11 @@ step fluxion par_fluxion
 step masks ./build-pc/identity-masks
 step layers python3 tools/layers.py
 step keys cmp keys_pc_scenarios build-pc/keys-pc-test keys_pc
-step answers cmp app_answers build-pc/fluxion-app app_answers
-step steps cmp app_steps build-pc/fluxion-app app_steps
-step typed cmp app_typed build-pc/fluxion-desktop app_typed
+step answers lines app_answers build-pc/fluxion-app
+step steps lines app_steps build-pc/fluxion-app
+step typed lines app_typed build-pc/fluxion-desktop
 step paste cmp app_paste build-pc/fluxion-desktop app_paste
-step funcs cmp app_funcs build-pc/fluxion-desktop app_funcs
+step funcs lines app_funcs build-pc/fluxion-desktop
 step cache cmp app_cache build-pc/fluxion-desktop app_cache
 step tmpl cmp editor_tmpl build-pc/editor-test editor_tmpl
 step keypad cmp keypad build-pc/fluxion-desktop keypad

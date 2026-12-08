@@ -3,7 +3,7 @@
 # typed in, not pasted: ^ and / open templates that stay open till a right arrow, {R} in a line, and - after an operator is a negate
 # usage: sh test/app_typed.sh build-pc/fluxion-desktop > out, make test diffs it with test/app_typed.expected
 B=$(realpath "$1")
-CMDS=$(realpath "$(dirname "$0")/app_typed.cmds")
+CMDS=${CMDS_FILE:-$(realpath "$(dirname "$0")/app_typed.cmds")} # test/par.sh hands it one line
 D=$(mktemp -d) || exit 1
 trap 'rm -rf "$D"' EXIT
 cd "$D" || exit 1
