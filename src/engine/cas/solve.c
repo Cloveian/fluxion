@@ -2317,6 +2317,8 @@ static pcas_ast_t *smaller_base(pcas_ast_t *e, Symbol var, pcas_ast_t *cur) {
     return cur;
 }
 
+#define HALVE_MAX 8 /*sin(8x)=cos(x) takes 0.35 s, sin(12x) 7.7 s to give up*/
+
 /*Fluxion: sin(2h) is 2 sin(h) cos(h), cos(2h) is 2 cos(h)^2 - 1, when the angle with var has an even number in front. true if changed*/
 static bool halve_angles(pcas_ast_t *e, Symbol var) {
     pcas_ast_t *g, *h, *c, *s, *k;
@@ -2327,7 +2329,7 @@ static bool halve_angles(pcas_ast_t *e, Symbol var) {
         return false;
     if((isoptype(e, OP_SIN) || isoptype(e, OP_COS)) && has_symbol(e, var)) {
         g = ast_ChildGet(e, 0);
-        if(isoptype(g, OP_MULT) && whole_number(ast_ChildGet(g, 0), &v) && v >= 2 && v % 2 == 0) {
+        if(isoptype(g, OP_MULT) && whole_number(ast_ChildGet(g, 0), &v) && v >= 2 && v <= HALVE_MAX && v % 2 == 0) {
             h = ast_Copy(g);
             replace_node(ast_ChildGet(h, 0), ast_MakeInt(v / 2));
             simplify(h, SIMP_SOLVE);
