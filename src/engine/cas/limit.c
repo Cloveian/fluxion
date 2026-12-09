@@ -9,6 +9,7 @@
 #define TRIES_MAX 6 /*cancels and l'hopitals before it gives up, (1-cos(x))/x^2 takes 2*/
 #define FAR_CALLS 2000 /*far() calls one limit gets, the test limits use 405 at most*/
 static int far_left; /*whats left of it*/
+#define FAR_NODES 150 /*biggest function it tries, the test ones are 23 nodes and 1/(1+x^4)'s antiderivative 54*/
 
 /*e with var = a and simplified, new. NULL once cancelled or out of memory*/
 static pcas_ast_t *value_at(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t *a) {
@@ -992,7 +993,7 @@ static int far(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
 /*lim at inf or -inf, new. an infinate one only for root*/
 static pcas_ast_t *limit_far(pcas_ast_t *f, pcas_ast_t *var, int side, bool root) {
     pcas_ast_t *g = ast_Copy(f), *v = NULL;
-    int out, outer;
+    int out, outer, room;
 
     if(g == NULL)
         return NULL;
@@ -1004,6 +1005,11 @@ static pcas_ast_t *limit_far(pcas_ast_t *f, pcas_ast_t *var, int side, bool root
         ast_Cleanup(neg);
     }
     simplify(g, SIMP_LIGHT | SIMP_LIKE_TERMS); /*the full one spreads (3x^2+x)/(2x^2-5) into two fractions first, for nothing*/
+    room = FAR_NODES;
+    if(!within(g, &room)) {
+        ast_Cleanup(g);
+        return NULL;
+    }
     outer = far_left; /*a limit inside a limit keeps its own*/
     far_left = FAR_CALLS;
     out = far(g, var, &v, TRIES_MAX);
