@@ -728,14 +728,23 @@ static pcas_ast_t *exp_step(pcas_ast_t *f, pcas_ast_t *x) {
 
 static pcas_ast_t *first_sin_cos(pcas_ast_t *e, pcas_ast_t *x, bool all);
 
-/*a piece none of power_of_u, pythagoras and the x_from_* fixes in usub look at (x^2+1, abs, atan, tan, sec, sinh...)*/
-static bool no_fixups(pcas_ast_t *cand) {
+/*a piece none of power_of_u, pythagoras and the x_from_* fixes in usub look at (x^2+1, (x^2+1)^3, abs, atan, tan, sec, sinh...)*/
+static bool no_fixups(pcas_ast_t *cand, pcas_ast_t *x) {
     OperatorType t;
+    mp_small n;
 
     if(cand->type != NODE_OPERATOR)
         return false;
     t = optype(cand);
-    return t != OP_MULT && t != OP_DIV && t != OP_POW && t != OP_ROOT && t != OP_LOG && t != OP_SIN && t != OP_COS;
+    if(t == OP_POW) { /*power_of_u takes x^k and e^(kx), the roots and ratios take a 1/n power*/
+        if(!has_symbol(ast_ChildGet(cand, 0), x->op.symbol) || ast_Compare(ast_ChildGet(cand, 0), x))
+            return false;
+        for(n = 2; n <= 6; n++)
+            if(is_value(ast_ChildGet(cand, 1), 1, n))
+                return false;
+        return true;
+    }
+    return t != OP_MULT && t != OP_DIV && t != OP_ROOT && t != OP_LOG && t != OP_SIN && t != OP_COS;
 }
 
 /*q = f/g' with g as u after a pass without the identities, does it still have the x. a copy, q is left alone*/
@@ -809,7 +818,7 @@ again:
         if((isoptype(cand[i], OP_TAN) || isoptype(cand[i], OP_COT)) && d != NULL && !has_operator(d, OP_SEC) && !has_operator(d, OP_CSC))
             to_sin_cos(top, false); /*sec^2 over tan's 1/cos^2 wouldn't cancel, cot's slope is csc^2 so those are left alone*/
         q = ast_MakeBinary(OP_DIV, top, d);
-        if(q != NULL && no_fixups(cand[i]) && still_has_x(q, cand[i], u, x)) { /*x_from_* and the rest only work for the pieces above, an x left after the light pass stays*/
+        if(q != NULL && no_fixups(cand[i], x) && still_has_x(q, cand[i], u, x)) { /*x_from_* and the rest only work for the pieces above, an x left after the light pass stays*/
             ast_Cleanup(q);
             continue;
         }
