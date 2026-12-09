@@ -483,6 +483,10 @@ int       mp_rat_compare_value(mp_rat r, mp_small n, mp_small d)
 
   if (d == 1 && mp_rat_is_integer(r)) /*Fluxion: whole against whole, no temporary*/
     return mp_int_compare_value(MP_NUMER_P(r), n);
+  if (d == 1 && n == 0) /*Fluxion: a fraction against 0 is its sign (the bottom is positive)*/
+    return mp_int_compare_zero(MP_NUMER_P(r));
+  if (d == 1 && n == 1) /*Fluxion: p/q against 1 is p against q*/
+    return mp_int_compare(MP_NUMER_P(r), MP_DENOM_P(r));
   if ((res = mp_rat_init(&tmp)) != MP_OK)
     return out;
   if ((res = mp_rat_set_value(&tmp, n, d)) != MP_OK)
