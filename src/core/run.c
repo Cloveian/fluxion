@@ -12,18 +12,13 @@
 #include "core/usage.h"
 #include "core/settings.h"
 #include "core/work.h"
-#include "core/commands/geom.h"
+#include "core/commands/commands.h"
 #include "core/commands/polyfn.h"
 #include "core/commands/calc1.h"
 #include "core/commands/applied.h"
 #include "core/commands/series.h"
 #include "core/commands/given.h"
-#include "core/commands/tri.h"
 #include "core/commands/ineq.h"
-#include "core/commands/conic.h"
-#include "core/commands/piece.h"
-#include "core/commands/shapes.h"
-#include "core/commands/range.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -687,9 +682,7 @@ static bool run_one(editor_t *line, editor_t *shown) {
         core.status = "no = here";
         return false;
     }
-    if(geom_run(cmd, src) || polyfn_run(cmd, src) || tri_run(cmd, src)
-       || conic_run(cmd, src) || piece_run(cmd, src) || shapes_run(cmd, src)
-       || range_run(cmd, src) || calc1_run(cmd, src) || applied_run(cmd, src) || series_run(cmd, src) || given_run(cmd, src)) {
+    if(commands_run(cmd, src)) {
         free(src);
         return true;
     }

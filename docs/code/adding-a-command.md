@@ -12,7 +12,7 @@ A command is a word that goes in front of brackets (`inverse(2x+3)`). All of it 
 
 ## 3. Running it
 
-`run.c` tries the command families in turn (`geom_run`, `polyfn_run`, `tri_run`, `conic_run`, `piece_run`, `shapes_run`, `range_run`, `calc1_run`, `applied_run`, `series_run`, `given_run`). Each takes the command's name and the text between the brackets (cut at its top level commas by `args_read`, the other ways to write them are `args_forms`) and returns false when the name isn't one of theirs. A family is a file in `core/commands/`; a new command goes into the family it is nearest to, a new family gets its own file and one more name in that chain. The answer goes out as an answer model (`core/answer.h`, `ans_text`, `ans_row`, `ans_col`) pushed on the history with `push_ans`, never as a screen, so the shell lays it out for each screen. An error is `push_message("short words", ms)`.
+`run.c` asks `commands_run` (`core/commands/commands.c`), a table of command name -> family run function. Each takes the command's name and the text between the brackets (cut at its top level commas by `args_read`, the other ways to write them are `args_forms`) and returns false when the name isn't one of theirs. A family is a file in `core/commands/`; a new command goes into the family it is nearest to and gets a row in that table, a new family gets its own file and its names in the table. The answer goes out as an answer model (`core/answer.h`, `ans_text`, `ans_row`, `ans_col`) pushed on the history with `push_ans`, never as a screen, so the shell lays it out for each screen. An error is `push_message("short words", ms)`.
 
 ## 4. The steps page (when it has one)
 
