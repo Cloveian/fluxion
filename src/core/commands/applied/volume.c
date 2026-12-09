@@ -116,7 +116,7 @@ static bool opposite_gap(pcas_ast_t *u, pcas_ast_t *w, Symbol var, pcas_ast_t **
 }
 
 /* f and g from a to b turned about axis = c (X or Y). the same letter as var is shells, the other washers. NULL and a message when it can't */
-ans_t *applied_volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c, Symbol var, char axis, const char **message) {
+static ans_t *applied_volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c, Symbol var, char axis, const char **message) {
     pcas_ast_t *d[4], *edge[4 * SOLVE_MAX + 2], *mid, *u, *w, *piece, *total = NULL, *setup;
     double lo, hi, cv, from, to, uv, wv, mv;
     bool shells = axis == (char)var, ok = true;
@@ -198,3 +198,18 @@ ans_t *applied_volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b
     ast_Cleanup(total);
     return col;
 }
+
+static ans_t *volume_calc(applied_job_t *j) {
+    return applied_volume(j->a[0], j->a[1], j->a[2], j->a[3], j->a[4], j->var, j->axis, j->message);
+}
+
+static const char *axis_of(char **piece, Symbol var, char *axis) {
+    /* axis typed y=3 or x=0, cut at the = */
+    *axis = piece[4][0];
+    if((*axis != 'X' && *axis != 'Y') || piece[4][1] != '=' || (var != SYM_X && var != SYM_Y))
+        return applied_volume_cmd.usage;
+    piece[4] += 2;
+    return NULL;
+}
+
+const applied_cmd_t applied_volume_cmd = { "volume", "volume(f, g, a<=x<=b, y=c|x=c)", 5, 6, LETTER_FULL, true, false, NULL, NULL, axis_of, volume_calc };

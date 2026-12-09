@@ -44,7 +44,7 @@ static void absolute_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, Symbol var,
 }
 
 /* the biggest and smallest f gets on [a, b]: at the ends, where f' is 0 and where f' isn't there (a corner). a line each, every point that gets there */
-ans_t *applied_absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *applied_absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *d, *x, *cand[2 * SOLVE_MAX + 2], *y[2 * SOLVE_MAX + 2], *roots[SOLVE_MAX] = { NULL };
     double lo, hi, t, v[2 * SOLVE_MAX + 2], top, bottom, at[2];
     const char *name[2] = { "absolute max", "absolute min" };
@@ -120,3 +120,9 @@ ans_t *applied_absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var,
     ast_Cleanup(d);
     return col;
 }
+
+static ans_t *absolute_calc(applied_job_t *j) {
+    return applied_absolute(j->a[0], j->a[1], j->a[2], j->var, j->message);
+}
+
+const applied_cmd_t applied_absolute_cmd = { "absolute", "absolute(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, absolute_calc };

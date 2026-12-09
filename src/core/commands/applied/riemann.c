@@ -1,6 +1,7 @@
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
+#include "core/args.h"
 #include "core/values.h"
 #include "core/commands/calc1.h"
 #include "core/commands/geom.h"
@@ -54,7 +55,7 @@ static bool riemann_note(steps_t *st, pcas_ast_t *f, Symbol var, pcas_ast_t *a, 
 }
 
 /* n rectanlges under f from a to b, heights from the left end (side -1), the middle (0) or the right end (1) of each. the sum worked out */
-ans_t *applied_riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *count, pcas_ast_t *side, Symbol var, const char **message) {
+static ans_t *applied_riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *count, pcas_ast_t *side, Symbol var, const char **message) {
     pcas_ast_t *width, *sum, *at, *k, *y, *pts[RIEMANN_LIST] = { NULL }, *ys[RIEMANN_LIST] = { NULL };
     double n, s, lo, hi;
     ans_t *out = NULL;
@@ -109,7 +110,7 @@ ans_t *applied_riemann(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *
 }
 
 /* left, middle or right typed out (any case, the e and i come through as the constants) as -1, 0, 1. NULL if it isn't one */
-const char *applied_side_word(const char *s) {
+static const char *applied_side_word(const char *s) {
     static const char *const words[] = { "left", "middle", "right" }, *const values[] = { "-1", "0", "1" };
     int i;
     size_t k;
@@ -122,3 +123,23 @@ const char *applied_side_word(const char *s) {
     }
     return NULL;
 }
+
+static ans_t *riemann_calc(applied_job_t *j) {
+    return applied_riemann(j->a[0], j->a[1], j->a[2], j->a[3], j->a[4], j->var, j->message);
+}
+
+static int middle(char **piece, int n, Symbol *var) {
+    const char *side;
+
+    if(n >= 5 && (side = applied_side_word(piece[4])) != NULL)
+        piece[4] = (char *)side;
+    if(n == 4 || (n == 5 && args_var(piece[4], var, NULL))) {
+        /* no side is the middle */
+        piece[n] = piece[4];
+        piece[4] = (char *)"0";
+        n++;
+    }
+    return n;
+}
+
+const applied_cmd_t applied_riemann_cmd = { "riemann", "riemann(f, a<=x<=b, n [,side])", 5, 6, LETTER_FULL, false, true, NULL, middle, NULL, riemann_calc };

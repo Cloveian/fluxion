@@ -65,7 +65,7 @@ static void area_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *d, 
 }
 
 /* between f and g from a to b, or from where they cross when there's no a and b */
-ans_t *applied_area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *applied_area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *d, *roots[SOLVE_MAX] = { NULL }, *edge[SOLVE_MAX + 2], *total = NULL;
     double lo = 0, hi = 0;
     int n, edges = 0, i;
@@ -109,3 +109,9 @@ ans_t *applied_area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, 
     ast_Cleanup(d);
     return out;
 }
+
+static ans_t *area_calc(applied_job_t *j) {
+    return applied_area(j->a[0], j->a[1], j->parsed > 3 ? j->a[2] : NULL, j->parsed > 3 ? j->a[3] : NULL, j->var, j->message);
+}
+
+const applied_cmd_t applied_area_cmd = { "area", "area(f, g [,a<=x<=b])", 2, 5, LETTER_AREA, true, true, NULL, NULL, NULL, area_calc };

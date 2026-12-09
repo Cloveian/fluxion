@@ -25,7 +25,7 @@ static void mvt_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, pcas_ast_t *a, p
 }
 
 /* the c in (a, b) where f'(c) is the slope from a to b. Rolle's theorem when the two ends of f are level */
-ans_t *applied_mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *applied_mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *d, *eq, *roots[SOLVE_MAX] = { NULL };
     double lo = 0, hi = 0;
     int n, i;
@@ -63,3 +63,9 @@ ans_t *applied_mean_value(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol va
         ast_Cleanup(roots[i]);
     return out;
 }
+
+static ans_t *mvt_calc(applied_job_t *j) {
+    return applied_mean_value(j->a[0], j->a[1], j->a[2], j->var, j->message);
+}
+
+const applied_cmd_t applied_mvt_cmd = { "mvt", "mvt(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, mvt_calc };

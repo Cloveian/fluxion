@@ -5,7 +5,7 @@
 
 /* average( and its steps */
 
-ans_t *applied_average(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *applied_average(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *e, *width;
     ans_t *out;
 
@@ -28,3 +28,9 @@ ans_t *applied_average(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, 
     ast_Cleanup(e);
     return out;
 }
+
+static ans_t *average_calc(applied_job_t *j) {
+    return applied_average(j->a[0], j->a[1], j->a[2], j->var, j->message);
+}
+
+const applied_cmd_t applied_average_cmd = { "average", "average(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, average_calc };

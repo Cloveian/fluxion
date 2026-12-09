@@ -40,7 +40,7 @@ static void continuity_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol va
 }
 
 /* both sides of the limit against the value, and which of the four things it is */
-ans_t *applied_continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
+static ans_t *applied_continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
     /* no f(a) when a bottom is 0 there, simplify says 0/0 is 1 */
     pcas_ast_t *left = limit_at(f, var, a, -1), *right = limit_at(f, var, a, 1), *at = bottom_zero(f, var, a) ? NULL : value_at(f, var, a);
     double l = 0, r = 0, v = 0;
@@ -71,3 +71,9 @@ ans_t *applied_continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char *
     ast_Cleanup(at);
     return col;
 }
+
+static ans_t *continuous_calc(applied_job_t *j) {
+    return applied_continuity(j->a[0], j->a[1], j->var, j->message);
+}
+
+const applied_cmd_t applied_continuous_cmd = { "continuous", "continuous(f, x=a)", 2, 3, LETTER_FULL, false, true, NULL, NULL, NULL, continuous_calc };

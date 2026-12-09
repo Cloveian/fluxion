@@ -31,7 +31,7 @@ static pcas_ast_t *limit_over_h(pcas_ast_t *num, Symbol h) {
     return lim;
 }
 
-ans_t *applied_definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
+static ans_t *applied_definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
     static const Symbol spare[] = { SYM_H, SYM_K, SYM_J, SYM_M };
     static const char *const names[2][3] = { { "f(x+h) =", "f(x+h)-f(x) =", "f'(x) =" }, { "f(a+h) =", "f(a+h)-f(a) =", "f'(a) =" } };
     pcas_ast_t *at, *plus, *shifted, *level, *letter, *lim, *setup, *raw;
@@ -95,3 +95,17 @@ ans_t *applied_definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char *
     ast_Cleanup(setup);
     return col;
 }
+
+static ans_t *definition_calc(applied_job_t *j) {
+    return applied_definition(j->a[0], j->parsed > 1 ? j->a[1] : NULL, j->var, j->message);
+}
+
+static int add_x(char **piece, int n) {
+    if(n == 1) {
+        piece[1] = (char *)"X"; /* f' of x */
+        n = 2;
+    }
+    return n;
+}
+
+const applied_cmd_t applied_definition_cmd = { "definition", "definition(f [,x=a])", 1, 3, LETTER_ALWAYS, false, true, add_x, NULL, NULL, definition_calc };

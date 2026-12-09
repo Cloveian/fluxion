@@ -8,7 +8,7 @@
 /* tosum( */
 
 /* the integral as the limit of right-endpoint sums: lim n->inf sum k = 1..n of f(a + k(b - a)/n) (b - a)/n */
-ans_t *applied_tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *applied_tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *width, *at, *body, *x, *i = ast_MakeSymbol(SYM_K), *n = ast_MakeSymbol(SYM_N), *one = ast_MakeInt(1), *step;
     ans_t *row, *sigma, *to, *sub = ans_sub(), *bracket = ans_parens();
     char arrow[2] = { CH_ARROW, '\0' }, inf[2] = { CH_INF, '\0' };
@@ -82,3 +82,9 @@ ans_t *applied_tosum(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, co
     }
     return row;
 }
+
+static ans_t *tosum_calc(applied_job_t *j) {
+    return applied_tosum(j->a[0], j->a[1], j->a[2], j->var, j->message);
+}
+
+const applied_cmd_t applied_tosum_cmd = { "tosum", "tosum(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, tosum_calc };

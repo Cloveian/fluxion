@@ -71,7 +71,7 @@ static void newton_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *d, pcas_ast_t *x
 }
 
 /* x2 to xn of Newton's method from x1, x - f(x)/f'(x), as decimals cuz the exact ones swell every step */
-ans_t *applied_newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol var, const char **message) {
+static ans_t *applied_newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol var, const char **message) {
     pcas_ast_t *d = derive(f, var, 1), *letter;
     char text[48];
     double n, x, fx, dx;
@@ -114,3 +114,9 @@ ans_t *applied_newton(pcas_ast_t *f, pcas_ast_t *x1, pcas_ast_t *count, Symbol v
     ast_Cleanup(d);
     return col;
 }
+
+static ans_t *newton_calc(applied_job_t *j) {
+    return applied_newton(j->a[0], j->a[1], j->a[2], j->var, j->message);
+}
+
+const applied_cmd_t applied_newton_cmd = { "newton", "newton(f, x=x1, n)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, newton_calc };

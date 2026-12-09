@@ -4,7 +4,7 @@
 /* toint( */
 
 /* lim of the sum as the integral it turns into, f(x) dx from a to b, written out and then worked */
-ans_t *applied_toint(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
+static ans_t *applied_toint(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *setup = applied_integral_of(ast_Copy(f), var, a, b), *e = ast_Copy(setup);
     ans_t *col = NULL, *shown, *value;
 
@@ -22,3 +22,9 @@ ans_t *applied_toint(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symbol var, co
     ast_Cleanup(e);
     return col;
 }
+
+static ans_t *toint_calc(applied_job_t *j) {
+    return applied_toint(j->a[0], j->a[1], j->a[2], j->var, j->message);
+}
+
+const applied_cmd_t applied_toint_cmd = { "toint", "toint(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, toint_calc };

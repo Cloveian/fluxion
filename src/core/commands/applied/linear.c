@@ -8,7 +8,7 @@
 /* linear( */
 
 /* the tangent line at a, what it says at x0 and what f really is there */
-ans_t *applied_linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, const char **message) {
+static ans_t *applied_linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, const char **message) {
     pcas_ast_t *m = slope_at(f, var, a, message), *line, *est, *real;
     ans_t *col = NULL;
 
@@ -46,3 +46,9 @@ ans_t *applied_linear(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *x0, Symbol var, 
     ast_Cleanup(real);
     return col;
 }
+
+static ans_t *linear_calc(applied_job_t *j) {
+    return applied_linear(j->a[0], j->a[1], j->a[2], j->var, j->message);
+}
+
+const applied_cmd_t applied_linear_cmd = { "linear", "linear(f, x=a, x0)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, linear_calc };

@@ -26,7 +26,7 @@ static void differential_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, pcas_as
     ast_Cleanup(x);
 }
 
-ans_t *applied_differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol var, const char **message) {
+static ans_t *applied_differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol var, const char **message) {
     pcas_ast_t *m = slope_at(f, var, a, message), *dy, *to, *change, *typed;
     ans_t *col = NULL;
 
@@ -54,3 +54,10 @@ ans_t *applied_differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx, Symbol
     ast_Cleanup(to);
     return col;
 }
+
+static ans_t *delta_calc(applied_job_t *j) {
+    return applied_differential(j->a[0], j->a[1], j->a[2], j->var, j->message);
+}
+
+/* "differential" is a letter too long for the editor's function node */
+const applied_cmd_t applied_delta_cmd = { "delta", "delta(f, x=a, dx)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, delta_calc };

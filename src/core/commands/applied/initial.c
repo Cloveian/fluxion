@@ -183,7 +183,7 @@ static void initial3_note(steps_t *st, pcas_ast_t *g, pcas_ast_t *g2, pcas_ast_t
 }
 
 /* f from f' or f'' (order 1 or 2). c has a, A for f(a) = A, then for order 2 B for f'(a) = B or b, B for f(b) = B */
-ans_t *applied_initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol var, const char **message) {
+static ans_t *applied_initial(pcas_ast_t *g, int order, pcas_ast_t **c, int nc, Symbol var, const char **message) {
     pcas_ast_t *g1 = antiderivative_of(g, var), *g2 = NULL, *slope = NULL, *f = NULL, *level;
     ans_t *out = NULL;
     bool bad;
@@ -288,7 +288,7 @@ static int initial_points(char **piece, int n) {
 }
 
 /* initial(g, f(a) = A) is (g, 1, a, A) and initial(g, f(a) = A, f(b) = B) is (g, 2, a, A, b, B), the letter on the end stays. new count */
-int applied_initial_forms(char **piece, int n) {
+static int applied_initial_forms(char **piece, int n) {
     char *at[2], *val[2], *out[ARGS_MAX + 1];
     int k = 0, m = 0, i;
 
@@ -307,3 +307,16 @@ int applied_initial_forms(char **piece, int n) {
     memcpy(piece, out, (size_t)m * sizeof out[0]);
     return m;
 }
+
+static ans_t *initial_calc(applied_job_t *j) {
+    double order;
+
+    /* f' takes a, A. f'' takes a, A, B or a, A, b, B */
+    if(!approx_double(j->a[1], &order) || !((order == 1 && j->parsed == 4) || (order == 2 && (j->parsed == 5 || j->parsed == 6)))) {
+        *j->message = applied_initial_cmd.usage;
+        return NULL;
+    }
+    return applied_initial(j->a[0], (int)order, j->a + 2, j->parsed - 2, j->var, j->message);
+}
+
+const applied_cmd_t applied_initial_cmd = { "initial", "initial(g, f(a)=A [,f(b)=B])", 4, 7, LETTER_INITIAL, false, false, applied_initial_forms, NULL, NULL, initial_calc };
