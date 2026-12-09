@@ -138,6 +138,7 @@ pcas_ast_t *ast_MakeInt(mp_small n); /*Fluxion*/
 pcas_ast_t *ast_MakeFraction(mp_small p, mp_small q); /*Fluxion: the number p/q*/
 pcas_ast_t *ast_SplitFraction(pcas_ast_t *e); /*Fluxion: 3/4 as the DIV of 3 and 4, a new tree*/
 bool ast_IsSplittable(pcas_ast_t *e); /*Fluxion: a plain fraction number, what ast_SplitFraction takes*/
+unsigned long ast_Hash(pcas_ast_t *e, unsigned long seed); /*Fluxion: the tree as one number, two seeds make a 64 bit key (a long is 32 bits on the CE)*/
 pcas_ast_t *ast_MakeApprox(mp_rat num); /*Fluxion: a rounded number*/
 pcas_ast_t *ast_MakeSymbol(Symbol symbol);
 

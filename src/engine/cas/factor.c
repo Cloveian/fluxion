@@ -706,37 +706,6 @@ static bool letter_div(pcas_ast_t *p) {
     return isoptype(p, OP_DIV) && ast_ChildGet(p, 1)->type != NODE_NUMBER;
 }
 
-/*Fluxion: a tree as a hash, shape and values. two seeds make the pair memo's key*/
-static unsigned long hash_tree(pcas_ast_t *e, unsigned long h) {
-    pcas_ast_t *k;
-    mp_size i;
-
-#define HASH_MIX(x) (h = (h ^ (unsigned long)(x)) * 16777619UL)
-    if(e == NULL)
-        return HASH_MIX(0xFF);
-    HASH_MIX(e->type);
-    if(e->type == NODE_SYMBOL) {
-        HASH_MIX(e->op.symbol);
-    } else if(e->type == NODE_NUMBER) {
-        mp_int top = mp_rat_numer_ref(e->op.num), bottom = mp_rat_denom_ref(e->op.num);
-
-        HASH_MIX(e->op.number.approx);
-        HASH_MIX(MP_SIGN(top));
-        for(i = 0; i < MP_USED(top); i++)
-            HASH_MIX(MP_DIGITS(top)[i]);
-        HASH_MIX(0xFE);
-        for(i = 0; i < MP_USED(bottom); i++)
-            HASH_MIX(MP_DIGITS(bottom)[i]);
-    } else {
-        HASH_MIX(optype(e));
-        for(k = opbase(e); k != NULL; k = k->next)
-            h = hash_tree(k, h);
-        HASH_MIX(0xFD); /*where the children stop*/
-    }
-#undef HASH_MIX
-    return h;
-}
-
 /*Fluxion: pairs of terms factor_addition looked at and found nothing to take out. most of the pairs it sees (82 to 95% in the slow integrals) are ones it saw a pass ago, and the gcd on them was half the run time*/
 #define PAIR_MEMO 256
 #define PAIR_TERMS 32 /*terms of a sum past this just skip the memo*/
@@ -806,8 +775,8 @@ bool factor_addition(pcas_ast_t *e, unsigned char flags) {
         bool memo = terms <= PAIR_TERMS; /*off once the sum changes, the indexes move*/
 
         for(i = 0; memo && i < terms; i++) {
-            h1[i] = hash_tree(ast_ChildGet(e, i), 2166136261UL);
-            h2[i] = hash_tree(ast_ChildGet(e, i), 0x9747b28cUL);
+            h1[i] = ast_Hash(ast_ChildGet(e, i), 2166136261UL);
+            h2[i] = ast_Hash(ast_ChildGet(e, i), 0x9747b28cUL);
         }
 
         for(i = 0; i < ast_ChildLength(e) && !pcas_check(); i++) {

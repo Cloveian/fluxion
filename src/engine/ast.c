@@ -137,6 +137,37 @@ pcas_ast_t *ast_SplitFraction(pcas_ast_t *e) {
     return ret;
 }
 
+/*FNV style, shape and values. a number counts as it is written (approx and all), 2/4 and 1/2 hash apart*/
+unsigned long ast_Hash(pcas_ast_t *e, unsigned long h) {
+    pcas_ast_t *k;
+    mp_size i;
+
+#define HASH_MIX(x) (h = (h ^ (unsigned long)(x)) * 16777619UL)
+    if(e == NULL)
+        return HASH_MIX(0xFF);
+    HASH_MIX(e->type);
+    if(e->type == NODE_SYMBOL) {
+        HASH_MIX(e->op.symbol);
+    } else if(e->type == NODE_NUMBER) {
+        mp_int top = mp_rat_numer_ref(e->op.num), bottom = mp_rat_denom_ref(e->op.num);
+
+        HASH_MIX(e->op.number.approx);
+        HASH_MIX(MP_SIGN(top));
+        for(i = 0; i < MP_USED(top); i++)
+            HASH_MIX(MP_DIGITS(top)[i]);
+        HASH_MIX(0xFE);
+        for(i = 0; i < MP_USED(bottom); i++)
+            HASH_MIX(MP_DIGITS(bottom)[i]);
+    } else {
+        HASH_MIX(optype(e));
+        for(k = opbase(e); k != NULL; k = k->next)
+            h = ast_Hash(k, h);
+        HASH_MIX(0xFD); /*where the children stop*/
+    }
+#undef HASH_MIX
+    return h;
+}
+
 pcas_ast_t *ast_MakeApprox(mp_rat num) {
     pcas_ast_t *ret = ast_MakeNumber(num);
 
