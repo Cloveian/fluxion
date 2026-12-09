@@ -679,12 +679,39 @@ static int far_conjugate(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tri
     return out;
 }
 
+/*ln(a) - ln(b) as ln(a/b), the logs of anything that grows are positive. FAR_NONE for any other shape*/
+static int far_logs(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
+    pcas_ast_t *t, *pos = NULL, *neg = NULL, *q;
+    int out;
+
+    if(!isoptype(e, OP_ADD) || ast_ChildLength(e) != 2)
+        return FAR_NONE;
+    for(t = ast_ChildGet(e, 0); t != NULL; t = t->next) {
+        if(isoptype(t, OP_LOG) && pos == NULL)
+            pos = t;
+        else if(isoptype(t, OP_MULT) && ast_ChildLength(t) == 2 && is_ast_int(ast_ChildGet(t, 0), -1) && isoptype(ast_ChildGet(t, 1), OP_LOG) && neg == NULL)
+            neg = ast_ChildGet(t, 1);
+        else
+            return FAR_NONE;
+    }
+    if(pos == NULL || neg == NULL || !ast_Compare(ast_ChildGet(pos, 0), ast_ChildGet(neg, 0)))
+        return FAR_NONE;
+    q = ast_MakeBinary(OP_LOG, ast_Copy(ast_ChildGet(pos, 0)), ast_MakeBinary(OP_DIV, ast_Copy(ast_ChildGet(pos, 1)), ast_Copy(ast_ChildGet(neg, 1))));
+    if(q == NULL)
+        return FAR_NONE;
+    out = far(q, var, v, tries - 1);
+    ast_Cleanup(q);
+    return out;
+}
+
 /*inf - inf. by the top terms if they don't cancel, else the conjugate, else as one fraction, else up over down*/
 static int far_gap(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     pcas_ast_t *lead = NULL, *g, *up, *down, *c, *r = NULL;
     deg_t deg;
     int out = FAR_NONE, s, f, room;
 
+    if(tries > 0 && (out = far_logs(e, var, v, tries)) != FAR_NONE) /*before the top terms, ln(2x) - ln(x) has the same ones*/
+        return out;
     if(growth(e, var, &deg, &lead)) {
         s = sign_of(lead);
         ast_Cleanup(lead);
