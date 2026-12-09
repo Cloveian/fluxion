@@ -171,8 +171,19 @@ bool simplify_rational(pcas_ast_t *e) {
                 (A / B) * C = (C * A) / B
             */
             else if(optype(e) == OP_MULT) {
-                pcas_ast_t *mult, *num_copy, *den_copy, *outer;
-                unsigned j;
+                pcas_ast_t *mult, *num_copy, *den_copy, *outer, *k;
+                unsigned j, fractions = 0;
+
+                /*Fluxion: only the 1/2 and this bar, nothing to move, counted before the copies*/
+                for(k = opbase(e); k != NULL; k = k->next)
+                    if(k->type == NODE_NUMBER && !mp_rat_is_integer(k->op.num))
+                        fractions++;
+                if(child_num->type == NODE_NUMBER && !mp_rat_is_integer(child_num->op.num))
+                    fractions++;
+                if(fractions > 0 && ast_ChildLength(e) == fractions + 1) {
+                    changed |= simplify_rational(child);
+                    continue;
+                }
 
                 mult = ast_Copy(e);
                 num_copy = ast_Copy(child_num);
@@ -194,28 +205,20 @@ bool simplify_rational(pcas_ast_t *e) {
                     else
                         j++;
                 }
-                if(ast_ChildLength(outer) > 0 && ast_ChildLength(mult) == 1 && ast_ChildLength(e) == ast_ChildLength(outer) + 1) {
-                    /*only the 1/2 and this bar, nothing to move*/
+                if(ast_ChildLength(outer) == 0) {
                     ast_Cleanup(outer);
-                    ast_Cleanup(mult);
-                    ast_Cleanup(den_copy);
-                    changed |= simplify_rational(child);
+                    replace_node(e, ast_MakeBinary(OP_DIV, mult, den_copy));
+                    /*Continue to simplify the other multiplication nodes now that our type has changed*/
+                    simplify_rational(mult);
+                    simplify_rational(ast_ChildGetLast(e));
                 } else {
-                    if(ast_ChildLength(outer) == 0) {
-                        ast_Cleanup(outer);
-                        replace_node(e, ast_MakeBinary(OP_DIV, mult, den_copy));
-                        /*Continue to simplify the other multiplication nodes now that our type has changed*/
-                        simplify_rational(mult);
-                        simplify_rational(ast_ChildGetLast(e));
-                    } else {
-                        ast_ChildAppend(outer, ast_MakeBinary(OP_DIV, mult, den_copy));
-                        replace_node(e, outer);
-                        simplify_rational(mult);
-                        simplify_rational(ast_ChildGetLast(ast_ChildGetLast(e)));
-                    }
-                    changed = true;
-                    i--;
+                    ast_ChildAppend(outer, ast_MakeBinary(OP_DIV, mult, den_copy));
+                    replace_node(e, outer);
+                    simplify_rational(mult);
+                    simplify_rational(ast_ChildGetLast(ast_ChildGetLast(e)));
                 }
+                changed = true;
+                i--;
             } else {
                 changed |= simplify_rational(child);
             }
