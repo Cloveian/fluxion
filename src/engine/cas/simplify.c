@@ -1705,8 +1705,10 @@ bool simplify(pcas_ast_t *e, unsigned short flags) {
 
         /*Fluxion: a pass ending on a tree an earlier pass ended on is a loop (expand and an identity undoing each other, (3/X-Y/2)^(X^2-i/sqrt(2)))*/
         if(intermediate_change && ++passes > CYCLE_AFTER) {
-            unsigned long one = ast_Hash(e, 2166136261UL), two = ast_Hash(e, 0x9747b28cUL);
+            unsigned long one = 2166136261UL, two = 0x9747b28cUL;
             unsigned k;
+
+            ast_Hash(e, &one, &two);
 
             for(k = 0; k < CYCLE_RING && !(ring_one[k] == one && ring_two[k] == two); k++)
                 ;

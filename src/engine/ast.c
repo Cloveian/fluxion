@@ -137,14 +137,21 @@ pcas_ast_t *ast_SplitFraction(pcas_ast_t *e) {
     return ret;
 }
 
-/*FNV style, shape and values. a number counts as it is written (approx and all), 2/4 and 1/2 hash apart*/
-unsigned long ast_Hash(pcas_ast_t *e, unsigned long h) {
+/*one at a time style, shifts and adds only (a 32 bit multiply is a library call on the CE). a gets each word first thing, b scrambles it its own way*/
+#define HASH_MIX(x) do { \
+        unsigned long w_ = (unsigned long)(x); \
+        *a += w_; *a += *a << 10; *a ^= *a >> 6; \
+        *b ^= w_; *b += *b << 7; *b ^= *b >> 9; \
+    } while(0)
+
+static void hash_walk(pcas_ast_t *e, unsigned long *a, unsigned long *b) {
     pcas_ast_t *k;
     mp_size i;
 
-#define HASH_MIX(x) (h = (h ^ (unsigned long)(x)) * 16777619UL)
-    if(e == NULL)
-        return HASH_MIX(0xFF);
+    if(e == NULL) {
+        HASH_MIX(0xFF);
+        return;
+    }
     HASH_MIX(e->type);
     if(e->type == NODE_SYMBOL) {
         HASH_MIX(e->op.symbol);
@@ -161,11 +168,17 @@ unsigned long ast_Hash(pcas_ast_t *e, unsigned long h) {
     } else {
         HASH_MIX(optype(e));
         for(k = opbase(e); k != NULL; k = k->next)
-            h = ast_Hash(k, h);
+            hash_walk(k, a, b);
         HASH_MIX(0xFD); /*where the children stop*/
     }
+}
 #undef HASH_MIX
-    return h;
+
+/*shape and values in one walk, two hashes from the two seeds in *a and *b. a number counts as it is written (approx and all), 2/4 and 1/2 hash apart*/
+void ast_Hash(pcas_ast_t *e, unsigned long *a, unsigned long *b) {
+    hash_walk(e, a, b);
+    *a += *a << 3; *a ^= *a >> 11; *a += *a << 15; /*the last word hasn't spread yet*/
+    *b += *b << 3; *b ^= *b >> 11; *b += *b << 15;
 }
 
 pcas_ast_t *ast_MakeApprox(mp_rat num) {

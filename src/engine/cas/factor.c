@@ -858,8 +858,9 @@ bool factor_addition(pcas_ast_t *e, unsigned char flags) {
         bool dirty = true, altered = false; /*a_next is the next a while the sum hasn't changed*/
 
         for(i = 0; memo && i < terms; i++) {
-            h1[i] = ast_Hash(ast_ChildGet(e, i), 2166136261UL);
-            h2[i] = ast_Hash(ast_ChildGet(e, i), 0x9747b28cUL);
+            h1[i] = 2166136261UL;
+            h2[i] = 0x9747b28cUL;
+            ast_Hash(ast_ChildGet(e, i), &h1[i], &h2[i]);
         }
         if(like_only && terms > SIG_TERMS_MIN && terms <= SIG_TERMS_MAX && (sig = pcas_malloc(terms * sizeof *sig)) != NULL)
             for(g = ast_ChildGet(e, 0), i = 0; g != NULL; g = g->next, i++)
