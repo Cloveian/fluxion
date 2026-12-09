@@ -1,5 +1,7 @@
 #include "cas.h"
 
+#include <string.h>
+
 /*Handles gcd for AB, BC gcd = B*/
 static pcas_ast_t *gcd_mult(pcas_ast_t *mult, pcas_ast_t *b) {
     unsigned i;
@@ -704,6 +706,66 @@ static bool letter_div(pcas_ast_t *p) {
     return isoptype(p, OP_DIV) && ast_ChildGet(p, 1)->type != NODE_NUMBER;
 }
 
+/*Fluxion: a tree as a hash, shape and values. two seeds make the pair memo's key*/
+static unsigned long hash_tree(pcas_ast_t *e, unsigned long h) {
+    pcas_ast_t *k;
+    mp_size i;
+
+#define HASH_MIX(x) (h = (h ^ (unsigned long)(x)) * 16777619UL)
+    if(e == NULL)
+        return HASH_MIX(0xFF);
+    HASH_MIX(e->type);
+    if(e->type == NODE_SYMBOL) {
+        HASH_MIX(e->op.symbol);
+    } else if(e->type == NODE_NUMBER) {
+        mp_int top = mp_rat_numer_ref(e->op.num), bottom = mp_rat_denom_ref(e->op.num);
+
+        HASH_MIX(e->op.number.approx);
+        HASH_MIX(MP_SIGN(top));
+        for(i = 0; i < MP_USED(top); i++)
+            HASH_MIX(MP_DIGITS(top)[i]);
+        HASH_MIX(0xFE);
+        for(i = 0; i < MP_USED(bottom); i++)
+            HASH_MIX(MP_DIGITS(bottom)[i]);
+    } else {
+        HASH_MIX(optype(e));
+        for(k = opbase(e); k != NULL; k = k->next)
+            h = hash_tree(k, h);
+        HASH_MIX(0xFD); /*where the children stop*/
+    }
+#undef HASH_MIX
+    return h;
+}
+
+/*Fluxion: pairs of terms factor_addition looked at and found nothing to take out. most of the pairs it sees (82 to 95% in the slow integrals) are ones it saw a pass ago, and the gcd on them was half the run time*/
+#define PAIR_MEMO 256
+#define PAIR_TERMS 32 /*terms of a sum past this just skip the memo*/
+static struct { unsigned long one, two; } pair_memo[PAIR_MEMO];
+static unsigned pair_memo_epoch;
+
+static unsigned pair_slot(unsigned long one, unsigned long two) {
+    return (unsigned)((one ^ (two >> 7)) % PAIR_MEMO);
+}
+
+static bool pair_known(unsigned long one, unsigned long two) {
+    unsigned s = pair_slot(one, two);
+
+    if(pair_memo_epoch != sym_epoch) { /*declared names changed, gm_letter reads them*/
+        memset(pair_memo, 0, sizeof pair_memo);
+        pair_memo_epoch = sym_epoch;
+    }
+    return pair_memo[s].one == one && pair_memo[s].two == two;
+}
+
+static void pair_note(unsigned long one, unsigned long two) {
+    unsigned s = pair_slot(one, two);
+
+    if(pcas_cancelled) /*what gcd gave is thrown away with the rest*/
+        return;
+    pair_memo[s].one = one;
+    pair_memo[s].two = two;
+}
+
 bool factor_addition(pcas_ast_t *e, unsigned char flags) {
     pcas_ast_t *child;
     bool changed = false;
@@ -739,6 +801,14 @@ bool factor_addition(pcas_ast_t *e, unsigned char flags) {
         b need the same letters. checking that first skips the gcd, and the whole simplify
         the gcd does on its answer, for most pairs. 16 terms took 118ms on the PC*/
         bool like_only = !(flags & FAC_SIMPLE_ADDITION_NONEVALUATEABLE);
+        unsigned long h1[PAIR_TERMS], h2[PAIR_TERMS], key1 = 0, key2 = 0;
+        unsigned terms = ast_ChildLength(e);
+        bool memo = terms <= PAIR_TERMS; /*off once the sum changes, the indexes move*/
+
+        for(i = 0; memo && i < terms; i++) {
+            h1[i] = hash_tree(ast_ChildGet(e, i), 2166136261UL);
+            h2[i] = hash_tree(ast_ChildGet(e, i), 0x9747b28cUL);
+        }
 
         for(i = 0; i < ast_ChildLength(e) && !pcas_check(); i++) {
             pcas_ast_t *a = ast_ChildGet(e, i);
@@ -749,6 +819,13 @@ bool factor_addition(pcas_ast_t *e, unsigned char flags) {
 
                 if(like_only && letters(b) != amask)
                     continue;
+
+                if(memo) {
+                    key1 = h1[i] * 1000003UL ^ h1[j];
+                    key2 = ((h2[i] * 1000033UL ^ h2[j]) + (flags & (FAC_SIMPLE_ADDITION_EVALUATEABLE | FAC_SIMPLE_ADDITION_NONEVALUATEABLE)) * 2654435761UL) | 1; /*never 0, that's an empty slot*/
+                    if(pair_known(key1, key2))
+                        continue;
+                }
 
                 g = gcd_same_bottom(a, b);
                 if(g == NULL)
@@ -817,14 +894,19 @@ bool factor_addition(pcas_ast_t *e, unsigned char flags) {
                         ast_Cleanup(g);
 
                         changed = true;
+                        memo = false;
                         break;
                     } else {
                         ast_Cleanup(append);
                         ast_Cleanup(g);
+                        if(memo)
+                            pair_note(key1, key2);
                     }
 
                 } else {
                     ast_Cleanup(g);
+                    if(memo)
+                        pair_note(key1, key2);
                 }
 
             }

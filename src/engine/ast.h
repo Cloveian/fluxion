@@ -150,6 +150,7 @@ const char *sym_name(Symbol s); /*NULL if s isn't a declared name*/
 unsigned sym_read_name(const char *text, unsigned avail, Symbol *s); /*longest declared name at the start, its length or 0*/
 void sym_forget_names(void);
 bool sym_is_variable(Symbol s); /*a letter, theta or a declared name*/
+extern unsigned sym_epoch; /*Fluxion: bumped when the declared names change, caches that depend on them drop what they hold*/
 
 pcas_ast_t *ast_MakeOperator(OperatorType type);
 pcas_ast_t *ast_MakeUnary(OperatorType type, pcas_ast_t *operand);

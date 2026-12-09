@@ -142,6 +142,7 @@ pcas_ast_t *ast_MakeApprox(mp_rat num) {
 }
 
 static char sym_names[SYM_NAMES_MAX][SYM_NAME_LEN + 1];
+unsigned sym_epoch;
 
 Symbol sym_declare(const char *name) {
     unsigned i, n = 0;
@@ -153,6 +154,7 @@ Symbol sym_declare(const char *name) {
     for(i = 0; i < SYM_NAMES_MAX; i++) {
         if(sym_names[i][0] == '\0') {
             memcpy(sym_names[i], name, n + 1);
+            sym_epoch++;
             return (Symbol)(SYM_NAME0 + i);
         }
         if(strcmp(sym_names[i], name) == 0)
@@ -181,6 +183,7 @@ unsigned sym_read_name(const char *text, unsigned avail, Symbol *s) {
 
 void sym_forget_names(void) {
     memset(sym_names, 0, sizeof sym_names);
+    sym_epoch++;
 }
 
 bool sym_is_variable(Symbol s) {
