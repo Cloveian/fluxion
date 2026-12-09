@@ -818,11 +818,8 @@ bool id_ExecuteTable(pcas_ast_t *e, pcas_id_t *table, unsigned table_len, bool r
         memset(table_memo, 0, sizeof table_memo);
         table_memo_epoch = sym_epoch;
     }
-    one = 2166136261UL;
-    two = 0x9747b28cUL;
-    ast_Hash(e, &one, &two);
-    one ^= (unsigned long)(size_t)table >> 3; /*which table, they're apart in memory*/
-    two = (two + recursive) | 1; /*never 0, that's an empty slot*/
+    one = ast_Hash(e, 2166136261UL) ^ ((unsigned long)(size_t)table * 2654435761UL);
+    two = (ast_Hash(e, 0x9747b28cUL) + recursive) | 1; /*never 0, that's an empty slot*/
     slot = (unsigned)((one ^ (two >> 7)) % TABLE_MEMO);
     if(table_memo[slot].one == one && table_memo[slot].two == two)
         return false;
