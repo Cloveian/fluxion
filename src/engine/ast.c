@@ -288,15 +288,24 @@ pcas_ast_t *ast_Copy(pcas_ast_t *e) {
     case NODE_SYMBOL:
         return ast_MakeSymbol(e->op.symbol);
     case NODE_OPERATOR: {
-        pcas_ast_t *copy, *child;
+        pcas_ast_t *copy, *child, *tail = NULL;
 
         copy = ast_MakeOperator(optype(e));
         if(copy == NULL) /*Fluxion: oom, no point copying the children*/
             return NULL;
-        child = opbase(e);
 
-        for(child = opbase(e); child != NULL; child = child->next)
-            ast_ChildAppend(copy, ast_Copy(child));
+        for(child = opbase(e); child != NULL; child = child->next) {
+            pcas_ast_t *c = ast_Copy(child);
+
+            if(c == NULL) /*oom, copy comes up a child short*/
+                continue;
+            c->next = NULL;
+            if(tail == NULL)
+                opbase(copy) = c;
+            else
+                tail->next = c;
+            tail = c;
+        }
 
         return copy;
     }
