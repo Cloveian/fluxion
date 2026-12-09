@@ -1,3 +1,5 @@
+#ifndef FLX_NO_AVERAGE
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -34,3 +36,5 @@ static ans_t *average_calc(applied_job_t *j) {
 }
 
 const applied_cmd_t applied_average_cmd = { "average", "average(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, average_calc };
+
+#endif

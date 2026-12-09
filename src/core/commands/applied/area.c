@@ -1,3 +1,5 @@
+#ifndef FLX_NO_AREA
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -115,3 +117,5 @@ static ans_t *area_calc(applied_job_t *j) {
 }
 
 const applied_cmd_t applied_area_cmd = { "area", "area(f, g [,a<=x<=b])", 2, 5, LETTER_AREA, true, true, NULL, NULL, NULL, area_calc };
+
+#endif

@@ -1,3 +1,5 @@
+#ifndef FLX_NO_TOSUM
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -88,3 +90,5 @@ static ans_t *tosum_calc(applied_job_t *j) {
 }
 
 const applied_cmd_t applied_tosum_cmd = { "tosum", "tosum(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, tosum_calc };
+
+#endif

@@ -1,3 +1,5 @@
+#ifndef FLX_NO_NEWTON
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -120,3 +122,5 @@ static ans_t *newton_calc(applied_job_t *j) {
 }
 
 const applied_cmd_t applied_newton_cmd = { "newton", "newton(f, x=x1, n)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, newton_calc };
+
+#endif

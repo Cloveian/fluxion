@@ -1,3 +1,5 @@
+#ifndef FLX_NO_DELTA
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -61,3 +63,5 @@ static ans_t *delta_calc(applied_job_t *j) {
 
 /* "differential" is a letter too long for the editor's function node */
 const applied_cmd_t applied_delta_cmd = { "delta", "delta(f, x=a, dx)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, delta_calc };
+
+#endif

@@ -1,3 +1,5 @@
+#ifndef FLX_NO_ABSOLUTE
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -126,3 +128,5 @@ static ans_t *absolute_calc(applied_job_t *j) {
 }
 
 const applied_cmd_t applied_absolute_cmd = { "absolute", "absolute(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, absolute_calc };
+
+#endif

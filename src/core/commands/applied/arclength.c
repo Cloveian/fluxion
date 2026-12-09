@@ -1,3 +1,5 @@
+#if !defined(FLX_NO_ARCLENGTH) || !defined(FLX_NO_SURFACE)
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -144,13 +146,20 @@ static ans_t *applied_curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, 
     return col;
 }
 
+#ifndef FLX_NO_ARCLENGTH
 static ans_t *arclength_calc(applied_job_t *j) {
     return applied_curve_length(j->a[0], j->a[1], j->a[2], j->var, false, j->message);
 }
 
+const applied_cmd_t applied_arclength_cmd = { "arclength", "arclength(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, arclength_calc };
+#endif
+
+#ifndef FLX_NO_SURFACE
 static ans_t *surface_calc(applied_job_t *j) {
     return applied_curve_length(j->a[0], j->a[1], j->a[2], j->var, true, j->message);
 }
 
-const applied_cmd_t applied_arclength_cmd = { "arclength", "arclength(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, arclength_calc };
 const applied_cmd_t applied_surface_cmd = { "surface", "surface(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, surface_calc };
+#endif
+
+#endif

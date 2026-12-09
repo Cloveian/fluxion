@@ -16,6 +16,12 @@
 #
 # CE, PC and nspire goals don't mix in one call, the CE toolchain has its own test and clean
 
+# NO="volume tangent" leaves those commands out of the build (names as typed in the editor), the same -DFLX_NO_VOLUME the sources check.
+# the PC objects notice when it changes, the web and nspire ones need a clean first
+NO ?=
+NO_FLAGS := $(foreach n,$(NO),-DFLX_NO_$(shell echo $(n) | tr a-z A-Z))
+NO_STAMP = build-pc/no.stamp
+
 PC_PHONY = pc run test budget web clean-pc
 PC_GOALS = $(PC_PHONY) build-pc/% build-web/% build-web-nspire/% web/%
 NSPIRE_GOALS = nspire clean-nspire build-nspire/% bin-nspire/%
@@ -40,7 +46,7 @@ else ifneq ($(filter $(PC_GOALS),$(MAKECMDGOALS)),)
 # the engine is C89, and COMPILE_PC switches on the PC-only code.
 
 CC      = gcc
-CFLAGS  = -std=c89 -pedantic -g -O1 -DCOMPILE_PC -DDEBUG -Wall -Isrc/engine -Isrc -MMD -MP
+CFLAGS  = -std=c89 -pedantic -g -O1 -DCOMPILE_PC -DDEBUG -Wall -Isrc/engine -Isrc -MMD -MP $(NO_FLAGS)
 LDLIBS  = -lm
 
 SRCDIR  = src/engine
@@ -59,15 +65,23 @@ $(TARGET): $(OBJECTS)
 	@mkdir -p $(@D)
 	$(CC) $(OBJECTS) $(LDLIBS) -o $@
 
-$(OBJDIR)/%.o: $(SRCDIR)/%.c
+$(OBJDIR)/%.o: $(SRCDIR)/%.c $(NO_STAMP)
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c $< -o $@
+
+# touched only when NO changed, so the objects rebuild then and not otherwise
+$(NO_STAMP): FORCE
+	@mkdir -p $(@D)
+	@echo '$(NO)' | cmp -s - $@ || echo '$(NO)' > $@
+
+FORCE:
+.PHONY: FORCE
 
 # Fluxion's own code (render, device): C99, more warnings, SDL3 for the window
 SDL_CFLAGS := $(shell pkg-config --cflags sdl3)
 SDL_LIBS   := $(shell pkg-config --libs sdl3)
 FLUX_CFLAGS = -std=c99 -g -O1 -DCOMPILE_PC -DED_REDO -Wall -Wextra -Wno-missing-field-initializers \
-              -Isrc/engine -Isrc -MMD -MP $(SDL_CFLAGS)
+              -Isrc/engine -Isrc -MMD -MP $(SDL_CFLAGS) $(NO_FLAGS)
 
 FLUX_SOURCES := $(wildcard src/render/*.c) $(wildcard src/device/*/*.c) $(wildcard src/input/*.c) \
                 $(wildcard src/editor/*.c) $(wildcard src/core/*.c) $(wildcard src/core/commands/*.c) $(wildcard src/core/commands/*/*.c) $(wildcard src/shell/*.c)
@@ -76,7 +90,7 @@ FLUX_OBJECTS := $(FLUX_SOURCES:src/%.c=build-pc/obj-flux/%.o)
 FLUX_KEYPAD_OBJECTS := $(filter-out %/pc_input.o,$(FLUX_OBJECTS))
 FLUX_DESKTOP_OBJECTS := $(filter-out %/keypad_input.o,$(FLUX_OBJECTS))
 
-build-pc/obj-flux/%.o: src/%.c
+build-pc/obj-flux/%.o: src/%.c $(NO_STAMP)
 	@mkdir -p $(@D)
 	$(CC) $(FLUX_CFLAGS) -c $< -o $@
 
@@ -102,7 +116,7 @@ build-pc/fluxion-app: src/main_pc.c $(FLUX_KEYPAD_OBJECTS) $(ENGINE_OBJECTS)
 
 # the app with the nspire's keys, headless, so the page's nspire demos play on the pc: python3 tools/check_demos.py nspire
 NSPIRE_PC_OBJECTS := $(patsubst build-pc/obj-flux/%,build-pc/obj-nspire/%,$(filter-out %/pc_input.o %/window_pc.o build-pc/obj-flux/device/nspire/%,$(FLUX_OBJECTS)))
-build-pc/obj-nspire/%.o: src/%.c
+build-pc/obj-nspire/%.o: src/%.c $(NO_STAMP)
 	@mkdir -p $(@D)
 	$(CC) $(FLUX_CFLAGS) -D_TINSPIRE -c $< -o $@
 build-pc/fluxion-app-nspire: src/main_pc.c test/window_stub.c $(NSPIRE_PC_OBJECTS) $(ENGINE_OBJECTS)
@@ -123,7 +137,7 @@ build-pc/keys-pc-test: test/keys_pc_test.c $(FLUX_KEYPAD_OBJECTS) $(ENGINE_OBJEC
 # the app in a browser, for the showcase page: make web -> web/build/
 # same code, web.c stands in for the SDL bits. asyncify so keys_wait() can block
 EMCC ?= emcc
-WEB_FLAGS = -O2 -DCOMPILE_PC -Isrc/engine -Isrc -MMD -MP
+WEB_FLAGS = -O2 -DCOMPILE_PC -Isrc/engine -Isrc -MMD -MP $(NO_FLAGS)
 WEB_SOURCES := $(filter-out $(SRCDIR)/pc/%,$(SOURCES)) src/main_pc.c \
                $(filter-out src/device/pc/keys_pc%.c src/device/pc/events_pc.c src/device/pc/window_pc.c src/input/pc_input.c,$(FLUX_SOURCES))
 WEB_OBJECTS := $(WEB_SOURCES:src/%.c=build-web/%.o)
@@ -188,7 +202,7 @@ else ifneq ($(filter $(NSPIRE_GOALS),$(MAKECMDGOALS)),)
 # the same code with keys_nspire.c and window_nspire.c in for the SDL bits, like
 # the web build. screen_pc.c's framebuffer, store_pc.c's files and power_pc.c work as they are
 
-NSPIRE_FLAGS = -Os -Wall -Isrc/engine -Isrc -MMD -MP
+NSPIRE_FLAGS = -Os -Wall -Isrc/engine -Isrc -MMD -MP $(NO_FLAGS)
 NSPIRE_SOURCES := $(filter-out src/engine/pc/%,$(wildcard src/engine/*.c src/engine/*/*.c)) src/main.c \
                   $(filter-out src/device/pc/keys_pc%.c src/device/pc/events_pc.c src/device/pc/window_pc.c src/device/web/web.c src/input/pc_input.c, \
                     $(wildcard src/render/*.c src/device/*/*.c src/input/*.c src/editor/*.c src/core/*.c src/core/commands/*.c src/core/commands/*/*.c src/shell/*.c))
@@ -230,14 +244,16 @@ ICON = icon.png
 DESCRIPTION = "Fluxion CAS"
 COMPRESSED = YES
 
-CFLAGS = -Wall -Wextra -Wno-missing-field-initializers -Oz
+CFLAGS = -Wall -Wextra -Wno-missing-field-initializers -Oz $(NO_FLAGS)
 # CFLAGS += -g    # uncomment when debugging, makes the binary way bigger
 CXXFLAGS = -Wall -Wextra -Oz
 
-# the Flash App, own folders so an old program build in obj/ and bin/ stays out of it
+# the Flash App, own folders so an old program build in obj/ and bin/ stays out of it. a NO build gets its own too
 APPLICATION = YES
-OBJDIR = obj-app
-BINDIR = bin-app
+space := $(subst ,, )
+NO_TAG = $(if $(strip $(NO)),-no-$(subst $(space),-,$(strip $(NO))))
+OBJDIR = obj-app$(NO_TAG)
+BINDIR = bin-app$(NO_TAG)
 
 # program build (bin/FLUXION.8xp + appvars) is off, untested for a while. to bring it back drop the three lines above and uncomment, make installer only builds from the app tho
 # NAME = FLUXION

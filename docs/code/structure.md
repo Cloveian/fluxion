@@ -91,6 +91,7 @@ includes only point down: engine and device include nothing outside themselves, 
 - CEmu + relative paths: `-s bin/FLUXION.8xp` silently does nothing if CEmu is already open from another folder. use the full path (VS Code configs use `${workspaceFolder}`)
 - IntelliSense thinks `int` is 32-bit, it's 24-bit on the eZ80. trust the compiler not the editor
 - `make debug` right after a normal build says "nothing to be done", `make clean` first
+- `make pc NO="volume area"` leaves those applied commands out (`-DFLX_NO_VOLUME` and so on, each file in `commands/applied/` is wrapped in its own `#ifndef`, and the table in applied.c skips them). the PC objects rebuild when NO changes, the web and nspire ones need a `make clean` first, and the CE build gets its own `obj-app-no-...` folder
 - over 64 KB the toolchain splits it into a launcher + appvars (3 files to send), `COMPRESSED = YES` keeps it as one `.8xp`
 - engine syntax: capital single letter variables, `_` is subtract, `-` is negate (TI style)
 

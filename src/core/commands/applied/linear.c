@@ -1,3 +1,5 @@
+#ifndef FLX_NO_LINEAR
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -52,3 +54,5 @@ static ans_t *linear_calc(applied_job_t *j) {
 }
 
 const applied_cmd_t applied_linear_cmd = { "linear", "linear(f, x=a, x0)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, linear_calc };
+
+#endif

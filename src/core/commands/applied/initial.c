@@ -1,3 +1,5 @@
+#ifndef FLX_NO_INITIAL
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -320,3 +322,5 @@ static ans_t *initial_calc(applied_job_t *j) {
 }
 
 const applied_cmd_t applied_initial_cmd = { "initial", "initial(g, f(a)=A [,f(b)=B])", 4, 7, LETTER_INITIAL, false, false, applied_initial_forms, NULL, NULL, initial_calc };
+
+#endif

@@ -1,3 +1,5 @@
+#ifndef FLX_NO_RIEMANN
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -143,3 +145,5 @@ static int middle(char **piece, int n, Symbol *var) {
 }
 
 const applied_cmd_t applied_riemann_cmd = { "riemann", "riemann(f, a<=x<=b, n [,side])", 5, 6, LETTER_FULL, false, true, NULL, middle, NULL, riemann_calc };
+
+#endif

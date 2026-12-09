@@ -1,3 +1,5 @@
+#ifndef FLX_NO_DEFINITION
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -109,3 +111,5 @@ static int add_x(char **piece, int n) {
 }
 
 const applied_cmd_t applied_definition_cmd = { "definition", "definition(f [,x=a])", 1, 3, LETTER_ALWAYS, false, true, add_x, NULL, NULL, definition_calc };
+
+#endif

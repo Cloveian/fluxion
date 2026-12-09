@@ -1,3 +1,5 @@
+#ifndef FLX_NO_TOINT
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -28,3 +30,5 @@ static ans_t *toint_calc(applied_job_t *j) {
 }
 
 const applied_cmd_t applied_toint_cmd = { "toint", "toint(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, toint_calc };
+
+#endif

@@ -1,3 +1,5 @@
+#ifndef FLX_NO_MVT
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -69,3 +71,5 @@ static ans_t *mvt_calc(applied_job_t *j) {
 }
 
 const applied_cmd_t applied_mvt_cmd = { "mvt", "mvt(f, a<=x<=b)", 3, 4, LETTER_FULL, false, true, NULL, NULL, NULL, mvt_calc };
+
+#endif

@@ -1,3 +1,5 @@
+#ifndef FLX_NO_CONTINUOUS
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -77,3 +79,5 @@ static ans_t *continuous_calc(applied_job_t *j) {
 }
 
 const applied_cmd_t applied_continuous_cmd = { "continuous", "continuous(f, x=a)", 2, 3, LETTER_FULL, false, true, NULL, NULL, NULL, continuous_calc };
+
+#endif

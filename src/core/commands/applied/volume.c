@@ -1,3 +1,5 @@
+#ifndef FLX_NO_VOLUME
+
 #include "core/commands/applied/applied_cmds.h"
 #include "core/commands/applied/shared.h"
 
@@ -213,3 +215,5 @@ static const char *axis_of(char **piece, Symbol var, char *axis) {
 }
 
 const applied_cmd_t applied_volume_cmd = { "volume", "volume(f, g, a<=x<=b, y=c|x=c)", 5, 6, LETTER_FULL, true, false, NULL, NULL, axis_of, volume_calc };
+
+#endif
