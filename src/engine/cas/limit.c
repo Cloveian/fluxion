@@ -516,6 +516,21 @@ bool has_operator(pcas_ast_t *e, OperatorType op) {
     return false;
 }
 
+/*e takes at most *room more nodes, counted down as it goes*/
+static bool within(pcas_ast_t *e, int *room) {
+    pcas_ast_t *c;
+
+    if(--*room < 0)
+        return false;
+    if(e->type == NODE_OPERATOR)
+        for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+            if(!within(c, room))
+                return false;
+    return true;
+}
+
+#define CONJUGATE_NODES 40 /*conjugates that work are 17 nodes at most, a 150 node one squares into thousands of terms*/
+
 /*a root somewhere in e, the conjugate is for those*/
 static bool has_root(pcas_ast_t *e) {
     pcas_ast_t *c;
@@ -665,7 +680,7 @@ static int far_conjugate(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tri
 static int far_gap(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     pcas_ast_t *lead = NULL, *g, *up, *down, *c, *r = NULL;
     deg_t deg;
-    int out = FAR_NONE, s, f;
+    int out = FAR_NONE, s, f, room;
 
     if(growth(e, var, &deg, &lead)) {
         s = sign_of(lead);
@@ -685,7 +700,8 @@ static int far_gap(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     }
     if(tries <= 0)
         return FAR_NONE;
-    if(ast_ChildLength(e) == 2 && has_root(e) && (out = far_conjugate(e, var, v, tries)) != FAR_NONE)
+    room = CONJUGATE_NODES;
+    if(ast_ChildLength(e) == 2 && has_root(e) && within(e, &room) && (out = far_conjugate(e, var, v, tries)) != FAR_NONE)
         return out;
     if((g = ast_Copy(e)) == NULL)
         return FAR_NONE;
