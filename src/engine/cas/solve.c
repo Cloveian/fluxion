@@ -2529,6 +2529,10 @@ int solve_ex(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
 
     if(n == SOLVE_UNKNOWN && !pcas_cancelled)
         n = solve_over(expr, var, out, complex);
+    if(n == SOLVE_UNKNOWN && !pcas_cancelled) { /*Fluxion: before solve_root_away, it expands on sqrt(x) + x^(1/4) = 2*/
+        clear_roots(out);
+        n = solve_fraction_powers(e, expr, var, out);
+    }
     if(n == SOLVE_UNKNOWN && !pcas_cancelled) { /*Fluxion*/
         clear_roots(out);
         n = solve_root_away(e, expr, var, out, complex);
@@ -2564,10 +2568,6 @@ int solve_ex(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
     if(n == SOLVE_UNKNOWN && !pcas_cancelled) { /*Fluxion*/
         clear_roots(out);
         n = solve_trig_tan(e, expr, var, out);
-    }
-    if(n == SOLVE_UNKNOWN && !pcas_cancelled) { /*Fluxion*/
-        clear_roots(out);
-        n = solve_fraction_powers(e, expr, var, out);
     }
     if(n > 0 && !pcas_cancelled && has_root_of(expr, var)) { /*Fluxion: sqrt(-x) = -2 got x = -4 off simplify's i sqrt(x)*/
         int i, k;
