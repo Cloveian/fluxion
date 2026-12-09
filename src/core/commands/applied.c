@@ -1197,6 +1197,27 @@ static void volume_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *c
     rec_base = st->n;
 }
 
+/* u and w (f - c, g - c) with opposite signs somewhere. their signs only change at their own roots, so the middle of each gap between the edges says (b stands in for the last edge) */
+static bool opposite_gap(pcas_ast_t *u, pcas_ast_t *w, Symbol var, pcas_ast_t **edge, int n, pcas_ast_t *b) {
+    pcas_ast_t *mid, *uc, *wc;
+    double uv, wv;
+    bool found = false;
+    int i;
+
+    sort_roots(edge + 1, n - 1);
+    edge[n] = b;
+    for(i = 0; i < n && !found && !pcas_cancelled; i++) {
+        mid = midpoint(edge[i], edge[i + 1]);
+        uc = value_at(u, var, mid);
+        wc = value_at(w, var, mid);
+        found = !approx_double(uc, &uv) || !approx_double(wc, &wv) || uv * wv < -1e-12; /* can't tell is opposite, the safe side */
+        ast_Cleanup(mid);
+        ast_Cleanup(uc);
+        ast_Cleanup(wc);
+    }
+    return found;
+}
+
 /* f and g from a to b turned about axis = c (X or Y). the same letter as var is shells, the other washers. NULL and a message when it can't */
 static ans_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c, Symbol var, char axis, const char **message) {
     pcas_ast_t *d[4], *edge[4 * SOLVE_MAX + 2], *mid, *u, *w, *piece, *total = NULL, *setup;
@@ -1224,17 +1245,15 @@ static ans_t *volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b,
         d[3] = ast_MakeBinary(OP_ADD, ast_Copy(d[1]), ast_Copy(d[2])); /* radii equal across the axis, outer one swaps there */
     }
     /* the radii only swap where they have opposite signs, so f - c and g - c keeping theirs skips d[3]'s root hunt (a cubic's, say) */
-    if(!shells) {
-        bool opposite = false;
-
-        for(i = 0; i <= 40 && !opposite; i++)
-            opposite = !sample_between(d[1], var, a, b, i, 40, &uv) || !sample_between(d[2], var, a, b, i, 40, &wv) || uv * wv < -1e-12;
-        kinds = opposite ? 4 : 3;
-    }
+    kinds = shells ? 1 : 3;
     edge[0] = a;
     for(i = 0; i < kinds && ok; i++) {
         simplify(d[i], SIMP_ALL);
         ok = edges_from(d[i], var, lo, hi, edge, &n, message);
+    }
+    if(ok && !shells && opposite_gap(d[1], d[2], var, edge, n, b)) {
+        simplify(d[3], SIMP_ALL);
+        ok = edges_from(d[3], var, lo, hi, edge, &n, message);
     }
     roots = n;
     if(ok) {
