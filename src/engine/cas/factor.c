@@ -838,6 +838,7 @@ bool factor_addition(pcas_ast_t *e, unsigned char flags) {
                     bool can_factor;
                     pcas_ast_t *append, *first, *second;
                     mp_rat fv, sv;
+                    bool both;
 
                     first = ast_MakeBinary(OP_DIV,
                                             ast_Copy(a),
@@ -862,17 +863,20 @@ bool factor_addition(pcas_ast_t *e, unsigned char flags) {
                     }
 
                     simplify(first, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL);
-                    simplify(second, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL);
+                    /*Fluxion: a -10/7 stays a tree, it counts as a number too. (3A)/B_(10A)/(7B) never collected*/
+                    fv = first == NULL ? NULL : pow_value(first);
+                    both = fv != NULL || !like_only; /*like terms only factors two numbers, a first that isn't one settles it*/
+                    if(both)
+                        simplify(second, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL);
 
-                    if(first == NULL || second == NULL) { /*Fluxion: oom*/
+                    if(first == NULL || (both && second == NULL)) { /*Fluxion: oom*/
+                        num_Cleanup(fv);
                         ast_Cleanup(append);
                         ast_Cleanup(g);
                         break;
                     }
 
-                    /*Fluxion: a -10/7 stays a tree, it counts as a number too. (3A)/B_(10A)/(7B) never collected*/
-                    fv = pow_value(first);
-                    sv = pow_value(second);
+                    sv = both ? pow_value(second) : NULL;
                     if(fv != NULL && sv != NULL)
                         can_factor = flags & FAC_SIMPLE_ADDITION_EVALUATEABLE;
                     else
