@@ -789,10 +789,21 @@ unsigned long text_func_mask(const char *text) {
     return mask;
 }
 
+/*Fluxion: trees a table already went through with nothing to apply, most table runs in the test rows are on a tree that table saw before*/
+#ifndef TABLE_MEMO
+#ifdef __TICE__
+#define TABLE_MEMO 128 /*1 KB of the CE's static memory, 32 bit longs*/
+#else
+#define TABLE_MEMO 4096 /*64 KB on a 64 bit long, 20% off the whole test file (256 slots: 5%)*/
+#endif
+#endif
+static struct { unsigned long one, two; } table_memo[TABLE_MEMO];
+static unsigned table_memo_epoch;
+
 bool id_ExecuteTable(pcas_ast_t *e, pcas_id_t *table, unsigned table_len, bool recursive) {
-    unsigned i;
+    unsigned i, slot;
     bool changed = false;
-    unsigned long have;
+    unsigned long have, one, two;
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
@@ -802,6 +813,16 @@ bool id_ExecuteTable(pcas_ast_t *e, pcas_id_t *table, unsigned table_len, bool r
     then only after a change*/
     /*e-ffish-in-sea, where else would it be??!!?!?!!?!???!*/
     simplify(e, SIMP_COMMUTATIVE | SIMP_EVAL);
+
+    if(table_memo_epoch != sym_epoch) { /*declared names changed, which symbols count as variables*/
+        memset(table_memo, 0, sizeof table_memo);
+        table_memo_epoch = sym_epoch;
+    }
+    one = ast_Hash(e, 2166136261UL) ^ ((unsigned long)(size_t)table * 2654435761UL);
+    two = (ast_Hash(e, 0x9747b28cUL) + recursive) | 1; /*never 0, that's an empty slot*/
+    slot = (unsigned)((one ^ (two >> 7)) % TABLE_MEMO);
+    if(table_memo[slot].one == one && table_memo[slot].two == two)
+        return false;
     have = func_mask(e);
 
     for(i = 0; i < table_len && !pcas_check(); i++) {
@@ -826,6 +847,10 @@ bool id_ExecuteTable(pcas_ast_t *e, pcas_id_t *table, unsigned table_len, bool r
         }
     }
 
+    if(!changed && !pcas_cancelled) {
+        table_memo[slot].one = one;
+        table_memo[slot].two = two;
+    }
     return changed;
 }
 
