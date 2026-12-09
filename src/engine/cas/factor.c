@@ -243,6 +243,79 @@ static bool gm_read(pcas_ast_t *e, gm_t *m) {
     return true;
 }
 
+/*f is a number, a letter or a letter to a whole power (a product of those to one), its letters added into m. K*K counts as K^2, XX isn't simplified yet*/
+static bool sig_factor(gm_t *m, pcas_ast_t *f, mp_small outer) {
+    pcas_ast_t *base = f, *k;
+    mp_small p = 1;
+    int i;
+
+    if(f->type == NODE_NUMBER)
+        return true;
+    if(isoptype(f, OP_POW)) {
+        pcas_ast_t *power = ast_ChildGet(f, 1);
+
+        base = ast_ChildGet(f, 0);
+        if(power == NULL || power->type != NODE_NUMBER || !mp_rat_is_integer(power->op.num)
+            || mp_int_to_int(&power->op.num->num, &p) != MP_OK || p < 1)
+            return false;
+        if(isoptype(base, OP_MULT)) {
+            for(k = ast_ChildGet(base, 0); k != NULL; k = k->next)
+                if(!sig_factor(m, k, outer * p))
+                    return false;
+            return true;
+        }
+    }
+    if(base == NULL || base->type != NODE_SYMBOL || !gm_letter(base->op.symbol))
+        return false;
+    for(i = 0; i < m->count && m->sym[i] != base->op.symbol; i++)
+        ;
+    if(i == m->count) {
+        if(m->count == GM_MAX)
+            return false;
+        m->sym[m->count] = base->op.symbol;
+        m->pow[m->count++] = 0;
+    }
+    m->pow[i] += p * outer;
+    return true;
+}
+
+/*one number for the letters and their powers, 0 when e isn't that. two terms with different ones can't have a rational ratio, so a/g and b/g aren't both numbers. never 0 for a monomial*/
+static unsigned long mono_sig(pcas_ast_t *e) {
+    gm_t m;
+    pcas_ast_t *k;
+    unsigned long h;
+    int i;
+
+    m.num = NULL;
+    m.count = 0;
+    if(isoptype(e, OP_MULT)) {
+        for(k = ast_ChildGet(e, 0); k != NULL; k = k->next)
+            if(!sig_factor(&m, k, 1))
+                return 0;
+    } else if(!sig_factor(&m, e, 1)) {
+        return 0;
+    }
+    h = (unsigned long)m.count * 40503UL;
+    for(i = 0; i < m.count; i++)
+        h += ((unsigned long)m.sym[i] * 2654435761UL) ^ ((unsigned long)m.pow[i] * 40499UL);
+    return h | 1;
+}
+
+/*every letter in both with the same power, the numbers don't matter*/
+static bool gm_same_letters(gm_t *a, gm_t *b) {
+    int i, j;
+
+    if(a->count != b->count)
+        return false;
+    for(i = 0; i < a->count; i++) {
+        for(j = 0; j < b->count && !(a->sym[i] == b->sym[j] && a->pow[i] == b->pow[j]); j++)
+            ;
+        if(j == b->count)
+            return false;
+    }
+    return true;
+}
+
 /*number gcd (a missing number is 1, so only when both have one), then each shared letter
 to the smaller power. the tree comes out the same as gcd() gives*/
 static pcas_ast_t *gm_gcd(gm_t *a, gm_t *b) {
@@ -713,6 +786,8 @@ static bool letter_div(pcas_ast_t *p) {
 #define PAIR_MEMO 2048 /*32 KB on a 64 bit long, the test file's engine time drops 20% from 256 and 8192 only adds 3% more*/
 #endif
 #define PAIR_TERMS 32 /*terms of a sum past this just skip the memo*/
+#define SIG_TERMS_MIN 48 /*past this a sum of monomials gets a signature per term, K!/(K+12)! made 4700 terms and 11M pairs*/
+#define SIG_TERMS_MAX 20000
 static struct { unsigned long one, two; } pair_memo[PAIR_MEMO];
 static unsigned pair_memo_epoch;
 
@@ -777,20 +852,37 @@ bool factor_addition(pcas_ast_t *e, unsigned char flags) {
         unsigned long h1[PAIR_TERMS], h2[PAIR_TERMS], key1 = 0, key2 = 0;
         unsigned terms = ast_ChildLength(e);
         bool memo = terms <= PAIR_TERMS; /*off once the sum changes, the indexes move*/
+        unsigned long *sig = NULL; /*a big sum of monomials, one number per term that two like ones share. 0 is not a monomial*/
+        unsigned nsig = terms; /*terms now*/
+        pcas_ast_t *a_next = NULL;
+        bool dirty = true, altered = false; /*a_next is the next a while the sum hasn't changed*/
 
         for(i = 0; memo && i < terms; i++) {
             h1[i] = ast_Hash(ast_ChildGet(e, i), 2166136261UL);
             h2[i] = ast_Hash(ast_ChildGet(e, i), 0x9747b28cUL);
         }
+        if(like_only && terms > SIG_TERMS_MIN && terms <= SIG_TERMS_MAX && (sig = pcas_malloc(terms * sizeof *sig)) != NULL)
+            for(g = ast_ChildGet(e, 0), i = 0; g != NULL; g = g->next, i++)
+                sig[i] = mono_sig(g);
 
-        for(i = 0; i < ast_ChildLength(e) && !pcas_check(); i++) {
-            pcas_ast_t *a = ast_ChildGet(e, i);
+        for(i = 0; i < nsig && !pcas_check(); i++) {
+            pcas_ast_t *a = dirty ? ast_ChildGet(e, i) : a_next, *b;
             unsigned long amask = like_only ? letters(a) : 0;
+            gm_t ma, mb;
+            bool a_mono = like_only && gm_read(a, &ma);
 
-            for(j = i + 1; j < ast_ChildLength(e) && !pcas_check(); j++) {
-                pcas_ast_t *b = ast_ChildGet(e, j);
+            altered = false;
+
+            /*by pointer, the sum only changes right before a break*/
+            for(j = i + 1, b = a->next; b != NULL && !pcas_check(); j++, b = b->next) {
+                if(sig != NULL && sig[i] != 0 && sig[j] != 0 && sig[i] != sig[j])
+                    continue;
 
                 if(like_only && letters(b) != amask)
+                    continue;
+
+                /*two monomials only collect when every letter has the same power (a/g and b/g are both numbers then), K^2 and K^3 don't*/
+                if(a_mono && gm_read(b, &mb) && !gm_same_letters(&ma, &mb))
                     continue;
 
                 if(memo) {
@@ -870,6 +962,13 @@ bool factor_addition(pcas_ast_t *e, unsigned char flags) {
 
                         ast_Cleanup(g);
 
+                        if(sig != NULL) { /*the same moves on the numbers, a and b out and the new term last (append is that term)*/
+                            memmove(sig + j, sig + j + 1, (nsig - j - 1) * sizeof *sig);
+                            memmove(sig + i, sig + i + 1, (nsig - i - 2) * sizeof *sig);
+                            sig[nsig - 2] = mono_sig(append);
+                        }
+                        nsig--;
+                        altered = dirty = true;
                         changed = true;
                         memo = false;
                         break;
@@ -887,7 +986,12 @@ bool factor_addition(pcas_ast_t *e, unsigned char flags) {
                 }
 
             }
+            if(!altered) { /*a is still there, the next one is the one after it*/
+                dirty = false;
+                a_next = a->next;
+            }
         }
+        free(sig);
     }
 
     /*Take care of add nodes with one child*/

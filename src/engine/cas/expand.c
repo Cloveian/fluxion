@@ -1,29 +1,33 @@
 #include "cas.h"
 
+/*child on the end of parent's list, tail is the last one so far. a NULL child (oom) is skipped like ast_ChildAppend does*/
+static void push_last(pcas_ast_t *parent, pcas_ast_t **tail, pcas_ast_t *child) {
+    if(child == NULL)
+        return;
+    child->next = NULL;
+    if(*tail == NULL)
+        opbase(parent) = child;
+    else
+        (*tail)->next = child;
+    *tail = child;
+}
+
 pcas_ast_t *combine(pcas_ast_t *add, pcas_ast_t *b) {
-    unsigned i, j;
-    pcas_ast_t *expanded = ast_MakeOperator(OP_ADD);
+    pcas_ast_t *expanded = ast_MakeOperator(OP_ADD), *tail = NULL, *pa, *pb;
+
+    if(expanded == NULL) /*oom*/
+        return NULL;
 
     if(isoptype(b, OP_ADD)) {
 
-        for(i = 0; i < ast_ChildLength(add); i++) {
-            for(j = 0; j < ast_ChildLength(b); j++) {
-
-                ast_ChildAppend(expanded, ast_MakeBinary(OP_MULT,
-                                            ast_Copy(ast_ChildGet(add, i)),
-                                            ast_Copy(ast_ChildGet(b, j))
-                                        ));
-            }
-        }
+        for(pa = ast_ChildGet(add, 0); pa != NULL; pa = pa->next)
+            for(pb = ast_ChildGet(b, 0); pb != NULL; pb = pb->next)
+                push_last(expanded, &tail, ast_MakeBinary(OP_MULT, ast_Copy(pa), ast_Copy(pb)));
 
     } else {
 
-        for(i = 0; i < ast_ChildLength(add); i++) {
-            ast_ChildAppend(expanded, ast_MakeBinary(OP_MULT,
-                                        ast_Copy(ast_ChildGet(add, i)),
-                                        ast_Copy(b)
-                                    ));
-        }
+        for(pa = ast_ChildGet(add, 0); pa != NULL; pa = pa->next)
+            push_last(expanded, &tail, ast_MakeBinary(OP_MULT, ast_Copy(pa), ast_Copy(b)));
     }
 
     return expanded;
@@ -85,6 +89,7 @@ static pcas_ast_t *split_product(pcas_ast_t *base, pcas_ast_t *power) {
 
 static bool _expand(pcas_ast_t *e, unsigned char flags) {
     unsigned i, j;
+    pcas_ast_t *child;
 
     bool did_change = false;
     bool intermediate_change = false;
@@ -92,9 +97,7 @@ static bool _expand(pcas_ast_t *e, unsigned char flags) {
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
 
-    for(i = 0; i < ast_ChildLength(e); i++) {
-        pcas_ast_t *child = ast_ChildGet(e, i);
-
+    for(i = 0, child = ast_ChildGet(e, 0); child != NULL; i++, child = child->next) { /*by pointer, e can be a sum of thousands*/
         /*Fluxion: a fraction under a power that wont split stays one, 3*(1/X) under sqrt never joined back up*/
         if(i == 0 && isoptype(e, OP_POW) && isoptype(child, OP_DIV) && !div_splits(child, ast_ChildGet(e, 1))) {
             for(j = 0; j < ast_ChildLength(child); j++)
