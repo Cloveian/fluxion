@@ -114,10 +114,14 @@ pcas_ast_t *ast_MakeFraction(mp_small p, mp_small q) {
 }
 
 /*the DIV of a fraction number's top and bottom, NULL for anything else (or oom)*/
+bool ast_IsSplittable(pcas_ast_t *e) {
+    return e->type == NODE_NUMBER && !is_approx(e) && !mp_rat_is_integer(e->op.num);
+}
+
 pcas_ast_t *ast_SplitFraction(pcas_ast_t *e) {
     pcas_ast_t *top, *bottom, *ret;
 
-    if(e->type != NODE_NUMBER || is_approx(e) || mp_rat_is_integer(e->op.num))
+    if(!ast_IsSplittable(e))
         return NULL;
     top = ast_MakeNumber(num_FromInt(1));
     bottom = ast_MakeNumber(num_FromInt(1));

@@ -351,7 +351,7 @@ static bool letter_fits(Symbol s, pcas_ast_t *e) {
 static bool kind_under(pcas_ast_t *e, OperatorType t, int depth) {
     pcas_ast_t *k;
 
-    if(isoptype(e, t) || (t == OP_DIV && e->type == NODE_NUMBER))
+    if(isoptype(e, t) || (t == OP_DIV && ast_IsSplittable(e)))
         return true;
     if(depth > 0 && e->type == NODE_OPERATOR)
         for(k = opbase(e); k != NULL; k = k->next)
