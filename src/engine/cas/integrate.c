@@ -728,6 +728,33 @@ static pcas_ast_t *exp_step(pcas_ast_t *f, pcas_ast_t *x) {
 
 static pcas_ast_t *first_sin_cos(pcas_ast_t *e, pcas_ast_t *x, bool all);
 
+/*a piece none of power_of_u, pythagoras and the x_from_* fixes in usub look at (x^2+1, abs, atan, tan, sec, sinh...)*/
+static bool no_fixups(pcas_ast_t *cand) {
+    OperatorType t;
+
+    if(cand->type != NODE_OPERATOR)
+        return false;
+    t = optype(cand);
+    return t != OP_MULT && t != OP_DIV && t != OP_POW && t != OP_ROOT && t != OP_LOG && t != OP_SIN && t != OP_COS;
+}
+
+/*q = f/g' with g as u after a pass without the identities, does it still have the x. a copy, q is left alone*/
+static bool still_has_x(pcas_ast_t *q, pcas_ast_t *cand, pcas_ast_t *u, pcas_ast_t *x) {
+    pcas_ast_t *lq = ast_Copy(q), *lg = ast_Copy(cand);
+    bool stuck;
+
+    simplify(lq, SIMP_ALL ^ SIMP_ID_ALL);
+    simplify(lg, SIMP_ALL ^ SIMP_ID_ALL);
+    if(lq != NULL && lg != NULL) {
+        substitute(lq, cand, u);
+        substitute(lq, lg, u);
+    }
+    stuck = lq != NULL && lg != NULL && !pcas_cancelled && has_symbol(lq, x->op.symbol);
+    ast_Cleanup(lq);
+    ast_Cleanup(lg);
+    return stuck;
+}
+
 /*u = some piece g where f/g' is all g, 2x cos(x^2) is cos(u) with u = x^2. the integral of f dx becomes the one of f/g' du*/
 static const char *usub(pcas_ast_t *e, subs_t *subs) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cand[CANDS_MAX], *g, *q, *u, *d, *top, *t, *angle = NULL, *sq = NULL, *rt = NULL, *ex = NULL, *ra = NULL, *co = NULL;
@@ -782,6 +809,10 @@ again:
         if((isoptype(cand[i], OP_TAN) || isoptype(cand[i], OP_COT)) && d != NULL && !has_operator(d, OP_SEC) && !has_operator(d, OP_CSC))
             to_sin_cos(top, false); /*sec^2 over tan's 1/cos^2 wouldn't cancel, cot's slope is csc^2 so those are left alone*/
         q = ast_MakeBinary(OP_DIV, top, d);
+        if(q != NULL && no_fixups(cand[i]) && still_has_x(q, cand[i], u, x)) { /*x_from_* and the rest only work for the pieces above, an x left after the light pass stays*/
+            ast_Cleanup(q);
+            continue;
+        }
         g = ast_Copy(cand[i]);
         simplify(q, noid ? SIMP_ALL & ~SIMP_ID_TRIG : how); /*second go, 2cos(x)^2 - 1 stays and isn't cos(2x)*/
         simplify(g, how); /*how it looks in q now, x^2+1 or 1+x^2*/
