@@ -120,6 +120,10 @@ message: n: 2-10
 answer: apply(F,X+H) =((H+X)/(H+X+7))
 answer: apply(F,X+H)-apply(F,X) =((7H)/(HX+X^(2)+7H+14X+49))
 answer: F'(X) =((7)/((X+7)^(2)))
+== definition(4x^4+2x^3+x^2+4,x)
+answer: apply(F,X+H) =4(H+X)^(4)+2(H+X)^(3)+(H+X)^(2)+4
+answer: apply(F,X+H)-apply(F,X) =4(H+X)^(4)_4X^(4)+2H(H+X)^(2)+2X(H+X)^(2)_2X^(3)+(H+X)^(2)_X^(2)
+answer: F'(X) =16X^(3)+6X^(2)+2X
 == definition(x^2,3,x)
 answer: apply(F,A+H) =(H+3)^(2)
 answer: apply(F,A+H)-apply(F,A) =(H+3)^(2)_9

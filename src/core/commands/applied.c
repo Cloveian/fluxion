@@ -582,10 +582,20 @@ static void definition_note(steps_t *st, pcas_ast_t *shifted, pcas_ast_t *setup,
 }
 
 /* f' from the limit of (f(x+h) - f(x))/h, set up above the answer. a is NULL for f'(x), a number for f'(a) */
+/* limit(num / h, h, 0), takes num */
+static pcas_ast_t *limit_over_h(pcas_ast_t *num, Symbol h) {
+    pcas_ast_t *lim = ast_MakeOperator(OP_LIMIT);
+
+    ast_ChildAppend(lim, ast_MakeBinary(OP_DIV, num, ast_MakeSymbol((Symbol)h)));
+    ast_ChildAppend(lim, ast_MakeSymbol((Symbol)h));
+    ast_ChildAppend(lim, ast_MakeInt(0));
+    return lim;
+}
+
 static ans_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
     static const Symbol spare[] = { SYM_H, SYM_K, SYM_J, SYM_M };
     static const char *const names[2][3] = { { "f(x+h) =", "f(x+h)-f(x) =", "f'(x) =" }, { "f(a+h) =", "f(a+h)-f(a) =", "f'(a) =" } };
-    pcas_ast_t *at, *plus, *shifted, *level, *letter, *lim, *setup;
+    pcas_ast_t *at, *plus, *shifted, *level, *letter, *lim, *setup, *raw;
     const char *const *name = names[a != NULL];
     ans_t *col = NULL;
     Symbol h = 0;
@@ -616,14 +626,19 @@ static ans_t *definition(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **
     substitute(level, letter, at);
     simplify(shifted, SIMP_ALL);
     setup = minus(ast_Copy(shifted), level); /* takes level */
+    raw = ast_Copy(setup);
     simplify(setup, SIMP_ALL);
-    lim = ast_MakeOperator(OP_LIMIT);
-    ast_ChildAppend(lim, ast_MakeBinary(OP_DIV, ast_Copy(setup), ast_MakeSymbol((Symbol)h)));
-    ast_ChildAppend(lim, ast_MakeSymbol((Symbol)h));
-    ast_ChildAppend(lim, ast_MakeInt(0));
+    lim = limit_over_h(ast_Copy(setup), h);
     if(rec != NULL)
         definition_note(rec, shifted, setup, lim);
     simplify(lim, SIMP_ALL);
+    if(has_op(lim, OP_LIMIT) && raw != NULL && !pcas_cancelled) { /* spread over h, the limit can't take the terms (4x^4+2x^3+x^2+4) */
+        ast_Cleanup(lim);
+        lim = limit_over_h(raw, h);
+        raw = NULL; /* the limit has it */
+        simplify(lim, SIMP_ALL);
+    }
+    ast_Cleanup(raw);
     if(has_op(lim, OP_LIMIT)) {
         if(!pcas_cancelled)
             *message = "no limit";
