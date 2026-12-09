@@ -49,7 +49,11 @@ static void *hit(void *p) {
     return p;
 }
 
+#ifdef __TICE__
 #define POOL_SPARE_MAX 128 /*blocks kept per pool*/
+#else
+#define POOL_SPARE_MAX 1024 /*blocks kept per pool, a big tree freed overflows 128*/
+#endif
 static pcas_pool_t *pools = NULL;
 
 static void pools_flush(void) {
