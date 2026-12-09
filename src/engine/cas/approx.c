@@ -177,7 +177,7 @@ typedef struct {
 } cplx;
 
 /*a^b on the principal branch, e^(b ln a). 0^b only for b over 0*/
-static bool cpow(cplx a, cplx b, cplx *z) {
+static bool cplx_pow(cplx a, cplx b, cplx *z) {
     real lr, la, wr, wi;
 
     if(a.re == 0 && a.im == 0) {
@@ -255,7 +255,7 @@ static bool cvalue(pcas_ast_t *e, cplx *z) {
             b.re = b.re / r;
             b.im = -b.im / r;
         }
-        if(!cpow(a, b, z))
+        if(!cplx_pow(a, b, z))
             return false;
         break;
     default:
