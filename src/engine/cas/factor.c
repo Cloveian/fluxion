@@ -25,7 +25,7 @@ static pcas_ast_t *gcd_mult(pcas_ast_t *mult, pcas_ast_t *b) {
 
         if(settled && inner_gcd != NULL && is_ast_int(inner_gcd, 1)) /*dividing by 1 would put it back the same*/
             continue;
-        replace_node(copy, ast_MakeBinary(OP_DIV, ast_Copy(copy), ast_Copy(inner_gcd)));
+        replace_node(copy, ast_MakeBinary(OP_DIV, ast_Detach(copy), ast_Copy(inner_gcd)));
 
         simplify(copy, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL);
         settled = true;

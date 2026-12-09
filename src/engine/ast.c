@@ -250,6 +250,23 @@ pcas_ast_t *ast_MakeOperator(OperatorType type) {
     return ret;
 }
 
+pcas_ast_t *ast_Detach(pcas_ast_t *e) {
+    pcas_ast_t *ret;
+
+    if(e == NULL) /*oom upstream, like ast_Copy*/
+        return NULL;
+    ret = pcas_pool_alloc(&node_pool, sizeof(pcas_ast_t));
+    if(ret == NULL) /*oom, e is left as it was*/
+        return NULL;
+    ret->type = e->type;
+    ret->next = NULL;
+    ret->op = e->op;
+    e->type = NODE_OPERATOR; /*empty, replace_node frees nothing of it*/
+    optype(e) = OP_ADD;
+    opbase(e) = NULL;
+    return ret;
+}
+
 pcas_ast_t *ast_MakeUnary(OperatorType type, pcas_ast_t *operand) {
     pcas_ast_t *ret = ast_MakeOperator(type);
     if(ret == NULL) { /*Fluxion: oom, don't leak the operand*/

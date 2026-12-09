@@ -789,7 +789,7 @@ static void negate_terms(pcas_ast_t *sum) {
             if(lead != t && mp_rat_compare_value(lead->op.num, 1, 1) == 0 && ast_ChildLength(t) == 2) /*-1*x is x*/
                 replace_node(t, ast_Copy(ast_ChildGet(t, 1)));
         } else {
-            replace_node(t, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(t)));
+            replace_node(t, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Detach(t)));
         }
     }
 }

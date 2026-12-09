@@ -300,8 +300,8 @@ bool divide_numerical_constants(pcas_ast_t *id, pcas_ast_t *e) {
 
     for(child = ast_ChildGet(id, 0); child != NULL; child = child->next) {
         if(child->type == NODE_NUMBER) {
-            replace_node(e, ast_MakeBinary(OP_DIV, ast_Copy(e), ast_Copy(child)));
-            replace_node(id, ast_MakeBinary(OP_DIV, ast_Copy(id), ast_Copy(child)));
+            replace_node(e, ast_MakeBinary(OP_DIV, ast_Detach(e), ast_Copy(child)));
+            replace_node(id, ast_MakeBinary(OP_DIV, ast_Detach(id), ast_Copy(child)));
 
             simplify(e, SIMP_COMMUTATIVE | SIMP_EVAL);
             simplify(id, SIMP_COMMUTATIVE | SIMP_EVAL);
@@ -458,10 +458,10 @@ bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
 
             /*Make e_copy an addition or multiplication node with one child so the algorithm below works.*/
             if(!isoptype(e_copy, optype(id)))
-                replace_node(e_copy, ast_MakeUnary(id->op.operator.type, ast_Copy(e_copy)));
+                replace_node(e_copy, ast_MakeUnary(id->op.operator.type, ast_Detach(e_copy)));
 
             if(!isoptype(id_copy, optype(id)))
-                replace_node(id_copy, ast_MakeUnary(id->op.operator.type, ast_Copy(id_copy)));
+                replace_node(id_copy, ast_MakeUnary(id->op.operator.type, ast_Detach(id_copy)));
 
             /*Remove the symbol. Do not simplify commutative. id_copy may be a node with one child.*/
             for(i = 0; i < ast_ChildLength(id_copy); i++) {

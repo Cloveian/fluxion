@@ -154,6 +154,7 @@ void sym_forget_names(void);
 bool sym_is_variable(Symbol s); /*a letter, theta or a declared name*/
 extern unsigned sym_epoch; /*Fluxion: bumped when the declared names change, caches that depend on them drop what they hold*/
 
+pcas_ast_t *ast_Detach(pcas_ast_t *e); /*Fluxion: e's contents in a new node, e is left empty for replace_node(e, f(ast_Detach(e))) with no copy*/
 pcas_ast_t *ast_MakeOperator(OperatorType type);
 pcas_ast_t *ast_MakeUnary(OperatorType type, pcas_ast_t *operand);
 pcas_ast_t *ast_MakeBinary(OperatorType type, pcas_ast_t *left, pcas_ast_t *right);
