@@ -1623,8 +1623,13 @@ bool fold_number_divs(pcas_ast_t *e) {
     return true;
 }
 
+#define CYCLE_AFTER 8 /*passes before ends get remembered, nearly nothing takes that many*/
+#define CYCLE_RING 8
+
 bool simplify(pcas_ast_t *e, unsigned short flags) {
     bool did_change = false, intermediate_change, expand_changed;
+    unsigned passes = 0;
+    unsigned long ring_one[CYCLE_RING] = { 0 }, ring_two[CYCLE_RING] = { 0 };
 
     /*Fluxion: every simplify inside a cancelled one returns at once*/
     if(pcas_cancelled)
@@ -1698,6 +1703,18 @@ bool simplify(pcas_ast_t *e, unsigned short flags) {
             while(!pcas_check() && simplify_like_terms_multiplication(e))                     intermediate_change = did_change = true;
         }
 
+        /*Fluxion: a pass ending on a tree an earlier pass ended on is a loop (expand and an identity undoing each other, (3/X-Y/2)^(X^2-i/sqrt(2)))*/
+        if(intermediate_change && ++passes > CYCLE_AFTER) {
+            unsigned long one = ast_Hash(e, 2166136261UL), two = ast_Hash(e, 0x9747b28cUL);
+            unsigned k;
+
+            for(k = 0; k < CYCLE_RING && !(ring_one[k] == one && ring_two[k] == two); k++)
+                ;
+            if(k < CYCLE_RING)
+                intermediate_change = false;
+            ring_one[passes % CYCLE_RING] = one;
+            ring_two[passes % CYCLE_RING] = two;
+        }
     } while(intermediate_change && !pcas_check());
 
     if((flags & (SIMP_NORMALIZE | SIMP_EVAL)) == (SIMP_NORMALIZE | SIMP_EVAL) && fold_number_divs(e))
