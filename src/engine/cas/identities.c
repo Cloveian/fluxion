@@ -347,6 +347,29 @@ static bool letter_fits(Symbol s, pcas_ast_t *e) {
     return true;
 }
 
+/*Fluxion: e, a child of it or a grandchild is an operator of type t (a fraction number counts for a DIV, matches() splits it)*/
+static bool kind_under(pcas_ast_t *e, OperatorType t, int depth) {
+    pcas_ast_t *k;
+
+    if(isoptype(e, t) || (t == OP_DIV && e->type == NODE_NUMBER))
+        return true;
+    if(depth > 0 && e->type == NODE_OPERATOR)
+        for(k = opbase(e); k != NULL; k = k->next)
+            if(kind_under(k, t, depth - 1))
+                return true;
+    return false;
+}
+
+/*Fluxion: a function or power in the pattern only matches its own kind, so none near the top of e means no match, checked before the copies*/
+static bool kinds_fit(pcas_ast_t *id, pcas_ast_t *e) {
+    pcas_ast_t *c;
+
+    for(c = opbase(id); c != NULL; c = c->next)
+        if(c->type == NODE_OPERATOR && !is_op_commutative(optype(c)) && !kind_under(e, optype(c), 2))
+            return false;
+    return true;
+}
+
 bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
@@ -399,6 +422,8 @@ bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
             if(want > have || (!lone && want != have))
                 return false;
         }
+        if(is_op_commutative(optype(id)) && !kinds_fit(id, e))
+            return false;
 
         dict_Copy(dict_copy, dict);
 
