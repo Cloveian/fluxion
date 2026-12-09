@@ -241,7 +241,7 @@ static step_t *zeros_line(steps_t *out, Symbol var, const edge_t *edges, int n, 
 /*f rel 0 factored, where its top and bottom are 0, a test point in every gap, the pieces that come out*/
 static bool chart(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, steps_t *out) {
     edge_t edges[EDGES_MAX];
-    bool gap[EDGES_MAX + 1], edge[EDGES_MAX];
+    bool gap[EDGES_MAX + 1] = { false }, edge[EDGES_MAX] = { false }; /*the loop below fills gap, -O1 can't see it runs*/
     pcas_ast_t *f = NULL, *g = NULL, *top, *bottom = NULL;
     step_t *l, *zeros;
     int n = 0, i, first_test;
