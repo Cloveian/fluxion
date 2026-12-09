@@ -7,6 +7,8 @@
 #include <math.h>
 
 #define TRIES_MAX 6 /*cancels and l'hopitals before it gives up, (1-cos(x))/x^2 takes 2*/
+#define FAR_CALLS 2000 /*far() calls one limit gets, the test limits use 405 at most*/
+static int far_left; /*whats left of it*/
 
 /*e with var = a and simplified, new. NULL once cancelled or out of memory*/
 static pcas_ast_t *value_at(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t *a) {
@@ -898,8 +900,9 @@ static int far(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     int f, out;
 
     *v = NULL;
-    if(e == NULL || pcas_cancelled)
+    if(e == NULL || pcas_cancelled || far_left == 0)
         return FAR_NONE;
+    far_left--;
     if(!has_symbol(e, var->op.symbol))
         return fin(v, ast_Copy(e));
     if(e->type == NODE_SYMBOL)
@@ -989,7 +992,7 @@ static int far(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
 /*lim at inf or -inf, new. an infinate one only for root*/
 static pcas_ast_t *limit_far(pcas_ast_t *f, pcas_ast_t *var, int side, bool root) {
     pcas_ast_t *g = ast_Copy(f), *v = NULL;
-    int out;
+    int out, outer;
 
     if(g == NULL)
         return NULL;
@@ -1001,7 +1004,10 @@ static pcas_ast_t *limit_far(pcas_ast_t *f, pcas_ast_t *var, int side, bool root
         ast_Cleanup(neg);
     }
     simplify(g, SIMP_LIGHT | SIMP_LIKE_TERMS); /*the full one spreads (3x^2+x)/(2x^2-5) into two fractions first, for nothing*/
+    outer = far_left; /*a limit inside a limit keeps its own*/
+    far_left = FAR_CALLS;
     out = far(g, var, &v, TRIES_MAX);
+    far_left = outer;
     ast_Cleanup(g);
     if(pcas_cancelled) {
         ast_Cleanup(v);
@@ -1151,9 +1157,11 @@ static step_t *inf_lhopital(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *va
     fractions_to_bars(g); /*(1/3)e^x/x^2 is a top and a bottom*/
     for(rounds = 0; rounds < 4 && isoptype(g, OP_DIV) && !pcas_cancelled; rounds++) {
         r = NULL;
+        far_left = FAR_CALLS;
         kt = far(ast_ChildGet(g, 0), var, &r, 2);
         ast_Cleanup(r);
         r = NULL;
+        far_left = FAR_CALLS;
         kb = far(ast_ChildGet(g, 1), var, &r, 2);
         ast_Cleanup(r);
         if((kt != FAR_UP && kt != FAR_DOWN) || (kb != FAR_UP && kb != FAR_DOWN))
