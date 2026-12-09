@@ -4366,6 +4366,17 @@ static int end_kind(pcas_ast_t *v) {
     return has_symbol(v, SYM_INF) || has_symbol(v, SYM_DNE) ? 3 : 0;
 }
 
+/*an odd polynomial over a polynomial that dies away like x^-2 or faster: each half of the whole line converges and they cancel. f is already known to have no holes*/
+static bool odd_and_decaying(pcas_ast_t *f, pcas_ast_t *x) {
+    int top, bottom;
+
+    if(!isoptype(f, OP_DIV) || ast_ChildLength(f) != 2 || !numbers_and(f, x->op.symbol))
+        return false;
+    top = poly_degree(ast_ChildGet(f, 0), x->op.symbol, NULL);
+    bottom = poly_degree(ast_ChildGet(f, 1), x->op.symbol, NULL);
+    return top >= 0 && bottom - top >= 2 && parity(f, x) == -1;
+}
+
 /*the integral of f from a to b where f has a hole at an end or inside, or a bound is inf: F at each end as a limit from inside, a piece at a time between the holes. a piece that doesnt setle makes the whole thing inf, -inf (all the same way) or dne. NULL when it can't tell. new*/
 static pcas_ast_t *improper(pcas_ast_t *I) {
     pcas_ast_t *f = ast_ChildGet(I, 0), *x = ast_ChildGet(I, 1), *pa = ast_ChildGet(I, 2), *pb = ast_ChildGet(I, 3);
@@ -4390,6 +4401,10 @@ static pcas_ast_t *improper(pcas_ast_t *I) {
     if(!ok) {
         domain_free(&d);
         return NULL;
+    }
+    if(n == 2 && inf_sign(pa) == -1 && inf_sign(pb) == 1 && odd_and_decaying(f, x)) { /*no antiderivative needed, a big one's limits run for minutes*/
+        domain_free(&d);
+        return ast_MakeInt(0);
     }
     J = integral(ast_Copy(f), x);
     F = J != NULL ? integral_of(J, NULL) : NULL;

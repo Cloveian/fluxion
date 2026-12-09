@@ -1263,6 +1263,8 @@ simplify; integral(X/(1+X^2),X,-inf,inf); dne
 simplify; integral(X/(1+X^12),X,-inf,inf); 0
 simplify; integral(X^5/(1+X^8),X,-inf,inf); 0
 simplify; integral(X^5/(1+X^6),X,-inf,inf); dne
+simplify; integral(X/(1+X^6),X,-inf,inf); 0
+simplify; integral(X/(1+X^10),X,-inf,inf); 0
 simplify; integral(sin(X),X,0,inf); dne
 simplify; integral(1/X^(2/3),X,0,1); 3
 simplify; integral(e^X,X,-inf,0); 1
