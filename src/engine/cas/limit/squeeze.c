@@ -27,17 +27,41 @@ bool limit_keeps_going_round(pcas_ast_t *e, pcas_ast_t *var) {
     }
 }
 
+/*numbers times sin and cos of anything, added up: stuck between two numbers*/
+static bool bounded_trig(pcas_ast_t *e) {
+    pcas_ast_t *c;
+
+    if(isoptype(e, OP_SIN) || isoptype(e, OP_COS))
+        return true;
+    if(!isoptype(e, OP_ADD) && !isoptype(e, OP_MULT))
+        return e->type == NODE_NUMBER;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(!bounded_trig(c))
+            return false;
+    return true;
+}
+
 /*0 for a sin or cos with no value at a times something going to 0 (x^2 cos(9/x)), it's stuck between -1 and 1. at inf one always is, over somthing going there too (sin(x)/x). new, NULL if not. s and l are the page, *last the line it ended on*/
 pcas_ast_t *limit_squeezed(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir, steps_t *s, step_t *l, step_t **last) {
     pcas_ast_t *c, *rest, *t, *top, *out = NULL;
     bool limit_far = inf_sign(a) != 0, over = limit_far && isoptype(f, OP_DIV);
 
+    if(isoptype(f, OP_MULT) && ast_ChildLength(f) == 2) { /*sin(x)/(2x) is 1/2 times sin(x)/x, a number doesn't move a 0*/
+        c = ast_ChildGet(f, 0);
+        rest = ast_ChildGet(f, 1);
+        if(c->type == NODE_NUMBER && isoptype(rest, OP_DIV))
+            return limit_squeezed(rest, var, a, dir, s, l, last);
+        if(rest->type == NODE_NUMBER && isoptype(c, OP_DIV))
+            return limit_squeezed(c, var, a, dir, s, l, last);
+    }
     top = over ? ast_ChildGet(f, 0) : f;
-    if(over && (isoptype(top, OP_SIN) || isoptype(top, OP_COS))) {
+    if(over && bounded_trig(top) && has_symbol(top, var->op.symbol)) {
         rest = ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_Copy(ast_ChildGet(f, 1)));
+        simplify(rest, SIMP_ALL); /*1/(2e^x) as it is isn't a limit it finds*/
         t = limit_limit_of(rest, var, a, NULL, false, dir);
         if(t != NULL && is_ast_int(t, 0)) {
-            limit_squeeze_lines(s, l, f, var, a, dir, rest, isoptype(top, OP_SIN), last);
+            if(isoptype(top, OP_SIN) || isoptype(top, OP_COS)) /*the page's bound is for one of them, a sum like -(sin(x) + cos(x))/(2e^x) has none*/
+                limit_squeeze_lines(s, l, f, var, a, dir, rest, isoptype(top, OP_SIN), last);
             ast_Cleanup(rest);
             return t;
         }
@@ -57,6 +81,7 @@ pcas_ast_t *limit_squeezed(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int di
             ast_Cleanup(rest);
             return NULL;
         }
+        simplify(rest, SIMP_ALL); /*(2x)^(-1) as it is isn't a limit it finds*/
         t = limit_limit_of(rest, var, a, NULL, false, dir);
         if(t != NULL && is_ast_int(t, 0)) {
             out = t;
