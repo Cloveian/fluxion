@@ -1,6 +1,8 @@
 #include "cas.h"
 #include "identities.h"
 
+#include <math.h>
+
 /*Executes the SIMP_COMMUTATIVE flag*/
 bool simplify_commutative(pcas_ast_t *e) {
     pcas_ast_t *child, *next;
@@ -1558,6 +1560,49 @@ static bool twelfths(pcas_ast_t *e) {
     return true;
 }
 
+/*Fluxion: sin(x + pi/2) is cos(x), cos(pi - x) is -cos(x). arg is R + q pi, R free of pi and 2q whole, k = 2q mod 4 picks the swap and sign*/
+static bool quarter_shift(pcas_ast_t *e) {
+    pcas_ast_t *arg, *rest, *zero, *pv, *d, *g, *r;
+    double q;
+    int k;
+    bool swap, neg;
+    OperatorType op = optype(e);
+
+    if(op != OP_SIN && op != OP_COS && op != OP_TAN)
+        return false;
+    arg = ast_ChildGet(e, 0);
+    if(arg == NULL || !has_symbol(arg, SYM_PI) || pi_and_numbers(arg))
+        return false;
+    rest = ast_Copy(arg);
+    pv = ast_MakeSymbol(SYM_PI);
+    zero = ast_MakeInt(0);
+    substitute(rest, pv, zero); /*R*/
+    ast_Cleanup(zero);
+    simplify(rest, SIMP_ALL);
+    d = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, ast_Copy(arg), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(rest))), pv);
+    expand(d, EXP_ALL);
+    simplify(d, SIMP_ALL);
+    if(pcas_cancelled || has_symbol(d, SYM_PI) || !approx_double(d, &q) || fabs(2 * q - floor(2 * q + 0.5)) > 1e-9 || has_symbol(rest, SYM_PI)) {
+        ast_Cleanup(rest);
+        ast_Cleanup(d);
+        return false;
+    }
+    ast_Cleanup(d);
+    k = (int)(((long)floor(2 * q + 0.5) % 4 + 4) % 4);
+    swap = k % 2 == 1;
+    if(op == OP_TAN) {
+        neg = swap; /*tan(x + pi/2) is -cot(x)*/
+        r = ast_MakeUnary(swap ? OP_COT : OP_TAN, rest);
+    } else {
+        /*k = 0..3: sin gives sin, cos, -sin, -cos. cos gives cos, -sin, -cos, sin*/
+        neg = op == OP_SIN ? k >= 2 : (k == 1 || k == 2);
+        r = ast_MakeUnary((op == OP_SIN) != swap ? OP_SIN : OP_COS, rest);
+    }
+    g = neg ? ast_MakeBinary(OP_MULT, ast_MakeInt(-1), r) : r;
+    replace_node(e, g);
+    return true;
+}
+
 static bool twelfths_tree(pcas_ast_t *e) {
     pcas_ast_t *c;
     bool changed = false;
@@ -1566,7 +1611,7 @@ static bool twelfths_tree(pcas_ast_t *e) {
         return false;
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
         changed |= twelfths_tree(c);
-    return twelfths(e) || changed;
+    return twelfths(e) || quarter_shift(e) || changed;
 }
 
 bool simplify_identities(pcas_ast_t *e, unsigned short flags) {

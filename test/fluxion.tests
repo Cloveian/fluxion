@@ -691,6 +691,14 @@ simplify; cos(3pi)+1; 0
 simplify; sin(5pi/2)+X; X+1
 simplify; cos(5pi)X; -X
 
+#a quarter turn next to a letter swaps sin and cos
+simplify; sin(X+pi/2); cos(X)
+simplify; cos(pi_X); -cos(X)
+simplify; sin(X+pi); -sin(X)
+simplify; cos(X+3pi/2); sin(X)
+simplify; tan(X+pi/2); -cot(X)
+simplify; sin(2X+pi/2); cos(2X)
+
 #15 and 75 degrees, the odd multiples of pi/12 (checked against python for p = -47 to 47)
 decimal; sin(pi/12); 0.258819
 decimal; cos(pi/12); 0.965926
