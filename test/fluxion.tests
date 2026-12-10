@@ -1229,6 +1229,7 @@ simplify; (X+1)!/(X_1)!; X^2+X
 simplify; 100!/98!; 9900
 simplify; 100!/90!; 62815650955529472000
 simplify; 5!/3!; 20
+simplify; 9!/12!; 1/1320
 simplify; limit((K+1)!/K!,K,inf); inf
 simplify; limit(K!/(K+1)!,K,inf); 0
 #a letter in the top of a ratio that ends somewhere (radius of x^k/ln(k) goes through it)

@@ -1203,6 +1203,13 @@ bool eval(pcas_ast_t *e, unsigned short flags) {
     if(isoptype(e, OP_LOG))
         changed |= eval_log(e, flags);
 
+    if(isoptype(e, OP_DIV)) {
+        pcas_ast_t *top = ast_ChildGet(e, 0), *bottom = ast_ChildGet(e, 1);
+
+        if(isoptype(top, OP_FACTORIAL) && isoptype(bottom, OP_FACTORIAL) && factorial_ratio(e, top, bottom)) /*9!/12! before the 9! is a number*/
+            return true;
+    }
+
     if(e->type != NODE_OPERATOR)
         return false;
 
