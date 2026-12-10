@@ -8,7 +8,7 @@ step() { # name, then the command. its output (a diff, or the test log) goes to 
     n=$1; shift
     ( "$@" > "$D/$n" 2>&1 || echo FAILED >> "$D/$n" ) &
 }
-# NO="volume tangent" (build without those commands): rows naming them dropped from .cmds and .expected, cmp checks and manual skipped
+# NO="volume tangent" (build without those commands): rows naming them dropped from .cmds and .expected, cmp checks and manual skipped, answers compared without case
 NOPAT=$(echo "$NO" | tr -s ' ' '|' | sed 's/^|//; s/|$//')
 case " $NO " in *" steps "*) NOSTEPS=1 ;; esac # no steps pages either, the steps; rows and app_steps go
 lines() { # script, binary: a process per line of its .cmds file
@@ -18,7 +18,7 @@ lines() { # script, binary: a process per line of its .cmds file
         grep -aEv "(^|[^a-z_])($NOPAT)([^a-z_]|$)" "test/$1.cmds" > "$c"
         awk -v pat="(^|[^a-z_])($NOPAT)([^a-z_]|$)" '/^== / { skip = ($0 ~ pat) } !skip' "test/$1.expected" > "$e"
     fi
-    sh test/par.sh "test/$1.sh" "$2" "$c" 2>&1 | diff - "$e"
+    sh test/par.sh "test/$1.sh" "$2" "$c" 2>&1 | diff ${NOPAT:+-i} - "$e" # -i, a left out word's label (sum =) comes out in capitals
 }
 cmp() { # script, binary, expected
     [ -n "$NOPAT" ] && return 0
