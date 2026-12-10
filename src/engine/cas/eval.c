@@ -356,7 +356,15 @@ static bool factorial_pairs(pcas_ast_t *e, pcas_ast_t *num, pcas_ast_t *den) {
     bool used[PAIRS_MAX] = { false };
     int nt = factors_of(num, tf), nd = factors_of(den, df), i, j, no = 0, nr = 0, found = 0;
 
+    bool top_has = false, bottom_has = false;
+
     if(nt == 0 || nd == 0)
+        return false;
+    for(i = 0; i < nt; i++)
+        top_has |= factorial_in(tf[i], &tn[i]) != NULL;
+    for(j = 0; j < nd; j++)
+        bottom_has |= factorial_in(df[j], &dn[j]) != NULL;
+    if(!top_has || !bottom_has) /*most *dih*visions, nothing to copy*/
         return false;
     for(i = 0; i < nt; i++) {
         a = factorial_in(tf[i], &tn[i]);
