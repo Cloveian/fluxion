@@ -1,3 +1,7 @@
+#include "steps.h"
+
+#ifndef FLX_NO_STEPS
+
 /*Fluxion: steps for f(x) = c as layers, one a line, for what the quadratic ones in steps.c don't take: sqrt(x+3) = 5, 2^x = 8, abs(x) = 4, ln(x) = 2. not in upstream PineappleCAS.*/
 
 #include <math.h>
@@ -406,3 +410,5 @@ done:
         steps_free(out);
     return ok;
 }
+
+#endif

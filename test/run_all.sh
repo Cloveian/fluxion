@@ -10,6 +10,7 @@ step() { # name, then the command. its output (a diff, or the test log) goes to 
 }
 # NO="volume tangent" (build without those commands): rows naming them dropped from .cmds and .expected, cmp checks and manual skipped
 NOPAT=$(echo "$NO" | tr -s ' ' '|' | sed 's/^|//; s/|$//')
+case " $NO " in *" steps "*) NOSTEPS=1 ;; esac # no steps pages either, the steps; rows and app_steps go
 lines() { # script, binary: a process per line of its .cmds file
     c="test/$1.cmds" e="test/$1.expected"
     if [ -n "$NOPAT" ]; then
@@ -29,11 +30,11 @@ cmp() { # script, binary, expected
 par_fluxion() {
     mkdir "$D/ch" || return 1
     fd=$(grep -n '^declare;' test/fluxion.tests | head -1 | cut -d: -f1)
-    awk -v fd="${fd:-999999}" -v dir="$D/ch" '{
+    awk -v fd="${fd:-999999}" -v dir="$D/ch" -v nosteps="$NOSTEPS" '{
         c = NR < fd ? int((NR - 1) / 60) : 9999
         f = sprintf("%s/c%04d", dir, c)
         if(!(c in seen)) { seen[c] = 1; for(i = 1; i < NR; i++) print "" > f }
-        print > f
+        print (nosteps != "" && $0 ~ /^steps;/) ? "" : $0 > f
     }' test/fluxion.tests
     ls "$D"/ch/c???? | xargs -P "$(nproc)" -I{} sh -c './build-pc/fluxion test {} > {}.log 2>&1'
     cat "$D"/ch/*.log | awk '
@@ -49,7 +50,7 @@ step oom sh test/oom_sweep.sh build-pc/fluxion
 step layers python3 tools/layers.py
 step keys cmp keys_pc_scenarios build-pc/keys-pc-test keys_pc
 step answers lines app_answers build-pc/fluxion-app
-step steps lines app_steps build-pc/fluxion-app
+[ -z "$NOSTEPS" ] && step steps lines app_steps build-pc/fluxion-app
 step typed lines app_typed build-pc/fluxion-desktop
 step paste cmp app_paste build-pc/fluxion-desktop app_paste
 step funcs lines app_funcs build-pc/fluxion-desktop

@@ -1,3 +1,7 @@
+#include "steps.h"
+
+#ifndef FLX_NO_STEPS
+
 /*Fluxion: show the work. not in upstream PineappleCAS.*/
 
 #include <string.h>
@@ -361,11 +365,6 @@ static void add_split(steps_t *s, Symbol var, pcas_ast_t *base, pcas_ast_t *pm, 
     l->eq[1].left = ast_MakeSymbol(var);
     l->eq[1].right = x[1];
     l->eqs = 2;
-}
-
-/*sqrt(8) as written*/
-pcas_ast_t *sqrt_of(pcas_ast_t *v) {
-    return ast_MakeBinary(OP_POW, v, ast_MakeFraction(1, 2));
 }
 
 /*sqrt(v) worked out: 2sqrt(2), 3/2, and 2i for -4. sqrt(-n) is i sqrt(n) by hand, the identity passes took ~10 s on the CE for it*/
@@ -752,20 +751,6 @@ step_t *steps_expr(steps_t *s, pcas_ast_t *e) {
     return l;
 }
 
-int steps_find(pcas_ast_t *e, OperatorType op, pcas_ast_t **d, int n) {
-    pcas_ast_t *c;
-
-    if(e->type != NODE_OPERATOR || n >= STEPS_FOUND_MAX)
-        return n;
-    if(isoptype(e, op)) {
-        d[n] = e;
-        return n + 1;
-    }
-    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
-        n = steps_find(c, op, d, n);
-    return n;
-}
-
 /*d/dx(f), same x as e*/
 static pcas_ast_t *deriv_of(pcas_ast_t *f, pcas_ast_t *e) {
     pcas_ast_t *d = ast_MakeOperator(OP_DERIV);
@@ -1146,28 +1131,6 @@ bool steps_append(steps_t *s, steps_t *t) {
     return true;
 }
 
-int steps_size(const pcas_ast_t *e) {
-    const pcas_ast_t *k;
-    int n = 1;
-
-    if(e->type == NODE_OPERATOR)
-        for(k = e->op.operator.base; k != NULL; k = k->next)
-            n += steps_size(k);
-    return n;
-}
-
-bool steps_same(pcas_ast_t *a, pcas_ast_t *b) {
-    pcas_ast_t *x = ast_Copy(a), *y = ast_Copy(b);
-    bool same;
-
-    simplify_canonical_form(x, CANONICAL_ALL);
-    simplify_canonical_form(y, CANONICAL_ALL);
-    same = ast_Compare(x, y);
-    ast_Cleanup(x);
-    ast_Cleanup(y);
-    return same;
-}
-
 bool steps_linear(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out) {
     side_t side[2];
     bool ok = false;
@@ -1342,4 +1305,6 @@ void steps_text(const steps_t *s, char *got, unsigned size) {
         }
     }
 }
+#endif
+
 #endif

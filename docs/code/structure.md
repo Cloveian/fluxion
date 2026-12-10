@@ -92,6 +92,7 @@ includes only point down: engine and device include nothing outside themselves, 
 - IntelliSense thinks `int` is 32-bit, it's 24-bit on the eZ80. trust the compiler not the editor
 - `make debug` right after a normal build says "nothing to be done", `make clean` first
 - `make pc NO="volume area"` leaves those applied commands out (`-DFLX_NO_VOLUME` and so on, each file in `commands/applied/` is wrapped in its own `#ifndef`, and the table in applied.c skips them). the PC objects rebuild when NO changes, the web and nspire ones need a `make clean` first, and the CE build gets its own `obj-app-no-...` folder
+- `NO=steps` leaves the whole steps engine, the steps page and the desktop steps view out (`-DFLX_NO_STEPS`). those files are wrapped in `#ifndef`, `cas/steps_stub.c` and the `#else` halves of `core/work.c` and `shell/work.c` stand in (a stub that takes an ast frees it, the rest say false), and what the rest of the app uses for real stays in `cas/steps_util.c`. the `steps;` test rows and app_steps are skipped, about 155 KB less on the CE
 - over 64 KB the toolchain splits it into a launcher + appvars (3 files to send), `COMPRESSED = YES` keeps it as one `.8xp`
 - engine syntax: capital single letter variables, `_` is subtract, `-` is negate (TI style)
 

@@ -1,7 +1,9 @@
 obj/
 bin/
 obj-app/
+obj-app-no-*/
 bin-app/
+bin-app-no-*/
 /build-installer/
 /bin-installer/
 src/gfx/*.c

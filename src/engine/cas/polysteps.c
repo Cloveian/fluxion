@@ -1,3 +1,7 @@
+#include "steps.h"
+
+#ifndef FLX_NO_STEPS
+
 /*Fluxion: steps for a polynomial past x^2 that factors into lines and quadratics, x^3 - 2x^2 - x + 2 = 0. not in upstream PineappleCAS.*/
 
 #include "steps.h"
@@ -408,3 +412,5 @@ fail:
         steps_free(out);
     return ok;
 }
+
+#endif

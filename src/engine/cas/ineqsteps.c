@@ -1,3 +1,7 @@
+#include "steps.h"
+
+#ifndef FLX_NO_STEPS
+
 /*Fluxion: steps for inequalities, a sign along for a line and a sign chart for the rest. not in upstream PineappleCAS.*/
 
 #include <math.h>
@@ -396,3 +400,5 @@ bool steps_ineq(pcas_ast_t *left, pcas_ast_t *right, char rel, Symbol var, steps
         steps_free(out);
     return ok;
 }
+
+#endif

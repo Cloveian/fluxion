@@ -1,3 +1,7 @@
+#include "steps.h"
+
+#ifndef FLX_NO_STEPS
+
 /*Fluxion: steps for tangent(, critical(, extrema(, inflect( and implicit(, built from the *dih*rivative and equation steps. not in upstream PineappleCAS.*/
 
 #include "steps.h"
@@ -86,19 +90,6 @@ pcas_ast_t *steps_plug_in(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *a) {
     }
     substitute(c, x, at);
     ast_Cleanup(at);
-    return c;
-}
-
-pcas_ast_t *taylor_term(pcas_ast_t *c, pcas_ast_t *a, Symbol var, int k) {
-    pcas_ast_t *x = ast_MakeSymbol(var), *base;
-
-    if(k == 0) {
-        ast_Cleanup(x);
-        return c;
-    }
-    base = is_ast_int(a, 0) ? x : ast_MakeBinary(OP_ADD, x, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a)));
-    c = ast_MakeBinary(OP_MULT, c, k == 1 ? base : ast_MakeBinary(OP_POW, base, ast_MakeInt(k)));
-    simplify(c, SIMP_ALL);
     return c;
 }
 
@@ -428,3 +419,5 @@ bool steps_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var, st
     steps_shown(out);
     return true;
 }
+
+#endif
