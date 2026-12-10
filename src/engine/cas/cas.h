@@ -377,9 +377,10 @@ void degrees_out(pcas_ast_t *e);
   of the slant one (top one degree higher), NULL for none, horiz is NULL then.
   a function that isn't a polynomial fraction (9e^x/(e^x-5)) can head somewhere else
   at each end: horiz when they match, else left (x to -inf) and right, NULL for an end
-  that goes nowhere or didn't come out*/
+  that goes nowhere or didn't come out. sqrt(x^2+4x) follows x + 2 to the right and
+  -x - 2 to the left, slant is the left one then and slant2 the right*/
 typedef struct {
-    pcas_ast_t *holes[SOLVE_MAX], *vert[SOLVE_MAX], *horiz, *slant, *left, *right;
+    pcas_ast_t *holes[SOLVE_MAX], *vert[SOLVE_MAX], *horiz, *slant, *slant2, *left, *right;
     int nholes, nvert;
 } asym_t;
 bool asym(pcas_ast_t *f, Symbol var, asym_t *out);

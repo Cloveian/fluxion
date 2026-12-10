@@ -218,6 +218,7 @@ void asym_free(asym_t *a) {
     ast_Cleanup(a->right);
     ast_Cleanup(a->horiz);
     ast_Cleanup(a->slant);
+    ast_Cleanup(a->slant2);
     memset(a, 0, sizeof *a);
 }
 
@@ -292,9 +293,13 @@ bool asym(pcas_ast_t *f, Symbol var, asym_t *out) {
         if(out->left == NULL && out->right == NULL && !pcas_cancelled) { /*x + sin(x)/x, the same line both ways*/
             pcas_ast_t *a = slant_at_inf(f, var, true), *b = a != NULL ? slant_at_inf(f, var, false) : NULL;
 
-            if(a != NULL && b != NULL && ast_Compare(a, b)) {
-                out->slant = a;
+            if(a != NULL && b != NULL) {
+                out->slant = a; /*left, and the right one when it isn't the same line*/
                 a = NULL;
+                if(!ast_Compare(out->slant, b)) {
+                    out->slant2 = b;
+                    b = NULL;
+                }
             }
             ast_Cleanup(a);
             ast_Cleanup(b);

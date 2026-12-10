@@ -214,8 +214,11 @@ static void run_asym(char *src) {
         ans_add(col, labelled_ans("vertical", solutions_ans(shown, a.vert, a.nvert)));
     if(ne > 0) /* one when both ends match, else the left then the right */
         ans_add(col, labelled_ans("horizontal", solutions_ans('y', ends, ne)));
-    if(a.slant != NULL)
-        ans_add(col, labelled_ans("slant", solutions_ans('y', &a.slant, 1)));
+    if(a.slant != NULL) {
+        pcas_ast_t *slants[2] = { a.slant, a.slant2 };
+
+        ans_add(col, labelled_ans(a.slant2 != NULL ? "slants" : "slant", solutions_ans('y', slants, a.slant2 != NULL ? 2 : 1)));
+    }
     push_ans(col, NULL, ms);
     asym_free(&a);
 }
