@@ -106,7 +106,7 @@ static bool opposite_gap(pcas_ast_t *u, pcas_ast_t *w, Symbol var, pcas_ast_t **
     sort_roots(edge + 1, n - 1);
     edge[n] = b;
     for(i = 0; i < n && !found && !pcas_cancelled; i++) {
-        mid = applied_midpoint(edge[i], edge[i + 1]);
+        mid = applied_gap_point(edge[i], edge[i + 1]);
         uc = value_at(u, var, mid);
         wc = value_at(w, var, mid);
         found = !approx_double(uc, &uv) || !approx_double(wc, &wv) || uv * wv < -1e-12; /* can't tell is opposite, the safe side */
@@ -119,13 +119,13 @@ static bool opposite_gap(pcas_ast_t *u, pcas_ast_t *w, Symbol var, pcas_ast_t **
 
 /* f and g from a to b turned about axis = c (X or Y). the same letter as var is shells, the other washers. NULL and a message when it can't */
 static ans_t *applied_volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, pcas_ast_t *c, Symbol var, char axis, const char **message) {
-    pcas_ast_t *d[4], *edge[4 * SOLVE_MAX + 2], *mid, *u, *w, *piece, *total = NULL, *setup;
+    pcas_ast_t *d[4], *edge[4 * SOLVE_MAX + 2], *mid, *u, *w, *piece, *total = NULL, *setup, *rest;
     double lo, hi, cv, from, to, uv, wv, mv;
-    bool shells = axis == (char)var, ok = true;
+    bool shells = axis == (char)var, ok = true, diverges;
     int kinds = shells ? 1 : 4, n = 1, roots, i;
     ans_t *col = NULL, *out;
 
-    if(!approx_double(a, &lo) || !approx_double(b, &hi) || !approx_double(c, &cv)) {
+    if(!applied_bound(a, &lo) || !applied_bound(b, &hi) || !approx_double(c, &cv)) {
         *message = "limits axis: numbers";
         return NULL;
     }
@@ -161,9 +161,9 @@ static ans_t *applied_volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_a
     }
     /* a gap at a time, the sings read off in the middle of it */
     for(i = 0; ok && i + 1 < n && !pcas_cancelled; i++) {
-        if(!approx_double(edge[i], &from) || !approx_double(edge[i + 1], &to) || to - from < 1e-12)
+        if(!applied_bound(edge[i], &from) || !applied_bound(edge[i + 1], &to) || to - from < 1e-12)
             continue;
-        mid = applied_midpoint(edge[i], edge[i + 1]);
+        mid = applied_gap_point(edge[i], edge[i + 1]);
         u = value_at(d[shells ? 0 : 1], var, mid);
         w = shells ? NULL : value_at(d[2], var, mid);
         if(!approx_double(u, &uv) || (w != NULL && !approx_double(w, &wv)) || !approx_double(mid, &mv)) {
@@ -188,8 +188,16 @@ static ans_t *applied_volume(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_a
         ast_Cleanup(total);
         return NULL;
     }
+    rest = ast_Copy(total);
+    simplify(rest, SIMP_ALL);
+    diverges = inf_sign(rest) != 0; /* an inf piece makes the volume inf, pi inf would stay unsolved */
+    ast_Cleanup(rest);
     total = ast_MakeBinary(OP_MULT, shells ? ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeSymbol(SYM_PI)) : ast_MakeSymbol(SYM_PI), total);
     setup = ast_Copy(total);
+    if(diverges) {
+        ast_Cleanup(total);
+        total = ast_MakeSymbol(SYM_INF);
+    }
     out = applied_integral_answer("V =", total, message);
     if(out != NULL) {
         col = ans_col(0);

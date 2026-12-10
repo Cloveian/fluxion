@@ -411,6 +411,15 @@ answer: V =150pi
 == volume(e^x,x+1,0<=x<=1,y=0)
 answer: SET UPpiintegral((-(X+1)^(2)+(e^(X))^(2)),X,0,1)
 answer: V =((3pie^(2)_17pi)/(6))
+== volume(1/x,0,1<=x<=inf,y=0)
+answer: SET UPpiintegral((-0^(2)+(((1)/(X)))^(2)),X,1,inf)
+answer: V =pi
+== volume(1/x,0,1<=x<=inf,x=0)
+answer: SET UP2piintegral((((X_0))/(X)),X,1,inf)
+answer: V =inf
+== volume(e^(-x),0,0<=x<=inf,y=0)
+answer: SET UPpiintegral(((((1)/(e^(X))))^(2)_0^(2)),X,0,inf)
+answer: V =((pi)/(2))
 == tangent(x^2,x=3)
 answer: Y =6X_9
 == subst(x^2+1,x=3)

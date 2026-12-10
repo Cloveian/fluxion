@@ -194,6 +194,28 @@ pcas_ast_t *applied_midpoint(pcas_ast_t *p, pcas_ast_t *q) {
     return ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, ast_Copy(p), ast_Copy(q)), ast_MakeInt(2));
 }
 
+/* a bound as a number, inf and -inf too */
+bool applied_bound(pcas_ast_t *e, double *v) {
+    int s = inf_sign(e);
+
+    if(s != 0) {
+        *v = s * HUGE_VAL;
+        return true;
+    }
+    return approx_double(e, v);
+}
+
+/* where to test the sign in a gap, one past the finite end when the other one is inf */
+pcas_ast_t *applied_gap_point(pcas_ast_t *p, pcas_ast_t *q) {
+    int sp = inf_sign(p), sq = inf_sign(q);
+
+    if(sp == 0 && sq == 0)
+        return applied_midpoint(p, q);
+    if(sp != 0 && sq != 0)
+        return ast_MakeInt(0);
+    return ast_MakeBinary(OP_ADD, ast_Copy(sp != 0 ? q : p), ast_MakeInt(sp != 0 ? sp : sq));
+}
+
 /* a - b as typed. a negative number b is -(-b) so it draws as 2 - (-1), the plain minus draws 2 - 1- */
 pcas_ast_t *applied_typed_minus(pcas_ast_t *a, pcas_ast_t *b) {
     if(b == NULL || b->type != NODE_NUMBER || mp_rat_compare_zero(b->op.num) >= 0)

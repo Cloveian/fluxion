@@ -6,31 +6,7 @@
 #include "core/commands/calc1.h"
 #include "core/commands/geom.h"
 
-#include <math.h>
-
 /* area( and its steps */
-
-/* a bound as a number, inf and -inf too */
-static bool area_bound(pcas_ast_t *e, double *v) {
-    int s = inf_sign(e);
-
-    if(s != 0) {
-        *v = s * HUGE_VAL;
-        return true;
-    }
-    return approx_double(e, v);
-}
-
-/* where to test the sign in a gap, one past the finite end when the other one is inf */
-static pcas_ast_t *gap_point(pcas_ast_t *p, pcas_ast_t *q) {
-    int sp = inf_sign(p), sq = inf_sign(q);
-
-    if(sp == 0 && sq == 0)
-        return applied_midpoint(p, q);
-    if(sp != 0 && sq != 0)
-        return ast_MakeInt(0);
-    return ast_MakeBinary(OP_ADD, ast_Copy(sp != 0 ? q : p), ast_MakeInt(sp != 0 ? sp : sq));
-}
 
 /* integral of |d| a gap at a time, the sign from d in the gap's middle. NULL and a message when that isn't a number */
 static pcas_ast_t *area_sum(pcas_ast_t *d, Symbol var, pcas_ast_t **edge, int edges, const char **message) {
@@ -39,7 +15,7 @@ static pcas_ast_t *area_sum(pcas_ast_t *d, Symbol var, pcas_ast_t **edge, int ed
     int i;
 
     for(i = 0; i + 1 < edges && !pcas_cancelled; i++) {
-        mid = gap_point(edge[i], edge[i + 1]);
+        mid = applied_gap_point(edge[i], edge[i + 1]);
         piece = value_at(d, var, mid);
         ast_Cleanup(mid);
         if(!approx_double(piece, &v)) {
@@ -97,7 +73,7 @@ static ans_t *applied_area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast
     int n, edges = 0, i;
     ans_t *out = NULL;
 
-    if(a != NULL && (!area_bound(a, &lo) || !area_bound(b, &hi))) {
+    if(a != NULL && (!applied_bound(a, &lo) || !applied_bound(b, &hi))) {
         *message = "ends: numbers";
         return NULL;
     }

@@ -27,6 +27,8 @@ void applied_put(ans_t *out, const char *message, unsigned long ms);
 bool applied_integrals_under(steps_t *st, pcas_ast_t **found, int n);
 ans_t *applied_integral_answer(const char *label, pcas_ast_t *e, const char **message);
 pcas_ast_t *applied_midpoint(pcas_ast_t *p, pcas_ast_t *q);
+bool applied_bound(pcas_ast_t *e, double *v);
+pcas_ast_t *applied_gap_point(pcas_ast_t *p, pcas_ast_t *q);
 pcas_ast_t *applied_typed_minus(pcas_ast_t *a, pcas_ast_t *b);
 bool applied_derivative_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *at, Symbol var);
 bool applied_point_lines(steps_t *st, pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **cand, pcas_ast_t **y, int from, int n);
