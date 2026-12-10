@@ -402,6 +402,24 @@ static int far_factorial_ratio(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *
     return out;
 }
 
+/*a^p / b^(p + c) with c a whole number, n^n/(n+1)^(n+1): (a/b)^p / b^c*/
+static int far_pow_gap(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_ast_t **v, int tries) {
+    pcas_ast_t *gap = ast_MakeBinary(OP_ADD, ast_Copy(ast_ChildGet(bottom, 1)), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(ast_ChildGet(top, 1))));
+    pcas_ast_t *q = NULL;
+    double c;
+    int out = FAR_NONE;
+
+    if(gap != NULL)
+        simplify(gap, SIMP_ALL);
+    if(gap != NULL && !has_symbol(gap, var->op.symbol) && approx_double(gap, &c) && c == floor(c) && fabs(c) <= 8 && c != 0) {
+        q = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_POW, ast_MakeBinary(OP_DIV, ast_Copy(ast_ChildGet(top, 0)), ast_Copy(ast_ChildGet(bottom, 0))), ast_Copy(ast_ChildGet(top, 1))), ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(bottom, 0)), ast_Copy(gap)));
+        out = q != NULL ? limit_far(q, var, v, tries) : FAR_NONE;
+    }
+    ast_Cleanup(gap);
+    ast_Cleanup(q);
+    return out;
+}
+
 static int far_ratio(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     pcas_ast_t *t = NULL, *b = NULL, *lt = NULL, *lb = NULL, *k;
     deg_t dt, db;
@@ -420,6 +438,8 @@ static int far_ratio(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_
         ast_Cleanup(q);
         return out;
     }
+    if(isoptype(top, OP_POW) && isoptype(bottom, OP_POW) && has_symbol(ast_ChildGet(top, 1), var->op.symbol) && (out = far_pow_gap(top, bottom, var, v, tries)) != FAR_NONE)
+        return out;
     ft = limit_far(top, var, &t, tries);
     fb = limit_far(bottom, var, &b, tries);
     if(ft == FAR_NONE || fb == FAR_NONE) { /*(2x + sin(x))/(x - cos(x)), both still grow*/

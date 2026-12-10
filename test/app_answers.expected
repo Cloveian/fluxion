@@ -591,6 +591,8 @@ answer: radius((1)/(27))
 answer: CENTre0
 answer: LEFT END ((-1)/(27)) DIVERGES
 answer: RIGHT END ((1)/(27)) UNDECIDED
+== radius(x^k/k^k,k,x)
+answer: radius = inf, IT ADDS UP FOR EVERY X
 == arclength(ln(sin(x)),1,2)
 answer: SET UPintegral(sqrt((((1)/(tan(X))))^(2)+1),X,1,2)
 answer: L =1.047605 (NUMERIC)
