@@ -861,21 +861,19 @@ void show_steps(void) {
         core.status = work_open_expr(strcmp(cmd, "expand") == 0 ? 'e' : 'f', e);
         return;
     }
-    if(cmd != NULL && (strcmp(cmd, "tangent") == 0 || strcmp(cmd, "critical") == 0 || strcmp(cmd, "extrema") == 0
-                       || strcmp(cmd, "inflect") == 0 || strcmp(cmd, "implicit") == 0 || strcmp(cmd, "normal") == 0
-                       || strcmp(cmd, "taylor") == 0 || strcmp(cmd, "increasing") == 0 || strcmp(cmd, "subst") == 0)) {
+    if(cmd != NULL && calc1_has(cmd)) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? calc1_work(cmd, src) : "no steps";
         free(src);
         return;
     }
-    if(cmd != NULL && (strcmp(cmd, "sum") == 0 || strcmp(cmd, "product") == 0 || strcmp(cmd, "radius") == 0)) {
+    if(cmd != NULL && series_has(cmd)) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? series_work(cmd, src) : "no steps";
         free(src);
         return;
     }
-    if(cmd != NULL && (strcmp(cmd, "divide") == 0 || strcmp(cmd, "apart") == 0 || strcmp(cmd, "inverse") == 0 || strcmp(cmd, "fromroots") == 0)) {
+    if(cmd != NULL && polyfn_has(cmd)) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? polyfn_work(cmd, src) : "no steps";
         free(src);

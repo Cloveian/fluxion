@@ -104,6 +104,10 @@ bool polyfn_run(const char *cmd, char *src) {
     return true;
 }
 
+bool polyfn_has(const char *cmd) {
+    return command_row(cmd) != NULL;
+}
+
 const char *polyfn_work(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
     const polyfn_cmd_t *c = command_row(cmd);

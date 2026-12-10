@@ -126,6 +126,10 @@ bool calc1_run(const char *cmd, char *src) {
     return true;
 }
 
+bool calc1_has(const char *cmd) {
+    return command_row(cmd) != NULL;
+}
+
 const char *calc1_work(const char *cmd, char *src) {
     pcas_ast_t *a[ARGS_MAX] = { NULL };
     char *piece[ARGS_MAX + 1], shown;

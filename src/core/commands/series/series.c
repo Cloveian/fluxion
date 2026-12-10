@@ -22,6 +22,10 @@ bool series_run(const char *cmd, char *src) {
 #endif
 }
 
+bool series_has(const char *cmd) {
+    return strcmp(cmd, "sum") == 0 || strcmp(cmd, "product") == 0 || strcmp(cmd, "radius") == 0;
+}
+
 const char *series_work(const char *cmd, char *src) {
 #ifndef FLX_NO_RADIUS
     if(cmd[0] == 'r')

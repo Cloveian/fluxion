@@ -30,6 +30,9 @@ bool numbers_same(double a, double b);
 /* the answer under a continuity answer. NULL left, right or at say undefined, verdict is the last line */
 ans_t *limits_ans(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict);
 
+/* cmd is one of this family's commands that's built in */
+bool calc1_has(const char *cmd);
+
 /* the steps page for tangent(, critical(, extremma( or inflect(, src is what's inside. NULL when it opened, or what to say */
 const char *calc1_work(const char *cmd, char *src);
 
