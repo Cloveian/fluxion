@@ -596,3 +596,17 @@ answer: OR
 answer: X=2
 == solve(ln(x-2)>=1,x)
 answer: X?2+e
+== solve(sin(x)>1/2,x)
+answer: 2Npi+((pi)/(6))<X<2Npi+((5pi)/(6))
+== solve(cos(x)>=0,x)
+answer: 2Npi+((3pi)/(2))?X?2Npi+((5pi)/(2))
+== solve(tan(x)>1,x)
+answer: Npi+((pi)/(4))<X<Npi+((pi)/(2))
+== solve(sin(x)<0,x)
+answer: 2Npi+pi<X<2Npi+2pi
+== solve(2sin(x)^2-1>0,x)
+answer: 2Npi+((pi)/(4))<X<2Npi+((3pi)/(4))
+answer: OR
+answer: 2Npi+((5pi)/(4))<X<2Npi+((7pi)/(4))
+== solve(sin(2x)>=1/2,x)
+answer: Npi+((pi)/(12))?X?Npi+((5pi)/(12))

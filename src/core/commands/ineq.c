@@ -80,6 +80,9 @@ static bool add_roots(pcas_ast_t *e, Symbol var, bool hole, edge_t *edges, int *
 }
 
 static int restrictions(pcas_ast_t *e, Symbol var, pcas_ast_t **u, char *rel);
+static int by_x(const void *a, const void *b);
+static int sign_at(pcas_ast_t *f, Symbol var, float x);
+static bool wanted(int sign, char rel);
 
 /* domain ends and holes as edges, a closed end in or out by f's own sign. one ln / root: the roots of its inside are edges too, and *undef says a gap f isn't a number in is outside (ln(x^2) at 0) */
 static void domain_edges(pcas_ast_t *f, Symbol var, edge_t *edges, int *n, bool *has_lo, float *lof, bool *has_hi, float *hif, bool *undef) {
@@ -126,6 +129,197 @@ static void domain_edges(pcas_ast_t *f, Symbol var, edge_t *edges, int *n, bool 
         }
     }
     domain_free(&d);
+}
+
+/* a root family (2Npi + pi/6) as a number, N at n */
+static bool family_at(pcas_ast_t *r, int n, float *x) {
+    pcas_ast_t *e = ast_Copy(r), *nv = ast_MakeSymbol(SYM_N), *at = ast_MakeInt(n);
+    bool ok;
+
+    if(e == NULL || nv == NULL || at == NULL) {
+        ast_Cleanup(e);
+        ast_Cleanup(nv);
+        ast_Cleanup(at);
+        return false;
+    }
+    substitute(e, nv, at);
+    approx(e);
+    ok = num_float(e, x) && isfinite(*x);
+    ast_Cleanup(e);
+    ast_Cleanup(nv);
+    ast_Cleanup(at);
+    return ok;
+}
+
+/* the family r with N put in as m N + s, tidied */
+static pcas_ast_t *family_shift(pcas_ast_t *r, int m, int s) {
+    pcas_ast_t *e = ast_Copy(r), *nv = ast_MakeSymbol(SYM_N);
+    pcas_ast_t *with = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(m), ast_MakeSymbol(SYM_N)), ast_MakeInt(s));
+
+    substitute(e, nv, with);
+    ast_Cleanup(nv);
+    ast_Cleanup(with);
+    simplify(e, SIMP_ALL);
+    return e;
+}
+
+/* what N adds to a root family, 2pi for 2Npi + pi/6, as a tree */
+static pcas_ast_t *family_step(pcas_ast_t *r) {
+    pcas_ast_t *one = ast_Copy(r), *zero = ast_Copy(r), *nv = ast_MakeSymbol(SYM_N), *a = ast_MakeInt(1), *b = ast_MakeInt(0), *step;
+
+    substitute(one, nv, a);
+    substitute(zero, nv, b);
+    ast_Cleanup(nv);
+    ast_Cleanup(a);
+    ast_Cleanup(b);
+    step = ast_MakeBinary(OP_ADD, one, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), zero));
+    simplify(step, SIMP_ALL);
+    return step;
+}
+
+/* sin(x) > 1/2 and friends: every root is a family with an N, f repeats every P. the roots of one period charted like the rest, the answer is a piece for each run with 2Npi in its ends. NULL when it isn't that */
+static ans_t *periodic_ans(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *g, Symbol var, char shown, char rel, bool one_row) {
+    pcas_ast_t *roots[2 * SOLVE_MAX] = { NULL }, *period = NULL, *piece[EDGES_MAX + 1], *lists[2];
+    edge_t edges[EDGES_MAX];
+    domain_t dm;
+    float v0[2 * SOLVE_MAX], d[2 * SOLVE_MAX], big = 0, v1 = 0, t, x;
+    bool truthv[2 * EDGES_MAX], hole[2 * SOLVE_MAX], ok = true, any = false, all = true;
+    ans_t *col = NULL;
+    int nr = 0, got, i, j, m, s, n = 0, f0 = -1, u, pieces = 0, runs = 0;
+
+    lists[0] = top;
+    lists[1] = bottom;
+    for(j = 0; j < 2 && ok; j++) {
+        if(lists[j] == NULL || !has_symbol(lists[j], var))
+            continue;
+        got = solve(lists[j], var, roots + nr);
+        if(got < 0 || nr + got > 2 * SOLVE_MAX) {
+            ok = false;
+            break;
+        }
+        for(i = 0; i < got; i++)
+            hole[nr + i] = j == 1;
+        nr += got;
+    }
+    if(ok && domain(g, var, &dm)) { /* the poles of tan(x) */
+        for(i = 0; i < dm.nholes && nr < 2 * SOLVE_MAX; i++) {
+            if(!has_symbol(dm.holes[i], SYM_N))
+                continue;
+            roots[nr] = ast_Copy(dm.holes[i]);
+            hole[nr++] = true;
+        }
+        domain_free(&dm);
+    }
+    for(i = 0; i < nr && ok; i++) {
+        ok = has_symbol(roots[i], SYM_N) && family_at(roots[i], 0, &v0[i]) && family_at(roots[i], 1, &v1);
+        d[i] = v1 - v0[i];
+        ok = ok && fabsf(d[i]) > 1e-5F;
+        if(ok && fabsf(d[i]) > big) { /* the longest one is the period */
+            big = fabsf(d[i]);
+            ast_Cleanup(period);
+            period = family_step(roots[i]);
+            if(d[i] < 0)
+                period = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), period);
+            simplify(period, SIMP_ALL);
+        }
+    }
+    for(m = 1; ok && m <= 4; m++) { /* the roots of cos(x) come every pi and f every 2pi, so the period is the first multiple f itself repeats at */
+        for(i = 0, s = 0; i < 6 && s == 0; i++) {
+            t = 0.37F + 0.91F * (float)i;
+            x = num_at(g, var, t);
+            v1 = num_at(g, var, t + (float)m * big);
+            if(!isnan(x) && !isnan(v1) && fabsf(x - v1) > 1e-3F * (1 + fabsf(x)))
+                s = 1;
+        }
+        if(s == 0)
+            break;
+    }
+    ok = ok && m <= 4;
+    if(ok && m > 1) {
+        big *= (float)m;
+        period = ast_MakeBinary(OP_MULT, ast_MakeInt(m), period);
+        simplify(period, SIMP_ALL);
+    }
+    for(i = 0; i < nr && ok; i++) { /* a family that goes round in P / m has m of them in a period */
+        m = (int)floorf(big / fabsf(d[i]) + 0.5F);
+        ok = m >= 1 && fabsf(m * fabsf(d[i]) - big) < 1e-3F * big;
+        for(s = -20; ok && s <= 20; s++) {
+            x = v0[i] + (float)s * d[i];
+            if(x >= -1e-4F * big && x < big - 1e-4F * big) {
+                pcas_ast_t *e = family_shift(roots[i], m, s);
+
+                ok = push_edge(edges, &n, &e, x, hole[i]) >= 0;
+                ast_Cleanup(e);
+            }
+        }
+    }
+    if(ok && n > 0) {
+        qsort(edges, (size_t)n, sizeof *edges, by_x);
+        for(i = 0; i < n && ok; i++) {
+            t = i + 1 < n ? (edges[i].x + edges[i + 1].x) / 2 : (edges[i].x + edges[0].x + big) / 2;
+            truthv[2 * i] = (rel == CH_LE || rel == CH_GE) && !edges[i].hole;
+            s = sign_at(g, var, t);
+            ok = s != 2;
+            truthv[2 * i + 1] = ok && wanted(s, rel);
+        }
+        for(i = 0; i < 2 * n; i++) {
+            any |= truthv[i];
+            all &= truthv[i];
+            if(!truthv[i] && f0 < 0)
+                f0 = i;
+        }
+    }
+    if(ok && n > 0) {
+        if(all) {
+            col = ans_text("true", 0);
+        } else if(!any) {
+            col = ans_text("false", 0);
+        } else {
+            col = one_row ? ans_row(0) : ans_col(0);
+            for(u = f0 + 1; u <= f0 + 2 * n; u++) {
+                int a, b, lo_abs, hi_abs, w;
+                pcas_ast_t *hi;
+
+                if(!truthv[u % (2 * n)])
+                    continue;
+                a = u;
+                while(u + 1 <= f0 + 2 * n && truthv[(u + 1) % (2 * n)])
+                    u++;
+                b = u;
+                lo_abs = a % 2 == 0 ? a / 2 : (a - 1) / 2;
+                hi_abs = b % 2 == 0 ? b / 2 : (b + 1) / 2;
+                w = hi_abs / n - lo_abs / n;
+                hi = edges[hi_abs % n].at;
+                if(w > 0) { /* the run goes round past the end of the period */
+                    hi = ast_MakeBinary(OP_ADD, ast_Copy(hi), ast_MakeBinary(OP_MULT, ast_MakeInt(w), ast_Copy(period)));
+                    simplify(hi, SIMP_ALL);
+                    piece[pieces++] = hi;
+                }
+                if(runs++ > 0) {
+                    if(one_row) {
+                        ans_add(col, ans_space(1));
+                        ans_add(col, ans_text("or", 0));
+                        ans_add(col, ans_space(1));
+                    } else {
+                        ans_add(col, ans_text("or", 0));
+                    }
+                }
+                ans_add(col, ineq_row(shown, edges[lo_abs % n].at, a % 2 == 0, hi, b % 2 == 0));
+            }
+        }
+    } else if(ok) { /* no roots in a period, the sign is the same everywhere */
+        s = sign_at(g, var, 0.3F);
+        if(s != 2)
+            col = ans_text(wanted(s, rel) ? "true" : "false", 0);
+    }
+    for(i = 0; i < pieces; i++)
+        ast_Cleanup(piece[i]);
+    for(i = 0; i < n; i++)
+        ast_Cleanup(edges[i].at);
+    for(i = 0; i < nr; i++)
+        ast_Cleanup(roots[i]);
+    ast_Cleanup(period);
+    return col;
 }
 
 static int by_x(const void *a, const void *b) {
@@ -235,7 +429,12 @@ ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
             col = ans_text(wanted(s, rel) || (s == 0 && (rel == CH_LE || rel == CH_GE)) ? "true" : "false", 0);
     } else if(!add_roots(top, var, false, edges, &n)
               || (bottom != NULL && has_symbol(bottom, var) && !add_roots(bottom, var, true, edges, &n))) {
-        fail = "no solution";
+        for(i = 0; i < n; i++)
+            ast_Cleanup(edges[i].at);
+        n = 0;
+        col = periodic_ans(top, bottom, g, var, shown, rel, one_row); /* sin(x) > 1/2 has roots with an N in them */
+        if(col == NULL)
+            fail = "no solution";
     } else {
         float lof = 0, hif = 0;
         bool has_lo = false, has_hi = false, undef = false;
