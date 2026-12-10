@@ -250,8 +250,7 @@ CXXFLAGS = -Wall -Wextra -Oz
 
 # the Flash App, own folders so an old program build in obj/ and bin/ stays out of it. a NO build gets its own too
 APPLICATION = YES
-space := $(subst ,, )
-NO_TAG = $(if $(strip $(NO)),-no-$(subst $(space),-,$(strip $(NO))))
+NO_TAG = $(if $(strip $(NO)),-no-$(shell echo '$(strip $(NO))' | md5sum | cut -c1-8))
 OBJDIR = obj-app$(NO_TAG)
 BINDIR = bin-app$(NO_TAG)
 

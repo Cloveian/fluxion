@@ -59,13 +59,14 @@ static const applied_cmd_t *const cmds[] = {
 #ifndef FLX_NO_TOSUM
     &applied_tosum_cmd,
 #endif
+    NULL
 };
 
 /* the row for cmd, NULL if it isn't one of these */
 static const applied_cmd_t *command_row(const char *cmd) {
     unsigned i;
 
-    for(i = 0; cmd != NULL && i < sizeof cmds / sizeof cmds[0]; i++)
+    for(i = 0; cmd != NULL && cmds[i] != NULL; i++)
         if(strcmp(cmd, cmds[i]->name) == 0)
             return cmds[i];
     return NULL;

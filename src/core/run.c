@@ -1,4 +1,5 @@
 #include "core/run.h"
+#include "engine/flx_features.h"
 #include "core/core.h"
 #include "core/host.h"
 #include "core/history.h"
@@ -473,15 +474,15 @@ static char *calls_forms(char *src) {
 static const char *bare_usage(const char *cmd) {
     static const struct { const char *name, *usage; } table[] = {
         { "expand", "expand(f)" }, { "factor", "factor(f), a whole number gives primes" }, { "eval", "eval(f)" },
-        { "asym", "asym(f [,x])" }, { "domain", "domain(f [,x])" }, { "range", "range(f [,x])" },
-        { "slope", "slope((x1,y1),(x2,y2))" }, { "dist", "dist((x1,y1),(x2,y2))" },
-        { "mid", "mid((x1,y1),(x2,y2))" }, { "par", "par(m, (x1,y1))" },
-        { "perp", "perp(m, (x1,y1))" }, { "fromroots", "fromroots(r1, r2, ... [,x])" },
-        { "inverse", "inverse(f [,x])" }, { "discriminant", "discriminant(f [,x])" }, { "parabola", "parabola(r1, r2, vy)" }, { "apart", "apart(f [,x])" }, { "divide", "divide(p, q [,x])" }, { "amplitude", "amplitude(f [,x])" },
-        { "circle", "circle(r)" }, { "square", "square(s)" }, { "sphere", "sphere(r)" }, { "cube", "cube(s)" }, { "polygon", "polygon(n)" },
-        { "critical", "critical(f [,x])" }, { "extrema", "extrema(f [,x])" }, { "inflect", "inflect(f [,x])" }, { "increasing", "increasing(f [,x])" },
-        { "sum", "sum(f, a<=k<=b)" }, { "product", "product(f, a<=k<=b)" },
-        { "radius", "radius(f, k, x [,from])" }, { "piecewise", "piecewise(f1, c1, f2, c2, ... [,x=v])" },
+        { "asym", "asym(f [,x])" }, { "domain", "domain(f [,x])" }, IF_RANGE({ "range", "range(f [,x])" },)
+        IF_SLOPE({ "slope", "slope((x1,y1),(x2,y2))" },) IF_DIST({ "dist", "dist((x1,y1),(x2,y2))" },)
+        IF_MID({ "mid", "mid((x1,y1),(x2,y2))" },) IF_PAR({ "par", "par(m, (x1,y1))" },)
+        IF_PERP({ "perp", "perp(m, (x1,y1))" },) IF_FROMROOTS({ "fromroots", "fromroots(r1, r2, ... [,x])" },)
+        IF_INVERSE({ "inverse", "inverse(f [,x])" },) IF_DISCRIMINANT({ "discriminant", "discriminant(f [,x])" },) IF_PARABOLA({ "parabola", "parabola(r1, r2, vy)" },) IF_APART({ "apart", "apart(f [,x])" },) IF_DIVIDE({ "divide", "divide(p, q [,x])" },) IF_AMPLITUDE({ "amplitude", "amplitude(f [,x])" },)
+        IF_CIRCLE({ "circle", "circle(r)" },) IF_SQUARE({ "square", "square(s)" },) IF_SPHERE({ "sphere", "sphere(r)" },) IF_CUBE({ "cube", "cube(s)" },) IF_POLYGON({ "polygon", "polygon(n)" },)
+        IF_CRITICAL({ "critical", "critical(f [,x])" },) IF_EXTREMA({ "extrema", "extrema(f [,x])" },) IF_INFLECT({ "inflect", "inflect(f [,x])" },) IF_INCREASING({ "increasing", "increasing(f [,x])" },)
+        IF_SUM({ "sum", "sum(f, a<=k<=b)" },) IF_PRODUCT({ "product", "product(f, a<=k<=b)" },)
+        IF_RADIUS({ "radius", "radius(f, k, x [,from])" },) IF_PIECEWISE({ "piecewise", "piecewise(f1, c1, f2, c2, ... [,x=v])" },)
     };
     int i;
 
@@ -503,7 +504,7 @@ static bool has_equals(const char *s) {
 
 /* commands that let an = through: conics (the equation), piecewise (x=v and conditions), implicit, volume (y=c), and the ones that take x = a for a point */
 static bool takes_equals(const char *cmd) {
-    static const char *const names[] = { "ellipse", "hyperbola", "piecewise", "implicit", "volume", "tangent", "normal", "subst", "taylor", "linear", "newton", "continuous", "delta", "definition", "sum", "product", "initial", "given" };
+    static const char *const names[] = { IF_ELLIPSE("ellipse",) IF_HYPERBOLA("hyperbola",) IF_PIECEWISE("piecewise",) IF_IMPLICIT("implicit",) IF_VOLUME("volume",) IF_TANGENT("tangent",) IF_NORMAL("normal",) IF_SUBST("subst",) IF_TAYLOR("taylor",) IF_LINEAR("linear",) IF_NEWTON("newton",) IF_CONTINUOUS("continuous",) IF_DELTA("delta",) IF_DEFINITION("definition",) IF_SUM("sum",) IF_PRODUCT("product",) IF_INITIAL("initial",) IF_GIVEN("given",) };
     int i;
 
     for(i = 0; i < (int)(sizeof names / sizeof names[0]); i++)

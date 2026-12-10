@@ -1,4 +1,5 @@
 #include "core/catalog.h"
+#include "engine/flx_features.h"
 
 #include <stddef.h>
 
@@ -164,110 +165,142 @@ ITEM(it_im,       "im",    "im", ITEM_FUNCTION, "im($)", HAVE_YES, "letters coun
      "imaginary part, without the i. im(3+4i) -> 4")
 ITEM(it_arg,      "arg",   "arg", ITEM_FUNCTION, "arg($)", HAVE_YES, "radians, -pi to pi",
      "angle of a complex number. arg(1+i) -> pi/4")
-ITEM(it_apart,    "apart",  "apart", ITEM_COMMAND, "apart($)", HAVE_PARTLY,
+IF_APART(ITEM(it_apart,    "apart",  "apart", ITEM_COMMAND, "apart($)", HAVE_PARTLY,
      "whole part, then a fraction per rational root",
      "apart(f [,x]). partial fractions, rational roots only")
-ITEM(it_polydiv,  "divide", "divide", ITEM_COMMAND, "divide($)", HAVE_YES,
+)
+IF_DIVIDE(ITEM(it_polydiv,  "divide", "divide", ITEM_COMMAND, "divide($)", HAVE_YES,
      "quotient and remainder, numbers for coefficients",
      "divide(p, q [,x]). long division, numbers for coefficients")
-ITEM(it_sum,      "sum",    "sum", ITEM_COMMAND, "sum($)", HAVE_PARTLY,
+)
+IF_SUM(ITEM(it_sum,      "sum",    "sum", ITEM_COMMAND, "sum($)", HAVE_PARTLY,
      "added up (100 max), formula up to k^3, inf series",
      "sum(f, a<=k<=b). 100 terms at most, inf for a series")
-ITEM(it_product,  "product", "product", ITEM_COMMAND, "product($)", HAVE_PARTLY,
+)
+IF_PRODUCT(ITEM(it_product,  "product", "product", ITEM_COMMAND, "product($)", HAVE_PARTLY,
      "multiplied out for numbers, product(k,k,1,n) is n!",
      "product(f, a<=k<=b). multiplies f, k from a to b")
-ITEM(it_radius,   "radius", "radius", ITEM_COMMAND, "radius($)", HAVE_PARTLY,
+)
+IF_RADIUS(ITEM(it_radius,   "radius", "radius", ITEM_COMMAND, "radius($)", HAVE_PARTLY,
      "ratio test: radius, centre, what each end does",
      "radius(f, k, x [,from]). where a power series adds up")
-ITEM(it_amplitude, "amplitude", "amplitude", ITEM_COMMAND, "amplitude($)", HAVE_PARTLY,
+)
+IF_AMPLITUDE(ITEM(it_amplitude, "amplitude", "amplitude", ITEM_COMMAND, "amplitude($)", HAVE_PARTLY,
      "|A| of A sin(Bx+C)+D, or sqrt(a^2+b^2)",
      "amplitude(f [,x]). height of a sine or cosine wave")
+)
 
-ITEM(it_tangent, "tangent", "tangent", ITEM_COMMAND, "tangent($)", HAVE_YES,
+IF_TANGENT(ITEM(it_tangent, "tangent", "tangent", ITEM_COMMAND, "tangent($)", HAVE_YES,
      "y = f'(a)(x-a)+f(a)",
      "tangent(f, x=a). tangent line at a. tangent(x^2,x=3) -> y = 6x-9")
-ITEM(it_normal, "normal", "normal", ITEM_COMMAND, "normal($)", HAVE_YES,
+)
+IF_NORMAL(ITEM(it_normal, "normal", "normal", ITEM_COMMAND, "normal($)", HAVE_YES,
      "slope -1/f'(a), or x = a where f' is 0",
      "normal(f, x=a). line across the tangent at a")
-ITEM(it_critical, "critical", "critical", ITEM_COMMAND, "critical($)", HAVE_PARTLY,
+)
+IF_CRITICAL(ITEM(it_critical, "critical", "critical", ITEM_COMMAND, "critical($)", HAVE_PARTLY,
      "where f' = 0, real ones, as far as solve gets",
      "critical(f [,x]). where the slope is 0")
-ITEM(it_extrema, "extrema", "extrema", ITEM_COMMAND, "extrema($)", HAVE_PARTLY,
+)
+IF_EXTREMA(ITEM(it_extrema, "extrema", "extrema", ITEM_COMMAND, "extrema($)", HAVE_PARTLY,
      "f' = 0 and changes sign, max or min",
      "extrema(f [,x]). turning points, max and min")
-ITEM(it_inflect, "inflect", "inflect", ITEM_COMMAND, "inflect($)", HAVE_PARTLY,
+)
+IF_INFLECT(ITEM(it_inflect, "inflect", "inflect", ITEM_COMMAND, "inflect($)", HAVE_PARTLY,
      "f'' = 0 and changes sign",
      "inflect(f [,x]). where the bending changes sign")
-ITEM(it_increasing, "increasing", "increasing", ITEM_COMMAND, "increasing($)", HAVE_PARTLY,
+)
+IF_INCREASING(ITEM(it_increasing, "increasing", "increasing", ITEM_COMMAND, "increasing($)", HAVE_PARTLY,
      "where f' > 0 and f' < 0, as intervals",
      "increasing(f [,x]). where f goes up and where down")
+)
 
-ITEM(it_taylor,   "taylor", "taylor", ITEM_COMMAND, "taylor($)", HAVE_YES,
+IF_TAYLOR(ITEM(it_taylor,   "taylor", "taylor", ITEM_COMMAND, "taylor($)", HAVE_YES,
      "f(a)+f'(a)(x-a)+... up to the nth power, n up to 8",
      "taylor(f, x=a, n). polynomial up to x^n, n up to 8")
-ITEM(it_implicit, "implicit", "implicit", ITEM_COMMAND, "implicit($)", HAVE_PARTLY,
+)
+IF_IMPLICIT(ITEM(it_implicit, "implicit", "implicit", ITEM_COMMAND, "implicit($)", HAVE_PARTLY,
      "-(dF/dx)/(dF/dy) of left - right, y and x default",
      "implicit(eq [,y [,x]]). dy/dx of a curve")
-ITEM(it_average, "average", "average", ITEM_COMMAND, "average($)", HAVE_PARTLY,
+)
+IF_AVERAGE(ITEM(it_average, "average", "average", ITEM_COMMAND, "average($)", HAVE_PARTLY,
      "integral of f from a to b over b - a",
      "average(f, a<=x<=b). average value of f")
-ITEM(it_area, "area", "area", ITEM_COMMAND, "area($)", HAVE_PARTLY,
+)
+IF_AREA(ITEM(it_area, "area", "area", ITEM_COMMAND, "area($)", HAVE_PARTLY,
      "between curves, or where they cross without a, b",
      "area(f, g [,a<=x<=b]). between two curves")
-ITEM(it_mvt, "mvt", "mvt", ITEM_COMMAND, "mvt($)", HAVE_PARTLY,
+)
+IF_MVT(ITEM(it_mvt, "mvt", "mvt", ITEM_COMMAND, "mvt($)", HAVE_PARTLY,
      "c with f'(c) = slope from a to b, level f is Rolle",
      "mvt(f, a<=x<=b). the c where f'(c) is the mean slope")
-ITEM(it_volume, "volume", "volume", ITEM_COMMAND, "volume($)", HAVE_PARTLY,
+)
+IF_VOLUME(ITEM(it_volume, "volume", "volume", ITEM_COMMAND, "volume($)", HAVE_PARTLY,
      "discs and washers, shells for the same letter",
      "volume(f, g, a<=x<=b, y=c|x=c). solid of revolution")
-ITEM(it_absolute, "absolute", "absolute", ITEM_COMMAND, "absolute($)", HAVE_PARTLY,
+)
+IF_ABSOLUTE(ITEM(it_absolute, "absolute", "absolute", ITEM_COMMAND, "absolute($)", HAVE_PARTLY,
      "ends, f' = 0 and f' undefined, f defined on [a,b]",
      "absolute(f, a<=x<=b). biggest and smallest f gets")
-ITEM(it_initial, "initial", "initial", ITEM_COMMAND, "initial($)", HAVE_PARTLY,
+)
+IF_INITIAL(ITEM(it_initial, "initial", "initial", ITEM_COMMAND, "initial($)", HAVE_PARTLY,
      "f from f' or f'' and values at one or two points",
      "initial(g, f(a)=A [,f(b)=B]). f from g = f' or f''")
-ITEM(it_riemann, "riemann", "riemann", ITEM_COMMAND, "riemann($)", HAVE_PARTLY,
+)
+IF_RIEMANN(ITEM(it_riemann, "riemann", "riemann", ITEM_COMMAND, "riemann($)", HAVE_PARTLY,
      "left (-1), middle (0), right (1), n up to 50",
      "riemann(f, a<=x<=b, n [,side]). area estimate, n up to 50")
-ITEM(it_linear, "linear", "linear", ITEM_COMMAND, "linear($)", HAVE_PARTLY,
+)
+IF_LINEAR(ITEM(it_linear, "linear", "linear", ITEM_COMMAND, "linear($)", HAVE_PARTLY,
      "tangent at a, its value at x0 and f(x0)",
      "linear(f, x=a, x0). linear approximation at x0")
-ITEM(it_newton, "newton", "newton", ITEM_COMMAND, "newton($)", HAVE_PARTLY,
+)
+IF_NEWTON(ITEM(it_newton, "newton", "newton", ITEM_COMMAND, "newton($)", HAVE_PARTLY,
      "x2 to xn as decimals, about 7 digits, n up to 10",
      "newton(f, x=x1, n). Newton's method, n up to 10")
-ITEM(it_definition, "definition", "definition", ITEM_COMMAND, "definition($)", HAVE_PARTLY,
+)
+IF_DEFINITION(ITEM(it_definition, "definition", "definition", ITEM_COMMAND, "definition($)", HAVE_PARTLY,
      "f' as the limit of (f(x+h)-f(x))/h, or f'(a)",
      "definition(f [,x=a]). derivative from the limit")
-ITEM(it_differential, "delta", "delta", ITEM_COMMAND, "delta($)", HAVE_PARTLY,
+)
+IF_DELTA(ITEM(it_differential, "delta", "delta", ITEM_COMMAND, "delta($)", HAVE_PARTLY,
      "dy = f'(a) dx and the real change f(a+dx) - f(a)",
      "delta(f, x=a, dx). differential dy and real change")
-ITEM(it_arclength, "arclength", "arclength", ITEM_COMMAND, "arclength($)", HAVE_PARTLY,
+)
+IF_ARCLENGTH(ITEM(it_arclength, "arclength", "arclength", ITEM_COMMAND, "arclength($)", HAVE_PARTLY,
      "integral of sqrt(1+f'^2), set up above the answer",
      "arclength(f, a<=x<=b). length of the curve")
-ITEM(it_surface, "surface", "surface", ITEM_COMMAND, "surface($)", HAVE_PARTLY,
+)
+IF_SURFACE(ITEM(it_surface, "surface", "surface", ITEM_COMMAND, "surface($)", HAVE_PARTLY,
      "2 pi f sqrt(1+f'^2) integrated, f >= 0",
      "surface(f, a<=x<=b). area turned about x axis, f >= 0")
-ITEM(it_toint, "toint", "toint", ITEM_COMMAND, "toint($)", HAVE_YES,
+)
+IF_TOINT(ITEM(it_toint, "toint", "toint", ITEM_COMMAND, "toint($)", HAVE_YES,
      "limit of a Riemann sum as an integral, worked",
      "toint(f, a<=x<=b). lim of the sum as an integral")
-ITEM(it_given, "given", "given", ITEM_COMMAND, "given($)", HAVE_YES,
+)
+IF_GIVEN(ITEM(it_given, "given", "given", ITEM_COMMAND, "given($)", HAVE_YES,
      "answers from known integrals, limits, values and slopes of an unknown f",
      "given(integral(f,x,1,5)=9.2, integral(f,x,4,5)=3.8, integral(f,x,1,4)) -> 27/5")
-ITEM(it_tosum, "tosum", "tosum", ITEM_COMMAND, "tosum($)", HAVE_YES,
+)
+IF_TOSUM(ITEM(it_tosum, "tosum", "tosum", ITEM_COMMAND, "tosum($)", HAVE_YES,
      "the integral as the limit of right-end sums",
      "tosum(f, a<=x<=b). the integral as lim of a sum")
-ITEM(it_continuous, "continuous", "continuous", ITEM_COMMAND, "continuous($)", HAVE_PARTLY,
+)
+IF_CONTINUOUS(ITEM(it_continuous, "continuous", "continuous", ITEM_COMMAND, "continuous($)", HAVE_PARTLY,
      "side limits vs f(a): removable, jump, infinite",
      "continuous(f, x=a). what kind of break at a, if any")
+)
 
 /* Templates */
 ITEM(it_frac,     "n/d",   NULL, ITEM_TEMPLATE, "($)/($)", HAVE_YES, "empty fraction, cursor in the top",
      "empty fraction, type top then move down")
 ITEM(it_parens,   "( )",   NULL, ITEM_TEMPLATE, "($)",       HAVE_YES, NULL,
      "parentheses with the cursor inside")
-ITEM(it_piecewise, "piecewise", "piecewise", ITEM_COMMAND, "piecewise($)", HAVE_PARTLY,
+IF_PIECEWISE(ITEM(it_piecewise, "piecewise", "piecewise", ITEM_COMMAND, "piecewise($)", HAVE_PARTLY,
      "app only, conditions < > <= >= != chains",
      "piecewise(f1, c1, f2, c2, ... [,x=v]). conditions like x<0, 1<x<=3")
+)
 
 /* Algebra (commands) */
 ITEM(it_simplify, "simplify", NULL, ITEM_COMMAND, NULL, HAVE_YES,
@@ -275,9 +308,10 @@ ITEM(it_simplify, "simplify", NULL, ITEM_COMMAND, NULL, HAVE_YES,
      "runs on enter, simplifies the line")
 ITEM(it_expand,   "expand", "expand", ITEM_COMMAND, "expand($)", HAVE_YES, "expand() with EXP_ALL",
      "expand(f). multiplies out. expand((x+1)^2) -> x^2+2x+1")
-ITEM(it_subst,    "substitute", "subst", ITEM_COMMAND, "subst($)", HAVE_YES,
+IF_SUBST(ITEM(it_subst,    "substitute", "subst", ITEM_COMMAND, "subst($)", HAVE_YES,
      "f with a number put in for x, worked out",
      "subst(f, x=a). f at x = a. subst(x^2+1, x=3) -> 10")
+)
 ITEM(it_evaluate, "evaluate", "eval", ITEM_COMMAND, "eval($)", HAVE_PARTLY,
      "exact only (big powers, factorials), no decimals",
      "eval(f). exact value, no decimals yet. eval(2^10) -> 1024")
@@ -293,87 +327,112 @@ ITEM(it_asym,     "asymptotes", "asym", ITEM_COMMAND, "asym($)", HAVE_PARTLY,
 ITEM(it_domain,   "domain", "domain", ITEM_COMMAND, "domain($)", HAVE_PARTLY,
      "bottoms, even roots, logs of ax+b, tan",
      "domain(f [,x]). where f is defined, roots and logs of ax+b only")
-ITEM(it_range,    "range",  "range", ITEM_COMMAND, "range($)", HAVE_PARTLY,
+IF_RANGE(ITEM(it_range,    "range",  "range", ITEM_COMMAND, "range($)", HAVE_PARTLY,
      "domain and asym cut pieces, turning points, ends",
      "range(f [,x]). the y values f takes, no trig yet")
+)
 ITEM(it_system,   "system", "system", ITEM_COMMAND, "system($)", HAVE_PARTLY,
      "linear: elimination. two nonlinear: substitution",
      "system(eq1, eq2 [,x, y]). linear, or two nonlinear")
-ITEM(it_slope,    "slope",  "slope", ITEM_COMMAND, "slope($)", HAVE_YES,
+IF_SLOPE(ITEM(it_slope,    "slope",  "slope", ITEM_COMMAND, "slope($)", HAVE_YES,
      "(y2-y1)/(x2-x1), message when vertical",
      "slope((x1,y1),(x2,y2)). slope(1,2,3,4) -> 1")
-ITEM(it_dist,     "distance", "dist", ITEM_COMMAND, "dist($)", HAVE_YES,
+)
+IF_DIST(ITEM(it_dist,     "distance", "dist", ITEM_COMMAND, "dist($)", HAVE_YES,
      "sqrt((x2-x1)^2+(y2-y1)^2), exact",
      "dist((x1,y1),(x2,y2)). dist(0,0,3,4) -> 5")
-ITEM(it_mid,      "midpoint", "mid", ITEM_COMMAND, "mid($)", HAVE_YES,
+)
+IF_MID(ITEM(it_mid,      "midpoint", "mid", ITEM_COMMAND, "mid($)", HAVE_YES,
      "both averages, shown as a point",
      "mid((x1,y1),(x2,y2)). point halfway between")
-ITEM(it_par,      "parallel", "par", ITEM_COMMAND, "par($)", HAVE_YES,
+)
+IF_PAR(ITEM(it_par,      "parallel", "par", ITEM_COMMAND, "par($)", HAVE_YES,
      "y = mx + b through the point",
      "par(m, (x1,y1)). line with slope m through a point")
-ITEM(it_perp,     "perpendicular", "perp", ITEM_COMMAND, "perp($)", HAVE_YES,
+)
+IF_PERP(ITEM(it_perp,     "perpendicular", "perp", ITEM_COMMAND, "perp($)", HAVE_YES,
      "slope -1/m through the point, x = x1 when m is 0",
      "perp(m, (x1,y1)). line at right angles to slope m")
+)
 ITEM(it_roots,    "roots",  "roots", ITEM_COMMAND, "roots($)", HAVE_PARTLY,
      "solve(p=0,x) with complex roots on",
      "roots(eq [,x]). like solve, complex roots too")
-ITEM(it_fromroots,  "from roots", "fromroots", ITEM_COMMAND, "fromroots($)", HAVE_YES,
+IF_FROMROOTS(ITEM(it_fromroots,  "from roots", "fromroots", ITEM_COMMAND, "fromroots($)", HAVE_YES,
      "(x-r1)(x-r2)... expanded, letter at end is x",
      "fromroots(r1, r2, ... [,x]). polynomial with those roots")
-ITEM(it_inverse,  "inverse", "inverse", ITEM_COMMAND, "inverse($)", HAVE_PARTLY,
+)
+IF_INVERSE(ITEM(it_inverse,  "inverse", "inverse", ITEM_COMMAND, "inverse($)", HAVE_PARTLY,
      "solves y = f(x) for x over the reals",
      "inverse(f [,x]). inverse(2x+3) -> (x-3)/2")
-ITEM(it_discr,    "discriminant", "discriminant", ITEM_COMMAND, "discriminant($)", HAVE_YES,
+)
+IF_DISCRIMINANT(ITEM(it_discr,    "discriminant", "discriminant", ITEM_COMMAND, "discriminant($)", HAVE_YES,
      "b^2-4ac of a quadratic, letters allowed in the coefficients",
      "discriminant(f [,x]). discriminant(12x^2-36x+c) -> -48c+1296")
-ITEM(it_parabola, "parabola", "parabola", ITEM_COMMAND, "parabola($)", HAVE_YES,
+)
+IF_PARABOLA(ITEM(it_parabola, "parabola", "parabola", ITEM_COMMAND, "parabola($)", HAVE_YES,
      "y = ax^2+bx+c from two roots and the vertex y, or the vertex and a point",
      "parabola(r1, r2, vy). parabola(1, 5, 8) -> y = -2x^2+12x-10")
-ITEM(it_triangle, "triangle", "triangle", ITEM_COMMAND, "triangle($)", HAVE_YES,
+)
+IF_TRIANGLE(ITEM(it_triangle, "triangle", "triangle", ITEM_COMMAND, "triangle($)", HAVE_YES,
      "sss sas asa aas ssa, floats in the app, angle mode",
      "triangle(a,b,c,ab,bc,ca). give 3, leave the rest empty")
-ITEM(it_circle,   "circle", "circle", ITEM_COMMAND, "circle($)", HAVE_YES,
+)
+IF_CIRCLE(ITEM(it_circle,   "circle", "circle", ITEM_COMMAND, "circle($)", HAVE_YES,
      "area, circumference, diameter",
      "circle(r). area, circumference, diameter")
-ITEM(it_rect,     "rectangle", "rect", ITEM_COMMAND, "rect($)", HAVE_YES,
+)
+IF_RECT(ITEM(it_rect,     "rectangle", "rect", ITEM_COMMAND, "rect($)", HAVE_YES,
      "area, perimeter, diagonal",
      "rect(l, w). area, perimeter, diagonal")
-ITEM(it_squareshape, "square", "square", ITEM_COMMAND, "square($)", HAVE_YES,
+)
+IF_SQUARE(ITEM(it_squareshape, "square", "square", ITEM_COMMAND, "square($)", HAVE_YES,
      "area, perimeter, diagonal",
      "square(s). area, perimeter, diagonal")
-ITEM(it_trap,     "trapezoid", "trap", ITEM_COMMAND, "trap($)", HAVE_YES,
+)
+IF_TRAP(ITEM(it_trap,     "trapezoid", "trap", ITEM_COMMAND, "trap($)", HAVE_YES,
      "area, a and b the parallel sides",
      "trap(a, b, h). area, a and b the parallel sides")
-ITEM(it_sphere,   "sphere", "sphere", ITEM_COMMAND, "sphere($)", HAVE_YES,
+)
+IF_SPHERE(ITEM(it_sphere,   "sphere", "sphere", ITEM_COMMAND, "sphere($)", HAVE_YES,
      "volume, surface area",
      "sphere(r). volume, surface area")
-ITEM(it_cyl,      "cylinder", "cyl", ITEM_COMMAND, "cyl($)", HAVE_YES,
+)
+IF_CYL(ITEM(it_cyl,      "cylinder", "cyl", ITEM_COMMAND, "cyl($)", HAVE_YES,
      "volume, surface area, side area",
      "cyl(r, h). volume, surface area, side area")
-ITEM(it_cone,     "cone", "cone", ITEM_COMMAND, "cone($)", HAVE_YES,
+)
+IF_CONE(ITEM(it_cone,     "cone", "cone", ITEM_COMMAND, "cone($)", HAVE_YES,
      "volume, slant, surface area",
      "cone(r, h). volume, slant, surface area")
-ITEM(it_cube,     "cube", "cube", ITEM_COMMAND, "cube($)", HAVE_YES,
+)
+IF_CUBE(ITEM(it_cube,     "cube", "cube", ITEM_COMMAND, "cube($)", HAVE_YES,
      "volume, surface area, diagonal",
      "cube(s). volume, surface area, diagonal")
-ITEM(it_box,      "box", "box", ITEM_COMMAND, "box($)", HAVE_YES,
+)
+IF_BOX(ITEM(it_box,      "box", "box", ITEM_COMMAND, "box($)", HAVE_YES,
      "volume, surface area, diagonal",
      "box(l, w, h). volume, surface area, diagonal")
-ITEM(it_polygon,  "polygon", "polygon", ITEM_COMMAND, "polygon($)", HAVE_YES,
+)
+IF_POLYGON(ITEM(it_polygon,  "polygon", "polygon", ITEM_COMMAND, "polygon($)", HAVE_YES,
      "angle sum, regular angles, diagonals, angle mode",
      "polygon(n). angle sum, angles of a regular one, diagonals")
-ITEM(it_pand,     "P(A and B)", "pand", ITEM_COMMAND, "pand($)", HAVE_YES,
+)
+IF_PAND(ITEM(it_pand,     "P(A and B)", "pand", ITEM_COMMAND, "pand($)", HAVE_YES,
      "pa*pb, exact, assumes independent events",
      "pand(pa, pb). both happen, independent. pand(1/2,1/3) -> 1/6")
-ITEM(it_por,      "P(A or B)", "por", ITEM_COMMAND, "por($)", HAVE_YES,
+)
+IF_POR(ITEM(it_por,      "P(A or B)", "por", ITEM_COMMAND, "por($)", HAVE_YES,
      "pa+pb-pa*pb, exact, assumes independent events",
      "por(pa, pb). one or both, independent. por(1/2,1/3) -> 2/3")
-ITEM(it_ellipse,  "ellipse", "ellipse", ITEM_COMMAND, "ellipse($)", HAVE_PARTLY,
+)
+IF_ELLIPSE(ITEM(it_ellipse,  "ellipse", "ellipse", ITEM_COMMAND, "ellipse($)", HAVE_PARTLY,
      "eq: the parts. points: the equation. no xy",
      "ellipse(eq | (h,k),(vx,vy),(fx,fy)). no tilted ones (xy)")
-ITEM(it_hyperbola, "hyperbola", "hyperbola", ITEM_COMMAND, "hyperbola($)", HAVE_PARTLY,
+)
+IF_HYPERBOLA(ITEM(it_hyperbola, "hyperbola", "hyperbola", ITEM_COMMAND, "hyperbola($)", HAVE_PARTLY,
      "eq: the parts. points: the equation. no xy",
      "hyperbola(eq | (h,k),(vx,vy),(fx,fy)). no tilted (xy)")
+)
 
 /* Calculus */
 ITEM(it_deriv,    "d/dx",   "deriv", ITEM_TEMPLATE, "deriv($,X,X)", HAVE_YES, "derivative with respect to x",
@@ -404,16 +463,16 @@ const item_t *const catalog[] = {
     &it_power, &it_square, &it_recip, &it_sqrt, &it_cbrt, &it_nroot,
     &it_sin, &it_cos, &it_tan, &it_asin, &it_acos, &it_atan, &it_cot, &it_sec, &it_csc, &it_acot, &it_asec, &it_acsc, &it_ln, &it_exp, &it_log, &it_pow10,
     &it_sinh, &it_cosh, &it_tanh, &it_asinh, &it_acosh, &it_atanh, &it_logb, &it_abs, &it_percent, &it_fact, &it_int,
-    &it_gcd, &it_lcm, &it_ncr, &it_npr, &it_amplitude,
-    &it_apart, &it_polydiv, &it_sum, &it_product, &it_radius, &it_floor, &it_ceil, &it_round, &it_sign, &it_mod, &it_min, &it_max, &it_binomial, &it_conj, &it_re, &it_im, &it_arg,
-    &it_frac, &it_parens, &it_piecewise,
-    &it_simplify, &it_expand, &it_subst, &it_evaluate, &it_factor, &it_solve, &it_asym, &it_domain, &it_range, &it_system,
-    &it_slope, &it_dist, &it_mid, &it_par, &it_perp, &it_roots, &it_fromroots, &it_inverse, &it_discr, &it_parabola,
-    &it_triangle, &it_circle, &it_rect, &it_squareshape, &it_trap, &it_sphere, &it_cyl, &it_cone,
-    &it_cube, &it_box, &it_polygon, &it_pand, &it_por,
-    &it_ellipse, &it_hyperbola,
-    &it_deriv, &it_deriv_at, &it_integral, &it_limit, &it_tangent, &it_normal, &it_critical, &it_extrema, &it_inflect, &it_implicit, &it_increasing, &it_taylor,
-    &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition, &it_differential, &it_arclength, &it_surface, &it_toint, &it_tosum, &it_given,
+    &it_gcd, &it_lcm, &it_ncr, &it_npr, IF_AMPLITUDE(&it_amplitude,)
+    IF_APART(&it_apart,) IF_DIVIDE(&it_polydiv,) IF_SUM(&it_sum,) IF_PRODUCT(&it_product,) IF_RADIUS(&it_radius,) &it_floor, &it_ceil, &it_round, &it_sign, &it_mod, &it_min, &it_max, &it_binomial, &it_conj, &it_re, &it_im, &it_arg,
+    &it_frac, &it_parens, IF_PIECEWISE(&it_piecewise,)
+    &it_simplify, &it_expand, IF_SUBST(&it_subst,) &it_evaluate, &it_factor, &it_solve, &it_asym, &it_domain, IF_RANGE(&it_range,) &it_system,
+    IF_SLOPE(&it_slope,) IF_DIST(&it_dist,) IF_MID(&it_mid,) IF_PAR(&it_par,) IF_PERP(&it_perp,) &it_roots, IF_FROMROOTS(&it_fromroots,) IF_INVERSE(&it_inverse,) IF_DISCRIMINANT(&it_discr,) IF_PARABOLA(&it_parabola,)
+    IF_TRIANGLE(&it_triangle,) IF_CIRCLE(&it_circle,) IF_RECT(&it_rect,) IF_SQUARE(&it_squareshape,) IF_TRAP(&it_trap,) IF_SPHERE(&it_sphere,) IF_CYL(&it_cyl,) IF_CONE(&it_cone,)
+    IF_CUBE(&it_cube,) IF_BOX(&it_box,) IF_POLYGON(&it_polygon,) IF_PAND(&it_pand,) IF_POR(&it_por,)
+    IF_ELLIPSE(&it_ellipse,) IF_HYPERBOLA(&it_hyperbola,)
+    &it_deriv, &it_deriv_at, &it_integral, &it_limit, IF_TANGENT(&it_tangent,) IF_NORMAL(&it_normal,) IF_CRITICAL(&it_critical,) IF_EXTREMA(&it_extrema,) IF_INFLECT(&it_inflect,) IF_IMPLICIT(&it_implicit,) IF_INCREASING(&it_increasing,) IF_TAYLOR(&it_taylor,)
+    IF_AVERAGE(&it_average,) IF_AREA(&it_area,) IF_MVT(&it_mvt,) IF_CONTINUOUS(&it_continuous,) IF_VOLUME(&it_volume,) IF_ABSOLUTE(&it_absolute,) IF_INITIAL(&it_initial,) IF_RIEMANN(&it_riemann,) IF_LINEAR(&it_linear,) IF_NEWTON(&it_newton,) IF_DEFINITION(&it_definition,) IF_DELTA(&it_differential,) IF_ARCLENGTH(&it_arclength,) IF_SURFACE(&it_surface,) IF_TOINT(&it_toint,) IF_TOSUM(&it_tosum,) IF_GIVEN(&it_given,)
     &it_id_basic, &it_id_trig, &it_id_hyp, &it_id_cplx, &it_id_tconst, &it_id_iconst, &it_clear, &it_steps
 };
 const unsigned catalog_count = sizeof catalog / sizeof catalog[0];
@@ -423,13 +482,13 @@ const unsigned catalog_count = sizeof catalog / sizeof catalog[0];
     static const folder_t folder = FOLDER(NULL, label, list); \
     static const item_t item = { label, NULL, ITEM_FOLDER, NULL, HAVE_YES, NULL, NULL, &folder };
 
-static const item_t *const fn_info[] = { &it_asym, &it_domain, &it_range };
-static const item_t *const lines[] = { &it_slope, &it_dist, &it_mid, &it_par, &it_perp };
-static const item_t *const shapes[] = { &it_triangle, &it_circle, &it_rect, &it_squareshape, &it_trap, &it_polygon };
-static const item_t *const solids[] = { &it_sphere, &it_cyl, &it_cone, &it_cube, &it_box };
-static const item_t *const conics[] = { &it_ellipse, &it_hyperbola };
-static const item_t *const prob[] = { &it_pand, &it_por };
-static const item_t *const applied[] = { &it_average, &it_area, &it_mvt, &it_continuous, &it_volume, &it_absolute, &it_initial, &it_riemann, &it_linear, &it_newton, &it_definition, &it_differential, &it_arclength, &it_surface, &it_toint, &it_tosum, &it_given };
+static const item_t *const fn_info[] = { &it_asym, &it_domain, IF_RANGE(&it_range,) };
+static const item_t *const lines[] = { IF_SLOPE(&it_slope,) IF_DIST(&it_dist,) IF_MID(&it_mid,) IF_PAR(&it_par,) IF_PERP(&it_perp,) };
+static const item_t *const shapes[] = { IF_TRIANGLE(&it_triangle,) IF_CIRCLE(&it_circle,) IF_RECT(&it_rect,) IF_SQUARE(&it_squareshape,) IF_TRAP(&it_trap,) IF_POLYGON(&it_polygon,) };
+static const item_t *const solids[] = { IF_SPHERE(&it_sphere,) IF_CYL(&it_cyl,) IF_CONE(&it_cone,) IF_CUBE(&it_cube,) IF_BOX(&it_box,) };
+static const item_t *const conics[] = { IF_ELLIPSE(&it_ellipse,) IF_HYPERBOLA(&it_hyperbola,) };
+static const item_t *const prob[] = { IF_PAND(&it_pand,) IF_POR(&it_por,) };
+static const item_t *const applied[] = { IF_AVERAGE(&it_average,) IF_AREA(&it_area,) IF_MVT(&it_mvt,) IF_CONTINUOUS(&it_continuous,) IF_VOLUME(&it_volume,) IF_ABSOLUTE(&it_absolute,) IF_INITIAL(&it_initial,) IF_RIEMANN(&it_riemann,) IF_LINEAR(&it_linear,) IF_NEWTON(&it_newton,) IF_DEFINITION(&it_definition,) IF_DELTA(&it_differential,) IF_ARCLENGTH(&it_arclength,) IF_SURFACE(&it_surface,) IF_TOINT(&it_toint,) IF_TOSUM(&it_tosum,) IF_GIVEN(&it_given,) };
 
 SUBFOLDER(it_fn_info, fn_info_folder, "Function info", fn_info)
 SUBFOLDER(it_lines, lines_folder, "Lines", lines)
@@ -440,25 +499,25 @@ SUBFOLDER(it_prob, prob_folder, "Probability", prob)
 SUBFOLDER(it_applied, applied_folder, "Applications", applied)
 
 static const item_t *const algebra[] = {
-    &it_expand, &it_factor, &it_solve, &it_system, &it_roots, &it_fromroots, &it_inverse, &it_apart, &it_polydiv, &it_sum, &it_product, &it_radius, &it_subst, &it_evaluate,
+    &it_expand, &it_factor, &it_solve, &it_system, &it_roots, IF_FROMROOTS(&it_fromroots,) IF_INVERSE(&it_inverse,) IF_APART(&it_apart,) IF_DIVIDE(&it_polydiv,) IF_SUM(&it_sum,) IF_PRODUCT(&it_product,) IF_RADIUS(&it_radius,) IF_SUBST(&it_subst,) &it_evaluate,
     &it_fn_info, &it_lines, &it_shapes, &it_solids, &it_conics, &it_prob,
-    &it_discr, &it_parabola /* last so the letters of the rows above stay put */
+    IF_DISCRIMINANT(&it_discr,) IF_PARABOLA(&it_parabola,) /* last so the letters of the rows above stay put */
 };
 static const item_t *const calculus[] = {
-    &it_deriv, &it_deriv_at, &it_integral, &it_limit, &it_tangent, &it_normal, &it_critical, &it_extrema, &it_inflect, &it_implicit, &it_increasing, &it_taylor,
+    &it_deriv, &it_deriv_at, &it_integral, &it_limit, IF_TANGENT(&it_tangent,) IF_NORMAL(&it_normal,) IF_CRITICAL(&it_critical,) IF_EXTREMA(&it_extrema,) IF_INFLECT(&it_inflect,) IF_IMPLICIT(&it_implicit,) IF_INCREASING(&it_increasing,) IF_TAYLOR(&it_taylor,)
     &it_applied
 };
 static const item_t *const functions[] = {
     &it_sin, &it_cos, &it_tan, &it_asin, &it_acos, &it_atan, &it_cot, &it_sec, &it_csc, &it_acot, &it_asec, &it_acsc,
     &it_sinh, &it_cosh, &it_tanh, &it_asinh, &it_acosh, &it_atanh,
     &it_ln, &it_log, &it_logb, &it_exp, &it_pow10, &it_abs, &it_fact, &it_int,
-    &it_gcd, &it_lcm, &it_ncr, &it_npr, &it_amplitude,
+    &it_gcd, &it_lcm, &it_ncr, &it_npr, IF_AMPLITUDE(&it_amplitude,)
     &it_floor, &it_ceil, &it_round, &it_sign, &it_mod, &it_min, &it_max, &it_binomial, &it_conj, &it_re, &it_im, &it_arg
 };
 static const item_t *const templates[] = {
     &it_frac, &it_power, &it_sqrt, &it_cbrt, &it_nroot, &it_abs, &it_logb, &it_parens,
-    &it_pi, &it_e, &it_i, &it_theta, &it_piecewise, &it_inf,
-    &it_integral, &it_limit, &it_sum, &it_product, &it_deriv, &it_deriv_at
+    &it_pi, &it_e, &it_i, &it_theta, IF_PIECEWISE(&it_piecewise,) &it_inf,
+    &it_integral, &it_limit, IF_SUM(&it_sum,) IF_PRODUCT(&it_product,) &it_deriv, &it_deriv_at
 };
 static const item_t *const tools[] = {
     &it_steps, &it_id_basic, &it_id_trig, &it_id_hyp, &it_id_cplx, &it_id_tconst, &it_id_iconst,

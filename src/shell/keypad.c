@@ -1,4 +1,5 @@
 #include "keypad.h"
+#include "engine/flx_features.h"
 
 #ifdef SCREEN_RESIZABLE
 
@@ -36,8 +37,8 @@ static const button_t pad[TABS][ROWS][COLS] = {
         { CHR("pi", CH_PI), CHR("e", CH_EULER), CHR("i", CH_IMAG), CHR(theta, CH_THETA), CHR("inf", CH_INF),
           CHR("<=", CH_LE), CHR(">=", CH_GE), CHR("!=", CH_NE), CHR("<", '<'), CHR(">", '>') },
         { TMPL("a/b", ED_FRAC), TMPL("sqrt", ED_SQRT), TMPL("x^n", ED_POW), { "x^2", { A_POWER, 0, "2", 0 } }, TMPL("|x|", ED_ABS),
-          { "ans", { A_TYPE, 0, "ans", 0 } }, ITEM("d/dx", "deriv"), ITEM("int", "integral"), ITEM("lim", "limit"), ITEM("sum", "sum") },
-        { TMPL("n-root", ED_NROOT), ITEM("prod", "product"), ITEM("nCr", "ncr"), ITEM("pw", "piecewise"), DO("form", A_NEXT_FORM),
+          { "ans", { A_TYPE, 0, "ans", 0 } }, ITEM("d/dx", "deriv"), ITEM("int", "integral"), ITEM("lim", "limit"), IF_SUM(ITEM("sum", "sum"),) NO_SUM(NONE,) },
+        { TMPL("n-root", ED_NROOT), IF_PRODUCT(ITEM("prod", "product"),) NO_PRODUCT(NONE,) ITEM("nCr", "ncr"), IF_PIECEWISE(ITEM("pw", "piecewise"),) NO_PIECEWISE(NONE,) DO("form", A_NEXT_FORM),
           DO("undo", A_UNDO), DO("clear", A_CLEAR_LINE), NONE, NONE, NONE }
     },
     { /* trig */
@@ -49,13 +50,13 @@ static const button_t pad[TABS][ROWS][COLS] = {
     },
     { /* algebra */
         { ITEM("solve", "solve"), ITEM("system", "system"), ITEM("expand", "expand"), ITEM("factor", "factor"), ITEM("roots", "roots"),
-          ITEM("apart", "apart"), ITEM("inverse", "inverse"), ITEM("subst", "subst"), ITEM("gcd", "gcd"), NONE },
+          IF_APART(ITEM("apart", "apart"),) NO_APART(NONE,) IF_INVERSE(ITEM("inverse", "inverse"),) NO_INVERSE(NONE,) IF_SUBST(ITEM("subst", "subst"),) NO_SUBST(NONE,) ITEM("gcd", "gcd"), NONE },
         { NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE },
         { NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE }
     },
     { /* calculus */
-        { ITEM("tangent", "tangent"), ITEM("taylor", "taylor"), ITEM("area", "area"), ITEM("volume", "volume"), ITEM("riemann", "riemann"),
-          ITEM("absolute", "absolute"), ITEM("initial", "initial"), ITEM("newton", "newton"), ITEM("given", "given"), NONE },
+        { IF_TANGENT(ITEM("tangent", "tangent"),) NO_TANGENT(NONE,) IF_TAYLOR(ITEM("taylor", "taylor"),) NO_TAYLOR(NONE,) IF_AREA(ITEM("area", "area"),) NO_AREA(NONE,) IF_VOLUME(ITEM("volume", "volume"),) NO_VOLUME(NONE,) IF_RIEMANN(ITEM("riemann", "riemann"),) NO_RIEMANN(NONE,)
+          IF_ABSOLUTE(ITEM("absolute", "absolute"),) NO_ABSOLUTE(NONE,) IF_INITIAL(ITEM("initial", "initial"),) NO_INITIAL(NONE,) IF_NEWTON(ITEM("newton", "newton"),) NO_NEWTON(NONE,) IF_GIVEN(ITEM("given", "given"),) NO_GIVEN(NONE,) NONE },
         { NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE },
         { NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE }
     },
