@@ -1827,6 +1827,11 @@ simplify; integral(3e^(-X^2/2),X,-inf,inf); 3sqrt((2pi))
 simplify; integral(e^(-(X_1)^2),X,-inf,inf); sqrt(pi)
 simplify; integral(e^(-X^2+X),X,-inf,inf); sqrt(pi)(4roote)
 simplify; integral(5/e^(X^2),X,-inf,0); (5sqrt(pi))/2
+simplify; integral(X^2*e^(-X^2),X,-inf,inf); sqrt(pi)/2
+simplify; integral(X^2*e^(-X^2),X,0,inf); sqrt(pi)/4
+simplify; integral(X^4*e^(-X^2),X,-inf,inf); (3sqrt(pi))/4
+simplify; integral(3X^2/e^(X^2),X,-inf,inf); (3sqrt(pi))/2
+simplify; integral(X^3*e^(-X^2),X,-inf,inf); 0
 steps; integral(1/X,X,1,inf); X; integral(1/X,X,1,inf)|improper,alimitattheend|limit(integral(1/X,X,1,T),T,inf)|intfdx=F(t)-F(a)|~integral(1/X,X)|int1/xdx=ln|x||~ln(abs(X))|limit(ln(abs(T))_ln(abs(1)),T,inf)|thelimitattheend|inf
 steps; integral(X^2,X,0,3); X;integral(X^2,X,0,3)|intx^ndx=x^(n+1)/(n+1)|X^(1+2)/(1+2)|1u=u,u+u=2u|[X^3/3]0..3|F(b)-F(a)|3^3/3_0^3/3|9_0|9
 steps; integral(ln(X),X); X;integral(ln(X),X)|intlnxdx=xlnx-x|Xln(X)_X|+C|Xln(X)_X+C

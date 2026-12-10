@@ -444,35 +444,66 @@ static pcas_ast_t *e_exponent(pcas_ast_t *g) {
     return NULL;
 }
 
-/*k e^(-A x^2 + B x + C) over the whole line is k sqrt(pi/A) e^(C + B^2/(4A)), half of that from 0 or to 0 when B is 0. k free of x, A a number over 0. NULL when f isn't that, new*/
+/*what's left of a product once e^q is out: numbers free of var go into *k, var and var^n add to *m. false for anything else*/
+static bool gauss_rest(pcas_ast_t *g, Symbol var, pcas_ast_t **k, int *m) {
+    pcas_ast_t *c, *p;
+    double v;
+
+    if(!has_symbol(g, var)) {
+        *k = *k == NULL ? ast_Copy(g) : ast_MakeBinary(OP_MULT, *k, ast_Copy(g));
+        return true;
+    }
+    if(g->type == NODE_SYMBOL && g->op.symbol == var) {
+        (*m)++;
+        return true;
+    }
+    if(isoptype(g, OP_POW) && (c = ast_ChildGet(g, 0))->type == NODE_SYMBOL && c->op.symbol == var && (p = ast_ChildGet(g, 1))->type == NODE_NUMBER
+       && approx_double(p, &v) && v >= 1 && v <= 20 && v == floor(v)) {
+        *m += (int)v;
+        return true;
+    }
+    if(!isoptype(g, OP_MULT))
+        return false;
+    for(c = ast_ChildGet(g, 0); c != NULL; c = c->next)
+        if(!gauss_rest(c, var, k, m))
+            return false;
+    return true;
+}
+
+/*k x^m e^(-A x^2 + B x + C) over the whole line: k sqrt(pi/A) e^(C + B^2/(4A)), times (m-1)!!/(2A)^(m/2) for even m (B 0), 0 for odd m. half of that from 0 or to 0. k free of x, A a number over 0. NULL if not that, new*/
 static pcas_ast_t *gaussian(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb) {
-    pcas_ast_t *q = NULL, *k = NULL, *c[3], *A, *B, *C, *res, *a, *b;
-    bool whole = inf_sign(pa) == -1 && inf_sign(pb) == 1, flip = false;
+    pcas_ast_t *q = NULL, *k = NULL, *c[3], *A, *B, *C, *res, *ch;
+    bool whole = inf_sign(pa) == -1 && inf_sign(pb) == 1, flip = false, ok = true;
     bool half = (is_ast_int(pa, 0) && inf_sign(pb) == 1) || (inf_sign(pa) == -1 && is_ast_int(pb, 0));
     double av, bv;
+    long df = 1, i;
+    int m = 0;
 
     if(!whole && !half)
         return NULL;
-    if(isoptype(f, OP_DIV) && !has_symbol(ast_ChildGet(f, 0), x->op.symbol) && (q = e_exponent(ast_ChildGet(f, 1))) != NULL) {
-        k = ast_ChildGet(f, 0); /*3/e^(x^2)*/
+    if(isoptype(f, OP_DIV) && (q = e_exponent(ast_ChildGet(f, 1))) != NULL) { /*x^2/e^(x^2)*/
         flip = true;
-    } else if(isoptype(f, OP_MULT) && ast_ChildLength(f) == 2) {
-        a = ast_ChildGet(f, 0);
-        b = ast_ChildGet(f, 1);
-        if(!has_symbol(a, x->op.symbol) && (q = e_exponent(b)) != NULL)
-            k = a;
-        else if(!has_symbol(b, x->op.symbol) && (q = e_exponent(a)) != NULL)
-            k = b;
+        ok = gauss_rest(ast_ChildGet(f, 0), x->op.symbol, &k, &m);
+    } else if(isoptype(f, OP_MULT)) {
+        for(ch = ast_ChildGet(f, 0); ch != NULL && ok; ch = ch->next) {
+            if(q == NULL && e_exponent(ch) != NULL)
+                q = e_exponent(ch);
+            else
+                ok = gauss_rest(ch, x->op.symbol, &k, &m);
+        }
     } else {
         q = e_exponent(f);
     }
-    if(q == NULL)
+    if(q == NULL || !ok) {
+        ast_Cleanup(k);
         return NULL;
+    }
     q = ast_Copy(q);
     expand(q, EXP_ALL); /*-(x - 1)^2 and -x^2/2*/
     simplify(q, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
     if(poly_degree(q, x->op.symbol, NULL) != 2 || poly_coefs(q, x->op.symbol, c) != 2) {
         ast_Cleanup(q);
+        ast_Cleanup(k);
         return NULL;
     }
     ast_Cleanup(q);
@@ -488,18 +519,31 @@ static pcas_ast_t *gaussian(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *pa, pcas_a
         B = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), B);
         C = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), C);
     }
-    if(!approx_double(A, &av) || av <= 0 || !approx_double(B, &bv) || (half && fabs(bv) > 1e-12)) {
+    if(!approx_double(A, &av) || av <= 0 || !approx_double(B, &bv) || ((half || m > 0) && fabs(bv) > 1e-12) || (m % 2 == 1 && !whole)) {
         ast_Cleanup(A);
         ast_Cleanup(B);
         ast_Cleanup(C);
+        ast_Cleanup(k);
         return NULL;
+    }
+    if(m % 2 == 1) { /*odd m*/
+        ast_Cleanup(A);
+        ast_Cleanup(B);
+        ast_Cleanup(C);
+        ast_Cleanup(k);
+        return ast_MakeInt(0);
     }
     res = ast_MakeBinary(OP_MULT, sqrt_of(ast_MakeBinary(OP_DIV, ast_MakeSymbol(SYM_PI), ast_Copy(A))),
                          ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER),
                                         ast_MakeBinary(OP_ADD, C, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_POW, B, ast_MakeInt(2)), ast_MakeBinary(OP_MULT, ast_MakeInt(4), ast_Copy(A))))));
+    if(m > 0) {
+        for(i = m - 1; i > 1; i -= 2)
+            df *= i;
+        res = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(df), ast_MakeBinary(OP_POW, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_Copy(A)), ast_MakeInt(m / 2))), res);
+    }
     ast_Cleanup(A);
     if(k != NULL)
-        res = ast_MakeBinary(OP_MULT, ast_Copy(k), res);
+        res = ast_MakeBinary(OP_MULT, k, res);
     if(half)
         res = ast_MakeBinary(OP_DIV, res, ast_MakeInt(2));
     simplify(res, SIMP_ALL);
