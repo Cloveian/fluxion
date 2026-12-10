@@ -10,7 +10,7 @@
 
 /* integral of |d| a gap at a time, the sign from d in the gap's middle. NULL and a message when that isn't a number */
 static pcas_ast_t *area_sum(pcas_ast_t *d, Symbol var, pcas_ast_t **edge, int edges, const char **message) {
-    pcas_ast_t *mid, *piece, *total = NULL;
+    pcas_ast_t *mid, *piece, *simp, *total = NULL;
     double v;
     int i;
 
@@ -26,6 +26,16 @@ static pcas_ast_t *area_sum(pcas_ast_t *d, Symbol var, pcas_ast_t **edge, int ed
         }
         ast_Cleanup(piece);
         piece = applied_integral_of(v < 0 ? minus(ast_MakeInt(0), ast_Copy(d)) : ast_Copy(d), var, edge[i], edge[i + 1]);
+        if(inf_sign(edge[i]) != 0 || inf_sign(edge[i + 1]) != 0) { /* a gap out to inf that runs off makes it all inf, 1/6 + inf */
+            simp = ast_Copy(piece);
+            simplify(simp, SIMP_ALL);
+            if(inf_sign(simp) > 0) {
+                ast_Cleanup(piece);
+                ast_Cleanup(total);
+                return simp;
+            }
+            ast_Cleanup(simp);
+        }
         total = total == NULL ? piece : ast_MakeBinary(OP_ADD, total, piece);
     }
     return total;

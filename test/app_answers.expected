@@ -396,6 +396,8 @@ answer: area =1
 answer: area =1
 == area(1/x,0,1<=x<=inf)
 answer: area =inf
+== area(x^2,x,0<=x<=inf)
+answer: area =inf
 == average(x^2,0<=x<=3)
 answer: average =3
 == absolute(x^3-3x,-2<=x<=3)
