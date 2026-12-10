@@ -980,7 +980,7 @@ static bool eval_inverse_of_trig(pcas_ast_t *e) {
         r = ast_Copy(a);
     } else {
         r = ast_MakeBinary(OP_ADD, ast_Copy(a), ast_MakeBinary(OP_MULT, ast_MakeInt((long)-k * (op == OP_COS_INV ? 2 : 1)), ast_MakeSymbol(SYM_PI)));
-        if(op == OP_SIN_INV && fmod(fabs(k), 2) == 1)
+        if(op == OP_SIN_INV && (long)k % 2 != 0)
             r = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), r);
         if(op == OP_COS_INV && v - 2 * PI_D * k < 0)
             r = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), r);
