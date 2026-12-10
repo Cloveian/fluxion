@@ -146,7 +146,7 @@ static bool eval_commutative(pcas_ast_t *e, unsigned short flags) {
 
 static bool eval_div(pcas_ast_t *e, unsigned short flags);
 
-/*Fluxion: n!/m! with n - m a whole number up to 12 is (m+1)...(n) or 1 over (n+1)...(m), e becomes that. a number for n is left to the plain number code*/
+/*Fluxion: n!/m! with n - m a whole number up to 12 is (m+1)...(n) or 1 over (n+1)...(m), e becomes that*/
 static bool factorial_ratio(pcas_ast_t *e, pcas_ast_t *num, pcas_ast_t *den) {
     pcas_ast_t *diff = ast_MakeBinary(OP_ADD, ast_Copy(ast_ChildGet(num, 0)), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(ast_ChildGet(den, 0)))), *prod, *low, *c;
     mp_small d;
@@ -156,7 +156,7 @@ static bool factorial_ratio(pcas_ast_t *e, pcas_ast_t *num, pcas_ast_t *den) {
         return false;
     simplify(diff, SIMP_ALL);
     if(diff->type != NODE_NUMBER || !mp_rat_is_integer(diff->op.num) || mp_int_to_int(mp_rat_numer_ref(diff->op.num), &d) != MP_OK
-       || d > 12 || d < -12 || ast_ChildGet(num, 0)->type == NODE_NUMBER) {
+       || d > 12 || d < -12) {
         ast_Cleanup(diff);
         return false;
     }
