@@ -610,3 +610,9 @@ answer: OR
 answer: 2Npi+((5pi)/(4))<X<2Npi+((7pi)/(4))
 == solve(sin(2x)>=1/2,x)
 answer: Npi+((pi)/(12))?X?Npi+((5pi)/(12))
+== taylor(sin(x)/x,x=0,6)
+answer: ((-X^(6))/(5040))+((X^(4))/(120))_((X^(2))/(6))+1
+== taylor(ln(1+x)/x,x=0,3)
+answer: ((-X^(3))/(4))+((X^(2))/(3))_((X)/(2))+1
+== taylor(1/x,x=0,3)
+message: no series here, f or a derivative isn't finite at a

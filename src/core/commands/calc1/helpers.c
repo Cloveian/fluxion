@@ -45,14 +45,15 @@ pcas_ast_t *value_at(pcas_ast_t *f, Symbol var, pcas_ast_t *v) {
     return e;
 }
 
-/* var -> a from one side (-1 or 1), worked out */
+/* var -> a from one side (-1 or 1, 0 for both), worked out */
 pcas_ast_t *limit_at(pcas_ast_t *f, Symbol var, pcas_ast_t *a, int side) {
     pcas_ast_t *e = ast_MakeOperator(OP_LIMIT);
 
     ast_ChildAppend(e, ast_Copy(f));
     ast_ChildAppend(e, ast_MakeSymbol((Symbol)var));
     ast_ChildAppend(e, ast_Copy(a));
-    ast_ChildAppend(e, ast_MakeInt(side));
+    if(side != 0)
+        ast_ChildAppend(e, ast_MakeInt(side));
     simplify(e, SIMP_ALL);
     return e;
 }

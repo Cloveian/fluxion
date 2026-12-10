@@ -33,8 +33,21 @@ static ans_t *taylor(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *order, Symbol var
     if(!read_order(order, &n)) {
         *message = order_says;
     } else {
+        pcas_ast_t *xs = ast_MakeSymbol(var);
+
         for(k = 0; k <= n && d != NULL && !pcas_cancelled; k++) {
-            c = ast_MakeBinary(OP_DIV, value_at(d, var, a), ast_MakeInt(fact));
+            /* sin(x)/x at 0 has nothing to plug in, its limit is the coefficient */
+            pcas_ast_t *v = defined_across(d, xs, a, a) ? value_at(d, var, a) : limit_at(d, var, a, 0);
+
+            if(v != NULL && (has_operator(v, OP_LIMIT) || has_symbol(v, SYM_DNE) || has_symbol(v, SYM_INF))) {
+                ast_Cleanup(v);
+                *message = "no series here, f or a derivative isn't finite at a";
+                ast_Cleanup(xs);
+                ast_Cleanup(d);
+                ast_Cleanup(sum);
+                return NULL;
+            }
+            c = ast_MakeBinary(OP_DIV, v, ast_MakeInt(fact));
             simplify(c, SIMP_ALL);
             if(c != NULL && !is_ast_int(c, 0))
                 ast_ChildAppend(sum, taylor_term(c, a, var, (int)k));
@@ -45,6 +58,7 @@ static ans_t *taylor(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *order, Symbol var
             d = next;
             fact *= (int)k + 1;
         }
+        ast_Cleanup(xs);
         if(pcas_cancelled) {
             *message = pcas_oom ? "no memory" : "break";
         } else if(ast_ChildLength(sum) == 0) {
