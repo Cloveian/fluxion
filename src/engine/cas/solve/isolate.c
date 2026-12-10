@@ -149,8 +149,8 @@ int solve_isolate(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex) {
             /*the whole family, not just the principal one. the second one for
               sin and cos gets added after the loop, unless the two are half a
               turn apart (sin = 0, cos = 0), then it's one family every pi*/
-            case OP_SIN: case OP_COS: case OP_TAN: {
-                pcas_ast_t *inv = ast_MakeUnary(op == OP_SIN ? OP_SIN_INV : op == OP_COS ? OP_COS_INV : OP_TAN_INV, o);
+            case OP_SIN: case OP_COS: case OP_TAN: case OP_COT: {
+                pcas_ast_t *inv = ast_MakeUnary(op == OP_SIN ? OP_SIN_INV : op == OP_COS ? OP_COS_INV : op == OP_COT ? OP_COT_INV : OP_TAN_INV, o);
 
                 if(inv != NULL)
                     simplify(inv, SIMP_ALL);
@@ -162,7 +162,7 @@ int solve_isolate(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex) {
                     half = true;
                 if(op == OP_COS && is_half_pi(inv))
                     half = true;
-                t = ast_MakeBinary(OP_ADD, inv, turns_of(op == OP_TAN || half ? 1 : 2));
+                t = ast_MakeBinary(OP_ADD, inv, turns_of(op == OP_TAN || op == OP_COT || half ? 1 : 2));
                 family = true;
                 break;
             }
