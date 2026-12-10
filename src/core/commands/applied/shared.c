@@ -5,6 +5,8 @@
 #include "core/commands/calc1.h"
 #include "core/commands/geom.h"
 
+#include <math.h>
+
 /* is there an op node anywhere in e, an integral the engine couldn't do or a limit it couldn't finish */
 bool applied_has_op(pcas_ast_t *e, OperatorType op) {
     pcas_ast_t *found[STEPS_FOUND_MAX];
@@ -36,6 +38,10 @@ static bool one_sign(pcas_ast_t *d, Symbol var, double lo, double hi) {
     bool pos = false, neg = false, ok = x != NULL;
     int i;
 
+    if(!isfinite(lo) || !isfinite(hi)) { /*no 41 points out to inf*/
+        ast_Cleanup(x);
+        return false;
+    }
     for(i = 0; i <= 40 && ok; i++) {
         ok = number_at(d, x, lo + (hi - lo) * i / 40, &v);
         pos = pos || v > 1e-9;
