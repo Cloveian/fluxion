@@ -1495,6 +1495,59 @@ static bool pi_and_numbers(pcas_ast_t *e) {
     return true;
 }
 
+/*k N pi with N the solve family's integer (SYM_N), k a whole number. *k is 1 for N pi*/
+static bool family_turn(pcas_ast_t *t, mp_small *k) {
+    pcas_ast_t *c;
+    bool n = false, pi = false;
+
+    *k = 1;
+    if(!isoptype(t, OP_MULT))
+        return false;
+    for(c = ast_ChildGet(t, 0); c != NULL; c = c->next) {
+        if(c->type == NODE_SYMBOL && c->op.symbol == SYM_N && !n)
+            n = true;
+        else if(c->type == NODE_SYMBOL && c->op.symbol == SYM_PI && !pi)
+            pi = true;
+        else if(c->type == NODE_NUMBER && mp_rat_is_integer(c->op.num) && mp_int_to_int(mp_rat_numer_ref(c->op.num), k) == MP_OK)
+            continue;
+        else
+            return false;
+    }
+    return n && pi;
+}
+
+/*Fluxion: sin(2Npi + r) is sin(r), tan(Npi + r) is tan(r), N a whole number. the turns come off the sum (the odd ones for sin and cos flip the sign, those stay)*/
+static bool family_turns(pcas_ast_t *e) {
+    pcas_ast_t *arg, *c, *next, *gone;
+    mp_small k;
+    bool half = isoptype(e, OP_TAN) || isoptype(e, OP_COT), changed = false;
+
+    if(!periodic_op(e))
+        return false;
+    arg = ast_ChildGet(e, 0);
+    if(family_turn(arg, &k)) { /*the whole argument, sin(2Npi)*/
+        if(half || k % 2 == 0) {
+            replace_node(arg, ast_MakeInt(0));
+            return true;
+        }
+        return false;
+    }
+    if(!isoptype(arg, OP_ADD))
+        return false;
+    for(c = ast_ChildGet(arg, 0); c != NULL; c = next) {
+        next = c->next;
+        if(!family_turn(c, &k) || (!half && k % 2 != 0))
+            continue;
+        if((gone = ast_ChildRemove(arg, c)) != NULL) {
+            ast_Cleanup(gone);
+            changed = true;
+        }
+    }
+    if(changed && ast_ChildLength(arg) == 1)
+        replace_node(arg, ast_ChildGet(arg, 0));
+    return changed;
+}
+
 /*Fluxion: simplify_periodic does one node, this runs it on all of them (cos(5pi) inside a sum)*/
 static bool periodic_tree(pcas_ast_t *e) {
     pcas_ast_t *c;
@@ -1504,6 +1557,7 @@ static bool periodic_tree(pcas_ast_t *e) {
         return false;
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
         changed |= periodic_tree(c);
+    changed |= family_turns(e);
     if(periodic_op(e) && pi_and_numbers(ast_ChildGet(e, 0)))
         while(!pcas_check() && simplify_periodic(e))
             changed = true;

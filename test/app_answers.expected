@@ -712,3 +712,6 @@ answer: increasingALL reALS
 == increasing(x^3-3x)
 answer: increasingX<-1ORX>1
 answer: DECreasinG-1<X<1
+== inflect(x-sin(x))
+answer: inflectION(2Npi,2Npi)
+answer: inflectION(2Npi+pi,2Npi+pi)
