@@ -333,6 +333,8 @@ static void poly_take_roots(poly_t *poly, int s) {
     }
 }
 
+#ifndef FLX_NO_CYCLOTOMIC /*make NO=cyclotomic, 8 KB on the CE*/
+
 #define CYCLO_D_MAX 120 /*x^n - 1 up to n = 120, past that Phi_d mostly outgrows POLY_MAX_DEGREE*/
 
 static int mobius(int n) {
@@ -474,6 +476,14 @@ static pcas_ast_t *cyclo_ast(Symbol var, const long *g, int m) {
     return sum;
 }
 
+#else
+
+static void poly_take_cyclotomic(poly_t *poly) {
+    (void)poly;
+}
+
+#endif
+
 /*only even powers of X*/
 static bool poly_even(poly_t *poly) {
     int i;
@@ -547,6 +557,7 @@ static pcas_ast_t *poly_factor(pcas_ast_t *e) {
             ast_ChildAppend(result, factor_power_or_self(ast_MakeSymbol((Symbol)poly->var), poly->low));
         for(i = 0; i < poly->found; i++)
             ast_ChildAppend(result, factor_power_or_self(poly_binomial(poly->var, poly->fp[i], poly->fq[i], poly->fk[i]), poly->mult[i]));
+#ifndef FLX_NO_CYCLOTOMIC
         for(i = 0; i < poly->ncyc; i++) {
             long g[POLY_MAX_DEGREE + 1];
             int m = cyclo_poly(poly->cyc[i], g, POLY_MAX_DEGREE), again = 1;
@@ -558,6 +569,7 @@ static pcas_ast_t *poly_factor(pcas_ast_t *e) {
             if(m >= 2)
                 ast_ChildAppend(result, factor_power_or_self(cyclo_ast(poly->var, g, m), again));
         }
+#endif
         if(pair != NULL)
             ast_ChildAppend(result, pair);
         if(poly->deg >= 1)

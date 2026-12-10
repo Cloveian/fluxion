@@ -30,11 +30,13 @@ cmp() { # script, binary, expected
 par_fluxion() {
     mkdir "$D/ch" || return 1
     fd=$(grep -n '^declare;' test/fluxion.tests | head -1 | cut -d: -f1)
-    awk -v fd="${fd:-999999}" -v dir="$D/ch" -v nosteps="$NOSTEPS" '{
+    awk -v fd="${fd:-999999}" -v dir="$D/ch" -v nosteps="$NOSTEPS" -v nopat="$NOPAT" '{
         c = NR < fd ? int((NR - 1) / 60) : 9999
         f = sprintf("%s/c%04d", dir, c)
         if(!(c in seen)) { seen[c] = 1; for(i = 1; i < NR; i++) print "" > f }
-        print (nosteps != "" && $0 ~ /^steps;/) ? "" : $0 > f
+        if($0 ~ /^#only /) skip = nopat != "" && $2 ~ "^(" nopat ")$" # rows under "#only name" go when name is left out, till a blank or comment
+        else if($0 ~ /^#/ || $0 == "") skip = 0
+        print (skip || (nosteps != "" && $0 ~ /^steps;/)) ? "" : $0 > f
     }' test/fluxion.tests
     ls "$D"/ch/c???? | xargs -P "$(nproc)" -I{} sh -c './build-pc/fluxion test {} > {}.log 2>&1'
     cat "$D"/ch/*.log | awk '
