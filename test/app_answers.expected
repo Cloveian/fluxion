@@ -166,6 +166,18 @@ answer: VERTICALX=Npi+((pi)/(2))
 answer: VERTICALX=Npi+((pi)/(2))
 == asym(x/sqrt(x^2+1),x)
 answer: HORIZONTALY=-1,1
+== asym(ln(x))
+answer: VERTICALX=0
+== asym(x+sin(x)/x)
+answer: HOLEX=0
+answer: SLANTY=X
+== asym(sqrt(x)/x)
+answer: VERTICALX=0
+answer: HORIZONTALY=0
+== asym(x*e^(1/x))
+answer: VERTICALX=0
+== asym(ln(x)+ln(1-x))
+answer: VERTICALX=0,1
 == domain(x^2/sqrt(x^4+7),x)
 answer: ALL reALS
 == domain(ln(x^2-1))

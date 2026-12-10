@@ -11,8 +11,11 @@
     the top and bottom are read straight off the tree as typed, since simplify
     would cancel the (x-1) out of (x^2-1)/(x-1) and the hole with it. anything
     that isn't one fraction gets put over a common denominator first.
+
+    a top that isn't a polynomial (ln(x), sqrt(x)/x) goes by limits instead, the ends and the domain bounds f runs off at.
 */
 
+#include <math.h>
 #include <string.h>
 
 #include "cas.h"
@@ -60,6 +63,23 @@ static int mult_at(pcas_ast_t *p, Symbol var, pcas_ast_t *x) {
     return m;
 }
 
+/*f runs off to inf or -inf at c from one side (-1 or 1)*/
+static bool runs_off(pcas_ast_t *f, Symbol var, pcas_ast_t *c, int side) {
+    pcas_ast_t *e = ast_MakeOperator(OP_LIMIT);
+    bool off;
+
+    if(e == NULL)
+        return false;
+    ast_ChildAppend(e, ast_Copy(f));
+    ast_ChildAppend(e, ast_MakeSymbol(var));
+    ast_ChildAppend(e, ast_Copy(c));
+    ast_ChildAppend(e, ast_MakeInt(side));
+    simplify(e, SIMP_ALL);
+    off = !pcas_cancelled && inf_sign(e) != 0;
+    ast_Cleanup(e);
+    return off;
+}
+
 /*the y f heads to as var goes to inf or -inf. NULL when that isn't a number*/
 static pcas_ast_t *toward_inf(pcas_ast_t *f, Symbol var, bool negative) {
     pcas_ast_t *e = ast_MakeOperator(OP_LIMIT), *inf = ast_MakeSymbol(SYM_INF);
@@ -74,6 +94,55 @@ static pcas_ast_t *toward_inf(pcas_ast_t *f, Symbol var, bool negative) {
         return NULL;
     }
     return e;
+}
+
+/*the line f follows out at +inf or -inf, m x + b with m and b numbers and m not 0. NULL when there isn't one*/
+static pcas_ast_t *slant_at_inf(pcas_ast_t *f, Symbol var, bool negative) {
+    pcas_ast_t *x = ast_MakeSymbol(var), *g, *m, *b, *line = NULL;
+    double mv;
+
+    g = ast_MakeBinary(OP_DIV, ast_Copy(f), ast_Copy(x));
+    expand(g, EXP_ALL); /*1 + sin(x)/x^2 has a limit that (x^2 + sin(x))/x^2 doesn't show*/
+    m = toward_inf(g, var, negative);
+    ast_Cleanup(g);
+    if(m != NULL && approx_double(m, &mv) && fabs(mv) > 1e-12) {
+        g = ast_MakeBinary(OP_ADD, ast_Copy(f), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_Copy(m), ast_Copy(x))));
+        b = toward_inf(g, var, negative);
+        ast_Cleanup(g);
+        if(b != NULL) {
+            line = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_Copy(m), ast_Copy(x)), b);
+            simplify(line, SIMP_ASYM);
+        }
+    }
+    ast_Cleanup(m);
+    ast_Cleanup(x);
+    return line;
+}
+
+/*a bound of the domain that f runs off at (ln(x) at 0) is vertical too*/
+static void bound_verticals(pcas_ast_t *f, Symbol var, asym_t *out) {
+    domain_t d;
+    pcas_ast_t *c;
+    int i, j;
+    bool seen;
+
+    if(!domain(f, var, &d)) {
+        domain_free(&d);
+        return;
+    }
+    for(i = 0; i < 2 + d.nholes && !pcas_cancelled; i++) {
+        c = i == 0 ? d.lower : i == 1 ? d.upper : d.holes[i - 2];
+        if(c == NULL || has_symbol(c, SYM_N) || out->nvert >= SOLVE_MAX)
+            continue;
+        seen = false;
+        for(j = 0; j < out->nvert; j++)
+            seen = seen || ast_Compare(c, out->vert[j]);
+        for(j = 0; j < out->nholes; j++)
+            seen = seen || ast_Compare(c, out->holes[j]);
+        if(!seen && (i == 0 ? runs_off(f, var, c, 1) : i == 1 ? runs_off(f, var, c, -1) : runs_off(f, var, c, 1) || runs_off(f, var, c, -1)))
+            out->vert[out->nvert++] = ast_Copy(c);
+    }
+    domain_free(&d);
 }
 
 int asym_ends(const asym_t *a, pcas_ast_t **out) {
@@ -203,7 +272,8 @@ bool asym(pcas_ast_t *f, Symbol var, asym_t *out) {
         } else if(has_symbol(zeros[i], SYM_N)) { /*a whole family, family_holes judges those*/
             ast_Cleanup(zeros[i]);
             families = true;
-        } else if(mult_at(top, var, zeros[i]) >= mult_at(bot, var, zeros[i])) {
+        } else if(mult_at(top, var, zeros[i]) >= mult_at(bot, var, zeros[i])
+                  && !(poly_degree(top, var, NULL) < 0 && (runs_off(f, var, zeros[i], 1) || runs_off(f, var, zeros[i], -1)))) { /*sqrt(x)/x isn't a hole*/
             out->holes[out->nholes++] = zeros[i];
         } else {
             out->vert[out->nvert++] = zeros[i];
@@ -216,8 +286,19 @@ bool asym(pcas_ast_t *f, Symbol var, asym_t *out) {
     dt = poly_degree(top, var, &lead_t);
     db = poly_degree(bot, var, &lead_b);
     if(dt < 0 || db < 0) { /*not a polynomial fraction, the ends have to come from limits*/
+        bound_verticals(f, var, out);
         out->left = toward_inf(f, var, true);
         out->right = toward_inf(f, var, false);
+        if(out->left == NULL && out->right == NULL && !pcas_cancelled) { /*x + sin(x)/x, the same line both ways*/
+            pcas_ast_t *a = slant_at_inf(f, var, true), *b = a != NULL ? slant_at_inf(f, var, false) : NULL;
+
+            if(a != NULL && b != NULL && ast_Compare(a, b)) {
+                out->slant = a;
+                a = NULL;
+            }
+            ast_Cleanup(a);
+            ast_Cleanup(b);
+        }
         if(out->left != NULL && out->right != NULL && ast_Compare(out->left, out->right)) {
             out->horiz = out->left;
             out->left = NULL;
