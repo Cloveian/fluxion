@@ -3,7 +3,7 @@ steps: sum(K=0..inf)|1/2^K|r=a(k+1)/a(k)|R=1/2||r|<1:a/(1-r)|1/(1_1/2)|2
 == sum(1/k^2,k,1,inf)
 steps: sum(K=1..inf)|1/K^2|c/k^p|P=2|p>1|2>1|pi^2/6
 == sum(k/2^k,k,1,inf)
-steps: sum(K=1..inf)|K/2^K|lim|a(k+1)/a(k)||R=1/2|r<1|1/2<1|converges:about2
+steps: sum(K=1..inf)|K/2^K|p(k)r^k,papolynomial|2
 == sum((-1)^k/k,k,1,inf)
 steps: sum(K=1..inf)|(-1)^K/K|(-1)^kb(k),b(k)->0,converges:about-0.693147
 == sum(k,k,1,n)

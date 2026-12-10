@@ -629,6 +629,12 @@ answer: inf
 message: converges: compared with 1/k^2
 == sum(sin(k)/k,k,1,inf)
 message: undecided
+== sum(k^2/2^k,k,1,inf)
+answer: 6
+== sum((2k+1)/3^k,k,0,inf)
+answer: 3
+== sum(k(-1/2)^k,k,1,inf)
+answer: ((-2)/(9))
 == sum(x^k/k!,k,2,inf)
 answer: -X+e^(X)_1
 == sum(2^k/k!,k,0,inf)

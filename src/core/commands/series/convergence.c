@@ -427,6 +427,63 @@ static pcas_ast_t *exp_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo) {
     return s;
 }
 
+/* (c0 + c1 k + c2 k^2) r^k from lo, r a number with |r| under 1: c0/(1-r) + c1 r/(1-r)^2 + c2 r(1+r)/(1-r)^3 less the first lo terms. NULL when f isn't that, n/2^n is 2 */
+static pcas_ast_t *poly_geometric(pcas_ast_t *f, pcas_ast_t *k, mp_small lo) {
+    pcas_ast_t *ratio = series_step_ratio(f, k), *r = ratio != NULL ? series_limit_inf(ratio, k) : NULL, *q, *c[3], *total = NULL, *s[3], *at, *term;
+    double rv;
+    mp_small j;
+    int i, deg, try;
+    bool ok;
+
+    ast_Cleanup(ratio);
+    if(r != NULL)
+        fold_number_divs(r); /* 1/2 as a number */
+    if(r == NULL || r->type != NODE_NUMBER || !approx_double(r, &rv) || fabs(rv) >= 1 || rv == 0 || lo < 0 || lo > 12) {
+        ast_Cleanup(r);
+        return NULL;
+    }
+    for(try = 0; try < 2; try++) { /* f / r^k, then f (1/r)^k where 2^k against n/2^n cancels */
+        q = try == 0 ? ast_MakeBinary(OP_DIV, ast_Copy(f), ast_MakeBinary(OP_POW, ast_Copy(r), ast_Copy(k)))
+                     : ast_MakeBinary(OP_MULT, ast_Copy(f), ast_MakeBinary(OP_POW, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_Copy(r)), ast_Copy(k)));
+        simplify(q, SIMP_ALL);
+        deg = poly_coefs(q, k->op.symbol, c);
+        ast_Cleanup(q);
+        for(i = 0, ok = deg >= 0 && deg <= 2; i < 3; i++)
+            ok = ok && (c[i] == NULL || !has_symbol(c[i], k->op.symbol));
+        if(ok)
+            break;
+        for(i = 0; i < 3; i++)
+            ast_Cleanup(c[i]);
+    }
+    if(!ok) {
+        ast_Cleanup(r);
+        return NULL;
+    }
+    for(i = 0; i < 3; i++) { /* sums of r^k, k r^k, k^2 r^k over k from 0 */
+        pcas_ast_t *base = ast_MakeBinary(OP_ADD, ast_MakeInt(1), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(r)));
+
+        s[i] = i == 0 ? ast_MakeBinary(OP_DIV, ast_MakeInt(1), base)
+             : i == 1 ? ast_MakeBinary(OP_DIV, ast_Copy(r), ast_MakeBinary(OP_POW, base, ast_MakeInt(2)))
+             : ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(r), ast_MakeBinary(OP_ADD, ast_MakeInt(1), ast_Copy(r))), ast_MakeBinary(OP_POW, base, ast_MakeInt(3)));
+    }
+    total = ast_MakeOperator(OP_ADD);
+    for(i = 0; i < 3; i++) {
+        if(c[i] != NULL)
+            ast_ChildAppend(total, ast_MakeBinary(OP_MULT, ast_Copy(c[i]), ast_Copy(s[i])));
+        ast_Cleanup(c[i]);
+        ast_Cleanup(s[i]);
+    }
+    for(j = 0; j < lo; j++) { /* the terms from 0 up to lo that aren't in it */
+        at = ast_MakeInt(j);
+        term = value_at(f, k->op.symbol, at);
+        ast_Cleanup(at);
+        ast_ChildAppend(total, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), term));
+    }
+    ast_Cleanup(r);
+    simplify(total, SIMP_ALL);
+    return total;
+}
+
 /* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf, -inf or dne, or NULL with a message */
 pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message, steps_t *st) {
     pcas_ast_t *r, *l, *v, *p;
@@ -470,6 +527,10 @@ pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     ast_Cleanup(r);
     if(has_operator(f, OP_FACTORIAL) && (v = exp_series(f, k, lo)) != NULL) {
         series_note_term(st, f, "c b^k/k! adds up to c e^b");
+        return v;
+    }
+    if(!has_operator(f, OP_FACTORIAL) && (v = poly_geometric(f, k, lo)) != NULL) {
+        series_note_term(st, f, "p(k) r^k, p a polynomial");
         return v;
     }
     if((v = telescoping(f, k, lo, &diverges)) != NULL) {
