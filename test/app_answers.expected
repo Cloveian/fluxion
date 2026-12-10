@@ -659,6 +659,8 @@ answer: ((1)/((X^(2)+1)^(2)))
 answer: X=0
 == critical(x^(2/3)-x)
 answer: X=0,((8)/(27))
+== critical(x^2 ln(x))
+answer: X=((sqrt(e))/(e))
 == extrema(abs(x^2-1))
 answer: min(-1,0)
 answer: max(0,1)
