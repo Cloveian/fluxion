@@ -526,3 +526,7 @@ answer: intERVAL (((-sqrt(3))/(3)), ((sqrt(3))/(3)))
 == arclength(ln(sin(x)),1,2)
 answer: SET UPintegral(sqrt((((1)/(tan(X))))^(2)+1),X,1,2)
 answer: L =1.047605 (NUMERIC)
+== sum(k!/k^k,k,1,inf)
+message: converges: about 1.879854
+== sum(k^k/k!,k,1,inf)
+answer: inf

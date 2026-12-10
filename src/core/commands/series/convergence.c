@@ -260,6 +260,8 @@ static bool ratio_terms(pcas_ast_t *f, pcas_ast_t *r, pcas_ast_t *k, mp_small lo
         at = ast_MakeInt(i - 1);
         ok = float_at(r, k, at, &rv);
         ast_Cleanup(at);
+        if(!ok && fabs(*term) <= 1e-10 * fabs(*total)) /* k^k/(k+1)^k overflows before the terms are down to 1e-14 */
+            return isfinite(*total);
         *term *= rv;
         *total += *term;
     }
@@ -404,7 +406,11 @@ pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     r = series_step_ratio(f, k); /* the ratio test, then the terms for the number */
     if(r == NULL) /* oom */
         return NULL;
-    v = ast_MakeUnary(OP_ABS, ast_Copy(r));
+    p = ast_MakeInt(20); /* k^k overflows a float much past that */
+    l = value_at(r, k->op.symbol, p); /* a ratio over 0 there keeps no abs, the limit of abs(k^k/(k+1)^k) isn't found but without it is */
+    ast_Cleanup(p);
+    v = l != NULL && approx_double(l, &rv) && rv > 0 ? ast_Copy(r) : ast_MakeUnary(OP_ABS, ast_Copy(r));
+    ast_Cleanup(l);
     l = series_limit_inf(v, k);
     ast_Cleanup(v);
     if(l != NULL && approx_double(l, &lv) && lv > 1 + 1e-9) { /* terms grow, one way when the ratio stays positive */
