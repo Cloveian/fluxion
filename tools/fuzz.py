@@ -439,7 +439,8 @@ def increasing_check(f, lines):
         m = re.match(r"(?i)^(increasing|decreasing)(.*)$", text) if kind == "answer" else None
         if not m:
             return "skip"
-        (inc if m.group(1).lower() == "increasing" else dec).extend(intervals(m.group(2)))
+        rest = m.group(2).strip().lower()
+        (inc if m.group(1).lower() == "increasing" else dec).extend([(-1e9, 1e9)] if rest == "all reals" else intervals(m.group(2)))
     edges = [e for iv in inc + dec for e in iv]
     for _ in range(16):
         px = random.uniform(-6, 6)
