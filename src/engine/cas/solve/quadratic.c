@@ -151,6 +151,21 @@ int solve_solve_quadratic_sym(coefs_t *p, pcas_ast_t **out, int n) {
     }
     double_root = is_ast_int(disc, 0);  /*(x_sqrt2)^2, say it once*/
 
+    /*a y^2 + c = 0 with a 1 or -1 is +-sqrt(-c/a), x^2 + y^2 = 1 gives +-sqrt(1 - x^2) and not sqrt((x+1)(-4x+4))/2. other a read better as the formula*/
+    if(!double_root && p->c[0] != NULL && (p->c[1] == NULL || solve_is_zero(p->c[1])) && p->c[2] != NULL && (is_ast_int(p->c[2], 1) || is_ast_int(p->c[2], -1))) {
+        pcas_ast_t *q = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), solve_coef(p, 0)), solve_coef(p, 2)), *r;
+
+        simplify(q, SIMP_SOLVE);
+        for(sign = -1; sign <= 1 && !pcas_cancelled; sign += 2) {
+            r = ast_MakeBinary(OP_MULT, ast_MakeInt(sign), ast_MakeBinary(OP_POW, ast_Copy(q), ast_MakeNumber(num_FromFraction(1, 2))));
+            simplify(r, SIMP_SOLVE);
+            n = solve_add_root(out, n, r);
+        }
+        ast_Cleanup(q);
+        ast_Cleanup(disc);
+        return n;
+    }
+
     for(sign = double_root ? 1 : -1; sign <= 1 && !pcas_cancelled; sign += 2) {
         pcas_ast_t *r, *root;
         long rk;
