@@ -79,6 +79,8 @@ domain(x^2/sqrt(x^4+7),x)
 domain(ln(x^2-1))
 domain(ln(abs(x)))
 domain(sqrt(x^2-4x+3))
+domain(ln(x-1)/sqrt(5-x))
+domain(sqrt(x-1)+sqrt(5-x))
 # a piecewise one where the piece changes: the limits from each side and what kind of break it is
 piecewise(1-x^2,x<=0,2x+1,x>0,x=-6)
 piecewise(x^2+3,x<1,(x-2)^2,x>=1,x=1)

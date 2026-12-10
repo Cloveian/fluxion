@@ -344,12 +344,14 @@ static void run_domain(char *src) {
     if(d.lower != NULL && d.upper != NULL && ast_Compare(d.lower, d.upper)) {
         /* sqrt(x-2)+sqrt(2-x), one point. open on either side and domain() already said empty */
         ans_add(col, bound_ans(shown, '=', d.lower));
+    } else if(d.lower != NULL && d.upper != NULL) {
+        ans_add(col, ineq_row(shown, d.lower, !d.lower_open, d.upper, !d.upper_open)); /* 1 < x < 5 on one row */
     } else {
         if(d.lower != NULL)
             ans_add(col, bound_ans(shown, d.lower_open ? '>' : CH_GE, d.lower));
+        if(d.upper != NULL)
+            ans_add(col, bound_ans(shown, d.upper_open ? '<' : CH_LE, d.upper));
     }
-    if(d.upper != NULL && !(d.lower != NULL && ast_Compare(d.lower, d.upper)))
-        ans_add(col, bound_ans(shown, d.upper_open ? '<' : CH_LE, d.upper));
     if(d.nholes > 0)
         ans_add(col, labelled_ans("except", solutions_ans(shown, d.holes, d.nholes)));
     if(d.partial)

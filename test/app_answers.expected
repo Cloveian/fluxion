@@ -186,6 +186,10 @@ answer: X<-1ORX>1
 answer: X<0ORX>0
 == domain(sqrt(x^2-4x+3))
 answer: X?1ORX?3
+== domain(ln(x-1)/sqrt(5-x))
+answer: 1<X<5
+== domain(sqrt(x-1)+sqrt(5-x))
+answer: 1?X?5
 == piecewise(1-x^2,x<=0,2x+1,x>0,x=-6)
 answer: -35
 == piecewise(x^2+3,x<1,(x-2)^2,x>=1,x=1)
