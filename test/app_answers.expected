@@ -568,7 +568,15 @@ answer: ALL reALS
 == range(tan(x)+x)
 answer: ALL reALS
 == range(sec(x))
-message: periodic: unsupported
+answer: Y?-1
+answer: OR
+answer: Y?1
+== range(tan(x)^2)
+answer: Y?0
+== range(1/(1+sin(x)))
+answer: Y?((1)/(2))
+== solve(csc(x)cot(x)=0,x)
+answer: X=Npi+((pi)/(2))
 == range(sin(x)cos(x))
 answer: ((-1)/(2))?Y?((1)/(2))
 == range(cos(x)^2-sin(x))

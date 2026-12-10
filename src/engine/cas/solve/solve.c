@@ -321,6 +321,18 @@ static int solve_abs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **o
     return solve_keep_checked(expr, var, out, n, false);
 }
 
+/* csc(x), sec(x) or a positive power of one */
+static bool never_zero(pcas_ast_t *c) {
+    if(isoptype(c, OP_POW)) {
+        pcas_ast_t *p = ast_ChildGet(c, 1);
+
+        if(p->type != NODE_NUMBER || mp_rat_compare_zero(p->op.num) <= 0)
+            return false;
+        c = ast_ChildGet(c, 0);
+    }
+    return isoptype(c, OP_CSC) || isoptype(c, OP_SEC);
+}
+
 /*Fluxion: 2x e^(2x) + e^(2x) factors, each factor with the letter in it solved on its own. unknown when one gives up*/
 static int solve_product(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex) {
     pcas_ast_t *f = ast_Copy(e), *c, *part[SOLVE_MAX];
@@ -341,6 +353,8 @@ static int solve_product(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool compl
     }
     for(c = ast_ChildGet(f, 0); c != NULL && n >= 0 && !pcas_cancelled; c = c->next) {
         if(!has_symbol(c, var))
+            continue;
+        if(never_zero(c))
             continue;
         for(i = 0; i < SOLVE_MAX; i++)
             part[i] = NULL;

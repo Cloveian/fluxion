@@ -453,6 +453,132 @@ static bool pole_to_pole(pcas_ast_t *f, Symbol var) {
     return all;
 }
 
+#define PM 7 /* members of a family looked at, N from -3 to 3 */
+#define PMAX (PM * SOLVE_MAX)
+
+/* a hole family's members (N = -3..3) as exact trees in t[*n ...] and floats in x[*n ...]. false when one isn't a number */
+static bool hole_members(pcas_ast_t *r, pcas_ast_t **t, double *x, int *n) {
+    pcas_ast_t *kn, *at;
+    int m;
+
+    for(m = -3; m <= 3; m++) {
+        kn = ast_MakeInt(m);
+        at = value_at(r, SYM_N, kn);
+        ast_Cleanup(kn);
+        if(at != NULL && *n < PMAX && approx_double(at, &x[*n]) && fabs(x[*n]) < 1e6) {
+            t[(*n)++] = at;
+        } else {
+            ast_Cleanup(at);
+            return false;
+        }
+    }
+    return true;
+}
+
+/* periodic f with poles (sec(x), tan(x)^2, 1/(1+sin(x))), the branches in the middle of the holes looked at. +inf at both ends is [lowest f' = 0 value, inf), -inf is (-inf, highest], opposite is all reals. 0 when it can't tell */
+static int pole_spans(pcas_ast_t *f, Symbol var, span_t *out, int max) {
+    pcas_ast_t *d = derive(f, var, 1), *roots[SOLVE_MAX] = { NULL }, *ht[PMAX] = { NULL }, *rt[PMAX] = { NULL }, *eps, *at, *v, *tmp;
+    double hx[PMAX], rx[PMAX], ry[PMAX], a, b, y;
+    domain_t dom;
+    int nh = 0, nr = 0, n = SOLVE_UNKNOWN, i, j, ns = 0, best;
+    bool ok = d != NULL && !pcas_cancelled && domain(f, var, &dom), all = false;
+
+    if(ok) {
+        ok = !dom.empty && !dom.partial && dom.lower == NULL && dom.upper == NULL && dom.nholes > 0 && dom.nholes <= 3;
+        for(i = 0; ok && i < dom.nholes; i++)
+            ok = has_symbol(dom.holes[i], SYM_N) && hole_members(dom.holes[i], ht, hx, &nh);
+        domain_free(&dom);
+    }
+    if(ok)
+        n = solve(d, var, roots); /* f' = 0 */
+    if(n > 0 && !pcas_cancelled)
+        n = calc1_add_holes(f, d, var, roots, n);
+    ok = ok && n > 0 && n <= SOLVE_MAX;
+    for(i = 0; ok && i < n && !pcas_cancelled; i++) {
+        ok = has_symbol(roots[i], SYM_N);
+        for(j = 0; ok && j < PM; j++) { /* one member at a time, the root of a pole isn't one to take */
+            pcas_ast_t *kn = ast_MakeInt(j - 3), *x = value_at(roots[i], SYM_N, kn);
+
+            ast_Cleanup(kn);
+            v = x != NULL ? value_at(f, var, x) : NULL;
+            if(v != NULL && nr < PMAX && approx_double(x, &rx[nr]) && approx_double(v, &ry[nr]) && fabs(ry[nr]) < 1e6)
+                rt[nr++] = v;
+            else
+                ast_Cleanup(v);
+            ast_Cleanup(x);
+        }
+    }
+    for(i = 1; ok && i < nh; i++) /* holes in order */
+        for(j = i; j > 0 && hx[j] < hx[j - 1]; j--) {
+            y = hx[j];
+            hx[j] = hx[j - 1];
+            hx[j - 1] = y;
+            tmp = ht[j];
+            ht[j] = ht[j - 1];
+            ht[j - 1] = tmp;
+        }
+    eps = ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(1000));
+    for(i = nh / 3; ok && eps != NULL && i < 2 * nh / 3 && ns < max && !all; i++) {
+        if(hx[i + 1] - hx[i] < 1e-6) /* the same hole from two families */
+            continue;
+        at = ast_MakeBinary(OP_ADD, ast_Copy(ht[i]), ast_Copy(eps));
+        v = value_at(f, var, at);
+        ast_Cleanup(at);
+        ok = v != NULL && approx_double(v, &a) && fabs(a) > 100;
+        ast_Cleanup(v);
+        at = ast_MakeBinary(OP_ADD, ast_Copy(ht[i + 1]), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(eps)));
+        v = ok ? value_at(f, var, at) : NULL;
+        ast_Cleanup(at);
+        ok = ok && v != NULL && approx_double(v, &b) && fabs(b) > 100;
+        ast_Cleanup(v);
+        if(ok && a * b < 0) {
+            all = true;
+            continue;
+        }
+        for(j = 0, best = -1; ok && j < nr; j++)
+            if(rx[j] > hx[i] && rx[j] < hx[i + 1] && (best < 0 || (a > 0 ? ry[j] < ry[best] : ry[j] > ry[best])))
+                best = j;
+        ok = ok && best >= 0;
+        if(ok) {
+            memset(&out[ns], 0, sizeof out[ns]);
+            tmp = ast_Copy(rt[best]);
+            simplify(tmp, SIMP_ALL);
+            if(a > 0) {
+                out[ns].lo = tmp;
+                out[ns].lo_in = true;
+                out[ns].ylo = (float)ry[best];
+                out[ns].yhi = INFINITY;
+            } else {
+                out[ns].hi = tmp;
+                out[ns].hi_in = true;
+                out[ns].ylo = -INFINITY;
+                out[ns].yhi = (float)ry[best];
+            }
+            ns++;
+        }
+    }
+    ast_Cleanup(eps);
+    for(i = 0; i < nh; i++)
+        ast_Cleanup(ht[i]);
+    for(i = 0; i < nr; i++)
+        ast_Cleanup(rt[i]);
+    for(i = 0; i < n && i < SOLVE_MAX; i++)
+        ast_Cleanup(roots[i]);
+    ast_Cleanup(d);
+    if(!ok || (!all && ns == 0)) {
+        for(i = 0; i < ns; i++)
+            span_free(&out[i]);
+        return 0;
+    }
+    if(all) {
+        for(i = 0; i < ns; i++)
+            span_free(&out[i]);
+        memset(&out[0], 0, sizeof out[0]); /*no ends, all reals*/
+        return 1;
+    }
+    return ns;
+}
+
 /* everything range_run needs worked out, NULL when it went fine, a message when not */
 static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
     pcas_ast_t *xs[SOLVE_MAX] = { NULL }, *flat = NULL;
@@ -483,6 +609,10 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
     }
     if(periodic_span(f, var, &spans[0])) {
         *out = union_ans(spans, 1, false);
+        return NULL;
+    }
+    if((nx = pole_spans(f, var, spans, 8)) > 0) { /* nx is free to use here, turning() comes after */
+        *out = union_ans(spans, nx, false);
         return NULL;
     }
     if(pole_to_pole(f, var)) {
