@@ -366,6 +366,7 @@ def turn_kind(d, x, inflection):
 def turning_check(f, lines, inflection):
     d = sp.diff(f, X, 2 if inflection else 1)
     got = []
+    family = False
     for kind, text in lines:
         if kind == "message":
             if "can't tell" in text:
@@ -375,7 +376,18 @@ def turning_check(f, lines, inflection):
         xy = top_split(m.group(2)) if m else []
         if len(xy) != 2:
             return f"can't read {text}"
-        xv, yv = fval(to_sympy(xy[0]), 0), fval(to_sympy(xy[1]), 0)
+        xe, ye = to_sympy(xy[0]), to_sympy(xy[1])
+        if xe.has(Nn):  # a family (max(2Npi+pi/4, sqrt(2))): each N from -2 to 2 is a turn of that kind
+            family = True
+            for nv in (-2, -1, 0, 1, 2):
+                xv, yv = fval(xe.subs(Nn, nv), 0), fval(ye.subs(Nn, nv), 0)
+                fx = fval(f, xv) if xv is not None else None
+                if yv is None or fx is None or far(fx, yv):
+                    return f"{text}: N = {nv}, f there is {fx} not {yv}"
+                if abs(fval(d, xv) or 0) > 1e-6 or turn_kind(d, xv, inflection) != m.group(1).lower():
+                    return f"{text}: N = {nv}, it's {turn_kind(d, xv, inflection)} there"
+            continue
+        xv, yv = fval(xe, 0), fval(ye, 0)
         fx = dx = None
         if xv is not None:
             fx, dx = fval(f, xv), fval(d, xv)
@@ -389,6 +401,8 @@ def turning_check(f, lines, inflection):
             return f"{text}: it's {turn_kind(d, xv, inflection)} there"
         if dx is not None:
             got.append(round(xv, 6))
+    if family:  # every point of a family checked, the list of them isn't compared
+        return None
     truth = sp.solveset(d, X, sp.S.Reals)
     if not isinstance(truth, sp.FiniteSet):
         return None

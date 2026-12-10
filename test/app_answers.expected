@@ -628,6 +628,14 @@ answer: inflectION(0,0)
 message: no inflection points
 == inflect((x^2+1)/x)
 message: no inflection points
+== extrema(sin(x)+cos(x))
+answer: max(2Npi+((pi)/(4)),sqrt(2))
+answer: min(2Npi+((5pi)/(4)),-sqrt(2))
+== extrema(abs(sin(x)))
+answer: min(Npi,0)
+answer: max(Npi+((pi)/(2)),1)
+== inflect(sin(x))
+answer: inflectION(Npi,0)
 == solve(ln(x)<1,x)
 answer: 0<X<e
 == solve(sqrt(x)>x,x)
