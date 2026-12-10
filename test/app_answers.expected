@@ -507,3 +507,7 @@ answer: Y=((-4X^(2)+20X_16)/(3))
 answer: Y=-2X^(2)+12X_10
 == parabola(2,2,0)
 message: roots: need two
+== range(sin(x))
+answer: -1?Y?1
+== range(3cos(2x+1)-2)
+answer: -5?Y?1

@@ -290,6 +290,53 @@ static int by_cut(const void *a, const void *b) {
     return x < y ? -1 : x > y;
 }
 
+/* the part of e (a sum or product) that has var in it, the rest of the factors or terms multiplied or added into *rest (new). NULL when two parts have var */
+static pcas_ast_t *with_var(pcas_ast_t *e, Symbol var, pcas_ast_t **rest, OperatorType op) {
+    pcas_ast_t *c, *part = NULL;
+
+    *rest = ast_MakeInt(op == OP_MULT ? 1 : 0);
+    if(!isoptype(e, op))
+        return has_symbol(e, var) ? e : NULL;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next) {
+        if(!has_symbol(c, var))
+            *rest = ast_MakeBinary(op, *rest, ast_Copy(c));
+        else if(part == NULL)
+            part = c;
+        else
+            return NULL;
+    }
+    return part;
+}
+
+/* A sin(u) + B and A cos(u) + B with numbers A and B and u linear: B - |A| to B + |A|, both reached. false for anything else, *s untouched */
+static bool wave_span(pcas_ast_t *f, Symbol var, span_t *s) {
+    pcas_ast_t *b, *a = NULL, *term, *wave = NULL, *amp;
+    double av = 0, bv = 0;
+    bool ok = false;
+
+    term = with_var(f, var, &b, OP_ADD);
+    if(term != NULL) {
+        wave = with_var(term, var, &a, OP_MULT);
+        simplify(a, SIMP_ALL);
+    }
+    simplify(b, SIMP_ALL);
+    if(wave != NULL && (isoptype(wave, OP_SIN) || isoptype(wave, OP_COS)) && poly_degree(ast_ChildGet(wave, 0), var, NULL) == 1
+       && approx_double(a, &av) && approx_double(b, &bv) && av != 0) {
+        amp = av > 0 ? ast_Copy(a) : ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a));
+        s->lo = ast_MakeBinary(OP_ADD, ast_Copy(b), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(amp)));
+        s->hi = ast_MakeBinary(OP_ADD, ast_Copy(b), amp);
+        simplify(s->lo, SIMP_ALL);
+        simplify(s->hi, SIMP_ALL);
+        s->lo_in = s->hi_in = true;
+        s->ylo = (float)(bv - fabs(av));
+        s->yhi = (float)(bv + fabs(av));
+        ok = true;
+    }
+    ast_Cleanup(a);
+    ast_Cleanup(b);
+    return ok;
+}
+
 /* everything range_run needs worked out, NULL when it went fine, a message when not */
 static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
     pcas_ast_t *xs[SOLVE_MAX] = { NULL }, *flat = NULL;
@@ -311,6 +358,10 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
         }
         spans[0].yhi = spans[0].ylo;
         spans[0].lo_in = spans[0].hi_in = true;
+        *out = union_ans(spans, 1, false);
+        return NULL;
+    }
+    if(wave_span(f, var, &spans[0])) { /*no turning points to list, they repeat for ever*/
         *out = union_ans(spans, 1, false);
         return NULL;
     }
