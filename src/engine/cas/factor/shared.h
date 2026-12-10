@@ -59,6 +59,8 @@ typedef struct {
     int mult[POLY_MAX_DEGREE];
     int fk[POLY_MAX_DEGREE];            /*1 for qX - p, 2 for qX^2 - p*/
 
+    int cyc[POLY_MAX_DEGREE], ncyc;     /*cyclotomic factors taken out, the d of each Phi_d (x^4 - x^2 + 1 is 12)*/
+
     mp_small dp[POLY_MAX_DIVISORS], dq[POLY_MAX_DIVISORS];
     mp_int tmp[3];
 } poly_t;

@@ -34,7 +34,12 @@ factor; X^3/6_X/6; X(X_1)(X+1)/6
 
 #Degree 4 and up, and the root search limit (lowest and highest coefficient up to 1000000)
 factor; X^4_5X^2+4; (X_1)(X+1)(X_2)(X+2)
-factor; X^10_1; (X_1)(X+1)(X^8+X^6+X^4+X^2+1)
+factor; X^10_1; (X_1)(X+1)(X^4+X^3+X^2+X+1)(X^4_X^3+X^2_X+1)
+factor; X^24_1; (X_1)(X+1)(X^2+X+1)(X^2+1)(X^2_X+1)(X^4+1)(X^4_X^2+1)(X^8_X^4+1)
+factor; X^8+X^4+1; (X^2+X+1)(X^2_X+1)(X^4_X^2+1)
+factor; X^12+X^6+1; (X^6+X^3+1)(X^6_X^3+1)
+factor; X^4+1; X^4+1
+factor; (X^2+X+1)^2*(X^2_X+1); (X^2+X+1)^2(X^2_X+1)
 factor; X^33+X^32; X^32(X+1)
 factor; 1000000X^2_1; (1000X_1)(1000X+1)
 factor; X^2_1000001; X^2_1000001

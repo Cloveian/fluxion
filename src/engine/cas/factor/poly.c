@@ -333,6 +333,147 @@ static void poly_take_roots(poly_t *poly, int s) {
     }
 }
 
+#define CYCLO_D_MAX 120 /*x^n - 1 up to n = 120, past that Phi_d mostly outgrows POLY_MAX_DEGREE*/
+
+static int mobius(int n) {
+    int p, m = 1;
+
+    for(p = 2; p * p <= n; p++) {
+        if(n % p == 0) {
+            n /= p;
+            if(n % p == 0)
+                return 0;
+            m = -m;
+        }
+    }
+    return n > 1 ? -m : m;
+}
+
+/*Phi_d into g, as the product of (x^e - 1)^mu(d/e) over the e that divide d, times first, then *dih*vides, so every division is exact. its degree, or -1 past max*/
+static int cyclo_poly(int d, long *g, int max) {
+    long *w = pcas_calloc(2 * CYCLO_D_MAX + 2, sizeof *w), *q = pcas_calloc(2 * CYCLO_D_MAX + 2, sizeof *q);
+    int deg = 0, e, k, pass, n = -1;
+
+    if(w == NULL || q == NULL)
+        goto done;
+    w[0] = 1;
+    for(pass = 1; pass >= -1; pass -= 2) {
+        for(e = 1; e <= d; e++) {
+            if(d % e != 0 || mobius(d / e) != pass)
+                continue;
+            if(pass > 0) { /*times (x^e - 1)*/
+                for(k = deg + e; k >= 0; k--)
+                    w[k] = (k >= e ? w[k - e] : 0) - (k <= deg ? w[k] : 0);
+                deg += e;
+            } else { /*divided by it*/
+                for(k = deg - e; k >= 0; k--)
+                    q[k] = w[k + e] + (k + e <= deg - e ? q[k + e] : 0);
+                deg -= e;
+                for(k = 0; k <= deg; k++)
+                    w[k] = q[k];
+            }
+            if(deg > 2 * CYCLO_D_MAX)
+                goto done;
+        }
+    }
+    if(deg > max)
+        goto done;
+    for(k = 0; k <= deg; k++)
+        g[k] = w[k];
+    n = deg;
+done:
+    free(w);
+    free(q);
+    return n;
+}
+
+/*P(2) *dih*visible by Phi_d(2) is cheap to tell and most d fail it*/
+static bool cyclo_may_divide(poly_t *poly, const long *g, int m) {
+    mp_int a = poly->tmp[0], b = poly->tmp[1];
+    int i;
+
+    mp_int_set_value(a, 0);
+    for(i = poly->deg; i >= 0; i--) {
+        if(mp_int_mul_value(a, 2, a) != MP_OK || mp_int_add(a, poly->c[i], a) != MP_OK)
+            return false;
+    }
+    mp_int_set_value(b, 0);
+    for(i = m; i >= 0; i--) {
+        if(mp_int_mul_value(b, 2, b) != MP_OK || mp_int_add_value(b, g[i], b) != MP_OK)
+            return false;
+    }
+    return mp_int_compare_zero(b) != 0 && mp_int_mod(a, b, poly->tmp[2]) == MP_OK && mp_int_compare_zero(poly->tmp[2]) == 0;
+}
+
+/*poly / g for a monic g of degree m, into poly when it divides with nothing over. false and poly untouched when not*/
+static bool cyclo_divide(poly_t *poly, const long *g, int m) {
+    mp_int a[POLY_MAX_DEGREE + 1] = { NULL }, q[POLY_MAX_DEGREE + 1] = { NULL };
+    int n = poly->deg, i, j;
+    bool ok = n >= m;
+
+    for(i = 0; i <= n && ok; i++) {
+        a[i] = mp_int_alloc();
+        q[i] = mp_int_alloc();
+        ok = a[i] != NULL && q[i] != NULL && mp_int_copy(poly->c[i], a[i]) == MP_OK;
+    }
+    for(i = n; i >= m && ok; i--) {
+        ok = mp_int_copy(a[i], q[i - m]) == MP_OK;
+        for(j = 0; j <= m && ok && mp_int_compare_zero(q[i - m]) != 0; j++) {
+            ok = mp_int_mul_value(q[i - m], g[j], poly->tmp[0]) == MP_OK && mp_int_sub(a[i - m + j], poly->tmp[0], a[i - m + j]) == MP_OK;
+        }
+    }
+    for(i = 0; i < m && ok; i++)
+        ok = mp_int_compare_zero(a[i]) == 0;
+    if(ok) {
+        for(i = 0; i <= n - m; i++)
+            mp_int_copy(q[i], poly->c[i]);
+        for(i = n - m + 1; i <= n; i++)
+            mp_int_set_value(poly->c[i], 0);
+        poly->deg = n - m;
+    }
+    for(i = 0; i <= n; i++) {
+        if(a[i] != NULL)
+            mp_int_free(a[i]);
+        if(q[i] != NULL)
+            mp_int_free(q[i]);
+    }
+    return ok;
+}
+
+/*the Phi_d (d from 3) that divide it, x^6 + x^3 + 1 and x^8 + x^4 + 1 = (x^2 + x + 1)(x^2 - x + 1)(x^4 - x^2 + 1). the roots of 1 and -1 are already out*/
+static void poly_take_cyclotomic(poly_t *poly) {
+    long g[POLY_MAX_DEGREE + 1];
+    int d, m;
+
+    for(d = 3; d <= CYCLO_D_MAX && poly->deg >= 2 && poly->ncyc < POLY_MAX_DEGREE && !pcas_cancelled; d++) {
+        m = cyclo_poly(d, g, poly->deg);
+        if(m < 2)
+            continue;
+        while(poly->deg >= m && poly->ncyc < POLY_MAX_DEGREE && cyclo_may_divide(poly, g, m) && cyclo_divide(poly, g, m))
+            poly->cyc[poly->ncyc++] = d;
+    }
+}
+
+/*g as a sum in var, the way poly_to_ast does it for mp_int coefficients*/
+static pcas_ast_t *cyclo_ast(Symbol var, const long *g, int m) {
+    pcas_ast_t *sum = ast_MakeOperator(OP_ADD), *term;
+    int i;
+
+    for(i = m; i >= 0; i--) {
+        if(g[i] == 0)
+            continue;
+        if(i == 0) {
+            term = ast_MakeInt(g[i]);
+        } else {
+            term = factor_power_or_self(ast_MakeSymbol((Symbol)var), i);
+            if(g[i] != 1)
+                term = ast_MakeBinary(OP_MULT, ast_MakeInt(g[i]), term);
+        }
+        ast_ChildAppend(sum, term);
+    }
+    return sum;
+}
+
 /*only even powers of X*/
 static bool poly_even(poly_t *poly) {
     int i;
@@ -384,13 +525,14 @@ static pcas_ast_t *poly_factor(pcas_ast_t *e) {
     poly_primitive(poly);
 
     poly_take_roots(poly, 1);
+    poly_take_cyclotomic(poly);
     if(poly_even(poly))
         poly_take_roots(poly, 2);
     if(poly->deg == 4 && poly_even(poly) && (pair = poly_pair(poly)) != NULL)
         poly->deg = 0;
 
     /*only a change if it's now a product of two or more things*/
-    pieces = (mp_rat_compare_value(poly->scale, 1, 1) != 0) + (poly->low > 0) + (poly->deg >= 1) + 2 * (pair != NULL);
+    pieces = (mp_rat_compare_value(poly->scale, 1, 1) != 0) + (poly->low > 0) + (poly->deg >= 1) + 2 * (pair != NULL) + poly->ncyc;
     for(i = 0; i < poly->found; i++)
         pieces += poly->mult[i];
 
@@ -405,6 +547,17 @@ static pcas_ast_t *poly_factor(pcas_ast_t *e) {
             ast_ChildAppend(result, factor_power_or_self(ast_MakeSymbol((Symbol)poly->var), poly->low));
         for(i = 0; i < poly->found; i++)
             ast_ChildAppend(result, factor_power_or_self(poly_binomial(poly->var, poly->fp[i], poly->fq[i], poly->fk[i]), poly->mult[i]));
+        for(i = 0; i < poly->ncyc; i++) {
+            long g[POLY_MAX_DEGREE + 1];
+            int m = cyclo_poly(poly->cyc[i], g, POLY_MAX_DEGREE), again = 1;
+
+            while(i + 1 < poly->ncyc && poly->cyc[i + 1] == poly->cyc[i]) { /*the same one more times, taken one after the other*/
+                again++;
+                i++;
+            }
+            if(m >= 2)
+                ast_ChildAppend(result, factor_power_or_self(cyclo_ast(poly->var, g, m), again));
+        }
         if(pair != NULL)
             ast_ChildAppend(result, pair);
         if(poly->deg >= 1)
