@@ -1118,6 +1118,12 @@ simplify; limit(ln(5X)_ln(X+1),X,inf); ln(5)
 simplify; limit(ln(X^2+X)_ln(X^2+1),X,inf); 0
 simplify; limit(ln(X)_ln(X^2),X,inf); -inf
 simplify; limit(ln(sin(X)/X)/X^2,X,0); -1/6
+simplify; limit(sin(X)/(X_sin(X)),X,0); inf
+simplify; limit(1/(X_tan(X)),X,0,1); -inf
+simplify; limit(1/(X_tan(X)),X,0,-1); inf
+simplify; limit(1/(X_sin(X)),X,0,1); inf
+simplify; limit(1/(X_sin(X)),X,0); dne
+simplify; limit(sin(1/X)/(1/X_sin(1/X)),X,inf); inf
 simplify; limit((tan(X)/X)^(1/X^2),X,0); 3roote
 simplify; limit(ln(2^X+3^X)/X,X,inf); ln(3)
 simplify; limit((2^X+3^X)^(1/X),X,inf); 3

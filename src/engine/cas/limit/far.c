@@ -59,16 +59,73 @@ int limit_drop_abs(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t *a, int dir) {
     return n + 1;
 }
 
-/*the side e is on once x is big, x = 10^4. which way a piece comes in to 0, -1/x from below*/
-static int sign_far(pcas_ast_t *e, pcas_ast_t *var) {
-    pcas_ast_t *c = ast_Copy(e), *big = ast_MakeInt(10000);
-    int s = 2;
+/*copy of e with x = at, NULL when out of memory*/
+static pcas_ast_t *far_at(pcas_ast_t *e, pcas_ast_t *var, long at) {
+    pcas_ast_t *c = ast_Copy(e), *big = ast_MakeInt(at);
 
-    if(c != NULL && big != NULL && substitute(c, var, big))
-        s = limit_sign_of(c);
-    ast_Cleanup(c);
+    if(c != NULL && big != NULL)
+        substitute(c, var, big); /*false for a term with no x in it, 1 in 1 - cos(1/x)*/
+    else {
+        ast_Cleanup(c);
+        c = NULL;
+    }
     ast_Cleanup(big);
-    return s;
+    return c;
+}
+
+/*sign of e at x = at, 2 when unknown. *clean goes false for a sum cancelling to under 1e-5 of its terms, 1/x - sin(1/x) at 10^4 is past a float*/
+static int far_sign_at(pcas_ast_t *e, pcas_ast_t *var, long at, bool *clean) {
+    pcas_ast_t *c;
+    double v, total = 0, size = 0;
+    int s = 1, k;
+    bool ok;
+
+    if(isoptype(e, OP_ADD)) {
+        for(c = ast_ChildGet(e, 0); c != NULL; c = c->next) {
+            pcas_ast_t *t = far_at(c, var, at);
+            ok = t != NULL && approx_double(t, &v);
+            ast_Cleanup(t);
+            if(!ok)
+                return 2;
+            total += v;
+            size += fabs(v);
+        }
+        if(total == 0 || fabs(total) <= 1e-5 * size)
+            *clean = false;
+        return total > 0 ? 1 : total < 0 ? -1 : 0;
+    }
+    if(isoptype(e, OP_MULT) || isoptype(e, OP_DIV)) {
+        for(c = ast_ChildGet(e, 0); c != NULL && s != 0; c = c->next) {
+            k = far_sign_at(c, var, at, clean);
+            if(k == 2)
+                return 2;
+            if(isoptype(e, OP_DIV) && c != ast_ChildGet(e, 0) && k == 0)
+                return 2;
+            s = k == 0 ? 0 : (k < 0 ? -s : s);
+        }
+        return s;
+    }
+    c = far_at(e, var, at);
+    k = c != NULL ? limit_sign_of(c) : 2;
+    ast_Cleanup(c);
+    return k;
+}
+
+/*the side e is on once x is big, x = 10^4, lower while a sum in it cancels too much. which way a piece comes in to 0, -1/x from below*/
+static int sign_far(pcas_ast_t *e, pcas_ast_t *var) {
+    static const long at[] = { 10000, 3000, 1000, 300, 100, 30, 10 };
+    bool clean;
+    int i, s, first = 2;
+
+    for(i = 0; i < (int)(sizeof at / sizeof at[0]); i++) {
+        clean = true;
+        s = far_sign_at(e, var, at[i], &clean);
+        if(i == 0)
+            first = s;
+        if(clean && s != 2)
+            return s;
+    }
+    return first;
 }
 
 static int fin(pcas_ast_t **v, pcas_ast_t *e) {
