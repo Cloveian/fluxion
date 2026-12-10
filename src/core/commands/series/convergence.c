@@ -115,21 +115,29 @@ static bool terms_shrink(pcas_ast_t *f, pcas_ast_t *k) {
     return ok && fabs(far) < 0.7 * fabs(near) && fabs(far) < 0.2;
 }
 
-/* the H(m) of 1 + 1/2 + ... + 1/m, 0 for m = 0 */
-static pcas_ast_t *harmonic(mp_small m) {
+/* 1/(phi + i) */
+static pcas_ast_t *recip_at(pcas_ast_t *phi, mp_small i) {
+    return ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeBinary(OP_ADD, ast_Copy(phi), ast_MakeInt(i)));
+}
+
+/* 1/(phi + 1) + ... + 1/(phi + m), 0 for m = 0. phi 0 is the H(m) of 1 + 1/2 + ... + 1/m */
+static pcas_ast_t *harmonic(pcas_ast_t *phi, mp_small m) {
     pcas_ast_t *h = ast_MakeInt(0);
     mp_small i;
 
     for(i = 1; i <= m; i++)
-        h = ast_MakeBinary(OP_ADD, h, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(i)));
+        h = ast_MakeBinary(OP_ADD, h, recip_at(phi, i));
+    for(i = m + 1; i <= 0; i++) /* m under 0 is minus the terms m + 1 up to 0 */
+        h = ast_MakeBinary(OP_ADD, h, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), recip_at(phi, i)));
     simplify(h, SIMP_ALL);
     return h;
 }
 
-/* c/(k - r) terms with a whole r below the first k, which telescope when the c's add up to 0: minus the sum of c H(a - 1 - r). NULL when it isn't that, *diverges when the c's don't add to 0 */
+/* c/(k - r) terms with every r a whole number apart, which telescope when the c's add up to 0: minus the sum of c H(a - 1 - r), H shifted by the shared fraction. NULL when it isn't that, *diverges when the c's don't add to 0 */
 static pcas_ast_t *telescoping(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, bool *diverges) {
-    pcas_ast_t *top, *bottom, *parts, *t, *q, *w, *sign, *den, *slope, *zero, *b, *c, *sum, *total, *total_c;
+    pcas_ast_t *top, *bottom, *parts, *t, *q, *w, *sign, *den, *slope, *zero, *b, *c, *sum, *total, *total_c, *phi = NULL;
     mp_small m;
+    double bv;
     bool ok = true;
 
     simplify(f, SIMP_ALL);
@@ -164,11 +172,23 @@ static pcas_ast_t *telescoping(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, bool *
             b = ast_MakeBinary(OP_ADD, ast_MakeInt(lo - 1), ast_MakeBinary(OP_DIV, b, ast_Copy(slope))); /* lo - 1 - r, the H index */
             simplify(c, SIMP_ALL);
             simplify(b, SIMP_ALL);
-            if(!series_whole_value(b, &m) || m < 0 || m > TERMS_MAX) { /* a pole at or past the first k */
-                ok = false;
+            if(phi == NULL && approx_double(b, &bv)) { /* the first term sets the fraction every other index has to share, 1/(2k-1) - 1/(2k+1) has 1/2 */
+                phi = ast_MakeBinary(OP_ADD, ast_Copy(b), ast_MakeInt(-(int)floor(bv + 1e-9)));
+                simplify(phi, SIMP_ALL);
+            }
+            if(phi != NULL) {
+                w = ast_MakeBinary(OP_ADD, ast_Copy(b), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(phi)));
+                simplify(w, SIMP_ALL);
+                ok = series_whole_value(w, &m) && m >= -TERMS_MAX && m <= TERMS_MAX;
+                if(m < 0 && is_ast_int(phi, 0)) /* a pole at or past the first k */
+                    ok = false;
+                ast_Cleanup(w);
             } else {
+                ok = false;
+            }
+            if(ok) {
                 total_c = ast_MakeBinary(OP_ADD, total_c, ast_Copy(c));
-                total = ast_MakeBinary(OP_ADD, total, ast_MakeBinary(OP_MULT, c, harmonic(m)));
+                total = ast_MakeBinary(OP_ADD, total, ast_MakeBinary(OP_MULT, c, harmonic(phi, m)));
                 c = NULL;
             }
             ast_Cleanup(c);
@@ -177,6 +197,7 @@ static pcas_ast_t *telescoping(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, bool *
         ast_Cleanup(b);
     }
     ast_Cleanup(zero);
+    ast_Cleanup(phi);
     ast_Cleanup(parts);
     simplify(total_c, SIMP_ALL);
     if(ok && !is_ast_int(total_c, 0)) {

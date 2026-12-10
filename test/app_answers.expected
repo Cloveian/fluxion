@@ -269,7 +269,11 @@ message: converges: about 5.436564
 == sum((-1)^k/k,k,1,inf)
 message: converges: about -0.693147
 == sum(1/(4k^2-1),k,1,inf)
-message: converges: about 0.5
+answer: ((1)/(2))
+== sum(1/(4k^2-4k-3),k,2,inf)
+answer: ((1)/(3))
+== sum(1/(4k^2-1),k,3,inf)
+answer: ((1)/(10))
 == sum(k/(k+1),k,1,inf)
 answer: inf
 == sum(2^k k,k,1,inf)
