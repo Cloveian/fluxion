@@ -550,6 +550,44 @@ static pcas_ast_t *gaussian(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *pa, pcas_a
     return res;
 }
 
+/*sin(a x)/x is pi/2 from 0 to inf (pi over the whole line, a > 0), sin(a x)^2/x^2 is a pi/2 (a pi). NULL if not that, new*/
+static pcas_ast_t *dirichlet(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb) {
+    bool whole = inf_sign(pa) == -1 && inf_sign(pb) == 1, half = is_ast_int(pa, 0) && inf_sign(pb) == 1;
+    pcas_ast_t *top, *bot, *arg, *c[3], *res;
+    bool square;
+    double av;
+
+    if(!isoptype(f, OP_DIV) || (!whole && !half))
+        return NULL;
+    top = ast_ChildGet(f, 0);
+    bot = ast_ChildGet(f, 1);
+    square = isoptype(top, OP_POW) && is_ast_int(ast_ChildGet(top, 1), 2) && isoptype(bot, OP_POW) && is_ast_int(ast_ChildGet(bot, 1), 2);
+    if(square) {
+        top = ast_ChildGet(top, 0);
+        bot = ast_ChildGet(bot, 0);
+    }
+    if(!isoptype(top, OP_SIN) || bot->type != NODE_SYMBOL || bot->op.symbol != x->op.symbol)
+        return NULL;
+    arg = ast_ChildGet(top, 0);
+    if(poly_degree(arg, x->op.symbol, NULL) != 1 || poly_coefs(arg, x->op.symbol, c) != 1)
+        return NULL;
+    if((c[0] != NULL && !is_ast_int(c[0], 0)) || c[1] == NULL || !approx_double(c[1], &av) || av <= 0) { /*no constant term comes back NULL*/
+        ast_Cleanup(c[0]);
+        ast_Cleanup(c[1]);
+        return NULL;
+    }
+    ast_Cleanup(c[0]);
+    res = ast_MakeSymbol(SYM_PI);
+    if(square)
+        res = ast_MakeBinary(OP_MULT, c[1], res);
+    else
+        ast_Cleanup(c[1]);
+    if(half)
+        res = ast_MakeBinary(OP_DIV, res, ast_MakeInt(2));
+    simplify(res, SIMP_ALL);
+    return res;
+}
+
 /*the integral of f from a to b where f has a hole at an end or inside, or a bound is inf: F at each end as a limit from inside, a piece at a time between the holes. a piece that doesnt setle makes the whole thing inf, -inf (all the same way) or dne. NULL when it can't tell. new*/
 pcas_ast_t *integ_improper(pcas_ast_t *I) {
     pcas_ast_t *f = ast_ChildGet(I, 0), *x = ast_ChildGet(I, 1), *pa = ast_ChildGet(I, 2), *pb = ast_ChildGet(I, 3);
@@ -559,7 +597,7 @@ pcas_ast_t *integ_improper(pcas_ast_t *I) {
     int n = 0, i, ka, kb;
     bool ok = true, unsure = false, none = false, up = false, down = false;
 
-    if((J = gaussian(f, x, pa, pb)) != NULL)
+    if((J = gaussian(f, x, pa, pb)) != NULL || (J = dirichlet(f, x, pa, pb)) != NULL)
         return J;
     if(!bound_value(pa, &a) || !bound_value(pb, &b) || !(a < b) || !domain(f, x->op.symbol, &d))
         return NULL;
