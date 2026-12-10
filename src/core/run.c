@@ -301,6 +301,17 @@ static void run_domain(char *src) {
     start = clock();
     ok = domain(e, var, &d);
     ms = (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC);
+    if(ok && !d.empty && d.partial && d.lower == NULL && d.upper == NULL && d.nholes == 0 && !pcas_cancelled) { /* ln(x^2 - 1) is two rays, domain() only holds one interval */
+        const char *fail = NULL;
+
+        col = ineq_domain_ans(e, var, shown, &fail);
+        if(col != NULL) {
+            ast_Cleanup(e);
+            domain_free(&d);
+            push_ans(col, fail, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+            return;
+        }
+    }
     ast_Cleanup(e);
 
     if(pcas_cancelled) {

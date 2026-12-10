@@ -168,6 +168,12 @@ answer: VERTICALX=Npi+((pi)/(2))
 answer: HORIZONTALY=-1,1
 == domain(x^2/sqrt(x^4+7),x)
 answer: ALL reALS
+== domain(ln(x^2-1))
+answer: X<-1ORX>1
+== domain(ln(abs(x)))
+answer: X<0ORX>0
+== domain(sqrt(x^2-4x+3))
+answer: X?1ORX?3
 == piecewise(1-x^2,x<=0,2x+1,x>0,x=-6)
 answer: -35
 == piecewise(x^2+3,x<1,(x-2)^2,x>=1,x=1)

@@ -325,8 +325,8 @@ ITEM(it_asym,     "asymptotes", "asym", ITEM_COMMAND, "asym($)", HAVE_PARTLY,
      "holes, vertical, horizontal, slant, rational only",
      "asym(f [,x]). holes and asymptotes of a fraction")
 ITEM(it_domain,   "domain", "domain", ITEM_COMMAND, "domain($)", HAVE_PARTLY,
-     "bottoms, even roots, logs of ax+b, tan",
-     "domain(f [,x]). where f is defined, roots and logs of ax+b only")
+     "bottoms, even roots, logs of ax+b or one of x^2-1, tan",
+     "domain(f [,x]). where f is defined, one root or log of anything, or several of ax+b")
 IF_RANGE(ITEM(it_range,    "range",  "range", ITEM_COMMAND, "range($)", HAVE_PARTLY,
      "domain and asym cut pieces, turning points, ends",
      "range(f [,x]). the y values f takes, no trig yet")

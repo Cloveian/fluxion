@@ -239,6 +239,45 @@ ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
     return col;
 }
 
+/* how many sqrt, ln and even roots of something with var in f, the last one's inside in *u and its sign in *rel */
+static int restrictions(pcas_ast_t *e, Symbol var, pcas_ast_t **u, char *rel) {
+    pcas_ast_t *c, *a, *b;
+    double v;
+    int n = 0;
+
+    if(e->type != NODE_OPERATOR || !has_symbol(e, var))
+        return 0;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        n += restrictions(c, var, u, rel);
+    a = ast_ChildGet(e, 0);
+    b = ast_ChildGet(e, 1);
+    if(isoptype(e, OP_POW) && b != NULL && b->type == NODE_NUMBER && has_symbol(a, var) && approx_double(b, &v)
+       && fabs(2 * v - floor(2 * v + 0.5)) < 1e-9 && fabs(v - floor(v + 0.5)) > 0.25) { /* x^(1/2), x^(-3/2) */
+        *u = a;
+        *rel = v < 0 ? '>' : CH_GE;
+        n++;
+    } else if(isoptype(e, OP_ROOT) && b != NULL && has_symbol(b, var) && !has_symbol(a, var) && approx_double(a, &v) && fmod(v, 2) == 0) {
+        *u = b;
+        *rel = CH_GE;
+        n++;
+    } else if(isoptype(e, OP_LOG) && b != NULL && has_symbol(b, var) && !has_symbol(a, var)) {
+        *u = b;
+        *rel = '>';
+        n++;
+    }
+    return n;
+}
+
+ans_t *ineq_domain_ans(pcas_ast_t *f, Symbol var, char shown, const char **failure) {
+    pcas_ast_t *u = NULL;
+    char rel = '>';
+
+    *failure = NULL;
+    if(restrictions(f, var, &u, &rel) != 1)
+        return NULL;
+    return ineq_ans(u, var, shown, rel, true, failure);
+}
+
 void ineq_run(pcas_ast_t *f, Symbol var, char shown, char rel) {
     clock_t start = clock();
     const char *fail = NULL;
