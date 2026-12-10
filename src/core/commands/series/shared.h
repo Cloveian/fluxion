@@ -12,6 +12,7 @@
 #define TERMS_MAX 100 /* each one is a substitute and a simplify */
 
 bool series_whole_value(pcas_ast_t *e, mp_small *n);
+void series_even_signs(pcas_ast_t *e, pcas_ast_t *k);
 
 extern Symbol series_head_k;
 extern pcas_ast_t *series_head_lo, *series_head_hi;

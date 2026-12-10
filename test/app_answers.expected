@@ -511,3 +511,15 @@ message: roots: need two
 answer: -1?Y?1
 == range(3cos(2x+1)-2)
 answer: -5?Y?1
+== radius((-1)^k*x^k/sqrt(k),k,x,1)
+answer: radius1
+answer: CENTre0
+answer: LEFT END -1 DIVERGES
+answer: RIGHT END 1 CONVERGES
+answer: intERVAL (-1, 1])
+== radius(3^k*x^(2k+1)/(2k+1),k,x)
+answer: radius((sqrt(3))/(3))
+answer: CENTre0
+answer: LEFT END ((-sqrt(3))/(3)) DIVERGES
+answer: RIGHT END ((sqrt(3))/(3)) DIVERGES
+answer: intERVAL (((-sqrt(3))/(3)), ((sqrt(3))/(3)))

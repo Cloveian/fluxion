@@ -346,6 +346,8 @@ pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         *message = "from: whole number";
         return NULL;
     }
+    series_even_signs(f, k);
+    simplify(f, SIMP_ALL);
     if(!has_symbol(f, k->op.symbol)) { /* the same number every time */
         series_note_term(st, f, "c + c + c + ...");
         simplify(f, SIMP_ALL);

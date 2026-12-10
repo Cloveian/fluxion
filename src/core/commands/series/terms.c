@@ -18,6 +18,30 @@
 #include "engine/cas/cas.h"
 #include "engine/cas/derivative.h"
 
+/* (-1)^(2k) is 1 and (-1)^(2k+1) is -1 with k a whole number, simplify leaves them. in place */
+void series_even_signs(pcas_ast_t *e, pcas_ast_t *k) {
+    pcas_ast_t *c, *lead = NULL, *zero, *b;
+    mp_small a, bv;
+
+    if(e == NULL || e->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        series_even_signs(c, k);
+    if(!isoptype(e, OP_POW) || !is_ast_int(ast_ChildGet(e, 0), -1) || !has_symbol(ast_ChildGet(e, 1), k->op.symbol))
+        return;
+    if(poly_degree(ast_ChildGet(e, 1), k->op.symbol, &lead) != 1) {
+        ast_Cleanup(lead);
+        return;
+    }
+    zero = ast_MakeInt(0);
+    b = value_at(ast_ChildGet(e, 1), k->op.symbol, zero);
+    ast_Cleanup(zero);
+    if(series_whole_value(lead, &a) && a % 2 == 0 && b != NULL && series_whole_value(b, &bv))
+        replace_node(e, ast_MakeInt(bv % 2 == 0 ? 1 : -1));
+    ast_Cleanup(lead);
+    ast_Cleanup(b);
+}
+
 /* e as a whole number once simplified, false when it isn't one */
 bool series_whole_value(pcas_ast_t *e, mp_small *n) {
     pcas_ast_t *c = ast_Copy(e);
