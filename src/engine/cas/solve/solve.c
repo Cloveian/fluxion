@@ -384,6 +384,15 @@ static int solve_over(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool compl
     simplify(c, SIMP_SOLVE);
     comdenom(c, false);
     fold_number_divs(c); /*-3/2 is a number too*/
+    if(isoptype(c, OP_MULT) && ast_ChildLength(c) == 2 && ast_ChildGet(c, 0)->type == NODE_NUMBER && !solve_is_zero(ast_ChildGet(c, 0))
+       && isoptype(ast_ChildGet(c, 1), OP_DIV)) { /*1/2 x/(x+1) = 0 is x/(x+1) = 0*/
+        pcas_ast_t *frac = ast_Copy(ast_ChildGet(c, 1));
+
+        if(frac != NULL) {
+            ast_Cleanup(c);
+            c = frac;
+        }
+    }
     if(!pcas_cancelled && !has_symbol(c, var)) {
         /*nothing with var left, x/(x-1) = 1/(x-1) ends up 1 = 0. the x = 1 that made it cancel is out anyway*/
         n = solve_is_zero(c) ? SOLVE_ALL : c->type == NODE_NUMBER ? 0 : SOLVE_UNKNOWN;

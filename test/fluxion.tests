@@ -2168,6 +2168,8 @@ solve; 2RATE=6; RATE; 3
 solve; RATE^2=4; RATE; -2,2
 solve; RATE*TIME=6; TIME; 6/RATE
 solve; RATE^2+RATE=0; RATE; -1,0
+solve; X/(2*(X+1))=0; X; 0
+solve; X/(2*(X^2+1))=0; X; 0
 deriv; RATE^3; RATE; 3RATE^2
 deriv; RATE*TIME; TIME; RATE
 factor; RATE^2_4; (RATE_2)(RATE+2)

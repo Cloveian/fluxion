@@ -591,6 +591,8 @@ answer: ((-1)/(2))?Y?((1)/(2))
 answer: -1?Y?((5)/(4))
 == range(abs(sin(x))+abs(cos(x)))
 answer: 1?Y?sqrt(2)
+== range(sqrt(2+sin(x)))
+answer: 1?Y?sqrt(3)
 == radius((-1)^k*x^k/sqrt(k),k,x,1)
 answer: radius1
 answer: CENTre0
