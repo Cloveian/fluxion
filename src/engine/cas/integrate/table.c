@@ -58,10 +58,30 @@ pcas_ast_t *integ_ln_abs(pcas_ast_t *u) {
     return ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_MakeUnary(OP_ABS, u));
 }
 
-/*c + k u^2 (sign 1) or c - k u^2 (sign -1), c and k plain numbers over 0: u, with c and k new. else NULL*/
+/*over 0 whatever the letters are: a number, an even power (Y^2), or sums and products of those*/
+static bool positive_const(pcas_ast_t *e) {
+    pcas_ast_t *c;
+    double v;
+    bool nonneg = true;
+
+    if(approx_double(e, &v))
+        return v > 0;
+    if(isoptype(e, OP_POW)) {
+        mp_small n;
+
+        return whole_number(ast_ChildGet(e, 1), &n) && n > 0 && n % 2 == 0;
+    }
+    if(!isoptype(e, OP_ADD) && !isoptype(e, OP_MULT))
+        return false;
+    for(c = ast_ChildGet(e, 0); c != NULL && nonneg; c = c->next)
+        nonneg = positive_const(c);
+    return nonneg;
+}
+
+/*c + k u^2 (sign 1) or c - k u^2 (sign -1), c over 0 (see positive_const) and k a number over 0: u, with c and k new. else NULL*/
 static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, pcas_ast_t **c, pcas_ast_t **k) {
     pcas_ast_t *a, *b, *sq;
-    double cv, kv;
+    double kv;
 
     if(!isoptype(e, OP_ADD) || ast_ChildLength(e) != 2)
         return NULL;
@@ -69,7 +89,7 @@ static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, pcas_ast_
     b = ast_ChildGet(e, 1);
     sq = has_symbol(a, x->op.symbol) ? a : b;
     a = sq == a ? b : a; /*the constant*/
-    if(has_symbol(a, x->op.symbol) || !approx_double(a, &cv) || cv <= 0)
+    if(has_symbol(a, x->op.symbol) || !positive_const(a))
         return NULL;
     if(isoptype(sq, OP_MULT) && ast_ChildLength(sq) == 2 && !has_symbol(ast_ChildGet(sq, 0), x->op.symbol)) { /*9x^2*/
         *k = ast_Copy(ast_ChildGet(sq, 0));

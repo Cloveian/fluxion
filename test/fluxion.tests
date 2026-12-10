@@ -1306,6 +1306,9 @@ antideriv; 1/sqrt(9_4X^2); X
 antideriv; 1/(1+X^2); X
 antideriv; 1/sqrt(1_X^2); X
 simplify; integral(1/(X^2+4),X); atan(X/2)/2
+simplify; integral(1/(X^2+Y^2),X); atan(X/abs(Y))/abs(Y)
+simplify; integral(1/sqrt(Y^2_X^2),X); asin(X/abs(Y))
+simplify; integral(1/(X^2+Y),X); integral(1/(X^2+Y),X)
 simplify; integral(1/(X^2_4),X); ln(abs(-2+X)/abs(2+X))/4
 #partial fractions over distinct rational roots, and sin or cos to a power (half angle, or one left over for u-substitution)
 simplify; integral(1/(X^2_1),X); ln(abs(-1+X)/abs(1+X))/2
