@@ -8,10 +8,19 @@ step() { # name, then the command. its output (a diff, or the test log) goes to 
     n=$1; shift
     ( "$@" > "$D/$n" 2>&1 || echo FAILED >> "$D/$n" ) &
 }
+# NO="volume tangent" (build without those commands): rows naming them dropped from .cmds and .expected, cmp checks and manual skipped
+NOPAT=$(echo "$NO" | tr -s ' ' '|' | sed 's/^|//; s/|$//')
 lines() { # script, binary: a process per line of its .cmds file
-    sh test/par.sh "test/$1.sh" "$2" "test/$1.cmds" 2>&1 | diff - "test/$1.expected"
+    c="test/$1.cmds" e="test/$1.expected"
+    if [ -n "$NOPAT" ]; then
+        c="$D/$1.cmds"; e="$D/$1.expected"
+        grep -aEv "(^|[^a-z_])($NOPAT)([^a-z_]|$)" "test/$1.cmds" > "$c"
+        awk -v pat="(^|[^a-z_])($NOPAT)([^a-z_]|$)" '/^== / { skip = ($0 ~ pat) } !skip' "test/$1.expected" > "$e"
+    fi
+    sh test/par.sh "test/$1.sh" "$2" "$c" 2>&1 | diff - "$e"
 }
 cmp() { # script, binary, expected
+    [ -n "$NOPAT" ] && return 0
     sh "test/$1.sh" "$2" 2>&1 | diff - "test/$3.expected"
 }
 
@@ -48,7 +57,7 @@ step cache cmp app_cache build-pc/fluxion-desktop app_cache
 step tmpl cmp editor_tmpl build-pc/editor-test editor_tmpl
 step keypad cmp keypad build-pc/fluxion-desktop keypad
 step desktop cmp desktop build-pc/fluxion-desktop desktop
-step manual python3 tools/check_manual.py build-pc/fluxion-desktop
+[ -z "$NOPAT" ] && step manual python3 tools/check_manual.py build-pc/fluxion-desktop
 wait
 
 bad=0
