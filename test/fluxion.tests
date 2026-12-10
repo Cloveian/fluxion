@@ -1291,6 +1291,11 @@ simplify; 5!/3!; 20
 simplify; 9!/12!; 1/1320
 simplify; limit((K+1)!/K!,K,inf); inf
 simplify; limit(K!/(K+1)!,K,inf); 0
+simplify; limit(K!/2^K,K,inf); inf
+simplify; limit(2^K/K!,K,inf); 0
+simplify; limit(K!/K^K,K,inf); 0
+simplify; limit(K^K/K!,K,inf); inf
+simplify; limit(K^5/K!,K,inf); 0
 #a letter in the top of a ratio that ends somewhere (radius of x^k/ln(k) goes through it)
 simplify; limit(X*ln(K)/ln(K+1),K,inf); X
 simplify; limit(X*ln(2K)/ln(K),K,inf); X

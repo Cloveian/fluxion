@@ -366,12 +366,50 @@ static int far_ratio_scaled(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *k, 
     return out;
 }
 
+/*n!/2^n, n!/n^n have no derivative for l'hopital, so ratio test: g(n+1)/g(n) under 1 is 0, over 1 is up, 1 undecided. g has to be positive at n=10*/
+static int far_factorial_ratio(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_ast_t **v, int tries) {
+    pcas_ast_t *g = ast_MakeBinary(OP_DIV, ast_Copy(top), ast_Copy(bottom));
+    pcas_ast_t *next = ast_Copy(g), *at = ast_Copy(g);
+    pcas_ast_t *ten = ast_MakeInt(10), *plus = ast_MakeBinary(OP_ADD, ast_Copy(var), ast_MakeInt(1));
+    pcas_ast_t *h = NULL, *r = NULL;
+    double a, c;
+    int out = FAR_NONE, f;
+
+    if(g != NULL && next != NULL && plus != NULL && ten != NULL && at != NULL && substitute(at, var, ten) && approx_double(at, &a) && a > 0) {
+        substitute(next, var, plus);
+        h = ast_MakeBinary(OP_DIV, next, ast_Copy(g));
+        next = NULL; /*h has it*/
+        if(h != NULL) {
+            simplify(h, SIMP_ALL);
+            f = limit_far(h, var, &r, tries);
+            if(f == FAR_UP) {
+                out = FAR_UP;
+            } else if(f == FAR_FIN && approx_double(r, &c) && c >= 0 && c != 1) {
+                if(c > 1)
+                    out = FAR_UP;
+                else
+                    out = fin(v, ast_MakeInt(0));
+            }
+        }
+    }
+    ast_Cleanup(g);
+    ast_Cleanup(next);
+    ast_Cleanup(ten);
+    ast_Cleanup(plus);
+    ast_Cleanup(h);
+    ast_Cleanup(at);
+    ast_Cleanup(r);
+    return out;
+}
+
 static int far_ratio(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     pcas_ast_t *t = NULL, *b = NULL, *lt = NULL, *lb = NULL, *k;
     deg_t dt, db;
     int ft, fb, out = FAR_NONE, s, sf;
 
     *v = NULL;
+    if(has_operator(top, OP_FACTORIAL) || has_operator(bottom, OP_FACTORIAL))
+        return far_factorial_ratio(top, bottom, var, v, tries);
     if((k = letter_factor(top, var)) != NULL && (out = far_ratio_scaled(top, bottom, k, var, v, tries)) != FAR_NONE)
         return out;
     /*x^(1/3)/(x+1)^(1/3) is (x/(x+1))^(1/3), l'hopital on two roots only makes more roots*/
