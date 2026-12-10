@@ -499,7 +499,8 @@ static int solve_top(pcas_ast_t *e, Symbol var, pcas_ast_t **out) {
 /*eqs[i] solved for vars[v], each of those put into the other one, that solved for
   the other letter, and back into the first for vars[v]. every pair checked in both.
   SOLVE_UNKNOWN when solve() gives up anywhere, or on a trig family (an n in the
-  roots that the equations didn't have), the pairs would need an n each*/
+  roots that the equations didn't have) unless the first value has no other letter in it,
+  otherwise the pairs would need an n each*/
 static int by_substitution(pcas_ast_t **eqs, int i, int v, const Symbol *vars, pcas_ast_t *out[][SYSTEM_MAX]) {
     pcas_ast_t *first[SOLVE_MAX] = { NULL }, *second[SOLVE_MAX], *sv, *sw, *e, *x[2];
     int w = 1 - v, nf, ns, a, b, k, sets = 0, result = 0;
@@ -534,7 +535,7 @@ static int by_substitution(pcas_ast_t **eqs, int i, int v, const Symbol *vars, p
             result = ns;
 
         for(b = 0; b < ns && result == 0; b++) {
-            if(fam && has_symbol(second[b], SYM_N)) {
+            if(fam && has_symbol(second[b], SYM_N) && has_symbol(first[a], vars[w])) { /*fine when the first value is a plain number, y = 1/2 then sin(x) = y*/
                 result = SOLVE_UNKNOWN;
                 break;
             }
