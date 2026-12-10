@@ -733,11 +733,7 @@ static bool run_one(editor_t *line, editor_t *shown) {
 
     /* no antiderivative: the number, labelled (not in degrees, the trig inside is in radians there) */
     if(!pcas_cancelled && setting_angle != ANGLE_DEGREES && integral_numeric(e, &number)) {
-        char text[40];
-
-        num_text(number, 7, text);
-        strcat(text, " (numeric)");
-        push_ans(ans_text(text, 0), NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+        push_ans(numeric_value_ans(number), NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
         ast_Cleanup(e);
         return true;
     }

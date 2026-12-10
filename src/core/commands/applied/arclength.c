@@ -167,6 +167,10 @@ static ans_t *applied_curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, 
         applied_rec_base = applied_rec->n;
     }
     out = applied_integral_answer(surface ? "S =" : "L =", e, message);
+    if(out == NULL && !pcas_cancelled && integral_numeric(e, &v)) { /* no antiderivative, ln(sin(x)) on 1 to 2 */
+        out = labelled_ans(surface ? "S =" : "L =", numeric_value_ans(v));
+        *message = NULL;
+    }
     if(out != NULL) {
         col = ans_col(0);
         ans_add(col, labelled_ans("set up", value_ans(setup)));

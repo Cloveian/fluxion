@@ -523,3 +523,6 @@ answer: CENTre0
 answer: LEFT END ((-sqrt(3))/(3)) DIVERGES
 answer: RIGHT END ((sqrt(3))/(3)) DIVERGES
 answer: intERVAL (((-sqrt(3))/(3)), ((sqrt(3))/(3)))
+== arclength(ln(sin(x)),1,2)
+answer: SET UPintegral(sqrt((((1)/(tan(X))))^(2)+1),X,1,2)
+answer: L =1.047605 (NUMERIC)
