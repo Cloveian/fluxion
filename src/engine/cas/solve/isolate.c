@@ -39,6 +39,19 @@ bool solve_nth_roots(pcas_ast_t *p, int n, pcas_ast_t **out) {
     return false;
 }
 
+/*b is a fraction with an even top and an odd bottom, 2/3 and 4/5 (the 1/q ones and whole numbers have their own)*/
+static bool even_fraction_top(pcas_ast_t *b) {
+    pcas_ast_t *p = ast_Copy(b);
+    bool yes = false;
+
+    if(p != NULL) {
+        fold_number_divs(p);
+        yes = p->type == NODE_NUMBER && !mp_rat_is_integer(p->op.num) && mp_int_is_even(mp_rat_numer_ref(p->op.num)) && !mp_int_is_even(mp_rat_denom_ref(p->op.num));
+    }
+    ast_Cleanup(p);
+    return yes;
+}
+
 /*Fluxion: v is a number side never gives, so asin(x) = 4 has no x (in = child with x). asin atan acsc
   give -pi/2 to pi/2, acos asec acot 0 to pi. atan and acot never reach the ends,
   acsc skips 0 and asec pi/2. 1e-5 of slack, the decimal is a float's worth. all of it holds with
@@ -72,7 +85,7 @@ static bool past_range(pcas_ast_t *side, pcas_ast_t *in, pcas_ast_t *v, bool com
                 even = p->type == NODE_NUMBER && mp_int_is_even(mp_rat_denom_ref(p->op.num));
             }
             ast_Cleanup(p);
-            return even && x < -1e-5;
+            return (even || even_fraction_top(b)) && x < -1e-5; /*x^(2/3) is a root squared, never under 0*/
         }
         if(op == OP_ROOT && in == b && a->type == NODE_NUMBER && mp_rat_is_integer(a->op.num) && mp_int_is_even(mp_rat_numer_ref(a->op.num)))
             return x < -1e-5;
@@ -202,7 +215,7 @@ int solve_isolate(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex) {
                     other[m++] = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(other[i]));
             }
         }
-        if(op == OP_ABS || op == OP_COSH) { /*Fluxion: abs(u) = o is u = o or u = -o, the one 0 once. cosh the same*/
+        if(op == OP_ABS || op == OP_COSH || (op == OP_POW && in == a && even_fraction_top(b))) { /*Fluxion: abs(u) = o is u = o or u = -o, the one 0 once. cosh the same, x^(2/3) = 4 is 8 and -8*/
             int k = m;
 
             for(i = 0; i < k && m < SOLVE_MAX; i++)
