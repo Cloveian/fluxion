@@ -432,6 +432,75 @@ static bool odd_and_decaying(pcas_ast_t *f, pcas_ast_t *x) {
     return top >= 0 && bottom - top >= 2 && integ_parity(f, x) == -1;
 }
 
+/*q of e^q, NULL when g isn't a power of e*/
+static pcas_ast_t *e_exponent(pcas_ast_t *g) {
+    if(isoptype(g, OP_POW) && ast_ChildGet(g, 0)->type == NODE_SYMBOL && ast_ChildGet(g, 0)->op.symbol == SYM_EULER)
+        return ast_ChildGet(g, 1);
+    return NULL;
+}
+
+/*k e^(-A x^2 + B x + C) over the whole line is k sqrt(pi/A) e^(C + B^2/(4A)), half of that from 0 or to 0 when B is 0. k free of x, A a number over 0. NULL when f isn't that, new*/
+static pcas_ast_t *gaussian(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb) {
+    pcas_ast_t *q = NULL, *k = NULL, *c[3], *A, *B, *C, *res, *a, *b;
+    bool whole = inf_sign(pa) == -1 && inf_sign(pb) == 1, flip = false;
+    bool half = (is_ast_int(pa, 0) && inf_sign(pb) == 1) || (inf_sign(pa) == -1 && is_ast_int(pb, 0));
+    double av, bv;
+
+    if(!whole && !half)
+        return NULL;
+    if(isoptype(f, OP_DIV) && !has_symbol(ast_ChildGet(f, 0), x->op.symbol) && (q = e_exponent(ast_ChildGet(f, 1))) != NULL) {
+        k = ast_ChildGet(f, 0); /*3/e^(x^2)*/
+        flip = true;
+    } else if(isoptype(f, OP_MULT) && ast_ChildLength(f) == 2) {
+        a = ast_ChildGet(f, 0);
+        b = ast_ChildGet(f, 1);
+        if(!has_symbol(a, x->op.symbol) && (q = e_exponent(b)) != NULL)
+            k = a;
+        else if(!has_symbol(b, x->op.symbol) && (q = e_exponent(a)) != NULL)
+            k = b;
+    } else {
+        q = e_exponent(f);
+    }
+    if(q == NULL)
+        return NULL;
+    q = ast_Copy(q);
+    expand(q, EXP_ALL); /*-(x - 1)^2 and -x^2/2*/
+    simplify(q, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
+    if(poly_degree(q, x->op.symbol, NULL) != 2 || poly_coefs(q, x->op.symbol, c) != 2) {
+        ast_Cleanup(q);
+        return NULL;
+    }
+    ast_Cleanup(q);
+    A = integ_coef_copy(c[2]);
+    B = integ_coef_copy(c[1]);
+    C = integ_coef_copy(c[0]);
+    ast_Cleanup(c[0]);
+    ast_Cleanup(c[1]);
+    ast_Cleanup(c[2]);
+    if(!flip) { /*the exponent is -A x^2 ...*/
+        A = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), A);
+    } else { /*... and for k/e^q it is -q, q = A x^2 + B x + C*/
+        B = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), B);
+        C = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), C);
+    }
+    if(!approx_double(A, &av) || av <= 0 || !approx_double(B, &bv) || (half && fabs(bv) > 1e-12)) {
+        ast_Cleanup(A);
+        ast_Cleanup(B);
+        ast_Cleanup(C);
+        return NULL;
+    }
+    res = ast_MakeBinary(OP_MULT, sqrt_of(ast_MakeBinary(OP_DIV, ast_MakeSymbol(SYM_PI), ast_Copy(A))),
+                         ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER),
+                                        ast_MakeBinary(OP_ADD, C, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_POW, B, ast_MakeInt(2)), ast_MakeBinary(OP_MULT, ast_MakeInt(4), ast_Copy(A))))));
+    ast_Cleanup(A);
+    if(k != NULL)
+        res = ast_MakeBinary(OP_MULT, ast_Copy(k), res);
+    if(half)
+        res = ast_MakeBinary(OP_DIV, res, ast_MakeInt(2));
+    simplify(res, SIMP_ALL);
+    return res;
+}
+
 /*the integral of f from a to b where f has a hole at an end or inside, or a bound is inf: F at each end as a limit from inside, a piece at a time between the holes. a piece that doesnt setle makes the whole thing inf, -inf (all the same way) or dne. NULL when it can't tell. new*/
 pcas_ast_t *integ_improper(pcas_ast_t *I) {
     pcas_ast_t *f = ast_ChildGet(I, 0), *x = ast_ChildGet(I, 1), *pa = ast_ChildGet(I, 2), *pb = ast_ChildGet(I, 3);
@@ -441,6 +510,8 @@ pcas_ast_t *integ_improper(pcas_ast_t *I) {
     int n = 0, i, ka, kb;
     bool ok = true, unsure = false, none = false, up = false, down = false;
 
+    if((J = gaussian(f, x, pa, pb)) != NULL)
+        return J;
     if(!bound_value(pa, &a) || !bound_value(pb, &b) || !(a < b) || !domain(f, x->op.symbol, &d))
         return NULL;
     if(d.empty || d.partial || (d.lower != NULL && (!approx_double(d.lower, &h) || h > a + 1e-9)) || (d.upper != NULL && (!approx_double(d.upper, &h) || h < b - 1e-9)))
