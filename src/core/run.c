@@ -892,12 +892,14 @@ void show_steps(void) {
         free(src);
         return;
     }
+#ifndef FLX_NO_GIVEN
     if(cmd != NULL && strcmp(cmd, "given") == 0) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? given_work(cmd, src) : "no steps";
         free(src);
         return;
     }
+#endif
     if(applied_has(cmd)) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? applied_work(cmd, src) : "no steps";

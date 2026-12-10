@@ -1,3 +1,5 @@
+#ifndef FLX_NO_RANGE
+
 #include "core/commands/range.h"
 
 #include "core/core.h"
@@ -432,3 +434,5 @@ bool range_run(const char *cmd, char *src) {
     ast_Cleanup(f);
     return true;
 }
+
+#endif

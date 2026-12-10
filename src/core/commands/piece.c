@@ -1,3 +1,5 @@
+#ifndef FLX_NO_PIECEWISE
+
 #include "core/commands/piece.h"
 
 #include "core/core.h"
@@ -370,3 +372,5 @@ bool piece_run(const char *cmd, char *src) {
     }
     return true;
 }
+
+#endif
