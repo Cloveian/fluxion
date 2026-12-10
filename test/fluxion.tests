@@ -1219,6 +1219,9 @@ simplify; integral(1/sqrt(1_X^2),X,0,1); pi/2
 simplify; integral(X/sqrt(1_X^2),X,0,1); 1
 simplify; integral(sqrt(1_X^2),X,0,2); integral((1_X^2)^(1/2),X,0,2)
 simplify; integral(2^X,X,1,2); 2/ln(2)
+#an antiderivative that still has tan(atan(x)) in it as it comes out of the substitution isn't a jump
+simplify; integral(X^2*sqrt(1+X^2),X,0,1); (3sqrt(2))/8_ln(sqrt(2)+1)/8
+simplify; integral(X^2*sqrt(4X^2+1),X,0,1); (9sqrt(5))/32_ln(sqrt(5)+2)/64
 simplify; integral(ln(X),X,0,1); -1
 #factorials with arguments a whole number apart: (k+1)!/k! is k+1 (the ratio test for a series with factorials needs it)
 simplify; (K+1)!/K!; K+1

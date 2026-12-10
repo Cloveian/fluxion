@@ -624,9 +624,17 @@ bool eval_integral_nodes(pcas_ast_t *e) {
     }
     if((F = integ_integral_of(e, NULL)) == NULL)
         return changed;
-    if(ast_ChildLength(e) == 4 && integ_jumps_between(F, ast_ChildGet(e, 1), ast_ChildGet(e, 2), ast_ChildGet(e, 3))) {
-        ast_Cleanup(F);
-        return changed;
+    if(ast_ChildLength(e) == 4) {
+        bool jumps;
+
+        G = ast_Copy(F);
+        simplify(G, SIMP_ALL); /*raw F can have tan(atan(x)), a pi/2 + n pi hole to the domain check*/
+        jumps = integ_jumps_between(G, ast_ChildGet(e, 1), ast_ChildGet(e, 2), ast_ChildGet(e, 3));
+        ast_Cleanup(G);
+        if(jumps) {
+            ast_Cleanup(F);
+            return changed;
+        }
     }
     if(ast_ChildLength(e) == 4 && !nodes_within(F, &room)) { /*1/(x^8-3)^2 from 2 to 3 is 117 nodes, F(b) - F(a) took 2 minutes*/
         ast_Cleanup(F);
