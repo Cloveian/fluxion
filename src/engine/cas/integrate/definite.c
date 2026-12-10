@@ -225,11 +225,11 @@ static bool bound_value(pcas_ast_t *p, double *v) {
     return true;
 }
 
-/*F has a hole family of its own (tan(x/2) from 1/(2+cos(x))) and jumps at a member between a and b, so F(b) - F(a) isn't the area. tan(x) - sec(x) has holes too but no jump. a memeber right at a or b counts as one, F isnt there*/
-bool integ_jumps_between(pcas_ast_t *F, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb) {
+/*F has a hole family of its own (tan(x/2) from 1/(2+cos(x))) and jumps at a member between a and b, so F(b) - F(a) isn't the area. tan(x) - sec(x) has holes too but no jump. a memeber right at a or b counts as one (ends_count), F isnt there. an improper integral takes it as a limit instead*/
+static bool jumps(pcas_ast_t *F, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb, bool ends_count) {
     domain_t d;
     double a, b, v0, per, m, gap, lo, hi, slack;
-    bool jump = false;
+    bool jump = false, at_end;
     int i, j, k;
 
     if(!bound_value(pa, &a) || !bound_value(pb, &b) || !domain(F, x->op.symbol, &d))
@@ -247,11 +247,16 @@ bool integ_jumps_between(pcas_ast_t *F, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_
         for(j = 0; m <= hi + 1e-6 * (fabs(m) + gap) && !jump; j++, m += gap) {
             slack = 1e-6 * (fabs(m) + gap);
             k = (int)floor((m - v0) / per + 0.5); /*which N it is, 8 members is as many as it looks at*/
-            jump = j == 8 || fabs(m - lo) < slack || fabs(m - hi) < slack || !continuous_at(F, x, d.holes[i], k);
+            at_end = fabs(m - lo) < slack || fabs(m - hi) < slack;
+            jump = j == 8 || (at_end ? ends_count : !continuous_at(F, x, d.holes[i], k));
         }
     }
     domain_free(&d);
     return jump;
+}
+
+bool integ_jumps_between(pcas_ast_t *F, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb) {
+    return jumps(F, x, pa, pb, true);
 }
 
 /*F(b) - F(a), F taken. F in brackets with the ends, the pluged in line, each end worked out alone, then what it comes to*/
@@ -518,7 +523,16 @@ pcas_ast_t *integ_improper(pcas_ast_t *I) {
         ok = false;
     pts[n++] = pa;
     for(i = 0; ok && i < d.nholes; i++) {
-        if(has_symbol(d.holes[i], SYM_N) || !approx_double(d.holes[i], &h))
+        if(has_symbol(d.holes[i], SYM_N)) { /*tan's pi/2 + pi N, fine when none is inside (an end is a limit)*/
+            double v0, per, first, gap, tol;
+
+            ok = family_line(d.holes[i], &v0, &per);
+            if(ok) {
+                family_first(v0, per, a, b, &first, &gap);
+                tol = 1e-5 * (fabs(a) + fabs(b) + gap); /*the family comes out of floats*/
+                ok = first >= b - tol || (first <= a + tol && first + gap >= b - tol); /*the first is past b, or at a with the next one past b*/
+            }
+        } else if(!approx_double(d.holes[i], &h))
             ok = false;
         else if(h > a + 1e-9 && h < b - 1e-9 && n < SOLVE_MAX + 1)
             pts[n++] = d.holes[i];
@@ -540,7 +554,7 @@ pcas_ast_t *integ_improper(pcas_ast_t *I) {
         hi = end_limit(F, x, pts[i + 1], -1);
         ka = end_kind(lo);
         kb = end_kind(hi);
-        if(ka == 3 || kb == 3 || integ_jumps_between(F, x, pts[i], pts[i + 1])) { /*F's own jumps (tan(x/2)) aren't area*/
+        if(ka == 3 || kb == 3 || jumps(F, x, pts[i], pts[i + 1], false)) { /*F's own jumps (tan(x/2)) aren't area, at an end it's a limit*/
             unsure = true;
         } else if(ka == 2 || kb == 2 || (ka != 0 && ka == kb)) { /*no limit, or inf - inf*/
             none = true;

@@ -1808,6 +1808,14 @@ steps; integral(1/X^2,X,0,1); X; integral(1/X^2,X,0,1)|improper,alimitattheend|l
 steps; integral(ln(X),X,0,1); X; integral(ln(X),X,0,1)|improper,alimitattheend|limit(integral(ln(X),X,T,1),T,0,1)|intfdx=F(b)-F(t)|~integral(ln(X),X)|intlnxdx=xlnx-x|~Xln(X)_X|limit(ln(1)__(Tln(T)_T),T,0,1)|thelimitattheend|-1
 #from -inf to inf: split at 0, each half is its own working
 steps; integral(1/(1+X^2),X,-inf,inf); X; integral(1/(X^2+1),X,-inf,inf)|improper,splitat0|integral(1/(X^2+1),X,-inf,0)+integral(1/(X^2+1),X,0,inf)|eachendonitsown|~integral(1/(X^2+1),X,-inf,0)|improper,alimitattheend|~limit(integral(1/(X^2+1),X,T,0),T,-inf)|intfdx=F(b)-F(t)|~~integral(1/(X^2+1),X)|int1/(1+x^2)dx=atanx|~~atan(X)/1|1u=u,u+u=2u|~~atan(X)|~limit(atan(0)_atan(T),T,-inf)|thelimitattheend|~pi/2|~integral(1/(X^2+1),X,0,inf)|improper,alimitattheend|~limit(integral(1/(X^2+1),X,0,T),T,inf)|intfdx=F(t)-F(a)|~~integral(1/(X^2+1),X)|int1/(1+x^2)dx=atanx|~~atan(X)/1|1u=u,u+u=2u|~~atan(X)|~limit(atan(T)_atan(0),T,inf)|thelimitattheend|~pi/2|pi/2+pi/2|addthehalves|pi
+#a hole family of the function (tan's pi/2 + pi N) only at an end is a limit there
+simplify; integral(tan(X),X,0,pi/2); inf
+simplify; integral(sec(X)^2,X,0,pi/2); inf
+simplify; integral(cot(X),X,0,1); inf
+simplify; integral(tan(X),X,-pi/2,0); -inf
+simplify; integral(tan(X),X,-pi/2,pi/2); dne
+simplify; integral(sin(X)/cos(X)^2,X,0,pi/2); inf
+simplify; integral(1/(1+cos(X)),X,0,pi); inf
 simplify; integral(e^(-X^2),X,-inf,inf); sqrt(pi)
 simplify; integral(e^(-X^2),X,0,inf); sqrt(pi)/2
 simplify; integral(3e^(-X^2/2),X,-inf,inf); 3sqrt((2pi))
