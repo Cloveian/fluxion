@@ -332,7 +332,8 @@ answer: CENTre3
 answer: radius1
 answer: CENTre0
 answer: LEFT END -1 CONVERGES
-answer: RIGHT END 1 UNDECIDED
+answer: RIGHT END 1 DIVERGES
+answer: intERVAL [-1, 1)
 == radius(k^k x^k,k,x)
 answer: radius = 0, IT ADDS UP ONLY AT THE CENTre
 answer: CENTre0
@@ -585,6 +586,12 @@ answer: L =1.047605 (NUMERIC)
 message: converges: about 1.879854
 == sum(k^k/k!,k,1,inf)
 answer: inf
+== sum(1/ln(k),k,2,inf)
+answer: inf
+== sum(sin(k)/k^2,k,1,inf)
+message: converges: compared with 1/k^2
+== sum(sin(k)/k,k,1,inf)
+message: undecided
 == system(e^x=y,y=2)
 answer: X=ln(2),Y=2
 == apart(1/(x^3+x))

@@ -337,6 +337,61 @@ static pcas_ast_t *integral_test(pcas_ast_t *f, pcas_ast_t *k, long lo, const ch
     return NULL;
 }
 
+/* f without a sin or cos of k on top (sin(k)/k^2 gives 1/k^2), NULL when there isn't one. a bounded factor can't change absolute convergence */
+static pcas_ast_t *without_bounded(pcas_ast_t *f, pcas_ast_t *k) {
+    pcas_ast_t *top = isoptype(f, OP_DIV) ? ast_ChildGet(f, 0) : f, *c, *rest, *g;
+    bool found = false;
+
+    if(isoptype(top, OP_SIN) || isoptype(top, OP_COS)) {
+        rest = ast_MakeInt(1);
+        found = true;
+    } else if(isoptype(top, OP_MULT)) {
+        rest = ast_MakeOperator(OP_MULT);
+        for(c = ast_ChildGet(top, 0); c != NULL; c = c->next) {
+            if(!found && (isoptype(c, OP_SIN) || isoptype(c, OP_COS)) && has_symbol(c, k->op.symbol))
+                found = true;
+            else
+                ast_ChildAppend(rest, ast_Copy(c));
+        }
+    } else {
+        return NULL;
+    }
+    if(!found || !has_symbol(f, k->op.symbol)) {
+        ast_Cleanup(rest);
+        return NULL;
+    }
+    g = isoptype(f, OP_DIV) ? ast_MakeBinary(OP_DIV, rest, ast_Copy(ast_ChildGet(f, 1))) : rest;
+    simplify(g, SIMP_ALL);
+    return g;
+}
+
+/* limit comparison with 1/k and 1/k^2. k a(k) going to a nonzero number or inf runs off (1/ln(k)), k^2 |a(k)| staying finite converges absolutely (sin(k)/k^2, text in *message). NULL with no message when it can't tell */
+static pcas_ast_t *comparison_test(pcas_ast_t *f, pcas_ast_t *k, const char **message) {
+    pcas_ast_t *g = without_bounded(f, k), *e, *l;
+    double lv, sign;
+    bool bounded = g != NULL;
+
+    if(g == NULL)
+        g = ast_Copy(f);
+    e = ast_MakeBinary(OP_MULT, ast_Copy(k), ast_Copy(g));
+    l = series_limit_inf(e, k);
+    ast_Cleanup(e);
+    if(!bounded && l != NULL && !has_operator(l, OP_LIMIT) && (inf_sign(l) != 0 || (approx_double(l, &lv) && fabs(lv) > 1e-9))) {
+        sign = inf_sign(l) != 0 ? inf_sign(l) : lv;
+        ast_Cleanup(l);
+        ast_Cleanup(g);
+        return run_off(sign);
+    }
+    ast_Cleanup(l);
+    e = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_POW, ast_Copy(k), ast_MakeInt(2)), ast_MakeUnary(OP_ABS, g));
+    l = series_limit_inf(e, k);
+    ast_Cleanup(e);
+    if(l != NULL && !has_operator(l, OP_LIMIT) && inf_sign(l) == 0 && approx_double(l, &lv) && isfinite(lv))
+        *message = "converges: compared with 1/k^2";
+    ast_Cleanup(l);
+    return NULL;
+}
+
 /* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf, -inf or dne, or NULL with a message */
 pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message, steps_t *st) {
     pcas_ast_t *r, *l, *v, *p;
@@ -465,6 +520,11 @@ pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     if((v = integral_test(f, k, lo, message)) != NULL || *message != NULL || pcas_cancelled) {
         if(!pcas_cancelled)
             series_note_term(st, f, "sum <=> int a(k) dk");
+        return v;
+    }
+    if((v = comparison_test(f, k, message)) != NULL || *message != NULL || pcas_cancelled) {
+        if(!pcas_cancelled)
+            series_note_term(st, f, "compared with 1/k, 1/k^2");
         return v;
     }
     *message = "undecided";
