@@ -4,7 +4,7 @@
 
 #include "cas.h"
 
-#define PTS_MAX 260 /*the grid below is 247 points*/
+#define PTS_MAX 260 /*the grid below is 259 points*/
 #define BISECT 40 /*halvings, a float runs out of digits long before*/
 
 /*e with var = x as a number, false when it's not a real number there (a pole, a log of a negative, another letter)*/
@@ -51,6 +51,12 @@ int solve_numeric(pcas_ast_t *e, Symbol var, double *out, int max) {
     for(i = -40; i <= 40; i++)
         if(i % 2 != 0)
             xs[n++] = i / 2.0;
+    for(i = 0; i < 6; i++) { /*a few between 0 and the first half, ln(x) = x - 2 has a root at 0.16*/
+        static const double near0[6] = { 0.01, 0.03, 0.1, 0.2, 0.3, 0.4 };
+
+        xs[n++] = near0[i];
+        xs[n++] = -near0[i];
+    }
     /*sort, the order the three loops left isn't incresing*/
     for(i = 1; i < n; i++) {
         double t = xs[i];
