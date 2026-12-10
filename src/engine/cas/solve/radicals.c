@@ -48,6 +48,8 @@ int solve_solve_root_away(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_
     depth--;
     ast_Cleanup(sq);
 
+    if(n == SOLVE_ALL) /*squared up, sqrt(x^2) + x = 0 is x^2 = x^2 and only holds below 0*/
+        return SOLVE_UNKNOWN;
     return solve_keep_checked(expr, var, out, n, false);
 }
 

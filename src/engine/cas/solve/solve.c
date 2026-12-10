@@ -316,6 +316,8 @@ static int solve_abs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **o
     n = solve_ex(sq, var, out, complex);
     ast_Cleanup(sq);
 
+    if(n == SOLVE_ALL) /*squared up, abs(x) + x = 0 is x^2 = x^2 and only holds below 0*/
+        return SOLVE_UNKNOWN;
     return solve_keep_checked(expr, var, out, n, false);
 }
 
