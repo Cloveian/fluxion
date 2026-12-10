@@ -223,12 +223,12 @@ static ans_t *periodic_ans(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *g, S
             simplify(period, SIMP_ALL);
         }
     }
-    for(m = 1; ok && m <= 4; m++) { /* the roots of cos(x) come every pi and f every 2pi, so the period is the first multiple f itself repeats at */
-        for(i = 0, s = 0; i < 6 && s == 0; i++) {
-            t = 0.37F + 0.91F * (float)i;
+    for(m = 1; ok && m <= 4; m++) { /* first multiple of the root spacing where the sign repeats (e^x sin(x) only its sign does), samples on both sides of 0 cuz x sin(x) repeats on one side only */
+        for(i = 0, s = 0; i < 8 && s == 0; i++) {
+            t = -3.3F + 0.91F * (float)i;
             x = num_at(g, var, t);
             v1 = num_at(g, var, t + (float)m * big);
-            if(!isnan(x) && !isnan(v1) && fabsf(x - v1) > 1e-3F * (1 + fabsf(x)))
+            if(!isnan(x) && !isnan(v1) && fabsf(x) > 1e-4F && fabsf(v1) > 1e-4F && (x > 0) != (v1 > 0))
                 s = 1;
         }
         if(s == 0)
@@ -399,6 +399,31 @@ static bool truth(const bool *gap, const bool *edge, int p) {
     return p % 2 == 0 ? gap[p / 2] : edge[p / 2];
 }
 
+/* e^x, 2^x, pi factors out of a product, top and bottom, they never change the sign. one factor always stays */
+static void strip_positive(pcas_ast_t *e) {
+    pcas_ast_t *c, *next, *gone;
+    int keep = 0;
+
+    if(isoptype(e, OP_DIV)) {
+        strip_positive(ast_ChildGet(e, 0));
+        strip_positive(ast_ChildGet(e, 1));
+        return;
+    }
+    if(!isoptype(e, OP_MULT))
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        keep += !known_positive(c);
+    if(keep == 0)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = next) {
+        next = c->next;
+        if(known_positive(c) && (gone = ast_ChildRemove(e, c)) != NULL)
+            ast_Cleanup(gone);
+    }
+    if(ast_ChildLength(e) == 1)
+        replace_node(e, ast_ChildGet(e, 0));
+}
+
 ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, const char **failure) {
     edge_t edges[EDGES_MAX];
     bool gap[EDGES_MAX + 1], edge[EDGES_MAX];
@@ -413,6 +438,7 @@ ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
     }
     simplify(g, SIMP_ALL);
     comdenom(g, true);
+    strip_positive(g);
     top = g;
     if(isoptype(g, OP_DIV)) {
         top = ast_ChildGet(g, 0);
