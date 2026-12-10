@@ -693,3 +693,10 @@ answer: (((sqrt(3)_1)sqrt(2))/(4))
 answer: (((sqrt(3)_1)sqrt(2))/(4))
 == tan(pi/12)
 answer: 2_sqrt(3)
+== increasing(sin(x)+x)
+answer: increasingALL reALS
+== increasing(x^3)
+answer: increasingALL reALS
+== increasing(x^3-3x)
+answer: increasingX<-1ORX>1
+answer: DECreasinG-1<X<1
