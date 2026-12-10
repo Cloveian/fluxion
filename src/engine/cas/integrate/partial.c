@@ -267,7 +267,7 @@ bool integ_split_factors(pcas_ast_t *g, Symbol var, pcas_ast_t *base[], int mult
 }
 
 /*P/Q with Q a product of factors of degree 1 or 2 to a power, a number for each lead, at most 6 in all (x^2 (x+1), (x-1)(x^2+4), (x^2+1)^2, x^2 (4+6x)): a term for each power, A/(x-r)^j or (Bx+C)/(x^2+..)^j. the numbers come from the identity P = sum of numirators times the rest of Q, taken at deg Q points. new, NULL when it isn't that*/
-static pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var) {
+pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var) {
     static const int at[SYSTEM_MAX] = { 0, 1, -1, 2, -2, 3 };
     pcas_ast_t *g = ast_Copy(bottom), *lead = NULL, *base[SYSTEM_MAX], *scale = ast_MakeInt(1), *x = ast_MakeSymbol(var), *sum = NULL, *total, *term, *eqs[SYSTEM_MAX] = { NULL };
     pcas_ast_t *out[SYSTEM_SETS][SYSTEM_MAX] = { { NULL } };

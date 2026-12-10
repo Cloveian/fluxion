@@ -532,3 +532,11 @@ message: converges: about 1.879854
 answer: inf
 == system(e^x=y,y=2)
 answer: X=ln(2),Y=2
+== apart(1/(x^3+x))
+answer: ((1)/(X))_((X)/(X^(2)+1))
+== apart(x/(x^2+2x+1))
+answer: ((1)/(X+1))_((1)/((X+1)^(2)))
+== apart((x^2+1)/(x^2*(x+1)))
+answer: ((2)/(X+1))_((1)/(X))+((1)/(X^(2)))
+== apart(1/(x^4-1))
+answer: ((1)/(4(X_1)))_((1)/(4(X+1)))_((1)/(2(X^(2)+1)))

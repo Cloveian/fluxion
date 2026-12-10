@@ -425,6 +425,8 @@ int poly_coefs(pcas_ast_t *e, Symbol var, pcas_ast_t *c[3]);
 
 /*Fluxion: top/bottom as A1/(x-r1) + A2/(x-r2) + ... when the bottom has *dih*stinct rational roots and the top is a lower degree, new. NULL when it isn't (integrate.c, apart( uses it too)*/
 pcas_ast_t *partial_sum(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var);
+/*Fluxion: the same for repeated roots and quadrattic factors, (x+1)^2 and x^2+1 in the bottom, up to 6 in degree. new, NULL when it isn't one*/
+pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var);
 /*Fluxion: the parts of partial_sum a steps page walks through. partial_roots gives the n roots of bottom (new trees) and its lead, 0 when partial_sum would say NULL. cover_up gives the top at root i and the bottom's other factors there, both new and not simplified*/
 int partial_roots(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var, pcas_ast_t *roots[SOLVE_MAX], pcas_ast_t **lead);
 void cover_up(pcas_ast_t *top, pcas_ast_t *lead, pcas_ast_t *roots[], int n, int i, pcas_ast_t *x, pcas_ast_t **num, pcas_ast_t **den);

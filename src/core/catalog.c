@@ -166,8 +166,8 @@ ITEM(it_im,       "im",    "im", ITEM_FUNCTION, "im($)", HAVE_YES, "letters coun
 ITEM(it_arg,      "arg",   "arg", ITEM_FUNCTION, "arg($)", HAVE_YES, "radians, -pi to pi",
      "angle of a complex number. arg(1+i) -> pi/4")
 IF_APART(ITEM(it_apart,    "apart",  "apart", ITEM_COMMAND, "apart($)", HAVE_PARTLY,
-     "whole part, then a fraction per rational root",
-     "apart(f [,x]). partial fractions, rational roots only")
+     "whole part, then a fraction per factor",
+     "apart(f [,x]). partial fractions, rational roots and x^2 + c factors")
 )
 IF_DIVIDE(ITEM(it_polydiv,  "divide", "divide", ITEM_COMMAND, "divide($)", HAVE_YES,
      "quotient and remainder, numbers for coefficients",
