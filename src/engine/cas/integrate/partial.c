@@ -267,7 +267,7 @@ bool integ_split_factors(pcas_ast_t *g, Symbol var, pcas_ast_t *base[], int mult
 }
 
 /*P/Q with Q a product of factors of degree 1 or 2 to a power, a number for each lead, at most 6 in all (x^2 (x+1), (x-1)(x^2+4), (x^2+1)^2, x^2 (4+6x)): a term for each power, A/(x-r)^j or (Bx+C)/(x^2+..)^j. the numbers come from the identity P = sum of numirators times the rest of Q, taken at deg Q points. new, NULL when it isn't that*/
-pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var) {
+pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var, bool single) {
     static const int at[SYSTEM_MAX] = { 0, 1, -1, 2, -2, 3 };
     pcas_ast_t *g = ast_Copy(bottom), *lead = NULL, *base[SYSTEM_MAX], *scale = ast_MakeInt(1), *x = ast_MakeSymbol(var), *sum = NULL, *total, *term, *eqs[SYSTEM_MAX] = { NULL };
     pcas_ast_t *out[SYSTEM_SETS][SYSTEM_MAX] = { { NULL } };
@@ -289,7 +289,7 @@ pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var) {
         lead = NULL;
         deg += mult[i] * dg[i];
     }
-    if(deg != dq || (nf == 1 && (mult[0] == 1 || dg[0] == 2))) /*one factor on its own is quadratic_bottom's, a quadratic to a power splits into itself*/
+    if(deg != dq || (!single && nf == 1 && (mult[0] == 1 || dg[0] == 2))) /*one factor on its own is quadratic_bottom's, a quadratic to a power splits into itself. single (apart) wants the numbers anyway*/
         goto done;
     /*a letter for each number to find, not var and not in the way*/
     for(l = SYM_A; l <= SYM_Z && nu < dq; l++)
@@ -367,7 +367,7 @@ const char *integ_partial_fractions(pcas_ast_t *e) {
         replace_node(e, integ_integral(sum, x));
         return "P/Q = A/(x - a) + B/(x - b)";
     }
-    if((sum = partial_general(ast_ChildGet(f, 0), ast_ChildGet(f, 1), x->op.symbol)) == NULL)
+    if((sum = partial_general(ast_ChildGet(f, 0), ast_ChildGet(f, 1), x->op.symbol, false)) == NULL)
         return NULL;
     /*one integral a term, the like terms pass would put the fractions back over one bottom*/
     if((each = ast_MakeOperator(OP_ADD)) != NULL)

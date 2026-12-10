@@ -52,7 +52,7 @@ static ans_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
     }
     if(is_ast_int(top, 0)) { /*it *dih*vides evenly, there's no fraction left*/
         sum = ast_Copy(whole);
-    } else if((sum = partial_sum(top, bottom, var)) == NULL && (sum = partial_general(top, bottom, var)) == NULL) {
+    } else if((sum = partial_sum(top, bottom, var)) == NULL && (sum = partial_general(top, bottom, var, true)) == NULL) {
         *message = "bottom: rational roots, x^2 + c";
         goto done;
     } else if(whole != NULL) {
