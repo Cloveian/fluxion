@@ -69,11 +69,32 @@ int solve_solve_exp_bases(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_
     return solve_keep_checked(expr, var, out, n, false);
 }
 
+/*base as p^k with p the smallest whole number that does it (8 is 2^3), itself with k 1 otherwise. a copy*/
+static pcas_ast_t *log_root(pcas_ast_t *b, int *k) {
+    mp_small v;
+    long r, t;
+    int i, j;
+
+    *k = 1;
+    if(b->type != NODE_NUMBER || !mp_rat_is_integer(b->op.num) || mp_int_to_int(mp_rat_numer_ref(b->op.num), &v) != MP_OK || v < 4 || v > 1000000)
+        return ast_Copy(b);
+    for(i = 20; i >= 2; i--) {
+        r = (long)floor(pow((double)v, 1.0 / i) + 0.5);
+        for(t = 1, j = 0; j < i && t <= v; j++)
+            t *= r;
+        if(r >= 2 && t == v) {
+            *k = i;
+            return ast_MakeInt((int)r);
+        }
+    }
+    return ast_Copy(b);
+}
+
 /*Fluxion: ln(u) + ln(w) + rest = 0 with var in more than one log, ln(x) + ln(x + 2) = 3, or log(x) + log(x - 3) = 1. the logs go into one, u^a w^b = b^(-rest),
 that gets solved and the roots that put any argument at 0 or under go (the one log case is isolate's)*/
 int solve_solve_logs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
-    pcas_ast_t *t, *prod = ast_MakeOperator(OP_MULT), *rest = ast_MakeOperator(OP_ADD), *eq, *base = NULL;
-    int logs = 0, n;
+    pcas_ast_t *t, *prod = ast_MakeOperator(OP_MULT), *rest = ast_MakeOperator(OP_ADD), *eq, *base = NULL, *root;
+    int logs = 0, n, k;
 
     if(prod == NULL || rest == NULL || !isoptype(e, OP_ADD)) {
         ast_Cleanup(prod);
@@ -90,9 +111,18 @@ int solve_solve_logs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **o
         if(!has_symbol(t, var)) {
             ast_ChildAppend(rest, ast_Copy(t));
         } else if(lg != NULL && ((ast_ChildGet(lg, 0)->type == NODE_SYMBOL && ast_ChildGet(lg, 0)->op.symbol == SYM_EULER) || ast_ChildGet(lg, 0)->type == NODE_NUMBER)
-                  && (base == NULL || ast_Compare(base, ast_ChildGet(lg, 0))) && (solve_coef == NULL || solve_coef->type == NODE_NUMBER) && has_symbol(lg, var)) {
-            base = ast_ChildGet(lg, 0); /*log(x) is base 10, all of them need the same*/
-            ast_ChildAppend(prod, ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(lg, 1)), solve_coef == NULL ? ast_MakeInt(1) : ast_Copy(solve_coef)));
+                  && (solve_coef == NULL || solve_coef->type == NODE_NUMBER) && has_symbol(lg, var)) {
+            root = log_root(ast_ChildGet(lg, 0), &k); /*log(x) is base 10, all of them need the same root, log(x, 8) is 1/3 of log(x, 2)*/
+            if(base != NULL && !ast_Compare(base, root)) {
+                ast_Cleanup(root);
+                logs = 0;
+                break;
+            }
+            if(base == NULL)
+                base = root;
+            else
+                ast_Cleanup(root);
+            ast_ChildAppend(prod, ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(lg, 1)), ast_MakeBinary(OP_DIV, solve_coef == NULL ? ast_MakeInt(1) : ast_Copy(solve_coef), ast_MakeInt(k))));
             logs++;
         } else {
             logs = 0;
@@ -100,6 +130,7 @@ int solve_solve_logs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **o
         }
     }
     if(logs < 2) {
+        ast_Cleanup(base);
         ast_Cleanup(prod);
         ast_Cleanup(rest);
         return SOLVE_UNKNOWN;
@@ -108,6 +139,7 @@ int solve_solve_logs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **o
     eq = ast_MakeBinary(OP_ADD, prod,
             ast_MakeBinary(OP_MULT, ast_MakeInt(-1),
                            ast_MakeBinary(OP_POW, ast_Copy(base), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), rest))));
+    ast_Cleanup(base);
     if(eq == NULL)
         return SOLVE_UNKNOWN;
     simplify(eq, SIMP_ALL); /*e^(ln(10)) is 10 before it goes in a root*/
