@@ -2,6 +2,8 @@
 
 #include "given.h"
 
+#ifndef FLX_NO_GIVEN
+
 #include <stdlib.h>
 
 #define G_BASES 3
@@ -1256,3 +1258,5 @@ pcas_ast_t *given_solve(pcas_ast_t **lhs, pcas_ast_t **rhs, int n, pcas_ast_t *t
     *why = "given: integral, limit or slope facts";
     return NULL;
 }
+
+#endif

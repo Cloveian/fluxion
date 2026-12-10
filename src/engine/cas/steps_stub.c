@@ -1,8 +1,8 @@
 /*Fluxion: what the steps calls turn into in a build with no steps (-DFLX_NO_STEPS), nothing is recorded and the callers' page code never runs. not in upstream PineappleCAS.*/
 
-#ifdef FLX_NO_STEPS
-
 #include "steps.h"
+
+#ifdef FLX_NO_STEPS
 
 void steps_in(steps_t *s) {
     (void)s;
