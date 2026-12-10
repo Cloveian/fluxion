@@ -67,11 +67,15 @@ simplify; (ArootB)^A; B
 simplify; Aroot(B^A); B
 
 simplify; sin(asin(X; X
-simplify; asin(sin(X; X
+simplify; asin(sin(X; asin(sin(X))
 simplify; cos(acos(X; X
-simplify; acos(cos(X; X
+simplify; acos(cos(X; acos(cos(X))
 simplify; tan(atan(X; X
-simplify; atan(tan(X; X
+simplify; atan(tan(X; atan(tan(X))
+simplify; asin(sin(2; pi_2
+simplify; acos(cos(4; 2pi_4
+simplify; atan(tan(2; 2_pi
+simplify; asin(sin(1/2; 1/2
 
 simplify; cos(asin(X; sqrt(1_X^2
 simplify; cos(atan(X; 1/sqrt(1+X^2

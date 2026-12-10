@@ -33,11 +33,8 @@ pcas_id_t id_general[ID_NUM_GENERAL] = {
     {"Aroot(B^A)", "B"},
 
     {"sin(asin(X", "X"},
-    {"asin(sin(X", "X"},
     {"cos(acos(X", "X"},
-    {"acos(cos(X", "X"},
     {"tan(atan(X", "X"},
-    {"atan(tan(X", "X"},
 
     {"sinh(asinh(X", "X"},
     {"asinh(sinh(X", "X"},

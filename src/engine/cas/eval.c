@@ -1,5 +1,9 @@
 #include "cas.h"
 
+#include <math.h>
+
+#define PI_D 3.14159265358979323846
+
 static pcas_ast_t *number_made(mp_rat q, bool rounded) {
     pcas_ast_t *n = ast_MakeNumber(q);
 
@@ -958,6 +962,35 @@ static bool abs_product(pcas_ast_t *e, pcas_ast_t *a) {
     return true;
 }
 
+/*asin(sin(2)) is pi - 2, acos(cos(4)) 2pi - 4, atan(tan(2)) 2 - pi: the angle moved into the inverse's own range. numbers only, a letter stays since asin(sin(X)) is X on part of the line*/
+static bool eval_inverse_of_trig(pcas_ast_t *e) {
+    pcas_ast_t *in = ast_ChildGet(e, 0), *a, *r;
+    OperatorType op = optype(e);
+    double v, k;
+
+    if(!isoptype(in, op == OP_SIN_INV ? OP_SIN : op == OP_COS_INV ? OP_COS : OP_TAN) || !approx_double(a = ast_ChildGet(in, 0), &v))
+        return false;
+    if(op == OP_COS_INV)
+        k = floor(v / (2 * PI_D) + 0.5); /*turns of 2pi*/
+    else
+        k = floor(v / PI_D + 0.5); /*half turns*/
+    if(op == OP_TAN_INV && fabs(v / PI_D - k) > 0.5 - 1e-4) /*a pole (or too close to tell in a float), tan has no value there*/
+        return false;
+    if(k == 0 && (op == OP_TAN_INV || op == OP_SIN_INV || v >= 0)) { /*already in range*/
+        r = ast_Copy(a);
+    } else {
+        r = ast_MakeBinary(OP_ADD, ast_Copy(a), ast_MakeBinary(OP_MULT, ast_MakeInt((long)-k * (op == OP_COS_INV ? 2 : 1)), ast_MakeSymbol(SYM_PI)));
+        if(op == OP_SIN_INV && fmod(fabs(k), 2) == 1)
+            r = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), r);
+        if(op == OP_COS_INV && v - 2 * PI_D * k < 0)
+            r = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), r);
+    }
+    if(r == NULL)
+        return false;
+    replace_node(e, r);
+    return true;
+}
+
 static bool eval_abs(pcas_ast_t *e, unsigned short flags) {
     bool changed = false;
     pcas_ast_t *a = ast_ChildGet(e, 0);
@@ -1228,6 +1261,7 @@ bool eval(pcas_ast_t *e, unsigned short flags) {
             case OP_INT: case OP_CEIL: case OP_ROUND: case OP_SIGN: case OP_MOD: case OP_MIN: case OP_MAX:
             case OP_CONJ: case OP_RE: case OP_IM: case OP_ARG: changed |= eval_function(e, flags); break; /*evalfn.c*/
             case OP_ABS: changed |= eval_abs(e, flags); break;
+            case OP_SIN_INV: case OP_COS_INV: case OP_TAN_INV: changed |= (flags & EVAL_BASIC_IDENTITIES) && eval_inverse_of_trig(e); break;
             case OP_FACTORIAL: changed |= eval_factorial(e, flags); break;
             case OP_GCD: case OP_LCM: changed |= eval_gcd(e); break;
             case OP_NCR: case OP_NPR: changed |= eval_choose(e); break;

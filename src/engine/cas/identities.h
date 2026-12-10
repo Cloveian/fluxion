@@ -18,7 +18,7 @@ typedef struct {
     bool funcs_known;
 } pcas_id_t;
 
-#define ID_NUM_GENERAL 17
+#define ID_NUM_GENERAL 14
 #define ID_NUM_TRIG_IDENTITIES 42
 #define ID_NUM_TRIG_INV_CONSTANTS 31
 #define ID_NUM_TRIG_CONSTANTS 75

@@ -678,15 +678,19 @@ bool integ_has_inverse_trig(pcas_ast_t *e) {
     return false;
 }
 
-/*acos(s) is pi/2 - u where s stands for sin(u) (the substituted x)*/
-static void acos_of_sin(pcas_ast_t *e, pcas_ast_t *s, pcas_ast_t *u) {
+/*s is the substituted x, sin(u) or tan(u) (sine true / false): asin(s) and atan(s) are u, acos(s) is pi/2 - u. simplify leaves these alone since u could be anywhere*/
+static void inverse_of_sub(pcas_ast_t *e, pcas_ast_t *s, pcas_ast_t *u, bool sine) {
     pcas_ast_t *c;
 
     if(e == NULL || e->type != NODE_OPERATOR) /*oom*/
         return;
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
-        acos_of_sin(c, s, u);
-    if(isoptype(e, OP_COS_INV) && ast_Compare(ast_ChildGet(e, 0), s)) {
+        inverse_of_sub(c, s, u, sine);
+    if(!ast_Compare(ast_ChildGet(e, 0), s))
+        return;
+    if(isoptype(e, sine ? OP_SIN_INV : OP_TAN_INV)) {
+        replace_node(e, ast_Copy(u));
+    } else if(sine && isoptype(e, OP_COS_INV)) {
         pcas_ast_t *half_pi = ast_MakeBinary(OP_DIV, ast_MakeSymbol(SYM_PI), ast_MakeInt(2));
 
         replace_node(e, ast_MakeBinary(OP_ADD, half_pi, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(u))));
@@ -737,8 +741,8 @@ const char *integ_trig_sub(pcas_ast_t *e, subs_t *subs) {
             substitute(q, P, R);
             substitute(q, ast_ChildGet(P, 0), Rb);
             substitute(q, x, xr);
-            if(kind == 1 && is_ast_int(a, 1)) /*acos(a sin(u)) is only pi/2 - u for a = 1*/
-                acos_of_sin(q, xr, u);
+            if(kind != 3 && is_ast_int(a, 1)) /*acos(a sin(u)) is only pi/2 - u for a = 1*/
+                inverse_of_sub(q, xr, u, kind == 1);
             q = ast_MakeBinary(OP_MULT, q, dx);
             simplify(q, SIMP_ALL);
             g = kind == 1 ? ast_MakeUnary(OP_SIN_INV, ast_MakeBinary(OP_DIV, ast_Copy(x), ast_Copy(a)))
