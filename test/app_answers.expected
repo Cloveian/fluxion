@@ -569,6 +569,12 @@ answer: ALL reALS
 answer: ALL reALS
 == range(sec(x))
 message: periodic: unsupported
+== range(sin(x)cos(x))
+answer: ((-1)/(2))?Y?((1)/(2))
+== range(cos(x)^2-sin(x))
+answer: -1?Y?((5)/(4))
+== range(abs(sin(x))+abs(cos(x)))
+answer: 1?Y?sqrt(2)
 == radius((-1)^k*x^k/sqrt(k),k,x,1)
 answer: radius1
 answer: CENTre0

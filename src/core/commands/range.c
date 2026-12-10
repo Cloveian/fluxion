@@ -341,6 +341,73 @@ static bool wave_span(pcas_ast_t *f, Symbol var, span_t *s) {
     return ok;
 }
 
+/* f at the kth member of a turning point family r(N), as a number and exact. NULL when it isn't a number */
+static pcas_ast_t *member_value(pcas_ast_t *f, Symbol var, pcas_ast_t *r, int k, double *y) {
+    pcas_ast_t *kn = ast_MakeInt(k), *x = value_at(r, SYM_N, kn), *v = x != NULL ? value_at(f, var, x) : NULL;
+
+    ast_Cleanup(kn);
+    ast_Cleanup(x);
+    if(v != NULL && !approx_double(v, y)) {
+        ast_Cleanup(v);
+        v = NULL;
+    }
+    return v;
+}
+
+/* periodic f with no holes (sin(x)cos(x)): lowest and highest f over the members of f' = 0 families, both reached. *s untouched when false */
+static bool periodic_span(pcas_ast_t *f, Symbol var, span_t *s) {
+    pcas_ast_t *d = derive(f, var, 1), *roots[SOLVE_MAX] = { NULL }, *vals[SOLVE_MAX * 4] = { NULL }, *v;
+    double ys[SOLVE_MAX * 4];
+    domain_t dom;
+    int n, i, k, nv = 0, lo = 0, hi = 0;
+    bool ok = d != NULL && !pcas_cancelled && domain(f, var, &dom);
+
+    if(ok) {
+        ok = !dom.empty && dom.nholes == 0 && dom.lower == NULL && dom.upper == NULL && !dom.partial;
+        domain_free(&dom);
+    }
+    n = ok ? solve(d, var, roots) : SOLVE_UNKNOWN; /* f' = 0 */
+    if(n > 0 && !pcas_cancelled)
+        n = calc1_add_holes(f, d, var, roots, n); /* |sin(x)| turns at N pi where f' isn't there */
+    ok = ok && n > 0 && n <= SOLVE_MAX;
+    for(i = 0; ok && i < n && !pcas_cancelled; i++) {
+        ok = has_symbol(roots[i], SYM_N);
+        for(k = 0; ok && k < 4; k++) {
+            if((v = member_value(f, var, roots[i], k, &ys[nv])) == NULL) {
+                ok = false;
+            } else if(k >= 2 && fabs(ys[nv] - ys[nv - 2]) > 1e-4 * (1 + fabs(ys[nv]))) { /* not back at the same value two members on, not periodic */
+                ast_Cleanup(v);
+                ok = false;
+            } else {
+                vals[nv++] = v;
+            }
+        }
+    }
+    for(i = 1; ok && i < nv; i++) {
+        if(ys[i] < ys[lo])
+            lo = i;
+        if(ys[i] > ys[hi])
+            hi = i;
+    }
+    if(ok && ys[hi] - ys[lo] > 1e-9) {
+        s->lo = ast_Copy(vals[lo]);
+        s->hi = ast_Copy(vals[hi]);
+        simplify(s->lo, SIMP_ALL);
+        simplify(s->hi, SIMP_ALL);
+        s->lo_in = s->hi_in = true;
+        s->ylo = (float)ys[lo];
+        s->yhi = (float)ys[hi];
+    } else {
+        ok = false;
+    }
+    for(i = 0; i < nv; i++)
+        ast_Cleanup(vals[i]);
+    for(i = 0; i < n && i < SOLVE_MAX; i++)
+        ast_Cleanup(roots[i]);
+    ast_Cleanup(d);
+    return ok;
+}
+
 /* a hole family (pi/2 + pi N) with f running off to -inf at one hole and +inf at the next: f is continuous between them so it takes every value (tan(x)). a thousandth in from each hole, the engine's pi is a float so closer is noise */
 static bool pole_to_pole(pcas_ast_t *f, Symbol var) {
     pcas_ast_t *k, *x0, *x1, *at, *v, *eps;
@@ -411,6 +478,10 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
         return NULL;
     }
     if(wave_span(f, var, &spans[0])) { /*no turning points to list, they repeat for ever*/
+        *out = union_ans(spans, 1, false);
+        return NULL;
+    }
+    if(periodic_span(f, var, &spans[0])) {
         *out = union_ans(spans, 1, false);
         return NULL;
     }

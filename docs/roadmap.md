@@ -72,7 +72,7 @@
 - [x] True / false for a bare equation or inequality, 23x=22x is false and says x = 1
 - [x] Percent. over 100 like the nspire, from the catalog (the 84 has no % key), ?!▸ on the nspire
 - [ ] Defining and calling functions like f(x)
-- [x] Domain and range. range(f,x) does pieces between holes and asymptotes, sine and cosine waves, tan and cot are all reals, no sec / csc / tan^2 yet
+- [x] Domain and range. range(f,x) does pieces between holes and asymptotes, sine and cosine waves, tan and cot are all reals, periodic f with no holes (sin(x)cos(x), cos(x)^2-sin(x)) from the members of f' = 0, no sec / csc / tan^2 / x+sin(x) yet
 - [x] Factoring with more than one variable (x²−y²)
 - [x] Nonlinear systems. two equations, two letters, by substitution
 - [x] Cubics with no rational root
