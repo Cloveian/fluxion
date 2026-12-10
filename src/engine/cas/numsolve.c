@@ -111,11 +111,22 @@ done:
 
 #define ROMBERG 10 /*levels, 2^9 intervals at most*/
 
+/*f at t in [0, 1], x = a + (b - a) t for side 0. side 1 / -1 is x = a + (b - a) t^2 / b - (b - a) t^2 with the 2 (b - a) t weight, settles a 1/sqrt pole at that end*/
+static bool sample_at(pcas_ast_t *f, pcas_ast_t *x, double a, double b, int side, double t, double *v) {
+    if(side == 0)
+        return number_at(f, x, a + (b - a) * t, v);
+    if(!number_at(f, x, side > 0 ? a + (b - a) * t * t : b - (b - a) * t * t, v))
+        return false;
+    *v *= 2 * (b - a) * t;
+    return true;
+}
+
 bool integral_numeric(pcas_ast_t *I, double *out) {
     static double r[ROMBERG][ROMBERG]; /*static too, stack*/
-    double a, b, h, sum, v, p;
+    double a, b, h, sum, v, p, e0, e1;
     pcas_ast_t *f, *x;
-    int i, j, k;
+    int i, j, k, side = 0;
+    bool ok_a, ok_b;
 
     if(!isoptype(I, OP_INTEGRAL) || ast_ChildLength(I) != 4)
         return false;
@@ -127,16 +138,29 @@ bool integral_numeric(pcas_ast_t *I, double *out) {
         *out = 0;
         return true;
     }
-    h = b - a;
-    if(!number_at(f, x, a, &sum) || !number_at(f, x, b, &v)) /*an end that's a pole or a log of 0*/
+    ok_a = number_at(f, x, a, &e0);
+    ok_b = number_at(f, x, b, &e1);
+    if(!ok_a && !ok_b) /*both ends bad, would need a split*/
         return false;
+    if(!ok_a || !ok_b) /*an end that's a pole or a log of 0, so t^2 pulls it in*/
+        side = ok_a ? -1 : 1;
+    h = 1;
+    if(side == 0) {
+        sum = e0;
+        v = e1;
+    } else {
+        /*t = 0 is the bad end, a line through the two next to it*/
+        if(!sample_at(f, x, a, b, side, 1e-3, &e0) || !sample_at(f, x, a, b, side, 2e-3, &e1) || !sample_at(f, x, a, b, side, 1, &v))
+            return false;
+        sum = 2 * e0 - e1;
+    }
     r[0][0] = h * (sum + v) / 2;
     for(i = 1; i < ROMBERG; i++) {
         if(pcas_check())
             return false;
         h /= 2;
         for(sum = 0, k = 1; k < (1 << i); k += 2) {
-            if(!number_at(f, x, a + k * h, &v))
+            if(!sample_at(f, x, a, b, side, k * h, &v))
                 return false;
             sum += v;
         }
@@ -146,7 +170,7 @@ bool integral_numeric(pcas_ast_t *I, double *out) {
             r[i][j] = (p * r[i][j - 1] - r[i - 1][j - 1]) / (p - 1);
         }
         if(i >= 3 && fabs(r[i][i] - r[i - 1][i - 1]) <= 1e-6 * (1 + fabs(r[i][i]))) {
-            *out = r[i][i];
+            *out = r[i][i] * (side == 0 ? b - a : 1);
             return true;
         }
     }

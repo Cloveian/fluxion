@@ -50,7 +50,7 @@
 - [x] Finding f from f' or f'' and its starting values, initial(
 - [x] Absolute maximum and minimum on a closed interval, the ends plus where f' is 0 or isn't there, absolute(
 - [x] Volume of a solid of revolution, discs, washers and shells about y=c or x=c, with the integral set up above the answer, an inf end works (1/x from 1 to inf turned about y=0 is pi, a shell that grows without bound is inf), volume(
-- [x] Arc length and the surface area of a curve turned about the x axis, arclength( and surface(, with the integral set up above the answer. 1 + f'^2 is put over one bottom and checked for a perfect square so the root comes out (x^3/6 + 1/(2x) from 1 to 2 is 17/12). roots that stay under the integral (sqrt(x), ln(x)) still say can't integrate
+- [x] Arc length and the surface area of a curve turned about the x axis, arclength( and surface(, with the integral set up above the answer. 1 + f'^2 is put over one bottom and checked for a perfect square so the root comes out (x^3/6 + 1/(2x) from 1 to 2 is 17/12). roots that stay under the integral (sqrt(x)) have no antiderivative here and come out numeric (arclength(sqrt(x),0,4) is 4.646788, a pole at one end is pulled in with x = a + (b-a)t^2)
 - [x] Linear approximation, the tangent line at a, its value at the number being estimated and the real f there, linear(
 - [x] Differentials, dy = f'(a) dx next to the real change in y, delta(
 - [x] Infinite series, sum(f,k,from,inf): geometric, telescoping (partial fractions), 1/k^p (pi^2/6 and the other even ones), c b^k/k! (e^b, minus the first terms when it starts late), the n-th term and ratio tests, the alternating series test, comparison with 1/k and 1/k^2, else the number to 7 digits
