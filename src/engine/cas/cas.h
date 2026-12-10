@@ -271,6 +271,8 @@ bool fraction_ints(pcas_ast_t *e, mp_small *p, mp_small *q);
 bool has_symbol(const pcas_ast_t *e, Symbol s);
 /*Fluxion: the operator op anywhere in e (limit/far.c)*/
 bool has_operator(pcas_ast_t *e, OperatorType op);
+/*Fluxion: e has at most *room nodes, counted down as it goes (limit/far.c, integrate/definite.c)*/
+bool nodes_within(pcas_ast_t *e, int *room);
 /*Fluxion: sinh, cosh and tanh as e powers, in place (integrate.c)*/
 void hyper_to_exp(pcas_ast_t *e);
 /*Fluxion: sin(kx) and friends, k 2 to 4, as sin(x) and cos(x), in place (integrate.c)*/

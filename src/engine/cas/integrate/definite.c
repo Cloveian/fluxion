@@ -591,6 +591,7 @@ static bool abs_pieces(pcas_ast_t *e) {
 bool eval_integral_nodes(pcas_ast_t *e) {
     pcas_ast_t *c, *F, *G;
     bool changed = false;
+    int room = 100; /*antiderivative size limit, the test ones are 51 at most*/
 
     if(pcas_cancelled || e->type != NODE_OPERATOR)
         return false;
@@ -624,6 +625,10 @@ bool eval_integral_nodes(pcas_ast_t *e) {
     if((F = integ_integral_of(e, NULL)) == NULL)
         return changed;
     if(ast_ChildLength(e) == 4 && integ_jumps_between(F, ast_ChildGet(e, 1), ast_ChildGet(e, 2), ast_ChildGet(e, 3))) {
+        ast_Cleanup(F);
+        return changed;
+    }
+    if(ast_ChildLength(e) == 4 && !nodes_within(F, &room)) { /*1/(x^8-3)^2 from 2 to 3 is 117 nodes, F(b) - F(a) took 2 minutes*/
         ast_Cleanup(F);
         return changed;
     }

@@ -288,14 +288,14 @@ bool has_operator(pcas_ast_t *e, OperatorType op) {
 }
 
 /*e takes at most *room more nodes, counted down as it goes*/
-static bool within(pcas_ast_t *e, int *room) {
+bool nodes_within(pcas_ast_t *e, int *room) {
     pcas_ast_t *c;
 
     if(--*room < 0)
         return false;
     if(e->type == NODE_OPERATOR)
         for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
-            if(!within(c, room))
+            if(!nodes_within(c, room))
                 return false;
     return true;
 }
@@ -495,7 +495,7 @@ static int far_gap(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     if(tries <= 0)
         return FAR_NONE;
     room = CONJUGATE_NODES;
-    if(ast_ChildLength(e) == 2 && limit_has_root(e) && within(e, &room) && (out = far_conjugate(e, var, v, tries)) != FAR_NONE)
+    if(ast_ChildLength(e) == 2 && limit_has_root(e) && nodes_within(e, &room) && (out = far_conjugate(e, var, v, tries)) != FAR_NONE)
         return out;
     if((g = ast_Copy(e)) == NULL)
         return FAR_NONE;
@@ -797,7 +797,7 @@ pcas_ast_t *limit_limit_far(pcas_ast_t *f, pcas_ast_t *var, int side, bool root)
     }
     simplify(g, SIMP_LIGHT | SIMP_LIKE_TERMS); /*the full one spreads (3x^2+x)/(2x^2-5) into two fractions first, for nothing*/
     room = FAR_NODES;
-    if(!within(g, &room)) {
+    if(!nodes_within(g, &room)) {
         ast_Cleanup(g);
         return NULL;
     }
