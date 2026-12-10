@@ -29,8 +29,24 @@ bool applied_between(double v, double lo, double hi) {
     return v - lo > 1e-9 && hi - v > 1e-9;
 }
 
+/* d has one sign over [lo, hi] at 41 points, for when solve gives up on d = 0 (e^x - x - 1). two crossings between the same neighbours get through */
+static bool one_sign(pcas_ast_t *d, Symbol var, double lo, double hi) {
+    pcas_ast_t *x = ast_MakeSymbol(var);
+    double v;
+    bool pos = false, neg = false, ok = x != NULL;
+    int i;
+
+    for(i = 0; i <= 40 && ok; i++) {
+        ok = number_at(d, x, lo + (hi - lo) * i / 40, &v);
+        pos = pos || v > 1e-9;
+        neg = neg || v < -1e-9;
+    }
+    ast_Cleanup(x);
+    return ok && !(pos && neg);
+}
+
 /* the roots of d from small to large. with bounded, only the ones stricly between lo and hi, and a trig family (one with an n in it) tried for n from -20 to 20.
-   how many, or SOLVE_ALL / SOLVE_UNKNOWN */
+   how many, or SOLVE_ALL / SOLVE_UNKNOWN. bounded and solve gives up, but d keeps one sign: none */
 int applied_roots_between(pcas_ast_t *d, Symbol var, bool bounded, double lo, double hi, pcas_ast_t **roots) {
     pcas_ast_t *found[SOLVE_MAX] = { NULL }, *g, *k;
     int n = solve_ex(d, var, found, false), m = 0, i, step;
@@ -64,8 +80,10 @@ int applied_roots_between(pcas_ast_t *d, Symbol var, bool bounded, double lo, do
             ast_Cleanup(roots[i]);
             roots[i] = NULL;
         }
-        return SOLVE_UNKNOWN;
+        return bounded && one_sign(d, var, lo, hi) ? 0 : SOLVE_UNKNOWN;
     }
+    if(n == SOLVE_UNKNOWN && bounded && one_sign(d, var, lo, hi))
+        return 0;
     sort_roots(roots, m);
     return n < 0 ? n : m;
 }
