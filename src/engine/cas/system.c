@@ -546,7 +546,7 @@ static int by_substitution(pcas_ast_t **eqs, int i, int v, const Symbol *vars, p
                 merge_roots(x[v]);
                 expand(x[v], EXP_ALL);
                 eval(x[v], EVAL_EASY | EVAL_POWERS_FIT); /*simplify leaves 1000^3 and 998^2, then like terms with a sqrt in them don't meet*/
-                simplify(x[v], SIMP_SYS);
+                simplify(x[v], SIMP_SYS | SIMP_ID_GENERAL); /*e^ln(2) is 2*/
             }
             if(x[v] == NULL || x[w] == NULL || pcas_cancelled) {
                 ast_Cleanup(x[v]);
