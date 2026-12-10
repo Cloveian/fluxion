@@ -557,6 +557,14 @@ answer: Y?-3
 answer: -1<Y<1
 == range(e^x/(e^x+1))
 answer: 0<Y<1
+== range(tan(x))
+answer: ALL reALS
+== range(2tan(x)+1)
+answer: ALL reALS
+== range(tan(x)+x)
+answer: ALL reALS
+== range(sec(x))
+message: periodic: unsupported
 == radius((-1)^k*x^k/sqrt(k),k,x,1)
 answer: radius1
 answer: CENTre0

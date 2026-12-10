@@ -341,6 +341,51 @@ static bool wave_span(pcas_ast_t *f, Symbol var, span_t *s) {
     return ok;
 }
 
+/* a hole family (pi/2 + pi N) with f running off to -inf at one hole and +inf at the next: f is continuous between them so it takes every value (tan(x)). a thousandth in from each hole, the engine's pi is a float so closer is noise */
+static bool pole_to_pole(pcas_ast_t *f, Symbol var) {
+    pcas_ast_t *k, *x0, *x1, *at, *v, *eps;
+    domain_t d;
+    double lo, hi, a, b;
+    int i, n;
+    bool all = false;
+
+    if(!domain(f, var, &d))
+        return false;
+    for(i = 0; i < d.nholes && !all && !pcas_cancelled; i++) {
+        if(!has_symbol(d.holes[i], SYM_N))
+            continue;
+        k = ast_MakeInt(0);
+        x0 = value_at(d.holes[i], SYM_N, k);
+        ast_Cleanup(k);
+        k = ast_MakeInt(1);
+        x1 = value_at(d.holes[i], SYM_N, k);
+        ast_Cleanup(k);
+        if(approx_double(x0, &lo) && approx_double(x1, &hi)) {
+            if(hi < lo) { /* the family runs down */
+                v = x0;
+                x0 = x1;
+                x1 = v;
+            }
+            eps = ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(1000));
+            at = ast_MakeBinary(OP_ADD, ast_Copy(x0), ast_Copy(eps));
+            v = value_at(f, var, at);
+            ast_Cleanup(at);
+            n = v != NULL && approx_double(v, &a) ? 1 : 0;
+            ast_Cleanup(v);
+            at = ast_MakeBinary(OP_ADD, ast_Copy(x1), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), eps));
+            v = value_at(f, var, at);
+            ast_Cleanup(at);
+            n += v != NULL && approx_double(v, &b) ? 1 : 0;
+            ast_Cleanup(v);
+            all = n == 2 && fabs(a) > 100 && fabs(b) > 100 && a * b < 0;
+        }
+        ast_Cleanup(x0);
+        ast_Cleanup(x1);
+    }
+    domain_free(&d);
+    return all;
+}
+
 /* everything range_run needs worked out, NULL when it went fine, a message when not */
 static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
     pcas_ast_t *xs[SOLVE_MAX] = { NULL }, *flat = NULL;
@@ -366,6 +411,11 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
         return NULL;
     }
     if(wave_span(f, var, &spans[0])) { /*no turning points to list, they repeat for ever*/
+        *out = union_ans(spans, 1, false);
+        return NULL;
+    }
+    if(pole_to_pole(f, var)) {
+        memset(&spans[0], 0, sizeof spans[0]); /*no ends, all reals*/
         *out = union_ans(spans, 1, false);
         return NULL;
     }
