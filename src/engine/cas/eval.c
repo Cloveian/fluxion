@@ -714,8 +714,8 @@ static bool eval_pow(pcas_ast_t *e, unsigned short flags) {
             return true;
         }
 
-        /*Fluxion: (A^2/B^2)^(1/2), both sides never negative, is split so the two roots settle one at a time*/
-        if(isoptype(a, OP_DIV) && is_half(b) && square_like(ast_ChildGet(a, 0)) && square_like(ast_ChildGet(a, 1))) {
+        /*Fluxion: (A/B^2)^(1/2), B^2 never negative, is split so the two roots settle one at a time. sqrt(1/x^2 + 1) with its bottom put under one is sqrt(x^2+1)/abs(x)*/
+        if(isoptype(a, OP_DIV) && is_half(b) && square_like(ast_ChildGet(a, 1))) {
             replace_node(e, ast_MakeBinary(OP_DIV,
                                             ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(a, 0)), ast_Copy(b)),
                                             ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(a, 1)), ast_Copy(b))));

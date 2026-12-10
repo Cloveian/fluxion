@@ -11,6 +11,7 @@
     (sqrt(x)/x is x > 0)
 */
 
+#include <math.h>
 #include <string.h>
 
 #include "cas.h"
@@ -160,6 +161,52 @@ static void tighten(domain_t *d, pcas_ast_t **b, bool *b_open, pcas_ast_t *x, bo
     ast_Cleanup(x);
 }
 
+/*a floor for u from the pieces of a sum: numbers count as themselves, e^x and cosh 0, an even power or abs 0, sin and cos -1 (times a number -|k|). false when a piece isn't one of those*/
+static bool floor_of(pcas_ast_t *c, double *lo, bool *strict) {
+    double k;
+    pcas_ast_t *t;
+
+    if(c->type == NODE_NUMBER) {
+        approx_double(c, &k);
+        *lo += k;
+        return true;
+    }
+    if(known_positive(c)) {
+        *strict = true;
+        return true;
+    }
+    if(isoptype(c, OP_ABS) || (isoptype(c, OP_POW) && is_even_node(ast_ChildGet(c, 1))))
+        return true;
+    if(isoptype(c, OP_SIN) || isoptype(c, OP_COS)) {
+        *lo -= 1;
+        return true;
+    }
+    if(isoptype(c, OP_MULT) && ast_ChildLength(c) == 2 && ast_ChildGet(c, 0)->type == NODE_NUMBER) {
+        t = ast_ChildGet(c, 1);
+        if(approx_double(ast_ChildGet(c, 0), &k) && (isoptype(t, OP_SIN) || isoptype(t, OP_COS))) {
+            *lo -= fabs(k);
+            return true;
+        }
+    }
+    return false;
+}
+
+/*u is over 0 for every real x from its pieces: 1 + e^x, 2 + sin(x), x^2 + e^x. the polynomials go to always_positive*/
+static bool sum_over_zero(pcas_ast_t *u) {
+    pcas_ast_t *c;
+    double lo = 0;
+    bool strict = false;
+
+    if(known_positive(u))
+        return true;
+    if(!isoptype(u, OP_ADD))
+        return false;
+    for(c = ast_ChildGet(u, 0); c != NULL; c = c->next)
+        if(!floor_of(c, &lo, &strict))
+            return false;
+    return lo > 1e-9 || (lo > -1e-9 && strict);
+}
+
 /*a polynomial with no real zero that is over 0 at x = 0, x^4 + 7. false when unsure*/
 static bool always_positive(pcas_ast_t *u, Symbol var) {
     pcas_ast_t *r[SOLVE_MAX], *x, *zero;
@@ -225,6 +272,8 @@ static void bound(walk_t *w, pcas_ast_t *u, bool open) {
         hump = sign_of(lead) == -1; /*sqrt(1 - x^2), over 0 between its two roots*/
     ast_Cleanup(lead);
     if(deg == 0) /*x - x + 1, the x went*/
+        return;
+    if(deg < 0 && sum_over_zero(u))
         return;
     if(deg >= 2 && !hump && always_positive(u, w->var))
         return;

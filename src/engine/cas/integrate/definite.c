@@ -31,6 +31,21 @@ bool float_at(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *pt, double *v) {
     return ok;
 }
 
+/*u over 0 at 41 points from a to b, for what isn't a quadratic (cos(x) in ln(cos(x))). a dip between two points gets through*/
+static bool sampled_over_zero(pcas_ast_t *u, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb) {
+    pcas_ast_t *pt;
+    double v;
+    int i;
+    bool ok = true;
+
+    for(i = 0; i <= 40 && ok; i++) {
+        pt = ast_MakeBinary(OP_ADD, ast_Copy(pa), ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_ADD, ast_Copy(pb), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(pa))), ast_MakeInt(i)), ast_MakeInt(40)));
+        ok = pt != NULL && float_at(u, x, pt, &v) && v > 1e-9;
+        ast_Cleanup(pt);
+    }
+    return ok;
+}
+
 /*for what domain can't pin down: tan sec cot csc of ax+b by where ax+b goes, a root of a quadratic or less by its lowest point (an end or the vertex)*/
 static bool fine_between(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb) {
     pcas_ast_t *c, *u, *k;
@@ -96,6 +111,8 @@ static bool fine_between(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_
             }
         }
         return m >= -1e-9;
+    case OP_LOG:
+        return sampled_over_zero(ast_ChildGet(e, 1), x, pa, pb);
     case OP_DIV: case OP_ADD: case OP_MULT: case OP_SIN: case OP_COS: case OP_TAN_INV: case OP_ABS:
         return true;
     default:
@@ -505,6 +522,29 @@ pcas_ast_t *integ_integral_between(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *lo,
     return I;
 }
 
+/*|sec(u)| and |csc(u)| in f with the sign they have at the middle of a to b. they are never 0 and the integral is only here when f is defined across, so that sign is all of it. true when one changed*/
+static bool abs_reciprocal(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb) {
+    pcas_ast_t *c, *mid;
+    double v;
+    bool changed = false;
+
+    if(f->type != NODE_OPERATOR)
+        return false;
+    for(c = ast_ChildGet(f, 0); c != NULL; c = c->next)
+        changed |= abs_reciprocal(c, x, pa, pb);
+    if(!isoptype(f, OP_ABS) || (!isoptype(ast_ChildGet(f, 0), OP_SEC) && !isoptype(ast_ChildGet(f, 0), OP_CSC)) || !has_symbol(f, x->op.symbol))
+        return changed;
+    mid = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, ast_Copy(pa), ast_Copy(pb)), ast_MakeInt(2));
+    if(mid == NULL || !float_at(ast_ChildGet(f, 0), x, mid, &v) || fabs(v) < 1e-9) {
+        ast_Cleanup(mid);
+        return changed;
+    }
+    ast_Cleanup(mid);
+    c = ast_Copy(ast_ChildGet(f, 0));
+    replace_node(f, v > 0 ? c : ast_MakeBinary(OP_MULT, ast_MakeInt(-1), c));
+    return true;
+}
+
 /*an integral from a to b with an |u| in it, a term or a constant multiple at a time, and a from b to a the other way round. true when e became that*/
 static bool abs_linear(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *lo = ast_ChildGet(e, 2), *hi = ast_ChildGet(e, 3), *sum, *c, *rest, *t;
@@ -618,6 +658,8 @@ bool eval_integral_nodes(pcas_ast_t *e) {
         replace_node(ast_ChildGet(e, 0), G);
         changed = true;
     }
+    if(ast_ChildLength(e) == 4 && abs_reciprocal(ast_ChildGet(e, 0), ast_ChildGet(e, 1), ast_ChildGet(e, 2), ast_ChildGet(e, 3)))
+        changed = true;
     if(ast_ChildLength(e) == 4 && (abs_linear(e) || abs_pieces(e))) {
         eval_integral_nodes(e); /*each piece on its own*/
         return true;
