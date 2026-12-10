@@ -53,7 +53,7 @@ SRCDIR  = src/engine
 OBJDIR  = build-pc/obj
 TARGET  = build-pc/fluxion
 
-SOURCES := $(wildcard $(SRCDIR)/*.c) $(wildcard $(SRCDIR)/*/*.c)
+SOURCES := $(wildcard $(SRCDIR)/*.c) $(wildcard $(SRCDIR)/*/*.c) $(wildcard $(SRCDIR)/*/*/*.c)
 OBJECTS := $(SOURCES:$(SRCDIR)/%.c=$(OBJDIR)/%.o)
 
 pc: $(TARGET) build-pc/fluxion-app build-pc/fluxion-desktop
@@ -203,7 +203,7 @@ else ifneq ($(filter $(NSPIRE_GOALS),$(MAKECMDGOALS)),)
 # the web build. screen_pc.c's framebuffer, store_pc.c's files and power_pc.c work as they are
 
 NSPIRE_FLAGS = -Os -Wall -Isrc/engine -Isrc -MMD -MP $(NO_FLAGS)
-NSPIRE_SOURCES := $(filter-out src/engine/pc/%,$(wildcard src/engine/*.c src/engine/*/*.c)) src/main.c \
+NSPIRE_SOURCES := $(filter-out src/engine/pc/%,$(wildcard src/engine/*.c src/engine/*/*.c src/engine/*/*/*.c)) src/main.c \
                   $(filter-out src/device/pc/keys_pc%.c src/device/pc/events_pc.c src/device/pc/window_pc.c src/device/web/web.c src/input/pc_input.c, \
                     $(wildcard src/render/*.c src/device/*/*.c src/input/*.c src/editor/*.c src/core/*.c src/core/commands/*.c src/core/commands/*/*.c src/shell/*.c))
 NSPIRE_OBJECTS := $(NSPIRE_SOURCES:src/%.c=build-nspire/%.o)
