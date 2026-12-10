@@ -269,7 +269,7 @@ bool fractions_to_bars_text(pcas_ast_t *e);
 bool fraction_ints(pcas_ast_t *e, mp_small *p, mp_small *q);
 /*Fluxion: is the symbol s anywhere in e*/
 bool has_symbol(const pcas_ast_t *e, Symbol s);
-/*Fluxion: the operator op anywhere in e (limit.c)*/
+/*Fluxion: the operator op anywhere in e (limit/far.c)*/
 bool has_operator(pcas_ast_t *e, OperatorType op);
 /*Fluxion: sinh, cosh and tanh as e powers, in place (integrate.c)*/
 void hyper_to_exp(pcas_ast_t *e);
