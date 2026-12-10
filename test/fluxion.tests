@@ -978,6 +978,12 @@ solve; sqrt(-2X)=3X+1; X; -4/9+7^(1/2)/9
 
 #integer logs come out exact
 simplify; log(1000)+logb(8,2); 6
+#ln of a fraction over a power of e
+simplify; ln(1/e); -1
+simplify; ln(sqrt(e)/e); -1/2
+simplify; ln(e^2/e^3); -1
+simplify; ln(2/e); ln(2)_1
+simplify; ln(X/e^3); ln(X)_3
 simplify; log(5)+logb(10,3); logb(10,3)+log(5)
 
 #fractions of fractions in a sum. eval only read the tops, (1+4/9)/2+1/9 came out 119/18

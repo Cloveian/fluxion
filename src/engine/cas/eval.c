@@ -1153,6 +1153,13 @@ static bool common_power(pcas_ast_t *a, pcas_ast_t *b, mp_small *i, mp_small *j)
     return false;
 }
 
+/*e, or e to a number: positive for sure*/
+static bool pure_e_power(pcas_ast_t *b) {
+    if(b->type == NODE_SYMBOL)
+        return b->op.symbol == SYM_EULER;
+    return isoptype(b, OP_POW) && ast_ChildGet(b, 0)->type == NODE_SYMBOL && ast_ChildGet(b, 0)->op.symbol == SYM_EULER && ast_ChildGet(b, 1)->type == NODE_NUMBER;
+}
+
 static bool eval_log(pcas_ast_t *e, unsigned short flags) {
     pcas_ast_t *base, *val;
     mp_small ci, cj;
@@ -1198,6 +1205,15 @@ static bool eval_log(pcas_ast_t *e, unsigned short flags) {
                             ));
             return true;
 
+        }
+
+        /*Fluxion: ln(1/e) is -1, ln(sqrt(e)/e) is -1/2. a fraction over a power of e is a difference of logs, a positive bottom crosses no branch*/
+        if(isoptype(val, OP_DIV) && base->type == NODE_SYMBOL && base->op.symbol == SYM_EULER && pure_e_power(ast_ChildGet(val, 1))) {
+            pcas_ast_t *den = ast_ChildGet(val, 1); /*the log of e to k is k*/
+
+            replace_node(e, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_LOG, ast_Copy(base), ast_Copy(ast_ChildGet(val, 0))),
+                                           ast_MakeBinary(OP_MULT, ast_MakeInt(-1), den->type == NODE_SYMBOL ? ast_MakeInt(1) : ast_Copy(ast_ChildGet(den, 1)))));
+            return true;
         }
 
         /*Fluxion: log(1000) = 3, logb(8,2) = 3, exact when it works out. walks
