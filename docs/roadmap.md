@@ -40,7 +40,7 @@
 - [x] Increasing / decreasing intervals, increasing(f,x)
 - [x] One-sided limits, a 4th argument of 1 or -1, limit(abs(x)/x,x,0,1)
 - [x] Limits that need the conjugate, sqrt(x^2+x) - x is 1/2
-- [x] A limit that doesn't exist says DNE (the two sides *dih*fer, or sin / cos of something growing keeps going round), sec / csc / cot limits and poles from one side (1/sin(x) from the right is ∞), a sin or cos times something going to 0 (x^2 cos(9/x) is 0)
+- [x] A limit that doesn't exist says DNE (the two sides *dih*fer, or sin / cos of something growing keeps going round, but x+sin(x) is still inf since the wave can't hold x back), sec / csc / cot limits and poles from one side (1/sin(x) from the right is ∞), a sin or cos times something going to 0 (x^2 cos(9/x) is 0)
 - [x] d/dx of an integral with x in a limit (the fundamental theorem), and a definite integral from a to a is 0
 - [x] Steps for limits at inf the paper way (*dih*vide by the top power, the conjugate, l'Hopital for inf/inf)
 - [x] More integrals: sqrt(1-x^2) and sqrt(x^2+1) forms, 1/(x^2+bx+c) with irrational roots, e^x sin(x), x atan(x), x^5 e^x, abs(x), sec and csc, tan^n, sec^n, sin^2 cos^2, int(x), ceil(x) and sign(x) between numbers (cut at the jumps). And x/(x^4+1), atan(x)/x^2, x^2 asin(x), x/sqrt(x+1), sqrt(x)/(1+x), sin(3x)cos(2x), 1/(1+sin(x)), 1/(2+cos(x)) and the rest of the fractions in sin and cos (t = tan(x/2)), tan^3 sec, (sin(x)+cos(x))^2, x/(x^2+2x+5)^2, x^2/(x^2+1)^2, sin(2x)/(1+cos(x)), e^x sin(x) cos(x), x e^x sin(x), cos(ln(x)). x^2/sqrt(x+1) and up, acos(x)^2. Left: atan(x)/x (no elementary answer).
@@ -72,7 +72,7 @@
 - [x] True / false for a bare equation or inequality, 23x=22x is false and says x = 1
 - [x] Percent. over 100 like the nspire, from the catalog (the 84 has no % key), ?!▸ on the nspire
 - [ ] Defining and calling functions like f(x)
-- [x] Domain and range. range(f,x) does pieces between holes and asymptotes, sine and cosine waves, tan and cot are all reals, periodic f with no holes (sin(x)cos(x), cos(x)^2-sin(x)) from the members of f' = 0, periodic f with poles (sec(x), tan(x)^2, 1/(1+sin(x))) per branch between holes, no x+sin(x) yet
+- [x] Domain and range. range(f,x) does pieces between holes and asymptotes, sine and cosine waves, tan and cot are all reals, periodic f with no holes (sin(x)cos(x), cos(x)^2-sin(x)) from the members of f' = 0, periodic f with poles (sec(x), tan(x)^2, 1/(1+sin(x))) per branch between holes, and a wave added to a term that runs off (x+sin(x)) is all reals
 - [x] Factoring with more than one variable (x²−y²)
 - [x] Nonlinear systems. two equations, two letters, by substitution
 - [x] Cubics with no rational root

@@ -647,13 +647,17 @@ static int far_gap(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
 
 static int far_sum(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     pcas_ast_t *c, *cv, *sum = ast_MakeOperator(OP_ADD);
-    bool up = false, down = false;
+    bool up = false, down = false, wave = false;
     int f;
 
     if(sum == NULL)
         return FAR_NONE;
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next) {
         f = limit_far(c, var, &cv, tries);
+        if(f == FAR_NONE && bounded(c, var)) { /*x + sin(x), the wave never settles but x runs off past it*/
+            wave = true;
+            continue;
+        }
         if(f == FAR_NONE) {
             ast_Cleanup(sum);
             return FAR_NONE;
@@ -662,6 +666,10 @@ static int far_sum(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
             ast_ChildAppend(sum, cv);
         up |= f == FAR_UP;
         down |= f == FAR_DOWN;
+    }
+    if(wave && (up == down)) { /*nothing runs off, or both ways: no telling*/
+        ast_Cleanup(sum);
+        return FAR_NONE;
     }
     if(up || down) {
         ast_Cleanup(sum);

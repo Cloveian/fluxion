@@ -1124,6 +1124,12 @@ simplify; limit(1/(X_tan(X)),X,0,-1); inf
 simplify; limit(1/(X_sin(X)),X,0,1); inf
 simplify; limit(1/(X_sin(X)),X,0); dne
 simplify; limit(sin(1/X)/(1/X_sin(1/X)),X,inf); inf
+simplify; limit(X+sin(X),X,inf); inf
+simplify; limit(X+sin(X),X,-inf); -inf
+simplify; limit(2X+cos(X),X,inf); inf
+simplify; limit(-X+2sin(X),X,inf); -inf
+simplify; limit(ln(X)+cos(X),X,inf); inf
+simplify; limit(sin(X)+cos(X),X,inf); limit(sin(X)+cos(X),X,inf)
 simplify; limit((tan(X)/X)^(1/X^2),X,0); 3roote
 simplify; limit(ln(2^X+3^X)/X,X,inf); ln(3)
 simplify; limit((2^X+3^X)^(1/X),X,inf); 3

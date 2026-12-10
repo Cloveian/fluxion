@@ -577,6 +577,10 @@ answer: Y?0
 answer: Y?((1)/(2))
 == solve(csc(x)cot(x)=0,x)
 answer: X=Npi+((pi)/(2))
+== range(x+sin(x))
+answer: ALL reALS
+== range(sinh(x))
+answer: ALL reALS
 == range(sin(x)cos(x))
 answer: ((-1)/(2))?Y?((1)/(2))
 == range(cos(x)^2-sin(x))

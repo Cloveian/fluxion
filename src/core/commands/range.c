@@ -354,6 +354,28 @@ static pcas_ast_t *member_value(pcas_ast_t *f, Symbol var, pcas_ast_t *r, int k,
     return v;
 }
 
+/* f with no holes or ends anywhere that runs to +inf one way and -inf the other (x + sin(x)): it takes every value in between */
+static bool both_infinities(pcas_ast_t *f, Symbol var) {
+    pcas_ast_t *inf = ast_MakeSymbol(SYM_INF), *minf = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeSymbol(SYM_INF)), *up, *down;
+    domain_t dom;
+    bool ok = domain(f, var, &dom);
+    int s, t;
+
+    if(ok) {
+        ok = !dom.empty && dom.nholes == 0 && dom.lower == NULL && dom.upper == NULL && !dom.partial;
+        domain_free(&dom);
+    }
+    up = ok && inf != NULL ? limit_at(f, var, inf, 0) : NULL;
+    down = ok && minf != NULL && up != NULL ? limit_at(f, var, minf, 0) : NULL;
+    s = up != NULL ? inf_sign(up) : 0;
+    t = down != NULL ? inf_sign(down) : 0;
+    ast_Cleanup(up);
+    ast_Cleanup(down);
+    ast_Cleanup(inf);
+    ast_Cleanup(minf);
+    return s * t < 0;
+}
+
 /* periodic f with no holes (sin(x)cos(x)): lowest and highest f over the members of f' = 0 families, both reached. *s untouched when false */
 static bool periodic_span(pcas_ast_t *f, Symbol var, span_t *s) {
     pcas_ast_t *d = derive(f, var, 1), *roots[SOLVE_MAX] = { NULL }, *vals[SOLVE_MAX * 4] = { NULL }, *v;
@@ -608,6 +630,11 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
         return NULL;
     }
     if(periodic_span(f, var, &spans[0])) {
+        *out = union_ans(spans, 1, false);
+        return NULL;
+    }
+    if(both_infinities(f, var)) {
+        memset(&spans[0], 0, sizeof spans[0]); /*no ends, all reals*/
         *out = union_ans(spans, 1, false);
         return NULL;
     }
