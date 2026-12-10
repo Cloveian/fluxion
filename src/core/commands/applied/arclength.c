@@ -21,6 +21,17 @@ static bool sample_between(pcas_ast_t *f, Symbol var, pcas_ast_t *a, pcas_ast_t 
     return ok;
 }
 
+/* the integral node still has no answer once it's worked out, e itself isn't touched */
+static bool stays_integral(pcas_ast_t *e) {
+    pcas_ast_t *t = ast_Copy(e);
+    bool stays;
+
+    simplify(t, SIMP_ALL);
+    stays = has_operator(t, OP_INTEGRAL);
+    ast_Cleanup(t);
+    return stays;
+}
+
 /* abs(u) with a letter in it becomes u or -u when u keeps one sign on [a, b] */
 static void drop_abs(pcas_ast_t *e, Symbol var, pcas_ast_t *a, pcas_ast_t *b) {
     pcas_ast_t *c, *u;
@@ -131,6 +142,26 @@ static ans_t *applied_curve_length(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, 
     drop_abs(root, var, a, b);
     e = surface ? ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeSymbol(SYM_PI)), ast_MakeBinary(OP_MULT, ast_Copy(f), root)) : root;
     e = applied_integral_of(e, var, a, b);
+    /* f >= 0 here so f sqrt(1 + f'^2) = sqrt(f^2 + f^2 f'^2), sqrt(x) sqrt(1 + 1/(4x)) becomes sqrt(x + 1/4) */
+    if(surface && e != NULL && stays_integral(e)) {
+        pcas_ast_t *g = derive(f, var, 1), *merged = NULL;
+
+        if(g != NULL)
+            merged = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeSymbol(SYM_PI)),
+                                    ast_MakeBinary(OP_POW, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_Copy(f), ast_MakeInt(2)), ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_POW, ast_Copy(f), ast_MakeInt(2)), ast_MakeBinary(OP_POW, g, ast_MakeInt(2)))),
+                                                   ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(2))));
+        if(merged != NULL) {
+            expand(merged, EXP_ALL);
+            simplify(merged, SIMP_ALL);
+            merged = applied_integral_of(merged, var, a, b);
+        }
+        if(merged != NULL && !stays_integral(merged)) {
+            ast_Cleanup(e);
+            e = merged;
+        } else {
+            ast_Cleanup(merged);
+        }
+    }
     if(applied_rec != NULL && applied_rec->n == 0 && steps_command(STEPS_DERIV, f, NULL, 0, var, applied_rec)) {
         steps_rule(&applied_rec->line[applied_rec->n - 1], surface ? "S = int 2 pi f sqrt(1 + f'^2) dx" : "L = int sqrt(1 + f'^2) dx");
         applied_rec_base = applied_rec->n;
