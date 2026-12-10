@@ -361,6 +361,8 @@ answer: sum =-18
 answer: sum =-12
 == area(x,x^2,0<=x<=1)
 answer: area =((1)/(6))
+== area(e^x,x+1,0<=x<=1)
+answer: area =((-5+2e)/(2))
 == average(x^2,0<=x<=3)
 answer: average =3
 == absolute(x^3-3x,-2<=x<=3)

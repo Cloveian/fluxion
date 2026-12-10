@@ -66,6 +66,22 @@ static void area_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *d, 
     ast_Cleanup(x);
 }
 
+/* d has one sign over [lo, hi] at 41 points, for when solve gives up on d = 0 (e^x - x - 1). two crossings between the same neighbours get through */
+static bool one_sign(pcas_ast_t *d, Symbol var, double lo, double hi) {
+    pcas_ast_t *x = ast_MakeSymbol(var);
+    double v;
+    bool pos = false, neg = false, ok = x != NULL;
+    int i;
+
+    for(i = 0; i <= 40 && ok; i++) {
+        ok = number_at(d, x, lo + (hi - lo) * i / 40, &v);
+        pos = pos || v > 1e-9;
+        neg = neg || v < -1e-9;
+    }
+    ast_Cleanup(x);
+    return ok && !(pos && neg);
+}
+
 /* between f and g from a to b, or from where they cross when there's no a and b */
 static ans_t *applied_area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast_t *b, Symbol var, const char **message) {
     pcas_ast_t *d, *roots[SOLVE_MAX] = { NULL }, *edge[SOLVE_MAX + 2], *total = NULL;
@@ -84,6 +100,8 @@ static ans_t *applied_area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast
     d = minus(ast_Copy(f), ast_Copy(g));
     simplify(d, SIMP_ALL);
     n = applied_roots_between(d, var, a != NULL, lo, hi, roots);
+    if(n == SOLVE_UNKNOWN && a != NULL && one_sign(d, var, lo, hi))
+        n = 0;
     if(n == SOLVE_ALL) {
         *message = "f = g";
     } else if(n < 0) {
