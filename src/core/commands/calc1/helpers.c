@@ -89,6 +89,38 @@ int calc1_zeros_of(pcas_ast_t *f, Symbol var, pcas_ast_t **roots, const char **m
     return n;
 }
 
+/* e with N = n as a number, false when it isn't one */
+static bool family_at(pcas_ast_t *e, int n, double *v) {
+    pcas_ast_t *c = ast_Copy(e), *nv = ast_MakeSymbol(SYM_N), *to = ast_MakeInt(n);
+    bool ok = false;
+
+    if(c != NULL && nv != NULL && to != NULL) {
+        substitute(c, nv, to);
+        ok = approx_double(c, v);
+    }
+    ast_Cleanup(c);
+    ast_Cleanup(nv);
+    ast_Cleanup(to);
+    return ok;
+}
+
+/* q at N = 0, 1, 2 is each some p at N -16..16, so q is already inside p (N pi/2 in N pi/4) */
+static bool same_family(pcas_ast_t *p, pcas_ast_t *q) {
+    double a, b;
+    int n, m;
+    bool found;
+
+    for(n = 0; n < 3; n++) {
+        if(!family_at(q, n, &b))
+            return false;
+        for(m = -16, found = false; m <= 16 && !found; m++)
+            found = family_at(p, m, &a) && fabs(a - b) <= 1e-6 * (1 + fabs(a));
+        if(!found)
+            return false;
+    }
+    return true;
+}
+
 /* holes of d (a *dih*rivative of f) that f is defined at, |x| and x^(2/3) at 0, put in roots in order. new count back */
 int calc1_add_holes(pcas_ast_t *f, pcas_ast_t *d, Symbol var, pcas_ast_t **roots, int k) {
     domain_t dom;
@@ -102,7 +134,29 @@ int calc1_add_holes(pcas_ast_t *f, pcas_ast_t *d, Symbol var, pcas_ast_t **roots
         return k;
     }
     for(i = 0; i < dom.nholes && k < SOLVE_MAX; i++) {
-        if(has_symbol(dom.holes[i], SYM_N) || !approx_double(dom.holes[i], &h))
+        if(has_symbol(dom.holes[i], SYM_N)) { /* a family, |sin(x)| at N pi. f has to be defined at its N = 0 member */
+            pcas_ast_t *zero = ast_MakeInt(0), *at = ast_Copy(dom.holes[i]), *nv = ast_MakeSymbol(SYM_N);
+
+            seen = at == NULL || zero == NULL || nv == NULL;
+            if(!seen) {
+                substitute(at, nv, zero);
+                simplify(at, SIMP_ALL);
+                seen = !approx_double(at, &h) || !defined_across(f, x, at, at);
+            }
+            for(j = 0; j < k && !seen; j++)
+                seen = has_symbol(roots[j], SYM_N) && same_family(roots[j], dom.holes[i]);
+            if(!seen) {
+                for(p = k; p > 0 && family_at(roots[p - 1], 0, &r) && r > h; p--) /* in by where it starts */
+                    roots[p] = roots[p - 1];
+                roots[p] = ast_Copy(dom.holes[i]);
+                k++;
+            }
+            ast_Cleanup(zero);
+            ast_Cleanup(at);
+            ast_Cleanup(nv);
+            continue;
+        }
+        if(!approx_double(dom.holes[i], &h))
             continue;
         seen = !defined_across(f, x, dom.holes[i], dom.holes[i]); /* 1/x and x ln(x) have nothing at 0 */
         for(j = 0; j < k && !seen; j++)

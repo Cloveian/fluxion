@@ -1517,7 +1517,7 @@ static bool family_turn(pcas_ast_t *t, mp_small *k) {
 }
 
 /*Fluxion: sin(2Npi + r) is sin(r), tan(Npi + r) is tan(r), N a whole number. the turns come off the sum (the odd ones for sin and cos flip the sign, those stay)*/
-static bool family_turns(pcas_ast_t *e) {
+static bool drop_family_turns(pcas_ast_t *e) {
     pcas_ast_t *arg, *c, *next, *gone;
     mp_small k;
     bool half = isoptype(e, OP_TAN) || isoptype(e, OP_COT), changed = false;
@@ -1526,7 +1526,7 @@ static bool family_turns(pcas_ast_t *e) {
         return false;
     arg = ast_ChildGet(e, 0);
     if(family_turn(arg, &k)) { /*the whole argument, sin(2Npi)*/
-        if(half || k % 2 == 0) {
+        if(half || k % 2 == 0 || isoptype(e, OP_SIN)) { /*sin(Npi) is 0 too, cos(Npi) is the sign (-1)^N and stays*/
             replace_node(arg, ast_MakeInt(0));
             return true;
         }
@@ -1557,7 +1557,7 @@ static bool periodic_tree(pcas_ast_t *e) {
         return false;
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
         changed |= periodic_tree(c);
-    changed |= family_turns(e);
+    changed |= drop_family_turns(e);
     if(periodic_op(e) && pi_and_numbers(ast_ChildGet(e, 0)))
         while(!pcas_check() && simplify_periodic(e))
             changed = true;

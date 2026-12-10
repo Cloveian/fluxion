@@ -1326,7 +1326,9 @@ simplify; sin(2Npi); 0
 simplify; cos(2Npi); 1
 simplify; cos(2Npi+pi/3); 1/2
 simplify; tan(Npi+pi/4); 1
-simplify; sin(Npi); sin(Npi)
+simplify; sin(Npi); 0
+simplify; sin(3Npi); 0
+simplify; cos(Npi); cos(Npi)
 simplify; sin(2Npi+pi)+X; X
 simplify; sqrt(1+sinh(X)^2); cosh(X)
 simplify; 1+sinh(X)^2+X; X+cosh(X)^2
