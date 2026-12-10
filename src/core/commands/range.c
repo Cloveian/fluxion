@@ -4,6 +4,7 @@
 
 #include "core/core.h"
 #include "core/commands/ineq.h"
+#include "core/commands/calc1.h"
 #include "core/args.h"
 #include "core/numval.h"
 
@@ -97,6 +98,8 @@ static int turning(pcas_ast_t *f, Symbol var, pcas_ast_t **xs) {
     ast_ChildAppend(d, ast_MakeSymbol(var));
     simplify(d, SIMP_ALL);
     n = solve(d, var, xs);
+    if(n >= 0 && !pcas_cancelled)
+        n = calc1_add_holes(f, d, var, xs, n); /* |x| turns at 0 */
     ast_Cleanup(d);
     return n;
 }
@@ -125,12 +128,13 @@ static bool end_of(pcas_ast_t *f, pcas_ast_t *flat, Symbol var, const asym_t *a,
            asymptote anyway). doubling, not 10x, so e^x doesn't overflow a float */
         float p = num_at(f, var, far), q = num_at(f, var, 2 * far), r = num_at(f, var, 4 * far);
         float d1 = fabsf(q) - fabsf(p), d2 = fabsf(r) - fabsf(q);
+        pcas_ast_t *end = a->horiz != NULL ? a->horiz : far < 0 ? a->left : a->right; /* atan heads for -pi/2 one way and pi/2 the other */
 
-        if(a->horiz != NULL) { /* only heads there out at the end, so hit stays false. a turning point can still land on it */
-            if(!decimal(a->horiz, &y->y))
+        if(end != NULL) { /* only heads there out at the end, so hit stays false. a turning point can still land on it */
+            if(!decimal(end, &y->y))
                 return false;
-            y->v = ast_Copy(a->horiz);
-        } else if(!isnan(p) && !isnan(q) && !isnan(r) && d1 > 0 && d2 >= d1 / 2 && (r > 0) == (q > 0)) {
+            y->v = ast_Copy(end);
+        } else if(!isnan(p) && !isnan(q) && !isnan(r) && d1 > 0 && d2 >= d1 * 0.75F && (r > 0) == (q > 0)) { /* a 1/x tail halves its step, 1/sqrt(x) is 0.7, log keeps 1 */
             y->inf = r > 0 ? 1 : -1;
         } else if(!isnan(r) && fabsf(r) < 1e-4F && fabsf(r) < fabsf(q) && fabsf(q) < fabsf(p)) {
             /* dying off to 0, e^x on the left. asym has these as left / right, only horiz is read here */

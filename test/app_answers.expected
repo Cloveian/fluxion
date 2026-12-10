@@ -511,6 +511,16 @@ message: roots: need two
 answer: -1?Y?1
 == range(3cos(2x+1)-2)
 answer: -5?Y?1
+== range(atan(x))
+answer: ((-pi)/(2))<Y<((pi)/(2))
+== range(2^x+1)
+answer: Y>1
+== range(abs(x)-3)
+answer: Y?-3
+== range(tanh(x))
+answer: -1<Y<1
+== range(e^x/(e^x+1))
+answer: 0<Y<1
 == radius((-1)^k*x^k/sqrt(k),k,x,1)
 answer: radius1
 answer: CENTre0

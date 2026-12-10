@@ -18,6 +18,9 @@ pcas_ast_t *slope_at(pcas_ast_t *f, Symbol var, pcas_ast_t *a, const char **mess
 /* f with v put in for var, worked out */
 pcas_ast_t *value_at(pcas_ast_t *f, Symbol var, pcas_ast_t *v);
 
+/* the holes of d (a derivative of f) that f is defined at, |x| and x^(2/3) at 0, put in roots in order. new count back */
+int calc1_add_holes(pcas_ast_t *f, pcas_ast_t *d, Symbol var, pcas_ast_t **roots, int k);
+
 /* var -> a from one side (-1 or 1), worked out. a limit node when it doesn't come out */
 pcas_ast_t *limit_at(pcas_ast_t *f, Symbol var, pcas_ast_t *a, int side);
 
