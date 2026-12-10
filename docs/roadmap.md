@@ -62,7 +62,7 @@
 ## later
 
 - [x] Long answers wrap at the + and - onto lines (layout_wrapped). a wide answer that isn't a sum (a long fraction) is read by stepping into it, the view follows the cursor. still open: scroll without browsing
-- [x] Inequalities. solve with < > ≤ ≥, sign chart. no trig ones yet
+- [x] Inequalities. solve with < > ≤ ≥, sign chart, with one ln or sqrt in it too (ln(x)<1 is 0 < x < e). no trig ones yet
 - [x] Slope, distance and midpoint commands
 - [x] Parallel and perpendicular lines
 - [ ] Transformations

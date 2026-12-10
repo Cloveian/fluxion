@@ -25,7 +25,28 @@ typedef struct {
     pcas_ast_t *at; /* exact, for the answer */
     float x; /* for sorting and picking test points */
     bool hole;
+    bool bound; /* a closed end of the domain, in or out by f's own sign there */
 } edge_t;
+
+/* an edge at x, or the one already there with hole added. *root goes into the list (and becomes NULL) when it's new. the index, -1 when the list is full */
+static int push_edge(edge_t *edges, int *n, pcas_ast_t **root, float x, bool hole) {
+    int k;
+
+    for(k = 0; k < *n && fabsf(edges[k].x - x) > 1e-6F * (1 + fabsf(x)); k++)
+        ;
+    if(k < *n) {
+        edges[k].hole |= hole; /* x/x, top and bottom both 0, still a hole */
+        return k;
+    }
+    if(*n == EDGES_MAX)
+        return -1;
+    edges[*n].at = *root;
+    edges[*n].x = x;
+    edges[*n].hole = hole;
+    edges[*n].bound = false;
+    *root = NULL;
+    return (*n)++;
+}
 
 /* the real roots of e = 0 as edges, a root already there just gets hole added.
    false when solve gives up or a root isn't a plain number (a trig family with
@@ -48,28 +69,63 @@ static bool add_roots(pcas_ast_t *e, Symbol var, bool hole, edge_t *edges, int *
         ast_Cleanup(d);
         if(!ok)
             break;
-
-        for(k = 0; k < *n && fabsf(edges[k].x - x) > 1e-6F * (1 + fabsf(x)); k++)
-            ;
-        if(k < *n) {
-            edges[k].hole |= hole; /* x/x, top and bottom both 0, still a hole */
-            continue;
-        }
-        if(*n == EDGES_MAX) {
-            ok = false;
-            break;
-        }
-        edges[*n].at = roots[i];
-        edges[*n].x = x;
-        edges[*n].hole = hole;
-        roots[i] = NULL;
-        (*n)++;
+        k = push_edge(edges, n, &roots[i], x, hole);
+        ok = k >= 0;
     }
 
     for(i = 0; i < got; i++)
         if(roots[i] != NULL)
             ast_Cleanup(roots[i]);
     return ok;
+}
+
+static int restrictions(pcas_ast_t *e, Symbol var, pcas_ast_t **u, char *rel);
+
+/* domain ends and holes as edges, a closed end in or out by f's own sign. one ln / root: the roots of its inside are edges too, and *undef says a gap f isn't a number in is outside (ln(x^2) at 0) */
+static void domain_edges(pcas_ast_t *f, Symbol var, edge_t *edges, int *n, bool *has_lo, float *lof, bool *has_hi, float *hif, bool *undef) {
+    domain_t d;
+    pcas_ast_t *p, *u = NULL;
+    char rel = '>';
+    float x;
+    int i, k;
+
+    if(!domain(f, var, &d)) {
+        domain_free(&d);
+        return;
+    }
+    if(d.partial && d.lower == NULL && d.upper == NULL && !d.empty && restrictions(f, var, &u, &rel) == 1) {
+        if(add_roots(u, var, rel != CH_GE, edges, n)) {
+            for(i = 0; i < *n && rel == CH_GE; i++) /* sqrt(u) is fine where u is 0, f's own sign says if it counts */
+                if(fabsf(num_at(u, var, edges[i].x)) < 1e-4F * (1 + fabsf(edges[i].x)))
+                    edges[i].bound = true;
+            *undef = true;
+        }
+    }
+    for(i = 0; !d.empty && i < 2 + d.nholes && !pcas_cancelled; i++) {
+        p = i == 0 ? d.lower : i == 1 ? d.upper : d.holes[i - 2];
+        if(p == NULL || has_symbol(p, SYM_N))
+            continue;
+        p = ast_Copy(p);
+        approx(p);
+        if(!num_float(p, &x) || !isfinite(x)) {
+            ast_Cleanup(p);
+            continue;
+        }
+        ast_Cleanup(p);
+        p = ast_Copy(i == 0 ? d.lower : i == 1 ? d.upper : d.holes[i - 2]);
+        k = push_edge(edges, n, &p, x, i >= 2 || (i == 0 ? d.lower_open : d.upper_open));
+        ast_Cleanup(p); /* NULL when it went in */
+        if(k >= 0 && i < 2 && !(i == 0 ? d.lower_open : d.upper_open))
+            edges[k].bound = true;
+        if(i == 0) {
+            *has_lo = true;
+            *lof = x;
+        } else if(i == 1) {
+            *has_hi = true;
+            *hif = x;
+        }
+    }
+    domain_free(&d);
 }
 
 static int by_x(const void *a, const void *b) {
@@ -181,16 +237,32 @@ ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
               || (bottom != NULL && has_symbol(bottom, var) && !add_roots(bottom, var, true, edges, &n))) {
         fail = "no solution";
     } else {
+        float lof = 0, hif = 0;
+        bool has_lo = false, has_hi = false, undef = false;
+
+        domain_edges(g, var, edges, &n, &has_lo, &lof, &has_hi, &hif, &undef);
         qsort(edges, (size_t)n, sizeof *edges, by_x);
         for(i = 0; i <= n && fail == NULL; i++) {
-            int s = sign_at(g, var, test_point(edges, n, i));
+            float t = test_point(edges, n, i);
+            int s = sign_at(g, var, t);
 
+            if(s == 2 && (undef || (has_lo && t < lof) || (has_hi && t > hif))) { /* ln(x) < 1 left of 0 isn't a number, and isn't an answer */
+                gap[i] = false;
+                continue;
+            }
             if(s == 2)
                 fail = "sign: undecided";
             gap[i] = wanted(s, rel);
         }
-        for(i = 0; i < n; i++)
-            edge[i] = (rel == CH_LE || rel == CH_GE) && !edges[i].hole;
+        for(i = 0; i < n; i++) {
+            if(edges[i].bound) { /* sqrt(x) >= 0 at 0 is in, sqrt(x) > 0 isn't */
+                int s = sign_at(g, var, edges[i].x);
+
+                edge[i] = s != 2 && (wanted(s, rel) || (s == 0 && (rel == CH_LE || rel == CH_GE)));
+            } else {
+                edge[i] = (rel == CH_LE || rel == CH_GE) && !edges[i].hole;
+            }
+        }
     }
 
     /* each run of true bits in a row is one piece of the answer. a run starting

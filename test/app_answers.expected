@@ -582,3 +582,17 @@ answer: inflectION(0,0)
 message: no inflection points
 == inflect((x^2+1)/x)
 message: no inflection points
+== solve(ln(x)<1,x)
+answer: 0<X<e
+== solve(sqrt(x)>x,x)
+answer: 0<X<1
+== solve(ln(x^2)>0,x)
+answer: X<-1
+answer: OR
+answer: X>1
+== solve(sqrt(x^2-4)<=0,x)
+answer: X=-2
+answer: OR
+answer: X=2
+== solve(ln(x-2)>=1,x)
+answer: X?2+e
