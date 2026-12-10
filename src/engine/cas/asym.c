@@ -198,7 +198,9 @@ bool asym(pcas_ast_t *f, Symbol var, asym_t *out) {
         return false;
     }
     for(i = 0; i < n; i++) {
-        if(has_symbol(zeros[i], SYM_N)) { /*a whole family, family_holes judges those*/
+        if(has_symbol(zeros[i], SYM_IMAG)) { /*sqrt(x^2+1) is 0 at x = i, not a line on the real plane*/
+            ast_Cleanup(zeros[i]);
+        } else if(has_symbol(zeros[i], SYM_N)) { /*a whole family, family_holes judges those*/
             ast_Cleanup(zeros[i]);
             families = true;
         } else if(mult_at(top, var, zeros[i]) >= mult_at(bot, var, zeros[i])) {

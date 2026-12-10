@@ -164,6 +164,8 @@ answer: HORIZONTALY=0
 answer: VERTICALX=Npi+((pi)/(2))
 == asym(1/cos(x),x)
 answer: VERTICALX=Npi+((pi)/(2))
+== asym(x/sqrt(x^2+1),x)
+answer: HORIZONTALY=-1,1
 == domain(x^2/sqrt(x^4+7),x)
 answer: ALL reALS
 == piecewise(1-x^2,x<=0,2x+1,x>0,x=-6)

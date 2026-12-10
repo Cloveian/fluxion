@@ -69,6 +69,7 @@ asym(9e^x/(e^x-5),x)
 asym(sin(x)/x,x)
 asym(tan(x),x)
 asym(1/cos(x),x)
+asym(x/sqrt(x^2+1),x)
 domain(x^2/sqrt(x^4+7),x)
 # a piecewise one where the piece changes: the limits from each side and what kind of break it is
 piecewise(1-x^2,x<=0,2x+1,x>0,x=-6)
