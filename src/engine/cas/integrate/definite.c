@@ -164,7 +164,14 @@ bool defined_across(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_t *pb
     bool ok;
     int i;
 
-    if(!approx_double(pa, &a) || !approx_double(pb, &b) || !domain(f, x->op.symbol, &d))
+    if(inf_sign(pa) != 0 || inf_sign(pb) != 0)
+        return false;
+    if(!approx_double(pa, &a) || !approx_double(pb, &b)) { /*letter in a bound, ok when f is defined everywhere (x^2 from 0 to t)*/
+        ok = domain(f, x->op.symbol, &d) && !d.empty && !d.partial && d.lower == NULL && d.upper == NULL && d.nholes == 0;
+        domain_free(&d);
+        return ok;
+    }
+    if(!domain(f, x->op.symbol, &d))
         return false;
     if(a > b) {
         t = a;
