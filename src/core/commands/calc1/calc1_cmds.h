@@ -31,6 +31,8 @@ extern const calc1_cmd_t calc1_tangent_cmd, calc1_critical_cmd, calc1_extrema_cm
 
 /* the roots of f = 0 and how many, a message when there's no list of them */
 int calc1_zeros_of(pcas_ast_t *f, Symbol var, pcas_ast_t **roots, const char **message);
+/* holes of d = f' that f is defined at, added to roots in order, returns the new count */
+int calc1_add_holes(pcas_ast_t *f, pcas_ast_t *d, Symbol var, pcas_ast_t **roots, int k);
 
 /* the points where f' = 0 and changes sign (f'' for inflection), a line each */
 ans_t *calc1_turning_points(pcas_ast_t *f, Symbol var, bool inflection, const char **message);

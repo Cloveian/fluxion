@@ -199,15 +199,15 @@ IF_NORMAL(ITEM(it_normal, "normal", "normal", ITEM_COMMAND, "normal($)", HAVE_YE
      "normal(f, x=a). line across the tangent at a")
 )
 IF_CRITICAL(ITEM(it_critical, "critical", "critical", ITEM_COMMAND, "critical($)", HAVE_PARTLY,
-     "where f' = 0, real ones, as far as solve gets",
+     "where f' = 0 or isn't there, real ones, as far as solve gets",
      "critical(f [,x]). where the slope is 0")
 )
 IF_EXTREMA(ITEM(it_extrema, "extrema", "extrema", ITEM_COMMAND, "extrema($)", HAVE_PARTLY,
-     "f' = 0 and changes sign, max or min",
+     "f' = 0 or isn't there, and changes sign, max or min",
      "extrema(f [,x]). turning points, max and min")
 )
 IF_INFLECT(ITEM(it_inflect, "inflect", "inflect", ITEM_COMMAND, "inflect($)", HAVE_PARTLY,
-     "f'' = 0 and changes sign",
+     "f'' = 0 or isn't there, and changes sign",
      "inflect(f [,x]). where the bending changes sign")
 )
 IF_INCREASING(ITEM(it_increasing, "increasing", "increasing", ITEM_COMMAND, "increasing($)", HAVE_PARTLY,

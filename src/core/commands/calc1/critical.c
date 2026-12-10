@@ -13,6 +13,8 @@ static ans_t *critical_calc(calc1_job_t *j) {
     ans_t *out = NULL;
     int k = d != NULL ? calc1_zeros_of(d, j->var, roots, j->message) : 0, i;
 
+    if(k >= 0 && d != NULL && !pcas_cancelled)
+        k = calc1_add_holes(j->a[0], d, j->var, roots, k);
     if(k > 0)
         out = solutions_ans(j->shown, roots, k);
     else if(k == 0 && *j->message == NULL && d != NULL)

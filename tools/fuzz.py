@@ -381,11 +381,14 @@ def turning_check(f, lines, inflection):
             fx, dx = fval(f, xv), fval(d, xv)
         if yv is None or fx is None or far(fx, yv):
             return f"{text}: f there is {fx}"
-        if dx is None or abs(dx) > 1e-6:
+        if dx is not None and abs(dx) > 1e-6:  # no slope at all (|x| at 0) is a turn too, the sign check below
             return f"{text}: the slope there is {dx}"
+        if dx is None and turn_kind(d, xv, inflection) is None:  # sympy gives x^(2/3) a complex value left of 0, nothing to judge by
+            return "skip"
         if turn_kind(d, xv, inflection) != m.group(1).lower():
             return f"{text}: it's {turn_kind(d, xv, inflection)} there"
-        got.append(round(xv, 6))
+        if dx is not None:
+            got.append(round(xv, 6))
     truth = sp.solveset(d, X, sp.S.Reals)
     if not isinstance(truth, sp.FiniteSet):
         return None

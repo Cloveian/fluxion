@@ -38,6 +38,8 @@ ans_t *calc1_turning_points(pcas_ast_t *f, Symbol var, bool inflection, const ch
     if(d == NULL)
         return NULL;
     n = calc1_zeros_of(d, var, roots, message);
+    if(n >= 0 && !pcas_cancelled)
+        n = calc1_add_holes(f, d, var, roots, n); /* |x| turns at 0 where f' isn't 0 */
     if(n > 0) {
         col = ans_col(0);
         for(i = 0; i < n && !pcas_cancelled; i++) {

@@ -88,6 +88,36 @@ int calc1_zeros_of(pcas_ast_t *f, Symbol var, pcas_ast_t **roots, const char **m
     return n;
 }
 
+/* holes of d (a *dih*rivative of f) that f is defined at, |x| and x^(2/3) at 0, put in roots in order. new count back */
+int calc1_add_holes(pcas_ast_t *f, pcas_ast_t *d, Symbol var, pcas_ast_t **roots, int k) {
+    domain_t dom;
+    pcas_ast_t *x = ast_MakeSymbol(var);
+    double h, r;
+    int i, j, p;
+    bool seen;
+
+    if(x == NULL || !domain(d, var, &dom)) {
+        ast_Cleanup(x);
+        return k;
+    }
+    for(i = 0; i < dom.nholes && k < SOLVE_MAX; i++) {
+        if(has_symbol(dom.holes[i], SYM_N) || !approx_double(dom.holes[i], &h))
+            continue;
+        seen = !defined_across(f, x, dom.holes[i], dom.holes[i]); /* 1/x and x ln(x) have nothing at 0 */
+        for(j = 0; j < k && !seen; j++)
+            seen = approx_double(roots[j], &r) && fabs(r - h) < 1e-9;
+        if(seen)
+            continue;
+        for(p = k; p > 0 && approx_double(roots[p - 1], &r) && r > h; p--)
+            roots[p] = roots[p - 1];
+        roots[p] = ast_Copy(dom.holes[i]);
+        k++;
+    }
+    ast_Cleanup(x);
+    domain_free(&dom);
+    return k;
+}
+
 /* f'(a) worked out. NULL on oom, or with a message when f or f' is undefined at a */
 pcas_ast_t *slope_at(pcas_ast_t *f, Symbol var, pcas_ast_t *a, const char **message) {
     pcas_ast_t *d = derive(f, var, 1), *m;
