@@ -302,6 +302,93 @@ static bool eval_div_mult(pcas_ast_t *num, pcas_ast_t *den, unsigned short flags
     return changed;
 }
 
+#define PAIRS_MAX 8
+
+/* the factorial in k! or (k!)^n, *n the power (NULL for 1). NULL when f is neither */
+static pcas_ast_t *factorial_in(pcas_ast_t *f, pcas_ast_t **n) {
+    *n = NULL;
+    if(isoptype(f, OP_FACTORIAL))
+        return f;
+    if(isoptype(f, OP_POW) && isoptype(ast_ChildGet(f, 0), OP_FACTORIAL)) {
+        *n = ast_ChildGet(f, 1);
+        return ast_ChildGet(f, 0);
+    }
+    return NULL;
+}
+
+/* the factors of a product, or the one thing. how many (0 for too many) */
+static int factors_of(pcas_ast_t *p, pcas_ast_t **out) {
+    pcas_ast_t *c;
+    int n = 0;
+
+    if(!isoptype(p, OP_MULT)) {
+        out[0] = p;
+        return 1;
+    }
+    for(c = ast_ChildGet(p, 0); c != NULL; c = c->next) {
+        if(n == PAIRS_MAX)
+            return 0;
+        out[n++] = c;
+    }
+    return n;
+}
+
+/* a product of these, or the one, or 1 */
+static pcas_ast_t *product_of(pcas_ast_t **f, int n) {
+    pcas_ast_t *p;
+    int i;
+
+    if(n == 0)
+        return ast_MakeInt(1);
+    if(n == 1)
+        return f[0];
+    p = ast_MakeOperator(OP_MULT);
+    for(i = 0; i < n; i++)
+        ast_ChildAppend(p, f[i]);
+    return p;
+}
+
+/* ((k+1)!)^2 (2k)! / ((k!)^2 (2k+2)!) cancels the factorial pairs whose arguments are a few apart, (k+1)^2 / ((2k+1)(2k+2)). false when nothing pairs up */
+static bool factorial_pairs(pcas_ast_t *e, pcas_ast_t *num, pcas_ast_t *den) {
+    pcas_ast_t *tf[PAIRS_MAX], *df[PAIRS_MAX], *tn[PAIRS_MAX], *dn[PAIRS_MAX], *out[PAIRS_MAX], *rest[PAIRS_MAX], *a, *b, *ratio, *r;
+    bool used[PAIRS_MAX] = { false };
+    int nt = factors_of(num, tf), nd = factors_of(den, df), i, j, no = 0, nr = 0, found = 0;
+
+    if(nt == 0 || nd == 0)
+        return false;
+    for(i = 0; i < nt; i++) {
+        a = factorial_in(tf[i], &tn[i]);
+        r = NULL;
+        for(j = 0; a != NULL && r == NULL && j < nd; j++) {
+            b = used[j] ? NULL : factorial_in(df[j], &dn[j]);
+            if(b == NULL || (tn[i] == NULL) != (dn[j] == NULL) || (tn[i] != NULL && !ast_Compare(tn[i], dn[j])))
+                continue;
+            ratio = ast_MakeBinary(OP_DIV, ast_Copy(a), ast_Copy(b));
+            if(factorial_ratio(ratio, ast_ChildGet(ratio, 0), ast_ChildGet(ratio, 1))) {
+                r = tn[i] == NULL ? ratio : ast_MakeBinary(OP_POW, ratio, ast_Copy(tn[i]));
+                used[j] = true;
+                found++;
+            } else {
+                ast_Cleanup(ratio);
+            }
+        }
+        out[no++] = r != NULL ? r : ast_Copy(tf[i]);
+    }
+    for(j = 0; j < nd; j++)
+        if(!used[j])
+            rest[nr++] = ast_Copy(df[j]);
+    if(found == 0) {
+        for(i = 0; i < no; i++)
+            ast_Cleanup(out[i]);
+        for(j = 0; j < nr; j++)
+            ast_Cleanup(rest[j]);
+        return false;
+    }
+    r = product_of(out, no);
+    replace_node(e, nr == 0 ? r : ast_MakeBinary(OP_DIV, r, product_of(rest, nr)));
+    return true;
+}
+
 static bool eval_div(pcas_ast_t *e, unsigned short flags) {
     pcas_ast_t *num, *den;
 
@@ -320,6 +407,9 @@ static bool eval_div(pcas_ast_t *e, unsigned short flags) {
         return false;
 
     if(isoptype(num, OP_FACTORIAL) && isoptype(den, OP_FACTORIAL) && factorial_ratio(e, num, den)) /*Fluxion: (k+1)!/k! is k+1*/
+        return true;
+
+    if(factorial_pairs(e, num, den)) /*Fluxion: (2k+2)! k!^2 / ((k+1)!^2 (2k)!), a factorial over another one anywhere in the products*/
         return true;
 
     if(flags & EVAL_BASIC_IDENTITIES) {

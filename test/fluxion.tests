@@ -1248,6 +1248,8 @@ simplify; integral(X^2*sqrt(4X^2+1),X,0,1); (9sqrt(5))/32_ln(sqrt(5)+2)/64
 simplify; integral(ln(X),X,0,1); -1
 #factorials with arguments a whole number apart: (k+1)!/k! is k+1 (the ratio test for a series with factorials needs it)
 simplify; (K+1)!/K!; K+1
+simplify; ((K+1)!)^2/(K!)^2; (K+1)^2
+simplify; ((K+1)!)^2*(2K)!/((K!)^2*(2K+2)!); (K+1)/(2(2K+1))
 simplify; K!/(K+1)!; 1/(K+1)
 simplify; (K+2)!/K!; (K+1)(K+2)
 simplify; (1/(K+1)!)/(1/K!); 1/(K+1)

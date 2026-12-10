@@ -60,6 +60,8 @@ pcas_ast_t *series_step_ratio(pcas_ast_t *f, pcas_ast_t *k) {
     ast_Cleanup(next);
     r = ast_MakeBinary(OP_DIV, at, ast_Copy(f)); /* NULL on oom, so is the simplify */
     simplify(r, SIMP_ALL);
+    if(has_operator(r, OP_FACTORIAL) || !isoptype(r, OP_DIV)) /* (3k)!/(k!)^3 comes out as a product of fractions, the limit wants one */
+        comdenom(r, true);
     return r;
 }
 
