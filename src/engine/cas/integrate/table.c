@@ -78,10 +78,11 @@ static bool positive_const(pcas_ast_t *e) {
     return nonneg;
 }
 
-/*c + k u^2 (sign 1) or c - k u^2 (sign -1), c over 0 (see positive_const) and k a number over 0: u, with c and k new. else NULL*/
+/*c + k u^2 (sign 1), c - k u^2 (sign -1) or k u^2 - c (sign 2), c over 0 (see positive_const) and k a number over 0: u, with c and k new. else NULL*/
 static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, pcas_ast_t **c, pcas_ast_t **k) {
-    pcas_ast_t *a, *b, *sq;
+    pcas_ast_t *a, *b, *sq, *flipped = NULL;
     double kv;
+    bool const_ok;
 
     if(!isoptype(e, OP_ADD) || ast_ChildLength(e) != 2)
         return NULL;
@@ -89,8 +90,20 @@ static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, pcas_ast_
     b = ast_ChildGet(e, 1);
     sq = has_symbol(a, x->op.symbol) ? a : b;
     a = sq == a ? b : a; /*the constant*/
-    if(has_symbol(a, x->op.symbol) || !positive_const(a))
+    if(has_symbol(a, x->op.symbol))
         return NULL;
+    if(sign == 2) { /*-9 and -A^2 are 9 and A^2 flipped*/
+        flipped = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a));
+        simplify(flipped, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
+        const_ok = positive_const(flipped);
+        a = flipped;
+    } else {
+        const_ok = positive_const(a);
+    }
+    if(!const_ok) {
+        ast_Cleanup(flipped);
+        return NULL;
+    }
     if(isoptype(sq, OP_MULT) && ast_ChildLength(sq) == 2 && !has_symbol(ast_ChildGet(sq, 0), x->op.symbol)) { /*9x^2*/
         *k = ast_Copy(ast_ChildGet(sq, 0));
         sq = ast_ChildGet(sq, 1);
@@ -101,9 +114,11 @@ static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, pcas_ast_
         *k = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), *k);
     if(*k == NULL || !approx_double(*k, &kv) || kv <= 0 || !isoptype(sq, OP_POW) || !integ_is_value(ast_ChildGet(sq, 1), 2, 1)) {
         ast_Cleanup(*k);
+        ast_Cleanup(flipped);
         return NULL;
     }
     *c = ast_Copy(a);
+    ast_Cleanup(flipped);
     return ast_ChildGet(sq, 0);
 }
 
@@ -112,8 +127,8 @@ static const char *sqrt_forms(pcas_ast_t *b, pcas_ast_t *n, pcas_ast_t *x, pcas_
     pcas_ast_t *u, *c, *k, *a, *sk, *root, *plus, *second, *G;
     int half = integ_is_value(n, 1, 2) ? 1 : integ_is_value(n, -1, 2) ? -1 : 0, sg;
 
-    for(sg = 1; half != 0 && sg >= -1; sg -= 2) {
-        if(half < 0 && sg < 0)
+    for(sg = 1; half != 0 && sg != 0; sg = sg == 1 ? -1 : sg == -1 ? 2 : 0) {
+        if(half < 0 && sg == -1)
             continue;
         if((u = square_plus(b, x, sg, &c, &k)) == NULL)
             continue;
@@ -124,8 +139,10 @@ static const char *sqrt_forms(pcas_ast_t *b, pcas_ast_t *n, pcas_ast_t *x, pcas_
             if(half < 0) {
                 G = ast_MakeBinary(OP_DIV, plus, ast_Copy(sk));
             } else {
-                if(sg > 0) {
+                if(sg == 1) {
                     second = plus;
+                } else if(sg == 2) { /*the c is minus here*/
+                    second = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), plus);
                 } else {
                     second = ast_MakeUnary(OP_SIN_INV, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(sk), ast_Copy(u)), sqrt_of(ast_Copy(c))));
                     ast_Cleanup(plus);
@@ -140,7 +157,8 @@ static const char *sqrt_forms(pcas_ast_t *b, pcas_ast_t *n, pcas_ast_t *x, pcas_
         ast_Cleanup(c);
         ast_Cleanup(k);
         if(a != NULL)
-            return half < 0 ? "int dx/sqrt(x^2 + a^2) = ln|x + sqrt(x^2 + a^2)|"
+            return half < 0 ? (sg == 2 ? "int dx/sqrt(x^2 - a^2) = ln|x + sqrt(x^2 - a^2)|" : "int dx/sqrt(x^2 + a^2) = ln|x + sqrt(x^2 + a^2)|")
+                   : sg == 2 ? "int sqrt(x^2 - a^2) dx = (x sqrt(x^2 - a^2) - a^2 ln|x + sqrt(x^2 - a^2)|)/2"
                    : sg < 0 ? "int sqrt(a^2 - x^2) dx = (x sqrt(a^2 - x^2) + a^2 asin(x/a))/2"
                    : "int sqrt(x^2 + a^2) dx = (x sqrt(x^2 + a^2) + a^2 ln|x + sqrt(x^2 + a^2)|)/2";
     }

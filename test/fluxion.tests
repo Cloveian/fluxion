@@ -1359,6 +1359,12 @@ simplify; integral(X^3/(X+1),X); X^3/3_(X^2)/2+X_ln(abs(X+1))
 #square roots of c +- k u^2, abs, sec and csc, and no stray ln(2) in a log answer
 simplify; integral(sqrt(4_X^2),X); 2asin(X/2)+(Xsqrt((-X^2+4)))/2
 simplify; integral(sqrt(X^2+3),X); (Xsqrt((X^2+3)))/2+(3ln(abs(X+sqrt((X^2+3)))))/2
+#k u^2 - c under the root, same ln as the plus one
+simplify; integral(1/sqrt(X^2_9),X); ln(abs(X+sqrt((X^2_9))))
+simplify; integral(sqrt(X^2_9),X); (Xsqrt((X^2_9)))/2_(9ln(abs(X+sqrt((X^2_9)))))/2
+simplify; integral(1/sqrt(4X^2_9),X); ln(abs(2X+sqrt((4X^2_9))))/2
+simplify; integral(1/sqrt(X^2_9),X,4,5); ln(9/abs(sqrt(7)+4))
+simplify; integral(sqrt(X^2_4),X,3,4); 4sqrt(3)+2ln(abs(sqrt(5)+3)/(2abs(sqrt(3)+2)))_(3sqrt(5))/2
 simplify; integral(1/sqrt(X^2+3),X); ln(abs(X+sqrt((X^2+3))))
 simplify; integral(abs(X),X); (Xabs(X))/2
 #|q| for a quadratic or more from a to b: cut at the roots inside, a piece each with its sign. a sum, a constant multiple and a to b backwards go a term at a time
