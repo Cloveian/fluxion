@@ -737,7 +737,7 @@ const char *integ_trig_sub(pcas_ast_t *e, subs_t *subs) {
             substitute(q, P, R);
             substitute(q, ast_ChildGet(P, 0), Rb);
             substitute(q, x, xr);
-            if(kind == 1)
+            if(kind == 1 && is_ast_int(a, 1)) /*acos(a sin(u)) is only pi/2 - u for a = 1*/
                 acos_of_sin(q, xr, u);
             q = ast_MakeBinary(OP_MULT, q, dx);
             simplify(q, SIMP_ALL);
