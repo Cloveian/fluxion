@@ -392,6 +392,41 @@ static pcas_ast_t *comparison_test(pcas_ast_t *f, pcas_ast_t *k, const char **me
     return NULL;
 }
 
+/* c b^k/k! from lo: c (e^b - the first lo terms of e^b). NULL when f isn't that shape */
+static pcas_ast_t *exp_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo) {
+    pcas_ast_t *r = series_step_ratio(f, k), *b, *c, *s;
+    mp_small j;
+    long fact = 1;
+
+    if(r == NULL || lo < 0 || lo > 12) {
+        ast_Cleanup(r);
+        return NULL;
+    }
+    b = ast_MakeBinary(OP_MULT, r, ast_MakeBinary(OP_ADD, ast_Copy(k), ast_MakeInt(1))); /* b = a(k+1)/a(k) (k+1) */
+    simplify(b, SIMP_ALL);
+    if(has_symbol(b, k->op.symbol) || is_ast_int(b, 0)) {
+        ast_Cleanup(b);
+        return NULL;
+    }
+    c = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(f), ast_MakeUnary(OP_FACTORIAL, ast_Copy(k))), ast_MakeBinary(OP_POW, ast_Copy(b), ast_Copy(k)));
+    simplify(c, SIMP_ALL);
+    if(has_symbol(c, k->op.symbol)) {
+        ast_Cleanup(b);
+        ast_Cleanup(c);
+        return NULL;
+    }
+    s = ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_EULER), ast_Copy(b));
+    for(j = 0; j < lo; j++) {
+        if(j > 1)
+            fact *= j;
+        s = ast_MakeBinary(OP_ADD, s, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_POW, ast_Copy(b), ast_MakeInt(j)), ast_MakeInt(fact))));
+    }
+    ast_Cleanup(b);
+    s = ast_MakeBinary(OP_MULT, c, s);
+    simplify(s, SIMP_ALL);
+    return s;
+}
+
 /* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf, -inf or dne, or NULL with a message */
 pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message, steps_t *st) {
     pcas_ast_t *r, *l, *v, *p;
@@ -433,6 +468,10 @@ pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
         return v;
     }
     ast_Cleanup(r);
+    if(has_operator(f, OP_FACTORIAL) && (v = exp_series(f, k, lo)) != NULL) {
+        series_note_term(st, f, "c b^k/k! adds up to c e^b");
+        return v;
+    }
     if((v = telescoping(f, k, lo, &diverges)) != NULL) {
         series_note_term(st, f, "a(k) = g(k) - g(k+1)");
         return v;

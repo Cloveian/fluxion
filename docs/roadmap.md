@@ -53,7 +53,7 @@
 - [x] Arc length and the surface area of a curve turned about the x axis, arclength( and surface(, with the integral set up above the answer. 1 + f'^2 is put over one bottom and checked for a perfect square so the root comes out (x^3/6 + 1/(2x) from 1 to 2 is 17/12). roots that stay under the integral (sqrt(x), ln(x)) still say can't integrate
 - [x] Linear approximation, the tangent line at a, its value at the number being estimated and the real f there, linear(
 - [x] Differentials, dy = f'(a) dx next to the real change in y, delta(
-- [x] Infinite series, sum(f,k,from,inf): geometric, telescoping (partial fractions), 1/k^p (pi^2/6 and the other even ones), the n-th term and ratio tests, the alternating series test, comparison with 1/k and 1/k^2, else the number to 7 digits
+- [x] Infinite series, sum(f,k,from,inf): geometric, telescoping (partial fractions), 1/k^p (pi^2/6 and the other even ones), c b^k/k! (e^b, minus the first terms when it starts late), the n-th term and ratio tests, the alternating series test, comparison with 1/k and 1/k^2, else the number to 7 digits
 - [x] Power series, radius(f,k,x,from): the ratio test, the radius and centre, and what each end does with the series tests above. [-2, 2) for x^k/(k 2^k), radius 0 and infinity too
 - [x] Newton's method, x2 up to xn from a first guess as decimals, newton(
 - [x] Riemann sums, riemann(

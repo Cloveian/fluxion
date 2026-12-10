@@ -261,7 +261,7 @@ answer: inf
 == sum((-2)^k,k,0,inf)
 answer: DNE
 == sum(1/k!,k,0,inf)
-message: converges: about 2.718282
+answer: e
 == sum(k^2/k!,k,0,inf)
 message: converges: about 5.436564
 == sum((-1)^k/k,k,1,inf)
@@ -604,6 +604,10 @@ answer: inf
 message: converges: compared with 1/k^2
 == sum(sin(k)/k,k,1,inf)
 message: undecided
+== sum(x^k/k!,k,2,inf)
+answer: -X+e^(X)_1
+== sum(2^k/k!,k,0,inf)
+answer: e^(2)
 == system(e^x=y,y=2)
 answer: X=ln(2),Y=2
 == apart(1/(x^3+x))
