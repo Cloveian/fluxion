@@ -1220,6 +1220,10 @@ simplify; integral(tan(1000X),X,0,0.00157); (-ln(abs(cos(157/100))))/1000
 #|u| to a power: u|u|^n/(n+1), on both sides of 0. a negative power with a pole inside stays an integral
 simplify; integral(abs(X)^(2/3),X); 3Xabs(X)^(2/3)/5
 simplify; integral(abs(X)^(3/2),X,-1,1); 4/5
+simplify; integral(abs(sin(X)),X,0,2pi); 4
+simplify; integral(abs(cos(X)),X,-pi,pi); 4
+simplify; integral(abs(sin(X)),X,0,10); cos(10)+7
+simplify; integral(abs(e^X_2),X,0,2); e^2+4ln(2)_7
 simplify; integral(sqrt(abs(X)),X,-4,4); 32/3
 simplify; integral(abs(X)^(-1/2),X,-1,1); 4
 #d/dx of an integral with x in a limit: f(upper)upper' - f(lower)lower'

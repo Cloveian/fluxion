@@ -739,17 +739,15 @@ static bool abs_linear(pcas_ast_t *e) {
     return true;
 }
 
-/*integral(|q|, x, a, b), q a polynomial of degree 2 up with numbers for a and b: cut at the roots of q inside (a, b), a piece each of q or -q by the sign in the middle of it. true when e became that sum*/
-static bool abs_pieces(pcas_ast_t *e) {
-    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *q, *qs, *roots[SOLVE_MAX], *cut[SOLVE_MAX + 2], *sum, *piece, *g;
-    double a, b, r, mid, v, last;
-    int n, k, cuts = 0, i;
+#define CUTS_MAX 40
 
-    if(!isoptype(f, OP_ABS) || x->type != NODE_SYMBOL)
-        return false;
-    q = ast_ChildGet(f, 0);
-    if(poly_degree(q, x->op.symbol, NULL) < 2 || !approx_double(ast_ChildGet(e, 2), &a) || !approx_double(ast_ChildGet(e, 3), &b) || !(a < b))
-        return false;
+/*the roots of q strictly inside (a, b) as exact trees in cut[*cuts ...], smallest first. a root family (pi N) gives its members in there. false when solve can't tell or there are too many*/
+static bool abs_cuts(pcas_ast_t *q, pcas_ast_t *x, double a, double b, pcas_ast_t **cut, int *cuts) {
+    pcas_ast_t *roots[SOLVE_MAX], *qs, *nv, *at, *m;
+    double r, v0, per, first, gap, vals[CUTS_MAX], t;
+    int n, k, i, j, found = 0;
+    bool ok = true;
+
     memset(roots, 0, sizeof roots);
     if((qs = ast_Copy(q)) == NULL)
         return false;
@@ -757,15 +755,84 @@ static bool abs_pieces(pcas_ast_t *e) {
     ast_Cleanup(qs);
     if(n < 0) /*every value is a root, or it can't tell*/
         return false;
-    cut[cuts++] = ast_Copy(ast_ChildGet(e, 2));
-    last = a;
-    for(k = 0; k < n; k++) { /*smallest first*/
-        if(approx_double(roots[k], &r) && r > last && r < b) {
-            cut[cuts++] = roots[k];
-            last = r;
+    for(k = 0; k < n; k++) {
+        if(!ok || pcas_cancelled) {
+            ast_Cleanup(roots[k]);
+        } else if(has_symbol(roots[k], SYM_N)) {
+            ok = family_line(roots[k], &v0, &per);
+            if(ok) {
+                family_first(v0, per, a, b, &first, &gap);
+                for(t = first; ok && t < b - 1e-9; t += gap) {
+                    if(t <= a + 1e-9)
+                        continue;
+                    nv = ast_MakeSymbol(SYM_N);
+                    at = ast_MakeInt((long)floor((t - v0) / per + 0.5));
+                    m = ast_Copy(roots[k]);
+                    substitute(m, nv, at);
+                    ast_Cleanup(nv);
+                    ast_Cleanup(at);
+                    simplify(m, SIMP_ALL);
+                    ok = found < CUTS_MAX - 2;
+                    if(ok) {
+                        vals[found] = t;
+                        cut[*cuts + found++] = m;
+                    } else {
+                        ast_Cleanup(m);
+                    }
+                }
+            }
+            ast_Cleanup(roots[k]);
+        } else if(approx_double(roots[k], &r) && r > a && r < b && found < CUTS_MAX - 2) {
+            vals[found] = r;
+            cut[*cuts + found++] = roots[k];
         } else {
+            ok = ok && !has_symbol(roots[k], SYM_I); /*a root that's not a number at all*/
             ast_Cleanup(roots[k]);
         }
+    }
+    for(i = 1; i < found; i++) { /*sorted, a few of them*/
+        for(j = i; j > 0 && vals[j] < vals[j - 1]; j--) {
+            t = vals[j];
+            vals[j] = vals[j - 1];
+            vals[j - 1] = t;
+            m = cut[*cuts + j];
+            cut[*cuts + j] = cut[*cuts + j - 1];
+            cut[*cuts + j - 1] = m;
+        }
+    }
+    for(i = 0; i < found; i++) { /*the same root twice (x = 0 from two families)*/
+        if(i > 0 && fabs(vals[i] - vals[i - 1]) < 1e-9 * (1 + fabs(vals[i]))) {
+            ast_Cleanup(cut[*cuts + i]);
+            cut[*cuts + i] = NULL;
+        }
+    }
+    for(i = j = 0; i < found; i++)
+        if(cut[*cuts + i] != NULL)
+            cut[*cuts + j++] = cut[*cuts + i];
+    if(!ok) { /*the ones from this call, the caller owns what it put in before*/
+        for(i = 0; i < j; i++)
+            ast_Cleanup(cut[*cuts + i]);
+        return false;
+    }
+    *cuts += j;
+    return true;
+}
+
+/*integral(|q|, x, a, b), q not linear with numbers for a and b: cut at the roots of q inside (a, b), a piece each of q or -q by the sign in the middle of it. true when e became that sum*/
+static bool abs_pieces(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *q, *cut[CUTS_MAX], *sum, *piece, *g;
+    double a, b, mid, v;
+    int cuts = 0, i;
+
+    if(!isoptype(f, OP_ABS) || x->type != NODE_SYMBOL)
+        return false;
+    q = ast_ChildGet(f, 0);
+    if(poly_degree(q, x->op.symbol, NULL) == 1 || !has_symbol(q, x->op.symbol) || !approx_double(ast_ChildGet(e, 2), &a) || !approx_double(ast_ChildGet(e, 3), &b) || !(a < b))
+        return false;
+    cut[cuts++] = ast_Copy(ast_ChildGet(e, 2));
+    if(!abs_cuts(q, x, a, b, cut, &cuts)) {
+        ast_Cleanup(cut[0]);
+        return false;
     }
     cut[cuts++] = ast_Copy(ast_ChildGet(e, 3));
     sum = ast_MakeOperator(OP_ADD);
