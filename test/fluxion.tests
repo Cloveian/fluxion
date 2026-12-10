@@ -2053,6 +2053,11 @@ simplify; re(X+Y*i); X
 simplify; im(X+Y*i); Y
 #log with a base, log(8,2) is logb(8,2)
 simplify; log(8,2); 3
+simplify; log(2,8); 1/3
+simplify; log(4,8); 2/3
+simplify; ln(8)/ln(2); 3
+simplify; ln(6)/ln(36); 1/2
+simplify; ln(5)/ln(3); ln(5)/ln(3)
 simplify; log(81,3)+1; 5
 simplify; log(X+1,2); logb(X+1,2)
 simplify; log(100); 2

@@ -302,6 +302,8 @@ static bool eval_div_mult(pcas_ast_t *num, pcas_ast_t *den, unsigned short flags
     return changed;
 }
 
+static bool common_power(pcas_ast_t *a, pcas_ast_t *b, mp_small *i, mp_small *j);
+
 #define PAIRS_MAX 8
 
 /* the factorial in k! or (k!)^n, *n the power (NULL for 1). NULL when f is neither */
@@ -411,6 +413,15 @@ static bool eval_div(pcas_ast_t *e, unsigned short flags) {
 
     if(factorial_pairs(e, num, den)) /*Fluxion: (2k+2)! k!^2 / ((k+1)!^2 (2k)!), a factorial over another one anywhere in the products*/
         return true;
+
+    if(isoptype(num, OP_LOG) && isoptype(den, OP_LOG) && ast_Compare(ast_ChildGet(num, 0), ast_ChildGet(den, 0))) { /*Fluxion: ln(8)/ln(2) is 3, ln(4)/ln(8) is 2/3*/
+        mp_small ci, cj;
+
+        if(common_power(ast_ChildGet(num, 1), ast_ChildGet(den, 1), &ci, &cj)) {
+            replace_node(e, ast_MakeBinary(OP_DIV, ast_MakeInt((int)ci), ast_MakeInt((int)cj)));
+            return true;
+        }
+    }
 
     if(flags & EVAL_BASIC_IDENTITIES) {
 
@@ -1109,8 +1120,34 @@ static bool eval_abs(pcas_ast_t *e, unsigned short flags) {
     return changed;
 }
 
+/*Fluxion: whole numbers a and b >= 2 that are both powers of one whole number, a = r^i and b = r^j (8 and 2, 4 and 8). log(a) / log(b) is i / j. false when they aren't, or are over 100000*/
+static bool common_power(pcas_ast_t *a, pcas_ast_t *b, mp_small *i, mp_small *j) {
+    mp_small av, bv, r, t;
+
+    if(a->type != NODE_NUMBER || b->type != NODE_NUMBER || !mp_rat_is_integer(a->op.num) || !mp_rat_is_integer(b->op.num)
+       || mp_int_to_int(mp_rat_numer_ref(a->op.num), &av) != MP_OK || mp_int_to_int(mp_rat_numer_ref(b->op.num), &bv) != MP_OK
+       || av < 2 || bv < 2 || av > 100000L || bv > 100000L) /*t * r stays in 32 bits on the CE*/
+        return false;
+    for(r = 2; r * r <= (av > bv ? av : bv); r++) {
+        for(t = r, *i = 1; t < av; t *= r)
+            (*i)++;
+        if(t != av)
+            continue;
+        for(t = r, *j = 1; t < bv; t *= r)
+            (*j)++;
+        if(t == bv)
+            return true;
+    }
+    if(av == bv) {
+        *i = *j = 1;
+        return true;
+    }
+    return false;
+}
+
 static bool eval_log(pcas_ast_t *e, unsigned short flags) {
     pcas_ast_t *base, *val;
+    mp_small ci, cj;
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
@@ -1172,6 +1209,12 @@ static bool eval_log(pcas_ast_t *e, unsigned short flags) {
                 return true;
             }
             mp_int_free(pow);
+        }
+
+        /*Fluxion: logb(2, 8) is 1/3, logb(4, 8) is 2/3*/
+        if(common_power(val, base, &ci, &cj)) {
+            replace_node(e, ast_MakeBinary(OP_DIV, ast_MakeInt((int)ci), ast_MakeInt((int)cj)));
+            return true;
         }
     }
 
