@@ -62,10 +62,14 @@ int solve_checks_out(pcas_ast_t *expr, Symbol var, pcas_ast_t *root, bool exact)
           sqrt(-3(-27+sqrt(153))/8), and the full one on a complex root was ~390 s on the calc*/
         if(solve_near_zero(v))
             out = 1;
-        else if(approx_complex(v, &re, &im))
-            out = 0;
-        else if(exact && !has_imaginary_node(root) && (w = ast_Copy(v)) != NULL && (simplify(w, SIMP_ALL), solve_is_zero(w))) /*only when the float cant, and a yes is wanted*/
-            out = 1;
+        else {
+            bool off = approx_complex(v, &re, &im) != 0;
+            out = off ? 0 : -1;
+            /*a real root where the float went complex or NaN gets the simplify too, (-1/8)^(-2/3) is 4 as the real cube root squared*/
+            if(!has_imaginary_node(root) && (off ? root->type != NODE_SYMBOL && solve_has_root_of(expr, var) : exact) &&
+               (w = ast_Copy(v)) != NULL && (simplify(w, SIMP_ALL), solve_is_zero(w)))
+                out = 1;
+        }
     }
     ast_Cleanup(v);
     ast_Cleanup(w);

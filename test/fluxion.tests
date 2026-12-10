@@ -2169,6 +2169,9 @@ solve; RATE^2=4; RATE; -2,2
 solve; RATE*TIME=6; TIME; 6/RATE
 solve; RATE^2+RATE=0; RATE; -1,0
 solve; X/(2*(X+1))=0; X; 0
+#a negative root of a fractional power, real cube root
+solve; X^(-2/3)=4; X; -1/8,1/8
+solve; X^(-1/3)=-2; X; -1/8
 solve; X/(2*(X^2+1))=0; X; 0
 deriv; RATE^3; RATE; 3RATE^2
 deriv; RATE*TIME; TIME; RATE
