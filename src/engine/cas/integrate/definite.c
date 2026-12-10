@@ -724,7 +724,7 @@ static bool abs_linear(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *lo = ast_ChildGet(e, 2), *hi = ast_ChildGet(e, 3), *sum, *c, *rest, *t;
     double a, b;
 
-    if(!has_operator(f, OP_ABS) || x->type != NODE_SYMBOL)
+    if((!has_operator(f, OP_ABS) && !has_operator(f, OP_INT) && !has_operator(f, OP_CEIL) && !has_operator(f, OP_SIGN)) || x->type != NODE_SYMBOL)
         return false;
     if(isoptype(f, OP_ADD)) {
         if((sum = ast_MakeOperator(OP_ADD)) == NULL)
@@ -869,6 +869,71 @@ static bool abs_pieces(pcas_ast_t *e) {
     return true;
 }
 
+/*c (hi - lo) for one stretch of a step function f, c = f at the middle of it. NULL on oom*/
+static pcas_ast_t *step_piece(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t *lo, pcas_ast_t *hi) {
+    pcas_ast_t *mid = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, ast_Copy(lo), ast_Copy(hi)), ast_MakeInt(2)), *c = ast_Copy(f);
+
+    if(c == NULL || mid == NULL || !substitute(c, x, mid)) {
+        ast_Cleanup(c);
+        ast_Cleanup(mid);
+        return NULL;
+    }
+    ast_Cleanup(mid);
+    simplify(c, SIMP_ALL);
+    return ast_MakeBinary(OP_MULT, c, ast_MakeBinary(OP_ADD, ast_Copy(hi), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(lo))));
+}
+
+/*integral of int(x), ceil(x) or sign(x) from a to b, numbers: a piece between each two jumps (the whole numbers, or 0 for sign). true when e became that sum*/
+static bool step_pieces(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *sum, *prev, *next, *piece;
+    double a, b;
+    long k, first, last;
+    bool sign = isoptype(f, OP_SIGN);
+
+    if((!sign && !isoptype(f, OP_INT) && !isoptype(f, OP_CEIL)) || x->type != NODE_SYMBOL || !ast_Compare(ast_ChildGet(f, 0), x))
+        return false;
+    if(!approx_double(ast_ChildGet(e, 2), &a) || !approx_double(ast_ChildGet(e, 3), &b) || a == b)
+        return false;
+    if(a > b) { /*the other way round is minus the same*/
+        sum = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), integ_integral_between(ast_Copy(f), x, ast_ChildGet(e, 3), ast_ChildGet(e, 2)));
+        if(sum == NULL)
+            return false;
+        replace_node(e, sum);
+        return true;
+    }
+    if(b - a > 200 || fabs(a) > 1e6 || fabs(b) > 1e6)
+        return false;
+    first = sign ? 0 : (long)floor(a) + 1;
+    last = sign ? 0 : (long)ceil(b) - 1;
+    if(sign && !(a < 0 && b > 0))
+        first = 1; /*no jump in there*/
+    if((sum = ast_MakeOperator(OP_ADD)) == NULL)
+        return false;
+    prev = ast_Copy(ast_ChildGet(e, 2));
+    for(k = first; k <= last && !pcas_cancelled; k++) {
+        next = ast_MakeInt(k);
+        piece = step_piece(f, x, prev, next);
+        ast_Cleanup(prev);
+        prev = next;
+        if(piece == NULL) {
+            ast_Cleanup(sum);
+            ast_Cleanup(prev);
+            return false;
+        }
+        ast_ChildAppend(sum, piece);
+    }
+    piece = step_piece(f, x, prev, ast_ChildGet(e, 3));
+    ast_Cleanup(prev);
+    if(piece == NULL || pcas_cancelled) {
+        ast_Cleanup(piece);
+        ast_Cleanup(sum);
+        return false;
+    }
+    ast_ChildAppend(sum, piece);
+    replace_node(e, sum);
+    return true;
+}
+
 bool eval_integral_nodes(pcas_ast_t *e) {
     pcas_ast_t *c, *F, *G;
     bool changed = false;
@@ -901,6 +966,10 @@ bool eval_integral_nodes(pcas_ast_t *e) {
     }
     if(ast_ChildLength(e) == 4 && abs_reciprocal(ast_ChildGet(e, 0), ast_ChildGet(e, 1), ast_ChildGet(e, 2), ast_ChildGet(e, 3)))
         changed = true;
+    if(ast_ChildLength(e) == 4 && step_pieces(e)) {
+        simplify(e, SIMP_ALL);
+        return true;
+    }
     if(ast_ChildLength(e) == 4 && (abs_linear(e) || abs_pieces(e))) {
         eval_integral_nodes(e); /*each piece on its own*/
         return true;

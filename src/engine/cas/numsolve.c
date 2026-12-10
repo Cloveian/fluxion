@@ -134,6 +134,8 @@ bool integral_numeric(pcas_ast_t *I, double *out) {
     x = ast_ChildGet(I, 1);
     if(!approx_float(ast_ChildGet(I, 2), &a) || !approx_float(ast_ChildGet(I, 3), &b))
         return false;
+    if(has_operator(f, OP_INT) || has_operator(f, OP_CEIL) || has_operator(f, OP_ROUND) || has_operator(f, OP_SIGN)) /*jumps, Romberg would hand back a number that's off*/
+        return false;
     if(a == b) {
         *out = 0;
         return true;
