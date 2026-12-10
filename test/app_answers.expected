@@ -650,3 +650,9 @@ answer: ((-X^(6))/(5040))+((X^(4))/(120))_((X^(2))/(6))+1
 answer: ((-X^(3))/(4))+((X^(2))/(3))_((X)/(2))+1
 == taylor(1/x,x=0,3)
 message: no series here, f or a derivative isn't finite at a
+== sin(pi/12)
+answer: (((sqrt(3)_1)sqrt(2))/(4))
+== cos(5pi/12)
+answer: (((sqrt(3)_1)sqrt(2))/(4))
+== tan(pi/12)
+answer: 2_sqrt(3)

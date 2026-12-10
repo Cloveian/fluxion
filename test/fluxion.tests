@@ -690,6 +690,19 @@ simplify; 3cos(3pi); -3
 simplify; cos(3pi)+1; 0
 simplify; sin(5pi/2)+X; X+1
 simplify; cos(5pi)X; -X
+
+#15 and 75 degrees, the odd multiples of pi/12 (checked against python for p = -47 to 47)
+decimal; sin(pi/12); 0.258819
+decimal; cos(pi/12); 0.965926
+decimal; sin(5pi/12); 0.965926
+decimal; cos(11pi/12); -0.965926
+decimal; sin(-pi/12); -0.258819
+decimal; cos(25pi/12); 0.965926
+simplify; tan(pi/12); 2_sqrt(3)
+simplify; tan(5pi/12); 2+sqrt(3)
+simplify; tan(7pi/12); -2_sqrt(3)
+simplify; tan(-pi/12); sqrt(3)_2
+simplify; sin(pi/12)^2+cos(pi/12)^2; 1
 simplify; tan(5pi/4)+X; X+1
 simplify; cos(9pi/4)+X; X+sqrt(2)/2
 

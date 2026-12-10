@@ -1508,6 +1508,67 @@ static bool periodic_tree(pcas_ast_t *e) {
     return changed;
 }
 
+/*Fluxion: sin / cos / tan of p pi/12 with p coprime to 6 (15, 75 degrees and so on), the ones the constants table lacks*/
+static bool twelfths(pcas_ast_t *e) {
+    pcas_ast_t *arg, *q, *a, *b, *sum;
+    mp_small p, d;
+    int x, y;
+
+    if(!isoptype(e, OP_SIN) && !isoptype(e, OP_COS) && !isoptype(e, OP_TAN))
+        return false;
+    arg = ast_ChildGet(e, 0);
+    if(arg == NULL || !pi_and_numbers(arg) || !has_symbol(arg, SYM_PI))
+        return false;
+    q = ast_MakeBinary(OP_DIV, ast_Copy(arg), ast_MakeSymbol(SYM_PI));
+    simplify(q, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL);
+    if(q == NULL || pcas_cancelled || q->type != NODE_NUMBER) {
+        ast_Cleanup(q);
+        return false;
+    }
+    mp_rat_reduce(q->op.num);
+    if(mp_int_to_int(mp_rat_numer_ref(q->op.num), &p) != MP_OK || mp_int_to_int(mp_rat_denom_ref(q->op.num), &d) != MP_OK || d != 12 || p > 400 || p < -400) {
+        ast_Cleanup(q);
+        return false;
+    }
+    ast_Cleanup(q);
+    if(isoptype(e, OP_TAN)) { /*2 - sqrt(3), 2 + sqrt(3), -2 - sqrt(3), -2 + sqrt(3) for 1, 5, 7, 11 mod 12*/
+        d = ((p % 12) + 12) % 12;
+        sum = ast_MakeBinary(OP_ADD, ast_MakeInt(d < 6 ? 2 : -2),
+                             ast_MakeBinary(OP_MULT, ast_MakeInt(d == 1 || d == 7 ? -1 : 1), ast_MakeBinary(OP_POW, ast_MakeInt(3), ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(2)))));
+        replace_node(e, sum);
+        return true;
+    }
+    /*angle sum of x pi/3 and y pi/4, 4x + 3y = p, the table has both parts*/
+    for(x = -4; x <= 4 && (p - 4 * x) % 3 != 0; x++)
+        ;
+    y = (int)((p - 4 * x) / 3);
+    a = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(x), ast_MakeSymbol(SYM_PI)), ast_MakeInt(3));
+    b = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(y), ast_MakeSymbol(SYM_PI)), ast_MakeInt(4));
+    if(isoptype(e, OP_COS))
+        sum = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeUnary(OP_COS, ast_Copy(a)), ast_MakeUnary(OP_COS, ast_Copy(b))),
+                             ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_MakeUnary(OP_SIN, ast_Copy(a)), ast_MakeUnary(OP_SIN, ast_Copy(b)))));
+    else
+        sum = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeUnary(OP_SIN, ast_Copy(a)), ast_MakeUnary(OP_COS, ast_Copy(b))),
+                             ast_MakeBinary(OP_MULT, ast_MakeUnary(OP_COS, ast_Copy(a)), ast_MakeUnary(OP_SIN, ast_Copy(b))));
+    ast_Cleanup(a);
+    ast_Cleanup(b);
+    if(sum == NULL)
+        return false;
+    replace_node(e, sum);
+    return true;
+}
+
+static bool twelfths_tree(pcas_ast_t *e) {
+    pcas_ast_t *c;
+    bool changed = false;
+
+    if(e == NULL || e->type != NODE_OPERATOR)
+        return false;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        changed |= twelfths_tree(c);
+    return twelfths(e) || changed;
+}
+
 bool simplify_identities(pcas_ast_t *e, unsigned short flags) {
     bool changed = false;
 
@@ -1527,8 +1588,10 @@ bool simplify_identities(pcas_ast_t *e, unsigned short flags) {
         changed |= id_ExecuteTable(e, id_trig_identities, ID_NUM_TRIG_IDENTITIES, true);
     }
 
-    if(flags & SIMP_ID_TRIG_CONSTANTS)
+    if(flags & SIMP_ID_TRIG_CONSTANTS) {
+        changed |= twelfths_tree(e);
         changed |= id_ExecuteTable(e, id_trig_constants, ID_NUM_TRIG_CONSTANTS, true);
+    }
 
     if(flags & SIMP_ID_TRIG_INV_CONSTANTS) {
         changed |= id_ExecuteTable(e, id_trig_inv_constants, ID_NUM_TRIG_INV_CONSTANTS, true);
