@@ -418,13 +418,44 @@ static void run_truth(char *src) {
     push_ans(col, NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 }
 
+/* two equations where one gives a letter in closed form: put it in the other and solve that numerically, e^x = y and y = x + 2. found sets go in nv as the values of vars[0] and vars[1] */
+static int system_numeric(pcas_ast_t **eqs, const Symbol *vars, double nv[][2], int max) {
+    int v, i, j, n, found = 0;
+
+    for(i = 0; i < 2 && found == 0; i++) {
+        for(v = 0; v < 2 && found == 0; v++) {
+            pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *sv = ast_MakeSymbol(vars[v]), *sw = ast_MakeSymbol(vars[1 - v]), *e = ast_Copy(eqs[1 - i]);
+            double wv[NUMERIC_MAX], xv;
+
+            n = sv != NULL && sw != NULL && e != NULL ? solve_ex(eqs[i], vars[v], roots, false) : SOLVE_UNKNOWN;
+            if(n == 1 && !has_symbol(roots[0], vars[v]) && has_symbol(roots[0], vars[1 - v])) {
+                substitute(e, sv, roots[0]);
+                n = solve_numeric(e, vars[1 - v], wv, max < NUMERIC_MAX ? max : NUMERIC_MAX);
+                for(j = 0; j < n && found < max; j++)
+                    if(number_at(roots[0], sw, wv[j], &xv)) {
+                        nv[found][v] = xv;
+                        nv[found][1 - v] = wv[j];
+                        found++;
+                    }
+            }
+            for(j = 0; j < SOLVE_MAX; j++)
+                ast_Cleanup(roots[j]);
+            ast_Cleanup(sv);
+            ast_Cleanup(sw);
+            ast_Cleanup(e);
+        }
+    }
+    return found;
+}
+
 static void run_system(char *src) {
     pcas_ast_t *eqs[SYSTEM_MAX] = { NULL }, *out[SYSTEM_SETS][SYSTEM_MAX] = { { NULL } };
     char shown[SYSTEM_MAX];
     Symbol vars[SYSTEM_MAX];
     clock_t start;
     unsigned long ms;
-    int n = 0, i, k, got;
+    int n = 0, i, k, got, found = 0;
+    double nv[NUMERIC_MAX][2];
     ans_t *row, *col;
     const char *why = read_system(src, eqs, vars, shown, &n);
 
@@ -435,13 +466,37 @@ static void run_system(char *src) {
 
     start = clock();
     got = solve_system(eqs, n, vars, out);
+    if(got == SOLVE_UNKNOWN && n == 2 && !pcas_cancelled && setting_angle != ANGLE_DEGREES) /* last resort, labelled */
+        found = system_numeric(eqs, vars, nv, NUMERIC_MAX);
     ms = (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC);
     for(i = 0; i < n; i++)
         ast_Cleanup(eqs[i]);
 
     if(pcas_cancelled)
         push_message(pcas_oom ? "no memory" : "break", ms);
-    else if(got == SOLVE_UNKNOWN)
+    else if(got == SOLVE_UNKNOWN && found > 0) {
+        col = ans_col(0);
+        for(k = 0; k < found; k++) {
+            char text[96], one[2]; /* 2 names of 8, 2 numbers of up to 23, 18 of glue */
+            int len = 0;
+
+            for(i = 0; i < 2; i++) {
+                strcpy(text + len, names_shown(shown[i], one));
+                len += (int)strlen(text + len);
+                strcpy(text + len, " = ");
+                len += 3;
+                num_text(nv[k][i], 6, text + len);
+                len += (int)strlen(text + len);
+                if(i == 0) {
+                    strcpy(text + len, ", ");
+                    len += 2;
+                }
+            }
+            strcpy(text + len, " (numeric)");
+            ans_add(col, ans_text(text, 0));
+        }
+        push_ans(col, NULL, ms);
+    } else if(got == SOLVE_UNKNOWN)
         push_message("no solution", ms);
     else if(got == SOLVE_ALL)
         push_message("system: same equation", ms);

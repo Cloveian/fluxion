@@ -665,6 +665,11 @@ answer: OR
 answer: X=2Npi+((5pi)/(6)),Y=((1)/(2))
 == system(tan(x)=y,y=1)
 answer: X=Npi+((pi)/(4)),Y=1
+== system(e^x=y,y=x+2)
+answer: X = -1.84141, Y = 0.158594 (NUMERIC)
+answer: X = 1.14619, Y = 3.14619 (NUMERIC)
+== system(cos(x)=y,y=x)
+answer: X = 0.739085, Y = 0.739085 (NUMERIC)
 == apart(1/(x^3+x))
 answer: ((1)/(X))_((X)/(X^(2)+1))
 == apart(x/(x^2+2x+1))

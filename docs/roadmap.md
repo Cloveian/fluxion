@@ -74,7 +74,7 @@
 - [ ] Defining and calling functions like f(x)
 - [x] Domain and range. range(f,x) does pieces between holes and asymptotes, sine and cosine waves, tan and cot are all reals, periodic f with no holes (sin(x)cos(x), cos(x)^2-sin(x)) from the members of f' = 0, periodic f with poles (sec(x), tan(x)^2, 1/(1+sin(x))) per branch between holes, and a wave added to a term that runs off (x+sin(x)) is all reals
 - [x] Factoring with more than one variable (x²−y²)
-- [x] Nonlinear systems. two equations, two letters, by substitution
+- [x] Nonlinear systems. two equations, two letters, by substitution. when that gives up and one equation solves exactly for a letter it goes into the other and the points come out numeric (system(e^x=y,y=x+2), not in degrees)
 - [x] Cubics with no rational root
 - [x] Complex roots in solve
 - [x] Slant asymptotes
