@@ -29,13 +29,28 @@ static bool ends_differ(pcas_ast_t *p, pcas_ast_t *q) {
     return s == 1 || s == -1;
 }
 
+/*left side as the right side of f(2a-x), for (x+sin(x))/(x-sin(x)) at 0 where far only sees the right one. new, NULL if none*/
+static pcas_ast_t *mirrored_side(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, bool root) {
+    pcas_ast_t *g = ast_Copy(f), *to = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_Copy(a)), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(var))), *out = NULL;
+
+    if(g != NULL && to != NULL && substitute(g, var, to)) {
+        simplify(g, SIMP_ALL);
+        out = one_side(g, var, a, 1, root);
+    }
+    ast_Cleanup(g);
+    ast_Cleanup(to);
+    return out;
+}
+
 /*when the usual way finds nothing: the side asked for, or both sides when they agree (1/x^2 at 0), dne when they don't. l the line to put the rule on*/
 static pcas_ast_t *sides(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir, bool root, steps_t *s, step_t *l) {
     pcas_ast_t *r, *left = NULL;
 
     if(pcas_cancelled || (r = one_side(f, var, a, dir != 0 ? dir : 1, root)) == NULL)
         return NULL;
-    if(dir == 0 && ((left = one_side(f, var, a, -1, root)) == NULL || !ast_Compare(r, left))) {
+    if(dir == 0 && (left = one_side(f, var, a, -1, root)) == NULL)
+        left = mirrored_side(f, var, a, root);
+    if(dir == 0 && (left == NULL || !ast_Compare(r, left))) {
         if(left != NULL && root && ends_differ(r, left)) { /*not when it's a piece of something bigger, a dne can't go in a sum*/
             l = limit_step(s, l, "x -> a+", r);
             l = limit_step(s, l, "x -> a-", left);

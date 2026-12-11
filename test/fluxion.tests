@@ -1184,6 +1184,9 @@ simplify; limit(e^(1/X),X,0,-1); 0
 simplify; limit(e^(1/X),X,0,1); inf
 simplify; limit(sqrt(X),X,0,1); 0
 simplify; limit(1/X^2,X,0); inf
+#far only sees the right side of these, the left one comes from f(-x)
+simplify; limit((X+sin(X))/(X_sin(X)),X,0); inf
+simplify; limit(1/(X_sin(X)),X,0); dne
 simplify; limit(1/X,X,0); dne
 simplify; limit(X^2,X,3,1); 9
 simplify; limit((X^2_1)/(X_1),X,1,-1); 2
