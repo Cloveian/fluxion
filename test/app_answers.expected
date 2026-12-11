@@ -240,6 +240,12 @@ answer: ((-3)/(2))
 answer: 2X
 == deriv(x^2,x,3)
 answer: 6
+== deriv(sinh(x)/cosh(x),x,x)
+answer: ((1)/(cosh(X)^(2)))
+== deriv(sin(x)/cos(x),x,x)
+answer: ((1)/(cos(X)^(2)))
+== deriv(cosh(x)/sinh(x),x,x)
+answer: ((-1)/(sinh(X)^(2)))
 == integral(x^2,x,0,3)
 answer: 9
 == sum(1/2^k,k,0,inf)

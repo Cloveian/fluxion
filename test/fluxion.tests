@@ -1333,6 +1333,8 @@ simplify; limit(e^(K^2_(K+1)^2)/K,K,inf); 0
 #1 + sinh^2 is cosh^2 and cosh is over 0 (arclength of cosh)
 simplify; sinh(X)^2+1; cosh(X)^2
 simplify; cosh(X)^2_sinh(X)^2; 1
+simplify; sinh(X)^2_cosh(X)^2; -1
+simplify; sinh(X)^2_cosh(X)^2+5; 4
 #the solve family's N is a whole number
 simplify; sin(2Npi); 0
 simplify; cos(2Npi); 1
