@@ -111,6 +111,27 @@ typedef struct {
     bool lo_in, hi_in;
 } span_t;
 
+/* |f| keeps growing at p, q, r (each double the last x), steps not fading. a 1/x tail halves its step, 1/sqrt(x) is 0.7, log keeps 1 */
+static bool growing(float p, float q, float r) {
+    float d1 = fabsf(q) - fabsf(p), d2 = fabsf(r) - fabsf(q);
+
+    return !isnan(p) && !isnan(q) && !isnan(r) && d1 > 0 && d2 >= d1 * 0.75F && (r > 0) == (q > 0);
+}
+
+/* e^(x^2) is past a float at far itself, so the same look at 0.3 and 0.1 of it. 1 / -1 when |f| runs off, 0 when not */
+static int far_growth(pcas_ast_t *f, Symbol var, float far) {
+    static const float scale[2] = { 0.3F, 0.1F };
+    int i;
+
+    for(i = 0; i < 2; i++) {
+        float p = num_at(f, var, far * scale[i]), q = num_at(f, var, 2 * far * scale[i]), r = num_at(f, var, 4 * far * scale[i]);
+
+        if(growing(p, q, r) && fabsf(r) > 1e3F)
+            return r > 0 ? 1 : -1;
+    }
+    return 0;
+}
+
 /* what f does at one end of a piece, added to ys. side is which way the piece
    is from the cut (1 = the piece is to the right). x NULL for the far end out at
    -+infinity, far is a number past every cut and turning point on that side.
@@ -127,17 +148,20 @@ static bool end_of(pcas_ast_t *f, pcas_ast_t *flat, Symbol var, const asym_t *a,
            sqrt grow slowly but steadily, 1 - 1/x fades by 10x a step (and has its
            asymptote anyway). doubling, not 10x, so e^x doesn't overflow a float */
         float p = num_at(f, var, far), q = num_at(f, var, 2 * far), r = num_at(f, var, 4 * far);
-        float d1 = fabsf(q) - fabsf(p), d2 = fabsf(r) - fabsf(q);
+        float d1 = fabsf(q) - fabsf(p);
+        int g = isnan(p) ? far_growth(f, var, far) : 0;
         pcas_ast_t *end = a->horiz != NULL ? a->horiz : far < 0 ? a->left : a->right; /* atan heads for -pi/2 one way and pi/2 the other */
 
         if(end != NULL) { /* only heads there out at the end, so hit stays false. a turning point can still land on it */
             if(!decimal(end, &y->y))
                 return false;
             y->v = ast_Copy(end);
-        } else if(!isnan(p) && !isnan(q) && !isnan(r) && d1 > 0 && d2 >= d1 * 0.75F && (r > 0) == (q > 0)) { /* a 1/x tail halves its step, 1/sqrt(x) is 0.7, log keeps 1 */
+        } else if(growing(p, q, r)) {
             y->inf = r > 0 ? 1 : -1;
         } else if(!isnan(p) && ((isnan(q) && fabsf(p) > 1e6F) || (!isnan(q) && isnan(r) && d1 > 0 && fabsf(q) > 100 * fabsf(p)))) { /* e^x + e^-x, 4 * far is past what a float evaluates after a hundredfold step. e^(2x) at 2 * far already is */
             y->inf = (isnan(q) ? p : q) > 0 ? 1 : -1;
+        } else if(g != 0) {
+            y->inf = g;
         } else if(!isnan(r) && fabsf(r) < 1e-4F && fabsf(r) < fabsf(q) && fabsf(q) < fabsf(p)) {
             /* dying off to 0, e^x on the left. asym has these as left / right, only horiz is read here */
             y->v = ast_MakeInt(0);

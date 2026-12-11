@@ -613,6 +613,10 @@ answer: Y?0
 answer: Y?2
 == range(e^(2x)+e^(-2x))
 answer: Y?2
+== range(e^(x^2))
+answer: Y?1
+== range(e^(x^3))
+answer: Y>0
 == radius((-1)^k*x^k/sqrt(k),k,x,1)
 answer: radius1
 answer: CENTre0
