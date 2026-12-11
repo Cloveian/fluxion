@@ -136,6 +136,8 @@ static bool end_of(pcas_ast_t *f, pcas_ast_t *flat, Symbol var, const asym_t *a,
             y->v = ast_Copy(end);
         } else if(!isnan(p) && !isnan(q) && !isnan(r) && d1 > 0 && d2 >= d1 * 0.75F && (r > 0) == (q > 0)) { /* a 1/x tail halves its step, 1/sqrt(x) is 0.7, log keeps 1 */
             y->inf = r > 0 ? 1 : -1;
+        } else if(!isnan(p) && ((isnan(q) && fabsf(p) > 1e6F) || (!isnan(q) && isnan(r) && d1 > 0 && fabsf(q) > 100 * fabsf(p)))) { /* e^x + e^-x, 4 * far is past what a float evaluates after a hundredfold step. e^(2x) at 2 * far already is */
+            y->inf = (isnan(q) ? p : q) > 0 ? 1 : -1;
         } else if(!isnan(r) && fabsf(r) < 1e-4F && fabsf(r) < fabsf(q) && fabsf(q) < fabsf(p)) {
             /* dying off to 0, e^x on the left. asym has these as left / right, only horiz is read here */
             y->v = ast_MakeInt(0);

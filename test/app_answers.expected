@@ -607,6 +607,12 @@ answer: -1?Y?((5)/(4))
 answer: 1?Y?sqrt(2)
 == range(sqrt(2+sin(x)))
 answer: 1?Y?sqrt(3)
+== range(sqrt(x+1))
+answer: Y?0
+== range(e^x+e^(-x))
+answer: Y?2
+== range(e^(2x)+e^(-2x))
+answer: Y?2
 == radius((-1)^k*x^k/sqrt(k),k,x,1)
 answer: radius1
 answer: CENTre0
