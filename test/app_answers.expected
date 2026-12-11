@@ -267,7 +267,11 @@ answer: e
 == sum(k^2/k!,k,0,inf)
 message: converges: about 5.436564
 == sum((-1)^k/k,k,1,inf)
-message: converges: about -0.693147
+answer: -ln(2)
+== sum((-1)^k/(2k+1),k,2,inf)
+answer: ((pi)/(4))_((2)/(3))
+== sum((-1)^k/k^2,k,1,inf)
+answer: ((-pi^(2))/(12))
 == sum(1/(4k^2-1),k,1,inf)
 answer: ((1)/(2))
 == sum(1/(4k^2-4k-3),k,2,inf)
@@ -350,7 +354,7 @@ answer: CENTre0
 == radius(5,k,x)
 message: ratio: no x
 == sum((-2)^k/(k 2^k),k,1,inf)
-message: converges: about -0.693147
+answer: -ln(2)
 == sum(1/(k ln(k)),k,2,inf)
 answer: inf
 == sum(1/(k ln(k)^2),k,2,inf)

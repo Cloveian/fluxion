@@ -5,7 +5,7 @@ steps: sum(K=1..inf)|1/K^2|c/k^p|P=2|p>1|2>1|pi^2/6
 == sum(k/2^k,k,1,inf)
 steps: sum(K=1..inf)|K/2^K|p(k)r^k,papolynomial|2
 == sum((-1)^k/k,k,1,inf)
-steps: sum(K=1..inf)|(-1)^K/K|(-1)^kb(k),b(k)->0,converges:about-0.693147
+steps: sum(K=1..inf)|(-1)^K/K|known:ln(2),pi^2/12,pi/4|-ln(2)
 == sum(k,k,1,n)
 steps: sum(K=1..N)|K|sumk=n(n+1)/2,...|N^2/2+N/2
 == sum(k^2,k,1,4)

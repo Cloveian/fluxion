@@ -505,6 +505,62 @@ static pcas_ast_t *poly_geometric(pcas_ast_t *f, pcas_ast_t *k, mp_small lo) {
     return total;
 }
 
+/* the k, k^2 or 2k + 1 under alt_series' (-1)^k, by which of the three it is */
+static mp_small alt_under(int i, mp_small j) {
+    return i == 0 ? j : i == 1 ? j * j : 2 * j + 1;
+}
+
+/* c (-1)^k over k, k^2 or 2k + 1: -c ln(2) from 1, -c pi^2/12 from 1, c pi/4 from 0, less the terms before lo. c is read off the first term and the next six have to agree. NULL when f isn't one of those */
+static pcas_ast_t *alt_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo) {
+    static const mp_small from[3] = { 1, 1, 0 };
+    pcas_ast_t *c = NULL, *s, *at, *term;
+    double cv, fv;
+    mp_small j;
+    int i, t;
+    bool same;
+
+    if(lo > 12)
+        return NULL;
+    for(i = 0; i < 3 && c == NULL; i++) {
+        if(lo < from[i])
+            continue;
+        at = ast_MakeInt(from[i]);
+        term = value_at(f, k->op.symbol, at);
+        ast_Cleanup(at);
+        if(term == NULL)
+            continue;
+        c = ast_MakeBinary(OP_MULT, term, ast_MakeInt((from[i] % 2 ? -1 : 1) * (int)alt_under(i, from[i])));
+        simplify(c, SIMP_ALL);
+        same = c->type != NODE_SYMBOL && !has_symbol(c, k->op.symbol) && !is_ast_int(c, 0) && approx_double(c, &cv);
+        for(t = 1; t <= 6 && same; t++) { /* f(j) against c (-1)^j / m(j) */
+            j = from[i] + t;
+            at = ast_MakeInt(j);
+            same = float_at(f, k, at, &fv);
+            ast_Cleanup(at);
+            same = same && fabs(fv - cv * (j % 2 ? -1 : 1) / (double)alt_under(i, j)) <= 1e-4 * fabs(fv);
+        }
+        if(!same) {
+            ast_Cleanup(c);
+            c = NULL;
+        }
+    }
+    if(c == NULL)
+        return NULL;
+    i--;
+    s = i == 0 ? ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_MakeInt(2)))
+      : i == 1 ? ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_PI), ast_MakeInt(2)), ast_MakeInt(-12))
+      : ast_MakeBinary(OP_DIV, ast_MakeSymbol(SYM_PI), ast_MakeInt(4));
+    s = ast_MakeBinary(OP_MULT, c, s);
+    for(j = from[i]; j < lo; j++) { /* the terms that aren't in it */
+        at = ast_MakeInt(j);
+        term = value_at(f, k->op.symbol, at);
+        ast_Cleanup(at);
+        s = ast_MakeBinary(OP_ADD, s, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), term));
+    }
+    simplify(s, SIMP_ALL);
+    return s;
+}
+
 /* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf, -inf or dne, or NULL with a message */
 pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message, steps_t *st) {
     pcas_ast_t *r, *l, *v, *p;
@@ -552,6 +608,10 @@ pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     }
     if(!has_operator(f, OP_FACTORIAL) && (v = poly_geometric(f, k, lo)) != NULL) {
         series_note_term(st, f, "p(k) r^k, p a polynomial");
+        return v;
+    }
+    if(!has_operator(f, OP_FACTORIAL) && (v = alt_series(f, k, lo)) != NULL) {
+        series_note_term(st, f, "known: ln(2), pi^2/12, pi/4");
         return v;
     }
     if((v = telescoping(f, k, lo, &diverges)) != NULL) {
