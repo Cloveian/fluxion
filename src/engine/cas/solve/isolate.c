@@ -66,6 +66,8 @@ static bool past_range(pcas_ast_t *side, pcas_ast_t *in, pcas_ast_t *v, bool com
     case OP_COS_INV: case OP_COT_INV: case OP_SEC_INV: lo = 0; break;
     case OP_SIN: case OP_COS: /*sin(x) = 3/2 has no real x, even with complex on*/
         return approx_float(v, &x) && (x < -1 - 1e-5 || x > 1 + 1e-5);
+    case OP_DIV: /*5/(x + 1) = 0 would have x + 1 = 5/0*/
+        return in == b && approx_float(v, &x) && x > -1e-9 && x < 1e-9 && !solve_is_zero(a); /*v can still be 0/(1/2)*/
     case OP_POW: case OP_ROOT: case OP_ABS:
         if(!approx_float(v, &x))
             return false;
@@ -78,13 +80,16 @@ static bool past_range(pcas_ast_t *side, pcas_ast_t *in, pcas_ast_t *v, bool com
         /*an even root is never under 0, sqrt(x) = -1 came back x = 1. the 1/2 can still be a / here*/
         if(op == OP_POW && in == a) {
             pcas_ast_t *p = ast_Copy(b);
-            bool even = false;
+            bool even = false, below = false;
 
             if(p != NULL) {
                 fold_number_divs(p);
                 even = p->type == NODE_NUMBER && mp_int_is_even(mp_rat_denom_ref(p->op.num));
+                below = approx_float(p, &lo) && lo < 0; /*-1 and -1/2 come in as a number, a product with -1 or a fraction*/
             }
             ast_Cleanup(p);
+            if(below && x > -1e-9 && x < 1e-9) /*(x + 1)^(-1/2) = 0 would have x + 1 = 0^-2*/
+                return true;
             return (even || even_fraction_top(b)) && x < -1e-5; /*x^(2/3) is a root squared, never under 0*/
         }
         if(op == OP_ROOT && in == b && a->type == NODE_NUMBER && mp_rat_is_integer(a->op.num) && mp_int_is_even(mp_rat_numer_ref(a->op.num)))
