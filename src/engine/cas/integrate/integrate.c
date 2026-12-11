@@ -230,16 +230,16 @@ static bool has_part_number(pcas_ast_t *e) {
     return false;
 }
 
-/*a power of a sum with x and a fraction in it, (x - 2/3)^2. (x + 1)^2 reads fine as it is*/
-static bool has_square_of_sum(pcas_ast_t *e, Symbol var) {
+/*a power of a sum with x and a fraction in it, (x - 2/3)^2. (x + 1)^2 reads fine as it is, unless any is set (under a root)*/
+static bool has_square_of_sum(pcas_ast_t *e, Symbol var, bool any) {
     pcas_ast_t *c;
 
     if(e->type != NODE_OPERATOR)
         return false;
-    if(isoptype(e, OP_POW) && isoptype(ast_ChildGet(e, 0), OP_ADD) && has_symbol(ast_ChildGet(e, 0), var) && has_part_number(ast_ChildGet(e, 0)))
+    if(isoptype(e, OP_POW) && isoptype(ast_ChildGet(e, 0), OP_ADD) && has_symbol(ast_ChildGet(e, 0), var) && (any || has_part_number(ast_ChildGet(e, 0))))
         return true;
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
-        if(has_square_of_sum(c, var))
+        if(has_square_of_sum(c, var, any))
             return true;
     return false;
 }
@@ -247,6 +247,8 @@ static bool has_square_of_sum(pcas_ast_t *e, Symbol var) {
 /*sums under a power, root or fraction bar with a (x - 2/3)^2 in them get written out, 3x^2 - 4x + 2 over 3(x - 2/3)^2 + 2/3*/
 static void expand_bases(pcas_ast_t *e, Symbol var) {
     pcas_ast_t *c, *t;
+    mp_small whole;
+    bool rooted;
 
     if(e->type != NODE_OPERATOR)
         return;
@@ -255,8 +257,9 @@ static void expand_bases(pcas_ast_t *e, Symbol var) {
     if(!isoptype(e, OP_POW) && !isoptype(e, OP_ROOT) && !isoptype(e, OP_DIV))
         return;
     c = ast_ChildGet(e, isoptype(e, OP_POW) ? 0 : 1); /*a base, a radicand, or what's under the bar*/
+    rooted = isoptype(e, OP_ROOT) || (isoptype(e, OP_POW) && !whole_number(ast_ChildGet(e, 1), &whole)); /*sqrt((x + 2)^2 - 4) is sqrt(x^2 + 4x), any square of a sum goes*/
     if(isoptype(c, OP_ADD)) {
-        if(integ_numbers_and(c, var) && has_symbol(c, var) && has_square_of_sum(c, var) && (t = integ_poly_tidy(ast_Copy(c))) != NULL)
+        if(integ_numbers_and(c, var) && has_symbol(c, var) && has_square_of_sum(c, var, rooted) && (t = integ_poly_tidy(ast_Copy(c))) != NULL)
             replace_node(c, t);
     }
 }

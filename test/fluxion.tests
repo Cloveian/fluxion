@@ -1483,6 +1483,9 @@ simplify; integral(sin(X)^2*cos(X)^2,X); X/8_(sin(4X))/32
 simplify; integral(tan(3X)^2,X); -X+tan(3X)/3
 #roots of quadratics: complete the square, then x = a sin / tan / sec of u. the sec ones have abs(x) and sign(x) in them for x under -a. cos^2/sin^2 by the Pythagorean identity, 1/cos^n as sec^n
 simplify; integral(1/sqrt(X^2+2X+5),X); ln(abs(1+(4+(1+X)^2)^(1/2)+X))
+#the shifted square goes back under the root as typed
+simplify; integral(1/sqrt(X^2+2X),X); ln(abs(1+(2X+X^2)^(1/2)+X))
+simplify; integral(sqrt(X^2+4X),X); -2ln(abs(2+(4X+X^2)^(1/2)+X))+(4X+X^2)^(1/2)+((4X+X^2)^(1/2)X)/2
 simplify; integral(sqrt(X^2+2X+5),X); 2ln(abs(1+(4+(1+X)^2)^(1/2)+X))+(4+(1+X)^2)^(1/2)/2+(X(4+(1+X)^2)^(1/2))/2
 simplify; integral(X^2/sqrt(1_X^2),X); asin(X)/2_(X(1_X^2)^(1/2))/2
 simplify; integral(1/(X^2*sqrt(4_X^2)),X); (-(1_(X^2)/4)^(1/2))/(2X)
