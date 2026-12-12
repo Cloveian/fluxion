@@ -863,3 +863,11 @@ answer: SET UPintegral(sqrt(1+(((-Xsqrt(-X^(2)+4))/(-X^(2)+4)))^(2)),X,0,1)
 answer: L =((pi)/(3))
 == integral(sqrt(1+x^2/(1-x^2)),x)
 answer: C+asin(X)
+== solve(x^2+a x=0,x)
+answer: X=-A,0
+== solve(x^2-a^2=0,x)
+answer: X=-A,A
+== solve(x^2-a x-2a^2=0,x)
+answer: X=-A,2A
+== solve(x^2=4a^2,x)
+answer: X=-2A,2A

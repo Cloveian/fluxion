@@ -122,15 +122,49 @@ static pcas_ast_t *root_of(pcas_ast_t *d, long *k) {
     return ast_MakeBinary(OP_POW, d, ast_MakeNumber(num_FromFraction(1, 2)));
 }
 
+/*q as a perfect square, w^2 or 9a^2 (the factored forms), its root new: w, 3a. NULL when it isn't one, a root of that sign would be abs(w)*/
+static pcas_ast_t *perfect_root(pcas_ast_t *q) {
+    pcas_ast_t *f = ast_Copy(q), *c, *r = NULL, *k;
+    mp_small n, den, s;
+
+    if(f == NULL)
+        return NULL;
+    factor(f, FAC_ALL);
+    if(isoptype(f, OP_POW) && is_ast_int(ast_ChildGet(f, 1), 2)) {
+        r = ast_Copy(ast_ChildGet(f, 0));
+    } else if(isoptype(f, OP_MULT)) {
+        r = ast_MakeOperator(OP_MULT);
+        for(c = ast_ChildGet(f, 0); c != NULL && r != NULL; c = c->next) {
+            if(c->type == NODE_NUMBER && mp_rat_to_ints(c->op.num, &n, &den) == MP_OK && den == 1 && n > 0) {
+                for(s = 1; s * s < n; s++)
+                    ;
+                if(s * s != n || (k = ast_MakeInt((int)s)) == NULL)
+                    break;
+                ast_ChildAppend(r, k);
+            } else if(isoptype(c, OP_POW) && is_ast_int(ast_ChildGet(c, 1), 2)) {
+                ast_ChildAppend(r, ast_Copy(ast_ChildGet(c, 0)));
+            } else {
+                break;
+            }
+        }
+        if(c != NULL) {
+            ast_Cleanup(r);
+            r = NULL;
+        }
+    }
+    ast_Cleanup(f);
+    return r;
+}
+
 /*a x^2 + b x + c with a b c being expressions in other letters, y = x^2 + 3 solved
 for x. the plain formula built as a tree, (-b +- sqrt(b^2 - 4ac)) / 2a, and
 simplify sorts it out. the discriminant gets factored first so sqrt(4y_12) comes
 out as 2sqrt(y_3) and not a lump*/
 int solve_solve_quadratic_sym(coefs_t *p, pcas_ast_t **out, int n) {
     int sign, k;
-    long a, b, g = 1;
-    pcas_ast_t *disc;
-    bool double_root;
+    long a, b, g = 1, rk;
+    pcas_ast_t *disc, *root;
+    bool double_root, dropped = false;
 
     /*a negative in front only ever gives /-2 or /(-pi), so flip the lot*/
     if(p->c[2] != NULL && is_negative_for_sure(p->c[2]))
@@ -153,24 +187,36 @@ int solve_solve_quadratic_sym(coefs_t *p, pcas_ast_t **out, int n) {
 
     /*a y^2 + c = 0 with a 1 or -1 is +-sqrt(-c/a), x^2 + y^2 = 1 gives +-sqrt(1 - x^2) and not sqrt((x+1)(-4x+4))/2. other a read better as the formula*/
     if(!double_root && p->c[0] != NULL && (p->c[1] == NULL || solve_is_zero(p->c[1])) && p->c[2] != NULL && (is_ast_int(p->c[2], 1) || is_ast_int(p->c[2], -1))) {
-        pcas_ast_t *q = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), solve_coef(p, 0)), solve_coef(p, 2)), *r;
+        pcas_ast_t *q = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), solve_coef(p, 0)), solve_coef(p, 2)), *r, *square;
 
         simplify(q, SIMP_SOLVE);
+        square = perfect_root(q);
         for(sign = -1; sign <= 1 && !pcas_cancelled; sign += 2) {
-            r = ast_MakeBinary(OP_MULT, ast_MakeInt(sign), ast_MakeBinary(OP_POW, ast_Copy(q), ast_MakeNumber(num_FromFraction(1, 2))));
+            r = ast_MakeBinary(OP_MULT, ast_MakeInt(sign), square != NULL ? ast_Copy(square) : ast_MakeBinary(OP_POW, ast_Copy(q), ast_MakeNumber(num_FromFraction(1, 2))));
             simplify(r, SIMP_SOLVE);
             n = solve_add_root(out, n, r);
         }
         ast_Cleanup(q);
+        ast_Cleanup(square);
         ast_Cleanup(disc);
         return n;
     }
 
-    for(sign = double_root ? 1 : -1; sign <= 1 && !pcas_cancelled; sign += 2) {
-        pcas_ast_t *r, *root;
-        long rk;
+    root = root_of(ast_Copy(disc), &rk);
+    if(root != NULL) { /*sqrt(a^2) is abs(a) and both signs are roots anyway, x^2 + a x is 0 and -a*/
+        pcas_ast_t *u = ast_Copy(root);
 
-        root = root_of(ast_Copy(disc), &rk);
+        simplify(u, SIMP_SOLVE);
+        if(isoptype(u, OP_ABS) || (isoptype(u, OP_POW) && isoptype(ast_ChildGet(u, 0), OP_POW) && is_ast_int(ast_ChildGet(ast_ChildGet(u, 0), 1), 2))) {
+            ast_Cleanup(root);
+            root = ast_Copy(ast_ChildGet(isoptype(u, OP_ABS) ? u : ast_ChildGet(u, 0), 0));
+            dropped = true;
+        }
+        ast_Cleanup(u);
+    }
+
+    for(sign = double_root ? 1 : -1; sign <= 1 && !pcas_cancelled; sign += 2) {
+        pcas_ast_t *r;
 
         /*(-4 +- 2sqrt(..))/4 with a and b numbers, simplify won't cancel the 2
         on its own, so take the gcd out here. c can be whatever*/
@@ -181,11 +227,16 @@ int solve_solve_quadratic_sym(coefs_t *p, pcas_ast_t **out, int n) {
         r = ast_MakeBinary(OP_DIV,
             ast_MakeBinary(OP_ADD,
                 ast_MakeBinary(OP_MULT, ast_MakeInt(-1), g > 1 ? ast_MakeInt((int)(b / g)) : solve_coef(p, 1)),
-                ast_MakeBinary(OP_MULT, ast_MakeInt(sign * (int)(rk / g)), root)),
+                ast_MakeBinary(OP_MULT, ast_MakeInt(sign * (int)(rk / g)), ast_Copy(root))),
             g > 1 ? ast_MakeInt((int)(2 * a / g)) : ast_MakeBinary(OP_MULT, ast_MakeInt(2), solve_coef(p, 2)));
         simplify(r, SIMP_SOLVE);
+        if(dropped) { /*(-2a - 2b)/2 is -a - b*/
+            expand(r, EXP_ALL);
+            simplify(r, SIMP_SOLVE);
+        }
         n = solve_add_root(out, n, r);
     }
+    ast_Cleanup(root);
     ast_Cleanup(disc);
     return n;
 }
