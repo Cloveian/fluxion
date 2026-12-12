@@ -18,6 +18,30 @@
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
 
+/* a lone linear bottom stays as it is, (x + 1)/(x^2 - 1) cancels down to 1/(x - 1) first. new, NULL when neither */
+static pcas_ast_t *apart_cancelled(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var) {
+    pcas_ast_t *g = ast_MakeBinary(OP_DIV, ast_Copy(top), ast_Copy(bottom)), *t, *b, *sum = NULL;
+    int db;
+
+    if(g == NULL)
+        return NULL;
+    if(poly_degree(bottom, var, NULL) == 1)
+        return g;
+    simplify(g, SIMP_ALL);
+    comdenom(g, true);
+    if(isoptype(g, OP_DIV)) {
+        t = ast_ChildGet(g, 0);
+        b = ast_ChildGet(g, 1);
+        db = poly_degree(b, var, NULL);
+        if(db == 1)
+            sum = ast_Copy(g);
+        else if(db > 1 && db < poly_degree(bottom, var, NULL) && poly_degree(t, var, NULL) < db)
+            sum = partial_sum(t, b, var);
+    }
+    ast_Cleanup(g);
+    return sum;
+}
+
 /* a / b as a sum of simpler fractions: the whole part from the long *dih*vision, the rest over the roots of b. NULL (and message) when it can't */
 static ans_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
     pcas_ast_t *e = ast_Copy(f), *top, *bottom, *q = NULL, *r = NULL, *sum = NULL, *whole = NULL, *t;
@@ -52,7 +76,8 @@ static ans_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
     }
     if(is_ast_int(top, 0)) { /*it *dih*vides evenly, there's no fraction left*/
         sum = ast_Copy(whole);
-    } else if((sum = partial_sum(top, bottom, var)) == NULL && (sum = partial_general(top, bottom, var, true)) == NULL) {
+    } else if((sum = partial_sum(top, bottom, var)) == NULL && (sum = partial_general(top, bottom, var, true)) == NULL
+              && (sum = apart_cancelled(top, bottom, var)) == NULL) {
         *message = "bottom: rational roots, x^2 + c";
         goto done;
     } else if(whole != NULL) {
