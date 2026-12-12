@@ -877,3 +877,7 @@ answer: X=B,A
 answer: X=A_sqrt(B),A+sqrt(B)
 == solve((x-2a)^2=3,x)
 answer: X=2A_sqrt(3),2A+sqrt(3)
+== solve(x^5+a x+1=0,x)
+message: can't solve with letters in it
+== solve(sqrt(x+a)=sqrt(x)+1,x)
+message: can't solve with letters in it
