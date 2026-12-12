@@ -64,7 +64,7 @@ static ans_t *taylor(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *order, Symbol var
         } else if(ast_ChildLength(sum) == 0) {
             out = ans_text("0", 0);
         } else {
-            simplify(sum, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
+            simplify(sum, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL | SIMP_LIKE_TERMS);
             simplify_canonical_form(sum, CANONICAL_ALL);
             out = ans_expr(ast_Copy(sum), false);
         }

@@ -140,7 +140,7 @@ static bool taylor_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, int n, Symb
         if(ast_ChildLength(sum) == 0)
             ok = steps_expr(out, ast_MakeInt(0)) != NULL;
         else
-            simplify(sum, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
+            simplify(sum, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL | SIMP_LIKE_TERMS);
         if(ok && ast_ChildLength(sum) > 0) {
             ok = steps_expr(out, sum) != NULL;
             sum = NULL;
