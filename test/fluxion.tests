@@ -991,6 +991,9 @@ simplify; ln(1/2); -ln(2)
 simplify; logb(1/8,2); -3
 simplify; log(1/1000); -3
 simplify; ln(1/2)+ln(2); 0
+simplify; cos(pi/8); sqrt(2+sqrt(2))/2
+simplify; sin(3pi/8)^2+cos(3pi/8)^2; 1
+simplify; sin(pi/8)^2; 1/2_sqrt(2)/4
 simplify; ln(X/e^3); ln(X)_3
 simplify; log(5)+logb(10,3); logb(10,3)+log(5)
 
