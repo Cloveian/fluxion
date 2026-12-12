@@ -144,6 +144,10 @@ pcas_id_t id_trig_constants[ID_NUM_TRIG_CONSTANTS] = {
     {"tan(pi/6", "sqrt(3)/3"},
     {"tan(pi/4", "1"},
     {"tan(pi/3", "sqrt(3)"},
+    {"tan(pi/8", "sqrt(2)_1"},
+    {"tan(3pi/8", "sqrt(2)+1"},
+    {"sin(pi/10", "(sqrt(5)_1)/4"},
+    {"cos(pi/5", "(sqrt(5)+1)/4"},
     /*Fluxion: cot sec csc, all the way round the circle (a pole has no row)*/
     {"cot(pi/4", "1"},
     {"cot(pi/6", "sqrt(3)"},
