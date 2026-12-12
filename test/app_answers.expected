@@ -885,3 +885,7 @@ message: can't solve with letters in it
 answer: X=ln(2)
 == solve(e^x=a e^(-x),x)
 answer: X=((ln(A))/(2))
+== solve(x^2+b^2=0,x)
+answer: X=-Bi,Bi
+== solve(x^2+4a^2=0,x)
+answer: X=-2Ai,2Ai

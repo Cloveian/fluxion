@@ -161,10 +161,11 @@ static void smaller(pcas_ast_t *e) {
         ast_Cleanup(t);
 }
 
-/*q as a perfect square, w^2 or 9a^2 (the factored forms), its root new: w, 3a. NULL when it isn't one, a root of that sign would be abs(w)*/
+/*q as a perfect square, w^2 or 9a^2 (the factored forms), its root new: w, 3a, i b for -b^2. NULL when it isn't one, a root of that sign would be abs(w)*/
 static pcas_ast_t *perfect_root(pcas_ast_t *q) {
     pcas_ast_t *f = ast_Copy(q), *c, *r = NULL, *k;
     mp_small n, den, s;
+    bool imag = false;
 
     if(f == NULL)
         return NULL;
@@ -174,7 +175,11 @@ static pcas_ast_t *perfect_root(pcas_ast_t *q) {
     } else if(isoptype(f, OP_MULT)) {
         r = ast_MakeOperator(OP_MULT);
         for(c = ast_ChildGet(f, 0); c != NULL && r != NULL; c = c->next) {
-            if(c->type == NODE_NUMBER && mp_rat_to_ints(c->op.num, &n, &den) == MP_OK && den == 1 && n > 0) {
+            if(c->type == NODE_NUMBER && mp_rat_to_ints(c->op.num, &n, &den) == MP_OK && den == 1 && n != 0) {
+                if(n < 0) { /*-b^2 is (i b)^2*/
+                    n = -n;
+                    imag = !imag;
+                }
                 for(s = 1; s * s < n; s++)
                     ;
                 if(s * s != n || (k = ast_MakeInt((int)s)) == NULL)
@@ -189,6 +194,8 @@ static pcas_ast_t *perfect_root(pcas_ast_t *q) {
         if(c != NULL) {
             ast_Cleanup(r);
             r = NULL;
+        } else if(imag) {
+            ast_ChildAppend(r, ast_MakeSymbol(SYM_IMAG));
         }
     }
     ast_Cleanup(f);
