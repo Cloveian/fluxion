@@ -278,9 +278,38 @@ static bool var_under_bar(pcas_ast_t *e, Symbol var) {
     return false;
 }
 
-/*sqrt(1 + 1/(4x)) is sqrt(x + 1/4)/sqrt(x), when multiplying the radicand by x clears every bottom with x in it*/
+/*x to a fractional power, or under a root, somewhere in e*/
+static bool var_fractional(pcas_ast_t *e, Symbol var) {
+    pcas_ast_t *c;
+
+    if(e->type != NODE_OPERATOR)
+        return false;
+    if((isoptype(e, OP_ROOT) && has_symbol(e, var)) || (isoptype(e, OP_POW) && ast_ChildGet(e, 1)->type == NODE_NUMBER && !mp_rat_is_integer(ast_ChildGet(e, 1)->op.num) && has_symbol(ast_ChildGet(e, 0), var)))
+        return true;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(var_fractional(c, var))
+            return true;
+    return false;
+}
+
+/*c times m worked out, NULL when an x is still under a bar in it. m taken*/
+static pcas_ast_t *cleared_by(pcas_ast_t *c, pcas_ast_t *m, Symbol var) {
+    pcas_ast_t *t = ast_MakeBinary(OP_MULT, ast_Copy(c), m);
+
+    if(t == NULL)
+        return NULL;
+    expand(t, EXP_ALL);
+    simplify(t, SIMP_ALL);
+    if(var_under_bar(t, var)) {
+        ast_Cleanup(t);
+        return NULL;
+    }
+    return t;
+}
+
+/*sqrt(1 + 1/(4x)) is sqrt(x + 1/4)/sqrt(x), sqrt(1 + 4/(9x^(2/3))) is sqrt(x^(2/3) + 4/9)/x^(1/3). when multiplying the radicand by the bottom clears every x under a bar*/
 void integ_roots_over_x(pcas_ast_t *e, Symbol var) {
-    pcas_ast_t *c, *t, *r;
+    pcas_ast_t *c, *t, *m, *d;
 
     if(e->type != NODE_OPERATOR)
         return;
@@ -294,19 +323,41 @@ void integ_roots_over_x(pcas_ast_t *e, Symbol var) {
         c = ast_ChildGet(e, 0);
     else
         return;
-    if(!isoptype(c, OP_ADD) || !var_under_bar(c, var))
+    if(!var_under_bar(c, var) && !has_operator(c, OP_POW)) /*cheap exit before the copy*/
         return;
-    t = ast_MakeBinary(OP_MULT, ast_Copy(c), ast_MakeSymbol(var));
-    if(t == NULL)
-        return;
-    expand(t, EXP_ALL);
-    simplify(t, SIMP_ALL);
-    if(var_under_bar(t, var)) {
-        ast_Cleanup(t);
+    c = ast_Copy(c);
+    simplify(c, SIMP_LIGHT); /*(2x^(2/3)/(3x))^2 + 1 is 4/(9x^(2/3)) + 1*/
+    if(!isoptype(c, OP_ADD) || !var_under_bar(c, var)) {
+        ast_Cleanup(c);
         return;
     }
-    r = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ROOT, ast_MakeInt(2), t), ast_MakeBinary(OP_ROOT, ast_MakeInt(2), ast_MakeSymbol(var)));
-    replace_node(e, r);
+    t = cleared_by(c, ast_MakeSymbol(var), var);
+    m = NULL;
+    if(t != NULL && var_fractional(t, var)) { /*x + 4/9 x^(1/3) is no better than what it started as*/
+        ast_Cleanup(t);
+        t = NULL;
+    }
+    if(t == NULL) { /*x didn't do it, the whole bottom might*/
+        d = ast_Copy(c);
+        comdenom(d, true);
+        if(isoptype(d, OP_DIV) && !has_operator(ast_ChildGet(d, 1), OP_ADD)) {
+            m = ast_Copy(ast_ChildGet(d, 1));
+            t = cleared_by(c, ast_Copy(m), var);
+        }
+        ast_Cleanup(d);
+    } else {
+        m = ast_MakeSymbol(var);
+    }
+    ast_Cleanup(c);
+    if(t == NULL) {
+        ast_Cleanup(m);
+        return;
+    }
+    m = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ROOT, ast_MakeInt(2), t), ast_MakeBinary(OP_ROOT, ast_MakeInt(2), m));
+    if(m == NULL)
+        return;
+    simplify(m, SIMP_LIGHT); /*sqrt(9x^(2/3)) is 3x^(1/3)*/
+    replace_node(e, m);
 }
 
 /*F for the integral node I, new. NULL when some piece has no rule. the lines go in s when it isn't NULL*/

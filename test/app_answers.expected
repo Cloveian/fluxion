@@ -853,3 +853,8 @@ message: undefined, divides by 0
 answer: ((2sqrt(5)+ln(sqrt(5)+2))/(4))
 == integral(sqrt(2+3/x),x)
 answer: C+sqrt(X)sqrt(2X+3)+((3sqrt(2)ln(abs(sqrt(2X)+sqrt(2X+3))))/(2))
+== arclength(x^(2/3),1,8)
+answer: SET UPintegral(sqrt((((2X^(((2)/(3))))/(3X)))^(2)+1),X,1,8)
+answer: L =((80sqrt(10)_13sqrt(13))/(27))
+== integral(sqrt(x^(2/3)+1),x,0,1)
+answer: ((9sqrt(2))/(8))_((3ln(abs(sqrt(2)+1)))/(8))

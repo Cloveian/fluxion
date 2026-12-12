@@ -80,12 +80,14 @@ static bool fine_between(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_
             return true;    /*|u| to a power over 0 or a root of it too*/
         if(!has_symbol(u, x->op.symbol)) /*a^x, real only for a over 0*/
             return float_at(u, x, pa, &v) && v > 0;
+        if(c != NULL && c->type == NODE_NUMBER && mp_int_is_odd(mp_rat_denom_ref(c->op.num))) /*x^(1/3) is real for any x*/
+            return true;
         /*A x^2 + B x + C off its values at -1 0 1, and 2 to make sure that's all it is*/
         for(i = 0; i < 3; i++) {
             k = ast_MakeInt(i - 1);
             if(k == NULL || !float_at(u, x, k, &q[i])) {
                 ast_Cleanup(k);
-                return false;
+                return sampled_over_zero(u, x, pa, pb); /*x^(2/3) + 4 has no value at -1*/
             }
             ast_Cleanup(k);
         }
@@ -95,7 +97,7 @@ static bool fine_between(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *pa, pcas_ast_
         k = ast_MakeInt(2);
         if(k == NULL || !float_at(u, x, k, &v) || fabs(v - (4 * A + 2 * B + C)) > 1e-6 * (1 + fabs(v))) {
             ast_Cleanup(k);
-            return false;
+            return sampled_over_zero(u, x, pa, pb);
         }
         ast_Cleanup(k);
         if(!float_at(u, x, pa, &ua) || !float_at(u, x, pb, &ub))
