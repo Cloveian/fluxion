@@ -2225,3 +2225,7 @@ simplify; sqrt(2+sqrt(3)); sqrt(2+sqrt(3))
 simplify; abs(pi_4); 4_pi
 simplify; abs(1_sqrt(2)); sqrt(2)_1
 simplify; abs(sqrt(2)+1); sqrt(2)+1
+#a gaussian number over a gaussian number is a + bi, and re, im, arg of one read it that way
+simplifytext; 1/(2i+4); 1/5_(i)/10
+simplify; im((2+i)/(1_i)); 3/2
+simplify; arg((1+i)/(1_i)); pi/2

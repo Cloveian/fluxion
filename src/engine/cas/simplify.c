@@ -746,7 +746,7 @@ static pcas_ast_t *term_number(pcas_ast_t *t) {
     return NULL;
 }
 
-/*Fluxion: a number, or a number times sqrt(number). *root for the second*/
+/*Fluxion: a number, or a number times sqrt(number) or i. *root for the second, i is a root of -1*/
 static bool surd_term(pcas_ast_t *t, bool *root) {
     pcas_ast_t *k = term_number(t), *r = t;
 
@@ -755,7 +755,8 @@ static bool surd_term(pcas_ast_t *t, bool *root) {
         return true;
     if(k != NULL)
         r = k == ast_ChildGet(t, 0) ? ast_ChildGet(t, 1) : ast_ChildGet(t, 0);
-    *root = isoptype(r, OP_ROOT) && is_ast_int(ast_ChildGet(r, 0), 2) && ast_ChildGet(r, 1)->type == NODE_NUMBER;
+    *root = (isoptype(r, OP_ROOT) && is_ast_int(ast_ChildGet(r, 0), 2) && ast_ChildGet(r, 1)->type == NODE_NUMBER)
+            || (r->type == NODE_SYMBOL && r->op.symbol == SYM_IMAG);
     return *root;
 }
 
@@ -1061,6 +1062,7 @@ bool simplify_canonical_form(pcas_ast_t *e, unsigned char flags) {
                 /*Fluxion: a+b times a-b is a^2-b^2, a number with square roots of numbers. 1/(sqrt(2)_1) = sqrt(2)+1*/
                 pcas_ast_t *conj = ast_Copy(den), *square, *k0, *k1;
                 mp_rat g = num_FromInt(1);
+                bool gaussian;
 
                 replace_node(ast_ChildGet(conj, 1), ast_MakeBinary(OP_MULT, ast_MakeNumber(num_FromInt(-1)), ast_Copy(ast_ChildGet(conj, 1))));
 
@@ -1084,7 +1086,10 @@ bool simplify_canonical_form(pcas_ast_t *e, unsigned char flags) {
                 /*anything else would just come round again next pass*/
                 if(square != NULL && square->type == NODE_NUMBER && mp_rat_compare_zero(square->op.num) != 0) {
                     mp_rat_recip(square->op.num, square->op.num);
+                    gaussian = has_symbol(den, SYM_IMAG);
                     replace_node(e, ast_MakeBinary(OP_MULT, square, ast_MakeBinary(OP_MULT, ast_Copy(num), conj)));
+                    if(gaussian) /*(1+i)(1+i)/2 is i. a root keeps its one fraction*/
+                        expand(e, EXP_ALL);
                     simplify(e, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL | SIMP_RATIONAL | SIMP_LIKE_TERMS);
                     intermediate_change = changed = true;
                 } else {

@@ -162,12 +162,19 @@ static pcas_ast_t *part(pcas_ast_t *z, pcas_ast_t *zbar, bool imaginary) {
 
 /*re(z) = (z + conj z)/2, im(z) = (z - conj z)/(2i), arg of a number a + bi by its parts. the rest of simplify tidies the trees*/
 static bool eval_complex(pcas_ast_t *e) {
-    pcas_ast_t *z = ast_ChildGet(e, 0), *zbar = conjugate(z), *out = NULL, *re, *im;
+    pcas_ast_t *z = ast_Copy(ast_ChildGet(e, 0)), *zbar, *out = NULL, *re, *im;
     OperatorType op = optype(e);
     double a, b;
 
-    if(zbar == NULL)
+    if(z == NULL)
         return false;
+    if(op != OP_CONJ && has_symbol(z, SYM_IMAG) && !has_other_letter(z, (Symbol)0)) /*a + bi first, (1+i)/(1-i) has i in a bottom. with letters it grows a lot*/
+        simplify_canonical_form(z, CANONICAL_ALL);
+    zbar = conjugate(z);
+    if(zbar == NULL) {
+        ast_Cleanup(z);
+        return false;
+    }
     if(op == OP_CONJ) {
         out = zbar;
         zbar = NULL;
@@ -197,6 +204,7 @@ static bool eval_complex(pcas_ast_t *e) {
         ast_Cleanup(im);
     }
     ast_Cleanup(zbar);
+    ast_Cleanup(z);
     if(out == NULL)
         return false;
     replace_node(e, out);

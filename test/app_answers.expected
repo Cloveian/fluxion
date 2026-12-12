@@ -987,3 +987,11 @@ answer: 4_pi
 answer: pi^(2)+8_4pi
 == abs(1-sqrt(2))
 answer: sqrt(2)_1
+== (1+i)/(1-i)
+answer: i
+== (3+4i)/(1+2i)
+answer: ((11)/(5))_((2i)/(5))
+== im((2+i)/(1-i))
+answer: ((3)/(2))
+== arg((1+i)/(1-i))
+answer: ((pi)/(2))
