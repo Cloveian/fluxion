@@ -347,3 +347,9 @@ increasing(sin(x)+x)
 increasing(x^3)
 increasing(x^3-3x)
 inflect(x-sin(x))
+1/0
+0/0
+3/(2-2)
+deriv(1/x,x,0)
+deriv(sqrt(x),x,0)
+deriv(abs(x),x,0)

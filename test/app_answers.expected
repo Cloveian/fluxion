@@ -827,3 +827,15 @@ answer: DECreasinG-1<X<1
 == inflect(x-sin(x))
 answer: inflectION(2Npi,2Npi)
 answer: inflectION(2Npi+pi,2Npi+pi)
+== 1/0
+message: undefined, divides by 0
+== 0/0
+message: undefined, divides by 0
+== 3/(2-2)
+message: undefined, divides by 0
+== deriv(1/x,x,0)
+message: undefined, divides by 0
+== deriv(sqrt(x),x,0)
+message: undefined, divides by 0
+== deriv(abs(x),x,0)
+message: undefined, divides by 0

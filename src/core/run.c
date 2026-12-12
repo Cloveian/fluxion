@@ -606,6 +606,33 @@ static unsigned long run_key(const char *cmd, const char *src) {
     return h | 1; /* 0 means no key */
 }
 
+/* a fraction whose bottom is exactly 0, bottoms without letters get worked out (2-2) */
+static bool zero_bottom(pcas_ast_t *e) {
+    pcas_ast_t *c, *b;
+    double v;
+    bool zero = false;
+
+    if(e == NULL || e->type != NODE_OPERATOR)
+        return false;
+    if(isoptype(e, OP_DIV) && ast_ChildLength(e) == 2) {
+        b = ast_ChildGet(e, 1);
+        if(b->type == NODE_NUMBER)
+            zero = mp_rat_compare_zero(b->op.num) == 0;
+        else if(approx_double(b, &v) && v > -1e-9 && v < 1e-9) {
+            b = ast_Copy(b);
+            simplify(b, SIMP_ALL);
+            zero = b != NULL && b->type == NODE_NUMBER && mp_rat_compare_zero(b->op.num) == 0;
+            ast_Cleanup(b);
+        }
+        if(zero)
+            return true;
+    }
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(zero_bottom(c))
+            return true;
+    return false;
+}
+
 /* parse what's in line, run the command or a simplify with the form on top, push
    the answer. true if something got pushed (the caller clears the line then). shown is the line
    the history keeps, line is the one that gets worked out (the same, or a copy with the inner
@@ -771,6 +798,11 @@ static bool run_one(editor_t *line, editor_t *shown) {
     if(setting_angle == ANGLE_DEGREES)
         e = degrees_in(e);
 
+    if(zero_bottom(e)) {
+        push_message("undefined, divides by 0", 0);
+        ast_Cleanup(e);
+        return true;
+    }
     start = clock();
     indefinite = isoptype(e, OP_INTEGRAL) && ast_ChildLength(e) == 2;
 
@@ -794,6 +826,11 @@ static bool run_one(editor_t *line, editor_t *shown) {
     }
     if(!primes)
         simplify_canonical_form(e, form_canon());
+    if(!pcas_cancelled && zero_bottom(e)) { /* deriv(1/x,x,0) */
+        push_message("undefined, divides by 0", 0);
+        ast_Cleanup(e);
+        return true;
+    }
     if(setting_angle == ANGLE_DEGREES)
         degrees_out(e);
     if(indefinite && !pcas_cancelled && !has_operator(e, OP_INTEGRAL)) /* an antiderivative, + C last as written */
