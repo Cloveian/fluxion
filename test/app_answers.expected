@@ -700,6 +700,8 @@ answer: X+1+((2)/(X_1))
 answer: X+((1)/(X_1))
 == apart(x^3/(x+1))
 answer: X^(2)_X+1_((1)/(X+1))
+== apart((x^3+x)/(x^2+1))
+answer: X
 == critical(abs(x))
 answer: X=0
 == critical(x^(2/3)-x)

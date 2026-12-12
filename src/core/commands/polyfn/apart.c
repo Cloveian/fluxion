@@ -58,9 +58,14 @@ static ans_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
         return NULL;
     }
     if(!isoptype(e, OP_DIV) || !has_symbol(ast_ChildGet(e, 1), var)) {
+        if(poly_degree(e, var, NULL) >= 0) { /* also a fraction that cancelled to one */
+            simplify_canonical_form(e, CANONICAL_ALL);
+            out = ans_expr(ast_Copy(e), false);
+        }
+        else
+            *message = "f: rational only";
         ast_Cleanup(e);
-        *message = "f: rational only";
-        return NULL;
+        return out;
     }
     top = ast_ChildGet(e, 0);
     bottom = ast_ChildGet(e, 1);
