@@ -1165,8 +1165,21 @@ static bool eval_inverse_of_trig(pcas_ast_t *e) {
     return true;
 }
 
+/*ln(abs(sqrt(2)-1)) keeps its abs, without it the logs combine into one ln of a sum of fractions that gets rationalized*/
+static int under_log;
+
+/*a sum of numbers (pi, e, roots) far enough from 0 for a float to tell which side. 1e-4 is the CE's float with room*/
+static bool number_sign_clear(pcas_ast_t *a, bool *negative) {
+    double v;
+
+    if(under_log > 0 || has_other_letter(a, (Symbol)0) || !approx_double(a, &v) || v != v /*nan*/ || fabs(v) < 1e-4)
+        return false;
+    *negative = v < 0;
+    return true;
+}
+
 static bool eval_abs(pcas_ast_t *e, unsigned short flags) {
-    bool changed = false;
+    bool changed = false, negative;
     pcas_ast_t *a = ast_ChildGet(e, 0);
 
     if(!(flags & EVAL_ABS))
@@ -1182,6 +1195,14 @@ static bool eval_abs(pcas_ast_t *e, unsigned short flags) {
         pcas_ast_t *top = ast_ChildRemoveIndex(a, 0), *bottom = ast_ChildRemoveIndex(a, 0);
 
         replace_node(e, ast_MakeBinary(OP_DIV, ast_MakeUnary(OP_ABS, top), ast_MakeUnary(OP_ABS, bottom)));
+        return true;
+    }
+
+    if(isoptype(a, OP_ADD) && number_sign_clear(a, &negative)) { /*Fluxion: abs(pi - 4) is 4 - pi*/
+        if(negative)
+            replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a)));
+        else
+            replace_node(e, a);
         return true;
     }
 
@@ -1479,9 +1500,13 @@ bool eval(pcas_ast_t *e, unsigned short flags) {
     if(e->type != NODE_OPERATOR)
         return false;
 
+    if(optype(e) == OP_LOG)
+        under_log++;
     for(current = e->op.operator.base; current != NULL; current = current->next) {
         changed |= eval(current, flags);
     }
+    if(optype(e) == OP_LOG)
+        under_log--;
 
     if(is_op_commutative(optype(e))) {
         changed |= eval_commutative(e, flags);

@@ -981,3 +981,9 @@ answer: LEFT END -1 CONVERGES
 answer: RIGHT END 1 UNDECIDED
 == radius(a^k x^k,k,x)
 message: ends: numbers
+== abs(pi-4)
+answer: 4_pi
+== integral(abs(x-pi),x,0,4)
+answer: pi^(2)+8_4pi
+== abs(1-sqrt(2))
+answer: sqrt(2)_1
