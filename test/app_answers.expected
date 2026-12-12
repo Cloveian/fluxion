@@ -871,3 +871,9 @@ answer: X=-A,A
 answer: X=-A,2A
 == solve(x^2=4a^2,x)
 answer: X=-2A,2A
+== solve((x-a)(x-b)=0,x)
+answer: X=B,A
+== solve((x-a)^2=b,x)
+answer: X=A_sqrt(B),A+sqrt(B)
+== solve((x-2a)^2=3,x)
+answer: X=2A_sqrt(3),2A+sqrt(3)
