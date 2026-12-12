@@ -78,8 +78,8 @@ static bool positive_const(pcas_ast_t *e) {
     return nonneg;
 }
 
-/*c + k u^2 (sign 1), c - k u^2 (sign -1) or k u^2 - c (sign 2), c over 0 (see positive_const) and k a number over 0: u, with c and k new. else NULL*/
-static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, pcas_ast_t **c, pcas_ast_t **k) {
+/*c + k u^2 (sign 1), c - k u^2 (sign -1) or k u^2 - c (sign 2), c over 0 (see positive_const, any_c skips that for sign 1) and k a number over 0: u, with c and k new. else NULL*/
+static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, bool any_c, pcas_ast_t **c, pcas_ast_t **k) {
     pcas_ast_t *a, *b, *sq, *flipped = NULL;
     double kv;
     bool const_ok;
@@ -98,7 +98,7 @@ static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, pcas_ast_
         const_ok = positive_const(flipped);
         a = flipped;
     } else {
-        const_ok = positive_const(a);
+        const_ok = any_c || positive_const(a);
     }
     if(!const_ok) {
         ast_Cleanup(flipped);
@@ -127,10 +127,10 @@ static const char *sqrt_forms(pcas_ast_t *b, pcas_ast_t *n, pcas_ast_t *x, pcas_
     pcas_ast_t *u, *c, *k, *a, *sk, *root, *plus, *second, *G;
     int half = integ_is_value(n, 1, 2) ? 1 : integ_is_value(n, -1, 2) ? -1 : 0, sg;
 
-    for(sg = 1; half != 0 && sg != 0; sg = sg == 1 ? -1 : sg == -1 ? 2 : 0) {
+    for(sg = 1; half != 0 && sg != 0; sg = sg == 1 ? -1 : sg == -1 ? 2 : sg == 2 ? 3 : 0) { /*3 = plus form again, any c*/
         if(half < 0 && sg == -1)
             continue;
-        if((u = square_plus(b, x, sg, &c, &k)) == NULL)
+        if((u = square_plus(b, x, sg == 3 ? 1 : sg, sg == 3, &c, &k)) == NULL)
             continue;
         if((a = integ_linear(u, x)) != NULL) {
             sk = sqrt_of(ast_Copy(k));
@@ -139,7 +139,7 @@ static const char *sqrt_forms(pcas_ast_t *b, pcas_ast_t *n, pcas_ast_t *x, pcas_
             if(half < 0) {
                 G = ast_MakeBinary(OP_DIV, plus, ast_Copy(sk));
             } else {
-                if(sg == 1) {
+                if(sg == 1 || sg == 3) {
                     second = plus;
                 } else if(sg == 2) { /*the c is minus here*/
                     second = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), plus);
@@ -222,7 +222,7 @@ static const char *table_pow(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **F) {
     }
     /*1/(c + k u^2) is atan(sqrt(k/c) u)/sqrt(ck), (c - k u^2)^(-1/2) is asin(sqrt(k/c) u)/sqrt(k). each over a*/
     sign = integ_is_value(n, -1, 1) ? 1 : integ_is_value(n, -1, 2) ? -1 : 0;
-    if(sign != 0 && (u = square_plus(b, x, sign, &c, &k)) != NULL) {
+    if(sign != 0 && (u = square_plus(b, x, sign, false, &c, &k)) != NULL) {
         if((a = integ_linear(u, x)) != NULL) {
             pcas_ast_t *r = sqrt_of(ast_MakeBinary(OP_DIV, ast_Copy(k), ast_Copy(c)));
             pcas_ast_t *bottom = sqrt_of(sign > 0 ? ast_MakeBinary(OP_MULT, ast_Copy(c), ast_Copy(k)) : ast_Copy(k));

@@ -907,3 +907,7 @@ answer: SLANTY=-A+X
 answer: 1_((A)/(A+X))+((1)/(A+X))
 == divide(x^2,x+a x,x)
 message: p q: polynomials in x
+== integral(sqrt(x^2+a),x)
+answer: C+((Aln(abs(X+sqrt(X^(2)+A)))+Xsqrt(X^(2)+A))/(2))
+== integral(1/sqrt(x^2-a),x)
+answer: C+ln(abs(X+sqrt(X^(2)_A)))
