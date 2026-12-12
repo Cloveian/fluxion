@@ -264,6 +264,51 @@ static void expand_bases(pcas_ast_t *e, Symbol var) {
     }
 }
 
+/*x in a bottom somewhere in e*/
+static bool var_under_bar(pcas_ast_t *e, Symbol var) {
+    pcas_ast_t *c;
+
+    if(e->type != NODE_OPERATOR)
+        return false;
+    if(isoptype(e, OP_DIV) && has_symbol(ast_ChildGet(e, 1), var))
+        return true;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(var_under_bar(c, var))
+            return true;
+    return false;
+}
+
+/*sqrt(1 + 1/(4x)) is sqrt(x + 1/4)/sqrt(x), when multiplying the radicand by x clears every bottom with x in it*/
+void integ_roots_over_x(pcas_ast_t *e, Symbol var) {
+    pcas_ast_t *c, *t, *r;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        integ_roots_over_x(c, var);
+    if(ast_ChildLength(e) != 2)
+        return;
+    if(isoptype(e, OP_ROOT) && is_ast_int(ast_ChildGet(e, 0), 2))
+        c = ast_ChildGet(e, 1);
+    else if(isoptype(e, OP_POW) && ast_ChildGet(e, 1)->type == NODE_NUMBER && mp_rat_compare_value(ast_ChildGet(e, 1)->op.num, 1, 2) == 0)
+        c = ast_ChildGet(e, 0);
+    else
+        return;
+    if(!isoptype(c, OP_ADD) || !var_under_bar(c, var))
+        return;
+    t = ast_MakeBinary(OP_MULT, ast_Copy(c), ast_MakeSymbol(var));
+    if(t == NULL)
+        return;
+    expand(t, EXP_ALL);
+    simplify(t, SIMP_ALL);
+    if(var_under_bar(t, var)) {
+        ast_Cleanup(t);
+        return;
+    }
+    r = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ROOT, ast_MakeInt(2), t), ast_MakeBinary(OP_ROOT, ast_MakeInt(2), ast_MakeSymbol(var)));
+    replace_node(e, r);
+}
+
 /*F for the integral node I, new. NULL when some piece has no rule. the lines go in s when it isn't NULL*/
 static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
     pcas_ast_t *cur, *found[STEPS_FOUND_MAX], *x = ast_ChildGet(I, 1), *t, *raw;
@@ -278,7 +323,10 @@ static pcas_ast_t *integral_run(pcas_ast_t *I, steps_t *s) {
     subs.lines = s != NULL;
     for(i = 0; i < 4; i++)
         subs.part[i] = NULL;
-    if((cur = integ_integral(ast_Copy(ast_ChildGet(I, 0)), x)) == NULL)
+    t = ast_Copy(ast_ChildGet(I, 0));
+    if(t != NULL && x != NULL && x->type == NODE_SYMBOL)
+        integ_roots_over_x(t, x->op.symbol);
+    if((cur = integ_integral(t, x)) == NULL)
         return NULL;
     subs.all = cur;
     simplify(ast_ChildGet(cur, 0), SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL); /*sqrt(x) is x^(1/2) for the rules*/

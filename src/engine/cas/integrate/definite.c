@@ -949,6 +949,7 @@ bool eval_integral_nodes(pcas_ast_t *e) {
     }
     if(!isoptype(e, OP_INTEGRAL) || ast_ChildGet(e, 1)->type != NODE_SYMBOL || (ast_ChildLength(e) != 2 && ast_ChildLength(e) != 4))
         return changed;
+    integ_roots_over_x(ast_ChildGet(e, 0), ast_ChildGet(e, 1)->op.symbol); /*so a 1/x in a root doesn't read as a hole*/
     if(ast_ChildLength(e) == 4 && !integ_defined_between(e)) { /*a hole at an end or inside, or an infinite bound*/
         if((G = integ_improper(e)) == NULL)
             return changed;

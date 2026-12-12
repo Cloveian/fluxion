@@ -652,7 +652,7 @@ answer: SET UPintegral(sqrt((((1)/(tan(X))))^(2)+1),X,1,2)
 answer: L =1.047605 (NUMERIC)
 == arclength(sqrt(x),0,4)
 answer: SET UPintegral(sqrt(1+(((sqrt(X))/(2X)))^(2)),X,0,4)
-answer: L =4.646788 (NUMERIC)
+answer: L =((4sqrt(17)+ln(sqrt(17)+4))/(4))
 == sum(k!/k^k,k,1,inf)
 message: converges: about 1.879854
 == sum(k^k/k!,k,1,inf)
@@ -849,3 +849,7 @@ message: undefined, divides by 0
 message: undefined, divides by 0
 == system(x/0=1,y=2)
 message: undefined, divides by 0
+== integral(sqrt(1+1/(4x)),x,0,1)
+answer: ((2sqrt(5)+ln(sqrt(5)+2))/(4))
+== integral(sqrt(2+3/x),x)
+answer: C+sqrt(X)sqrt(2X+3)+((3sqrt(2)ln(abs(sqrt(2X)+sqrt(2X+3))))/(2))

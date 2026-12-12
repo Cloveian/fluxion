@@ -1085,6 +1085,7 @@ simplify; limit(sin(X)/(2X),X,inf); 0
 simplify; limit((-sin(X)-cos(X))/(2e^X),X,inf); 0
 simplify; integral(e^(-X)*sin(X),X,0,inf); 1/2
 simplify; integral(sqrt(X^2),X,-1,1); 1
+simplify; integral(sqrt(1+1/(4X)),X,0,1); (2sqrt(5)+ln(sqrt(5)+2))/4
 simplify; integral(e^(-X)*cos(2X),X,0,inf); 1/5
 simplify; integral(e^(-2X)*sin(3X),X,0,inf); 3/13
 simplify; limit(sin(X)/X,X,-inf); 0
