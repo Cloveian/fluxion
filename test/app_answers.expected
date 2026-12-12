@@ -686,6 +686,12 @@ message: system: same equation
 answer: TRUE
 == solve(sin(x)=cos(pi/2-x),x)
 answer: TRUE
+== solve(sin(3x)=3sin(x)-4sin(x)^3,x)
+answer: TRUE
+== solve(cosh(x)^2-sinh(x)^2=1,x)
+answer: TRUE
+== solve(sqrt(x^2)=x,x)
+message: 8 or more roots
 == apart(1/(x^3+x))
 answer: ((1)/(X))_((X)/(X^(2)+1))
 == apart(x/(x^2+2x+1))

@@ -517,20 +517,31 @@ static bool has_family(pcas_ast_t **out, int n) {
     return false;
 }
 
-static bool has_trig(pcas_ast_t *e) {
-    return has_operator(e, OP_SIN) || has_operator(e, OP_COS) || has_operator(e, OP_TAN) || has_operator(e, OP_COT) || has_operator(e, OP_SEC) || has_operator(e, OP_CSC);
-}
+/*the whole equation worked out with every identity is 0 = 0, or it's 0 at a few places a float can tell (sin(3x) = 3sin(x) - 4sin(x)^3, not one a table has)*/
+static bool solve_all_by_identity(pcas_ast_t *expr, Symbol var) {
+    static const double at[6] = { 0.37, 1.3, 2.1, 0.9, -0.8, -1.5 };
+    pcas_ast_t *c = ast_Copy(expr), *x = ast_MakeSymbol(var);
+    double v;
+    int i, seen = 0;
+    bool zero = false;
 
-/*the whole equation worked out with every identity is 0 = 0*/
-static bool solve_all_by_identity(pcas_ast_t *expr) {
-    pcas_ast_t *c = ast_Copy(expr);
-    bool zero;
-
-    if(c == NULL)
+    if(c == NULL || x == NULL) {
+        ast_Cleanup(c);
+        ast_Cleanup(x);
         return false;
+    }
     simplify(c, SIMP_ALL);
     zero = !pcas_cancelled && solve_is_zero(c);
     ast_Cleanup(c);
+    for(i = 0; !zero && i < 6 && !pcas_cancelled; i++) {
+        if(!number_at(expr, x, at[i], &v))
+            continue;
+        if(fabs(v) > 1e-4 * (1 + fabs(at[i])))
+            break;
+        seen++;
+    }
+    zero = zero || (i == 6 && seen >= 3);
+    ast_Cleanup(x);
     return zero;
 }
 
@@ -636,7 +647,7 @@ int solve_ex(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
         n = k;
     }
 
-    if(!pcas_cancelled && ((n > 0 && has_family(out, n)) || (n == SOLVE_UNKNOWN && has_trig(expr))) && solve_all_by_identity(expr)) { /*sin(x)^2 + cos(x)^2 = 1 gave 2n pi + pi from its substitution*/
+    if(!pcas_cancelled && ((n > 0 && has_family(out, n)) || n == SOLVE_UNKNOWN) && solve_all_by_identity(expr, var)) { /*sin(x)^2 + cos(x)^2 = 1 gave 2n pi + pi from its substitution*/
         solve_clear_roots(out);
         n = SOLVE_ALL;
     }

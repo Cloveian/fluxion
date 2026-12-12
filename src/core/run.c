@@ -104,6 +104,8 @@ static void run_solve(char *src) {
 
     if(pcas_cancelled)
         push_message(pcas_oom ? "no memory" : "break", ms);
+    else if(n == SOLVE_UNKNOWN && found >= NUMERIC_MAX) /* sqrt(x^2) = x is every x past 0, the first 8 aren't an answer */
+        push_message("8 or more roots", ms);
     else if(n == SOLVE_UNKNOWN && found > 0)
         push_ans(numeric_ans(shown, num, found), NULL, ms);
     else if(n == SOLVE_UNKNOWN)
