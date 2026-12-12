@@ -1029,6 +1029,8 @@ bool known_positive(pcas_ast_t *c) {
         return false;
     b = ast_ChildGet(c, 0);
     p = ast_ChildGet(c, 1);
+    if(b == NULL || p == NULL) /*oom*/
+        return false;
     if(b->type == NODE_SYMBOL && b->op.symbol == SYM_EULER && !has_imaginary_node(p)) /*Fluxion: e^(2x) is over 0 for any real exponent, abs(e^x) is e^x*/
         return true;
     if(b->type == NODE_NUMBER && mp_rat_compare_zero(b->op.num) > 0 && !has_imaginary_node(p)) /*Fluxion: 4^(k+1), a number over 0 to a real power*/

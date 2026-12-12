@@ -141,6 +141,10 @@ static void smaller(pcas_ast_t *e) {
         return;
     expand(t, EXP_ALL);
     simplify(t, SIMP_SOLVE);
+    if(pcas_cancelled) { /*half done*/
+        ast_Cleanup(t);
+        return;
+    }
     if(isoptype(t, OP_DIV) && ast_ChildGet(t, 1)->type == NODE_NUMBER && isoptype(ast_ChildGet(t, 0), OP_ADD)) { /*over a number only, a letter in the bottom stays*/
         sum = ast_MakeOperator(OP_ADD);
         for(c = ast_ChildGet(ast_ChildGet(t, 0), 0); c != NULL && sum != NULL; c = c->next)
@@ -170,6 +174,10 @@ static pcas_ast_t *perfect_root(pcas_ast_t *q) {
     if(f == NULL)
         return NULL;
     factor(f, FAC_ALL);
+    if(pcas_cancelled) {
+        ast_Cleanup(f);
+        return NULL;
+    }
     if(isoptype(f, OP_POW) && is_ast_int(ast_ChildGet(f, 1), 2)) {
         r = ast_Copy(ast_ChildGet(f, 0));
     } else if(isoptype(f, OP_MULT)) {
@@ -253,7 +261,14 @@ int solve_solve_quadratic_sym(coefs_t *p, pcas_ast_t **out, int n) {
     if(root != NULL) { /*sqrt(a^2) is abs(a) and both signs are roots anyway, x^2 + a x is 0 and -a*/
         pcas_ast_t *u = ast_Copy(root);
 
-        simplify(u, SIMP_SOLVE);
+        if(u != NULL)
+            simplify(u, SIMP_SOLVE);
+        if(u == NULL || pcas_cancelled) { /*oom, the tree is half done*/
+            ast_Cleanup(u);
+            ast_Cleanup(root);
+            ast_Cleanup(disc);
+            return SOLVE_UNKNOWN;
+        }
         if(isoptype(u, OP_ABS) || (isoptype(u, OP_POW) && isoptype(ast_ChildGet(u, 0), OP_POW) && is_ast_int(ast_ChildGet(ast_ChildGet(u, 0), 1), 2))) {
             ast_Cleanup(root);
             root = ast_Copy(ast_ChildGet(isoptype(u, OP_ABS) ? u : ast_ChildGet(u, 0), 0));

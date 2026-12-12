@@ -313,7 +313,7 @@ bool approx(pcas_ast_t *e) {
     bool changed = false;
     real x;
 
-    if(e->type == NODE_NUMBER)
+    if(e == NULL || e->type == NODE_NUMBER) /*NULL after an oom*/
         return false;
 
     /*sums, products and fractions stay exact (simplify's eval does them), only the

@@ -326,13 +326,26 @@ void integ_roots_over_x(pcas_ast_t *e, Symbol var) {
     if(!var_under_bar(c, var) && !has_operator(c, OP_POW)) /*cheap exit before the copy*/
         return;
     c = ast_Copy(c);
+    if(c == NULL) /*oom*/
+        return;
     simplify(c, SIMP_LIGHT); /*(2x^(2/3)/(3x))^2 + 1 is 4/(9x^(2/3)) + 1*/
     d = ast_Copy(c);
+    if(d == NULL) {
+        ast_Cleanup(c);
+        return;
+    }
     comdenom(d, true);
     simplify(d, SIMP_ALL);
     if(isoptype(d, OP_DIV) && !has_symbol(ast_ChildGet(d, 0), var) && has_symbol(ast_ChildGet(d, 1), var)) { /*sqrt(1 + x^2/(1 - x^2)) is 1/sqrt(1 - x^2)*/
         m = ast_Copy(ast_ChildGet(d, 1));
         t = ast_Copy(ast_ChildGet(d, 0));
+        if(m == NULL || t == NULL) {
+            ast_Cleanup(m);
+            ast_Cleanup(t);
+            ast_Cleanup(d);
+            ast_Cleanup(c);
+            return;
+        }
         if(t->type == NODE_NUMBER && mp_rat_compare_zero(t->op.num) < 0) { /*-1/(x^2 - 1) is 1/(1 - x^2), the root of a minus sign is an i*/
             t = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), t);
             simplify(t, SIMP_LIGHT);

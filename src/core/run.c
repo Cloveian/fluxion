@@ -146,7 +146,7 @@ static void run_solve(char *src) {
     if(n == SOLVE_UNKNOWN && !pcas_cancelled && setting_angle != ANGLE_DEGREES) /* last resort, labelled */
         found = solve_numeric(e, var, num, NUMERIC_MAX);
     ms = (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC);
-    letters = n == SOLVE_UNKNOWN && other_letter(e, var);
+    letters = n == SOLVE_UNKNOWN && e != NULL && other_letter(e, var); /*e is gone after an oom*/
     ast_Cleanup(e);
 
     if(pcas_cancelled)

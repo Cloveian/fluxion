@@ -335,6 +335,8 @@ static bool growth(pcas_ast_t *e, pcas_ast_t *var, deg_t *deg, pcas_ast_t **lead
 bool has_operator(pcas_ast_t *e, OperatorType op) {
     pcas_ast_t *c;
 
+    if(e == NULL) /*oom*/
+        return false;
     if(isoptype(e, op))
         return true;
     if(e->type == NODE_OPERATOR)

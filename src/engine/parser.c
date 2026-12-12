@@ -578,6 +578,8 @@ int inf_sign(pcas_ast_t *e) {
     pcas_ast_t *c;
     bool neg = false, inf = false;
 
+    if(e == NULL) /*oom*/
+        return 0;
     if(e->type == NODE_SYMBOL)
         return e->op.symbol == SYM_INF;
     if(!isoptype(e, OP_MULT) || ast_ChildLength(e) != 2)

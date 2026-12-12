@@ -462,6 +462,8 @@ bool simplify_normalize(pcas_ast_t *e) {
 bool has_imaginary_node(pcas_ast_t *e) {
     pcas_ast_t *child;
 
+    if(e == NULL) /*oom*/
+        return false;
     if(e->type == NODE_SYMBOL && e->op.symbol == SYM_IMAG)
         return true;
 
