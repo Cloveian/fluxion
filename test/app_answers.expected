@@ -946,3 +946,7 @@ message: can't solve with letters in it
 answer: X=((2A_B)/(3)),Y=((-A+2B)/(3))
 == system(6x+3y=a,x-y=b,x,y)
 answer: X=((A+3B)/(9)),Y=((A_6B)/(9))
+== factor(x^2+(a+b)x+a b)
+answer: (A+X)(B+X)
+== factor(x^2-(a+b)x+a b)
+answer: (A_X)(B_X)

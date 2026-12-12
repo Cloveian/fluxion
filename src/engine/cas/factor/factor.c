@@ -99,12 +99,35 @@ bool factor(pcas_ast_t *e, unsigned char flags) {
     return changed;
 }
 
+/*a sum somewhere under one of e's terms, what expand has to work on*/
+static bool term_has_sum(pcas_ast_t *e) {
+    pcas_ast_t *c;
+
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(has_operator(c, OP_ADD))
+            return true;
+    return false;
+}
+
 bool factor_command(pcas_ast_t *e) {
     bool primes;
 
     simplify(e, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS); /*like terms or (ax)^2+x came out x((ax)^2/x+1)*/
     primes = e->type == NODE_NUMBER;
     factor(e, FAC_ALL);
+    if(!primes && isoptype(e, OP_ADD) && term_has_sum(e)) { /*x^2+(a+b)x+ab, the pairing needs the product multiplied out first*/
+        pcas_ast_t *t = ast_Copy(e);
+
+        if(t != NULL) {
+            expand(t, EXP_ALL);
+            simplify(t, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
+            factor(t, FAC_ALL);
+            if(!pcas_cancelled && !isoptype(t, OP_ADD))
+                replace_node(e, t);
+            else
+                ast_Cleanup(t);
+        }
+    }
     if(!primes) /*a whole number is left as its primes, a simplify would multiply them back*/
         simplify(e, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL);
     return primes;
