@@ -497,6 +497,21 @@ static bool exp_dominates(pcas_ast_t *e, pcas_ast_t *var) {
     return yes;
 }
 
+/*e^x against x^n, degree 4+ is too many l'hopital rounds and a root only makes more roots*/
+static bool exp_vs_power(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var) {
+    pcas_ast_t *lead = NULL;
+    deg_t d;
+    bool yes = false;
+
+    if(exp_dominates(bottom, var))
+        yes = growth(top, var, &d, &lead);
+    else if(exp_dominates(top, var))
+        yes = growth(bottom, var, &d, &lead);
+    yes = yes && (d.n >= 4 || (d.n > 0 && d.d != 1));
+    ast_Cleanup(lead);
+    return yes;
+}
+
 static int far_ratio(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     pcas_ast_t *t = NULL, *b = NULL, *lt = NULL, *lb = NULL, *k;
     deg_t dt, db;
@@ -1057,6 +1072,11 @@ step_t *limit_inf_lhopital(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var
         return l;
     simplify(g, SIMP_LIGHT); /*x e^(-x) is x/e^x*/
     fractions_to_bars(g); /*(1/3)e^x/x^2 is a top and a bottom*/
+    if(isoptype(g, OP_DIV) && exp_vs_power(ast_ChildGet(g, 0), ast_ChildGet(g, 1), var)) {
+        steps_rule(l, "e^x beats x^n");
+        ast_Cleanup(g);
+        return l;
+    }
     for(rounds = 0; rounds < 4 && isoptype(g, OP_DIV) && !pcas_cancelled; rounds++) {
         r = NULL;
         far_left = FAR_CALLS;
