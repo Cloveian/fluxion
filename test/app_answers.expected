@@ -893,3 +893,17 @@ answer: X=-2Ai,2Ai
 answer: X=2
 == logb(a^2,a)
 answer: 2
+== divide(x^2,x+a,x)
+answer: QUOTIENT-A+X
+answer: reMAINDERA^(2)
+== integral(x^2/(x+a),x)
+answer: ((2ln(abs(A+X))A^(2)_2AX+X^(2))/(2))+C
+== integral(x^3/(x^2+a^2),x)
+answer: ((-ln(abs(A^(2)+X^(2)))A^(2)+X^(2))/(2))+C
+== asym((x^2+1)/(x+a))
+answer: VERTICALX=-A
+answer: SLANTY=-A+X
+== apart((x+1)/(x+a))
+answer: 1_((A)/(A+X))+((1)/(A+X))
+== divide(x^2,x+a x,x)
+message: p q: polynomials in x

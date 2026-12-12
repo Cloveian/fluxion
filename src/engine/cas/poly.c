@@ -368,12 +368,23 @@ static int poly_lead(const poly_t *p) {
 }
 
 /*long *dih*vision in the one letter (x[0]), quotient into q and what's left into rem (both
-  empty going in). bot has only x[0], other letters in top ride along*/
+  empty going in). bot's lead is a number times x^k, its lower terms can have letters (x+a)*/
 static bool poly_div(const poly_t *top, const poly_t *bot, poly_t *q, poly_t *rem) {
     unsigned char x[POLY_VARS];
     mp_rat c = num_FromInt(0), m = num_FromInt(0);
-    int lb = poly_lead(bot), lr, i;
+    int lb = poly_lead(bot), lr, i, j;
     bool ok = c != NULL && m != NULL && lb >= 0;
+
+    /*a letter in the lead would be a quotient with a letter under it, and a same degree term with one never runs out*/
+    for(i = 0; ok && i < bot->n; i++) {
+        if(mp_rat_compare_zero(bot->t[i].c) == 0)
+            continue;
+        if(i == lb)
+            for(j = 1; j < POLY_VARS; j++)
+                ok = ok && bot->t[i].x[j] == 0;
+        else
+            ok = bot->t[i].x[0] < bot->t[lb].x[0];
+    }
 
     for(i = 0; ok && i < top->n; i++)
         ok = poly_push(rem, top->t[i].c, top->t[i].x);
@@ -392,7 +403,11 @@ static bool poly_div(const poly_t *top, const poly_t *bot, poly_t *q, poly_t *re
                 continue;
             memcpy(y, x, sizeof y);
             y[0] = (unsigned char)(x[0] + bot->t[i].x[0]); /*<= the lead of rem, no overflow*/
-            ok = mp_rat_mul(c, bot->t[i].c, m) == MP_OK && mp_rat_neg(m, m) == MP_OK && poly_push(rem, m, y);
+            for(j = 1; j < POLY_VARS; j++) { /*x + a has an a to carry along*/
+                ok = ok && x[j] + bot->t[i].x[j] <= 255;
+                y[j] = (unsigned char)(x[j] + bot->t[i].x[j]);
+            }
+            ok = ok && mp_rat_mul(c, bot->t[i].c, m) == MP_OK && mp_rat_neg(m, m) == MP_OK && poly_push(rem, m, y);
         }
     }
     num_Cleanup(c);
@@ -400,7 +415,7 @@ static bool poly_div(const poly_t *top, const poly_t *bot, poly_t *q, poly_t *re
     return ok && !pcas_cancelled;
 }
 
-/*false when either isn't a polynomial or bot has a letter besides var*/
+/*false when either isn't a polynomial or the lead of bot has a letter besides var*/
 static bool divide(pcas_ast_t *top, pcas_ast_t *bot, Symbol var, vars_t *v, poly_t *q, poly_t *rem) {
     poly_t pt = { NULL, 0, 0 }, pb = { NULL, 0, 0 };
     bool ok;
@@ -409,7 +424,7 @@ static bool divide(pcas_ast_t *top, pcas_ast_t *bot, Symbol var, vars_t *v, poly
         return false;
     v->sym[0] = var; /*so it's x[0] even when one side has no x in it*/
     v->n = 1;
-    ok = collect(bot, v) && v->n == 1 && collect(top, v)
+    ok = collect(bot, v) && collect(top, v)
         && read_poly(top, v, &pt) && read_poly(bot, v, &pb) && poly_div(&pt, &pb, q, rem);
     poly_free(&pt);
     poly_free(&pb);
@@ -422,7 +437,7 @@ pcas_ast_t *poly_quotient(pcas_ast_t *top, pcas_ast_t *bot, Symbol var, bool *ex
     pcas_ast_t *tree = NULL;
 
     *exact = false;
-    if(divide(top, bot, var, &v, &q, &rem) && v.n == 1) {
+    if(divide(top, bot, var, &v, &q, &rem)) {
         *exact = poly_lead(&rem) < 0;
         tree = build(&q, &v);
     }

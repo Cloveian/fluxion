@@ -318,7 +318,7 @@ bool asym(pcas_ast_t *f, Symbol var, asym_t *out) {
         simplify(out->horiz, SIMP_ASYM);
     } else if(dt == db + 1) {
         /*the remainder over the bottom goes to 0 out there, the quotient is what's left.
-          NULL from poly_quotient (a letter that isn't var) just means no line shown.
+          NULL from poly_quotient (a letter in the lead of bot) just means no line shown.
           no remainder means f is that line with holes in it, nothing to approach*/
         out->slant = poly_quotient(top, bot, var, &exact);
         if(out->slant != NULL && exact) {
