@@ -169,7 +169,7 @@ static ans_t *radius_ans(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
         for(i = 0; i < SOLVE_MAX; i++)
             ast_Cleanup(roots[i]);
         ast_Cleanup(lim);
-        *message = "ratio test: no ends";
+        *message = n == 2 ? "ends: numbers" : "ratio test: no ends"; /* a letter in an end cant be sorted */
         return NULL;
     }
     sort_roots(roots, 2);

@@ -979,3 +979,5 @@ answer: radius1
 answer: CENTre0
 answer: LEFT END -1 CONVERGES
 answer: RIGHT END 1 UNDECIDED
+== radius(a^k x^k,k,x)
+message: ends: numbers
