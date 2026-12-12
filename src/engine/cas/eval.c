@@ -1190,8 +1190,8 @@ static bool eval_log(pcas_ast_t *e, unsigned short flags) {
             power_base = ast_ChildGet(val, 0);
             power_exponent = ast_ChildGet(val, 1);
 
-            /*Fluxion: ln(X^2) is real for a negative X too, 2ln(abs(X))*/
-            if(is_even_node(power_exponent))
+            /*Fluxion: ln(X^2) is real for a negative X too, 2ln(abs(X)). no abs when X is the base, that's over 0 already (logb(a^2,a) is 2)*/
+            if(is_even_node(power_exponent) && !ast_Compare(base, power_base))
                 power_base = ast_MakeUnary(OP_ABS, ast_Copy(power_base));
             else
                 power_base = ast_Copy(power_base);

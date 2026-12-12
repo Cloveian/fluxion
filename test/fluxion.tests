@@ -991,6 +991,8 @@ simplify; ln(1/2); -ln(2)
 simplify; logb(1/8,2); -3
 simplify; log(1/1000); -3
 simplify; ln(1/2)+ln(2); 0
+simplify; logb(A^2,A); 2
+simplify; logb(X^4,X); 4
 simplify; cos(pi/8); sqrt(2+sqrt(2))/2
 simplify; tan(pi/8); sqrt(2)_1
 simplify; tan(3pi/8); sqrt(2)+1

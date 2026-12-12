@@ -889,3 +889,7 @@ answer: X=((ln(A))/(2))
 answer: X=-Bi,Bi
 == solve(x^2+4a^2=0,x)
 answer: X=-2Ai,2Ai
+== solve(a^x=a^2,x)
+answer: X=2
+== logb(a^2,a)
+answer: 2
