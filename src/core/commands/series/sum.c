@@ -96,11 +96,75 @@ static int coefficients(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t **c) {
     return -1;
 }
 
+/* r of r^k, NULL when g isn't that or r has a k in it */
+static pcas_ast_t *power_base(pcas_ast_t *g, pcas_ast_t *k) {
+    if(!isoptype(g, OP_POW) || !ast_Compare(ast_ChildGet(g, 1), k) || has_symbol(ast_ChildGet(g, 0), k->op.symbol))
+        return NULL;
+    return ast_ChildGet(g, 0);
+}
+
+/* top as *scale times the one factor with a k in it, which is returned (NULL when there isn't exactly one, scale is made either way) */
+static pcas_ast_t *split_scale(pcas_ast_t *top, Symbol s, pcas_ast_t **scale) {
+    pcas_ast_t *c, *g = NULL;
+
+    *scale = ast_MakeInt(1);
+    if(!isoptype(top, OP_MULT)) {
+        if(has_symbol(top, s))
+            return top;
+        *scale = ast_MakeBinary(OP_MULT, *scale, ast_Copy(top));
+        return NULL;
+    }
+    for(c = ast_ChildGet(top, 0); c != NULL; c = c->next) {
+        if(!has_symbol(c, s))
+            *scale = ast_MakeBinary(OP_MULT, *scale, ast_Copy(c));
+        else if(g == NULL)
+            g = c;
+        else
+            return NULL;
+    }
+    return g;
+}
+
+/* f as scale r^k with scale and r free of k: a 2^k, 3 a r^k, 2^k/3, a/2^k (r is 1/2). false when it isn't */
+static bool geometric_form(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t **scale, pcas_ast_t **base) {
+    pcas_ast_t *top = f, *bottom = NULL, *g, *r = NULL;
+    Symbol s = k->op.symbol;
+
+    *scale = *base = NULL;
+    if(isoptype(f, OP_DIV)) {
+        top = ast_ChildGet(f, 0);
+        bottom = ast_ChildGet(f, 1);
+    }
+    if(bottom != NULL && has_symbol(bottom, s)) { /*a / 2^k*/
+        if(has_symbol(top, s))
+            return false;
+        g = bottom;
+        *scale = ast_Copy(top);
+    } else {
+        g = split_scale(top, s, scale);
+        if(bottom != NULL) /*2^k / a*/
+            *scale = ast_MakeBinary(OP_DIV, *scale, ast_Copy(bottom));
+    }
+    if(g != NULL)
+        r = power_base(g, k);
+    if(r == NULL) {
+        ast_Cleanup(*scale);
+        *scale = NULL;
+        return false;
+    }
+    *base = ast_Copy(r);
+    if(g == bottom)
+        *base = ast_MakeBinary(OP_DIV, ast_MakeInt(1), *base);
+    return true;
+}
+
 /* formula for the sum with k from a to b, b having a letter in it. NULL when f isn't a polynomial or r^k */
 static pcas_ast_t *sum_formula(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *a, pcas_ast_t *b) {
     pcas_ast_t *c[DEGREE_MAX + 1] = { NULL }, *total = NULL, *below, *r, *part, *base;
     int deg, j;
 
+    if(f == NULL) /*oom*/
+        return NULL;
     /* r^k: (r^(b+1) - r^a)/(r-1) */
     if(isoptype(f, OP_POW) && !has_symbol(ast_ChildGet(f, 0), k->op.symbol) && ast_Compare(ast_ChildGet(f, 1), k)) {
         base = ast_ChildGet(f, 0);
@@ -108,6 +172,16 @@ static pcas_ast_t *sum_formula(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *a, pcas
             ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, ast_Copy(base), ast_MakeBinary(OP_ADD, ast_Copy(b), ast_MakeInt(1))),
                            ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_POW, ast_Copy(base), ast_Copy(a)))),
             ast_MakeBinary(OP_ADD, ast_Copy(base), ast_MakeInt(-1)));
+    }
+    if(geometric_form(f, k, &r, &base)) { /*a 2^k is a times the sum of 2^k*/
+        part = ast_MakeBinary(OP_POW, base, ast_Copy(k));
+        total = sum_formula(part, k, a, b);
+        ast_Cleanup(part);
+        if(total == NULL) {
+            ast_Cleanup(r);
+            return NULL;
+        }
+        return ast_MakeBinary(OP_MULT, r, total);
     }
     deg = coefficients(f, k, c);
     if(deg < 0)
