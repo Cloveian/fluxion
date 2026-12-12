@@ -638,6 +638,23 @@ static unsigned long run_key(const char *cmd, const char *src) {
     return h | 1; /* 0 means no key */
 }
 
+/* a /0 or /(0) in a command's text, the commands read their own arguments so zero_bottom never sees them */
+static bool literal_zero_bottom(const char *src) {
+    const char *p, *q;
+
+    for(p = strchr(src, '/'); p != NULL; p = strchr(p + 1, '/')) {
+        if(p[1] == '(') {
+            if(p[2] == '0' && p[3] == ')')
+                return true;
+            continue;
+        }
+        q = p + 1;
+        if(q[0] == '0' && !isdigit((unsigned char)q[1]) && q[1] != '.' && q[1] != '!')
+            return true;
+    }
+    return false;
+}
+
 /* parse what's in line, run the command or a simplify with the form on top, push
    the answer. true if something got pushed (the caller clears the line then). shown is the line
    the history keeps, line is the one that gets worked out (the same, or a copy with the inner
@@ -754,6 +771,12 @@ static bool run_one(editor_t *line, editor_t *shown) {
     history_key = run_key(cmd, src);
     if(history_again(history_key)) {
         free(src);
+        return true;
+    }
+
+    if(cmd != NULL && literal_zero_bottom(src)) {
+        free(src);
+        push_message("undefined, divides by 0", 0);
         return true;
     }
 

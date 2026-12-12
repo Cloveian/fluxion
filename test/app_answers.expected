@@ -843,3 +843,9 @@ message: undefined, divides by 0
 message: undefined, divides by 0
 == solve(1/(2-2)+x=1,x)
 message: undefined, divides by 0
+== circle(1/0)
+message: undefined, divides by 0
+== domain(1/0)
+message: undefined, divides by 0
+== system(x/0=1,y=2)
+message: undefined, divides by 0
