@@ -1154,6 +1154,11 @@ simplify; limit(tanh(X),X,inf); 1
 simplify; limit(cosh(X)/e^X,X,inf); 1/2
 simplify; limit(cosh(X)_sinh(X),X,inf); 0
 simplify; limit(X^2/e^X,X,inf); 0
+#an exponential beats any power, past what 6 l'hopital rounds reach
+simplify; limit(X^10/e^X,X,inf); 0
+simplify; limit(X^20/2^X,X,inf); 0
+simplify; limit(e^X/X^10,X,inf); inf
+simplify; limit(e^X/(-X^3),X,inf); -inf
 simplify; limit(e^X/X^3,X,inf); inf
 simplify; limit(atan(X),X,inf); pi/2
 simplify; limit(atan(X),X,-inf); -pi/2

@@ -477,6 +477,26 @@ static int far_pow_gap(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pca
     return out;
 }
 
+/*e^(g(x)) or a^(g(x)) with a over 1 and g growing like a positive power of x: it runs off faster than any power of x does*/
+static bool exp_dominates(pcas_ast_t *e, pcas_ast_t *var) {
+    pcas_ast_t *base, *lead = NULL;
+    deg_t d;
+    double a;
+    bool yes = false;
+
+    if(!isoptype(e, OP_POW) || ast_ChildLength(e) != 2)
+        return false;
+    base = ast_ChildGet(e, 0);
+    if(has_symbol(base, var->op.symbol) || !has_symbol(ast_ChildGet(e, 1), var->op.symbol))
+        return false;
+    if(!(base->type == NODE_SYMBOL && base->op.symbol == SYM_EULER) && !(approx_double(base, &a) && a > 1))
+        return false;
+    if(growth(ast_ChildGet(e, 1), var, &d, &lead))
+        yes = d.n > 0 && limit_sign_of(lead) == 1;
+    ast_Cleanup(lead);
+    return yes;
+}
+
 static int far_ratio(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     pcas_ast_t *t = NULL, *b = NULL, *lt = NULL, *lb = NULL, *k;
     deg_t dt, db;
@@ -527,6 +547,10 @@ static int far_ratio(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_
         /*by top terms when both have a degree (polynomials, roots of them), anything else l'hopital*/
         if(growth(top, var, &dt, &lt) && growth(bottom, var, &db, &lb)) {
             out = growth_ratio(dt, db, &lt, &lb, v);
+        } else if(exp_dominates(bottom, var) && (ast_Cleanup(lt), growth(top, var, &dt, &lt)) && dt.n >= 0) { /*x^10/e^x, l'hopital would take 10 rounds*/
+            out = fin(v, ast_MakeInt(0));
+        } else if(exp_dominates(top, var) && (ast_Cleanup(lb), growth(bottom, var, &db, &lb)) && db.n >= 0 && (s = limit_sign_of(lb)) != 0 && s != 2) {
+            out = s;
         } else {
             out = lhopital(top, bottom, var, v, tries);
         }

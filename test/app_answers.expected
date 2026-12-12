@@ -540,6 +540,10 @@ answer: 1
 answer: 1
 == limit(sin(x)/x,x=0)
 answer: 1
+== limit(x^10/e^x,x,inf)
+answer: 0
+== limit(e^x/x^10,x,inf)
+answer: inf
 == definition(x^2,x=3)
 answer: apply(F,A+H) =(H+3)^(2)
 answer: apply(F,A+H)-apply(F,A) =(H+3)^(2)_9
