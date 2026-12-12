@@ -507,6 +507,12 @@ static void run_system(char *src) {
     ms = (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC);
     for(i = 0; i < n; i++)
         ast_Cleanup(eqs[i]);
+    for(k = 0; k < got && !pcas_cancelled; k++) /* (4a - 2b)/6 shares a 2 */
+        for(i = 0; i < n; i++)
+            if(out[k][i] != NULL && has_other_letter(out[k][i], vars[i])) {
+                cancel_fractions(out[k][i]);
+                simplify(out[k][i], SIMP_ALL);
+            }
 
     if(pcas_cancelled)
         push_message(pcas_oom ? "no memory" : "break", ms);

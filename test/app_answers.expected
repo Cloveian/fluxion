@@ -942,3 +942,7 @@ answer: DECreasinGX<((-A)/(2))
 message: can't solve with letters in it
 == solve(x/a>1,x)
 message: can't solve with letters in it
+== system(2x+y=a,x+2y=b,x,y)
+answer: X=((2A_B)/(3)),Y=((-A+2B)/(3))
+== system(6x+3y=a,x-y=b,x,y)
+answer: X=((A+3B)/(9)),Y=((A_6B)/(9))
