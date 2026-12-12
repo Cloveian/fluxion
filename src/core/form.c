@@ -110,6 +110,8 @@ void form_apply(pcas_ast_t *e) {
         if(x == NULL)
             return;
         comdenom(x, true);
+        if(isoptype(x, OP_DIV) && cancel_fractions(x)) /* (x^2 + 3x + 2)/(x + 1) shares a factor, x + 2 */
+            simplify(x, SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);
         if(isoptype(x, OP_DIV)) {
             expand(ast_ChildGet(x, 0), EXP_ALL);
             simplify(ast_ChildGet(x, 0), SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);

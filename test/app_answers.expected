@@ -714,6 +714,12 @@ answer: X+((1)/(X_1))
 answer: X^(2)_X+1_((1)/(X+1))
 == apart((x^3+x)/(x^2+1))
 answer: X
+== (x-3)(4x/(x-3)+2)
+answer: 6X_6
+== (x+1)(1/(x+1)+1)
+answer: X+2
+== (x+1)/(x-1)+(x-1)/(x+1)
+answer: ((2X^(2)+2)/((X+1)(X_1)))
 == critical(abs(x))
 answer: X=0
 == critical(x^(2/3)-x)
