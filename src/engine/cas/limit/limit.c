@@ -48,8 +48,8 @@ static pcas_ast_t *sides(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir,
 
     if(pcas_cancelled || (r = one_side(f, var, a, dir != 0 ? dir : 1, root)) == NULL)
         return NULL;
-    if(dir == 0 && (left = one_side(f, var, a, -1, root)) == NULL)
-        left = mirrored_side(f, var, a, root);
+    if(dir == 0 && (left = mirrored_side(f, var, a, root)) == NULL)
+        left = one_side(f, var, a, -1, root);
     if(dir == 0 && (left == NULL || !ast_Compare(r, left))) {
         if(left != NULL && root && ends_differ(r, left)) { /*not when it's a piece of something bigger, a dne can't go in a sum*/
             l = limit_step(s, l, "x -> a+", r);
