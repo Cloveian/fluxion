@@ -738,6 +738,66 @@ static bool is_half(pcas_ast_t *b) {
     return isoptype(b, OP_DIV) && is_ast_int(ast_ChildGet(b, 0), 1) && is_ast_int(ast_ChildGet(b, 1), 2);
 }
 
+/*a whole number under 10^4 either way, so p^2 fits a 32 bit long*/
+static bool small_whole(pcas_ast_t *e, mp_small *out) {
+    mp_small den;
+
+    if(e == NULL || e->type != NODE_NUMBER || mp_rat_to_ints(e->op.num, out, &den) != MP_OK || den != 1)
+        return false;
+    return *out > -10000 && *out < 10000;
+}
+
+/*t as q sqrt(n) with q and n whole, n above 1*/
+static bool root_term(pcas_ast_t *t, mp_small *q, mp_small *n) {
+    *q = 1;
+    if(isoptype(t, OP_MULT) && ast_ChildGet(t, 2) == NULL) {
+        if(!small_whole(ast_ChildGet(t, 0), q))
+            return false;
+        t = ast_ChildGet(t, 1);
+    }
+    return t != NULL && isoptype(t, OP_POW) && ast_ChildGet(t, 1) != NULL && is_half(ast_ChildGet(t, 1)) && small_whole(ast_ChildGet(t, 0), n) && *n > 1;
+}
+
+/*Fluxion: sqrt(p + q sqrt(n)) is sqrt(x) + sign(q) sqrt(y) when p^2 - q^2 n is a square d^2 and p + d is even, x = (p+d)/2 and y = (p-d)/2. sqrt(5+2sqrt(6)) is sqrt(3)+sqrt(2). false when it isn't one*/
+static bool denest_sqrt(pcas_ast_t *e, pcas_ast_t *a) {
+    pcas_ast_t *c0, *c1;
+    mp_small p, q, n, pp, qq, d2, lo, hi, d;
+
+    if(!isoptype(a, OP_ADD) || ast_ChildGet(a, 2) != NULL)
+        return false;
+    c0 = ast_ChildGet(a, 0);
+    c1 = ast_ChildGet(a, 1);
+    if(c0 == NULL || c1 == NULL)
+        return false;
+    if(small_whole(c1, &p) && !small_whole(c0, &p)) {
+        c1 = c0;
+        c0 = ast_ChildGet(a, 1);
+    }
+    if(!small_whole(c0, &p) || p <= 0 || !root_term(c1, &q, &n) || q == 0)
+        return false;
+    pp = p * p;
+    qq = q * q;
+    if(n > pp / qq) /*q^2 n past p^2, and keeps q^2 n under 10^8*/
+        return false;
+    d2 = pp - qq * n;
+    lo = 0;
+    hi = p;
+    while(lo < hi) { /*d = floor(sqrt(d2)), d2 < p^2 so d < p*/
+        d = (lo + hi + 1) / 2;
+        if(d * d <= d2)
+            lo = d;
+        else
+            hi = d - 1;
+    }
+    d = lo;
+    if(d * d != d2 || (d + p) % 2 != 0)
+        return false;
+    replace_node(e, ast_MakeBinary(OP_ADD,
+        ast_MakeBinary(OP_POW, ast_MakeInt((p + d) / 2), ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(2))),
+        ast_MakeBinary(OP_MULT, ast_MakeInt(q < 0 ? -1 : 1), ast_MakeBinary(OP_POW, ast_MakeInt((p - d) / 2), ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(2))))));
+    return true;
+}
+
 /*Fluxion: 1+1 as an exponent, XX makes X^(1+1) before it settles on 2*/
 static bool number_sum(pcas_ast_t *e) {
     pcas_ast_t *c;
@@ -830,6 +890,9 @@ static bool eval_pow(pcas_ast_t *e, unsigned short flags) {
                                             ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(a, 1)), ast_Copy(b))));
             return true;
         }
+
+        if(is_half(b) && denest_sqrt(e, a))
+            return true;
 
         /*(A^B)^C = A^(BC)*/
         if(isoptype(a, OP_POW)) {

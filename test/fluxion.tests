@@ -2216,3 +2216,8 @@ deriv; RATE*TIME; TIME; RATE
 factor; RATE^2_4; (RATE_2)(RATE+2)
 simplify; integral(RATE*TIME,TIME); (RATE*TIME^2)/2
 simplify; limit(RATE/TIME,TIME,inf); 0
+#sqrt of p + q sqrt(n) with p^2 - q^2 n a square and p + d even splits in two roots
+simplify; sqrt(5+2sqrt(6)); sqrt(2)+sqrt(3)
+simplify; sqrt(3+2sqrt(2)); 1+sqrt(2)
+simplify; sqrt(7_4sqrt(3)); 2_sqrt(3)
+simplify; sqrt(2+sqrt(3)); sqrt(2+sqrt(3))
