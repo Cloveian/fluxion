@@ -561,29 +561,50 @@ static pcas_ast_t *alt_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo) {
     return s;
 }
 
-/* c f(k) with c a letter or letters: the sum of f(k) times c. only when f(k) has a value, c could be 0 (c * inf is no answer) */
-static pcas_ast_t *letter_scaled_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message, steps_t *st) {
-    pcas_ast_t *c = NULL, *rest = NULL, *v = NULL, *ch, *top;
+/* a product's factors sorted: the ones without k go to loose, the rest to bound. a lone factor counts as a product of one */
+static void split_k(pcas_ast_t *e, pcas_ast_t *k, pcas_ast_t *loose, pcas_ast_t *bound) {
+    pcas_ast_t *ch;
 
-    top = isoptype(f, OP_DIV) ? ast_ChildGet(f, 0) : f;
-    if(isoptype(top, OP_MULT) || top != f) {
-        c = ast_MakeOperator(OP_MULT);
-        rest = ast_MakeOperator(OP_MULT);
-        if(!isoptype(top, OP_MULT)) {
-            if(c != NULL && rest != NULL)
-                ast_ChildAppend(has_symbol(top, k->op.symbol) ? rest : c, ast_Copy(top));
-        } else {
-            for(ch = ast_ChildGet(top, 0); c != NULL && rest != NULL && ch != NULL; ch = ch->next)
-                ast_ChildAppend(has_symbol(ch, k->op.symbol) ? rest : c, ast_Copy(ch));
-        }
-        if(rest != NULL && top != f) { /*the bottom stays with the part that has k*/
-            if(ast_ChildGet(rest, 0) == NULL)
-                ast_ChildAppend(rest, ast_MakeInt(1));
-            rest = ast_MakeBinary(OP_DIV, rest, ast_Copy(ast_ChildGet(f, 1)));
+    if(!isoptype(e, OP_MULT)) {
+        ast_ChildAppend(has_symbol(e, k->op.symbol) ? bound : loose, ast_Copy(e));
+        return;
+    }
+    for(ch = ast_ChildGet(e, 0); ch != NULL; ch = ch->next)
+        ast_ChildAppend(has_symbol(ch, k->op.symbol) ? bound : loose, ast_Copy(ch));
+}
+
+/* c f(k) or f(k)/c with c letters: the sum of f(k) times c. only when f(k) has a value, c could be 0 (c * inf is no answer) */
+static pcas_ast_t *letter_scaled_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message, steps_t *st) {
+    pcas_ast_t *top = f, *bottom = NULL, *c = ast_MakeOperator(OP_MULT), *d = ast_MakeOperator(OP_MULT);
+    pcas_ast_t *tb = ast_MakeOperator(OP_MULT), *bb = ast_MakeOperator(OP_MULT), *rest = NULL, *v = NULL;
+
+    if(isoptype(f, OP_DIV)) {
+        top = ast_ChildGet(f, 0);
+        bottom = ast_ChildGet(f, 1);
+    }
+    if(c != NULL && d != NULL && tb != NULL && bb != NULL) {
+        split_k(top, k, c, tb);
+        if(bottom != NULL)
+            split_k(bottom, k, d, bb);
+        if(has_other_letter(c, k->op.symbol) || has_other_letter(d, k->op.symbol)) {
+            if(ast_ChildGet(tb, 0) == NULL)
+                ast_ChildAppend(tb, ast_MakeInt(1));
+            if(ast_ChildGet(bb, 0) == NULL) {
+                rest = tb;
+                tb = NULL;
+                ast_Cleanup(bb);
+                bb = NULL;
+            } else {
+                rest = ast_MakeBinary(OP_DIV, tb, bb);
+                tb = bb = NULL;
+            }
         }
     }
-    if(c == NULL || rest == NULL || !has_other_letter(c, k->op.symbol) || !has_symbol(rest, k->op.symbol)) {
+    if(rest == NULL || !has_symbol(rest, k->op.symbol)) {
         ast_Cleanup(c);
+        ast_Cleanup(d);
+        ast_Cleanup(tb);
+        ast_Cleanup(bb);
         ast_Cleanup(rest);
         return NULL;
     }
@@ -592,12 +613,17 @@ static pcas_ast_t *letter_scaled_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *f
     ast_Cleanup(rest);
     if(v == NULL || pcas_cancelled || inf_sign(v) != 0 || (v->type == NODE_SYMBOL && v->op.symbol == SYM_DNE)) {
         ast_Cleanup(c);
+        ast_Cleanup(d);
         ast_Cleanup(v);
         *message = "undecided";
         return NULL;
     }
     series_note_term(st, f, "c f(k), the sum of f(k) times c");
-    v = ast_MakeBinary(OP_MULT, c, v);
+    if(ast_ChildGet(c, 0) == NULL)
+        ast_ChildAppend(c, ast_MakeInt(1));
+    if(ast_ChildGet(d, 0) == NULL)
+        ast_ChildAppend(d, ast_MakeInt(1));
+    v = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, c, v), d);
     simplify(v, SIMP_ALL);
     return v;
 }

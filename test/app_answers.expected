@@ -968,3 +968,14 @@ message: undecided
 answer: 6A
 == sum(a/k,k,1,inf)
 message: undecided
+== sum((-1)^k/(a k),k,1,inf)
+answer: ((-ln(2))/(A))
+== sum((-1)^k/(a k^2),k,1,inf)
+answer: ((-pi^(2))/(12A))
+== sum(a/(b k^2),k,1,inf)
+answer: ((Api^(2))/(6B))
+== radius(x^k/(a k),k,x)
+answer: radius1
+answer: CENTre0
+answer: LEFT END -1 CONVERGES
+answer: RIGHT END 1 UNDECIDED
