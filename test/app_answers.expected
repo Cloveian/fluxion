@@ -917,3 +917,7 @@ answer: C+((ln(((abs(X))/(abs(A+X)))))/(A))
 answer: C+((ln(((abs(-A+X))/(abs(A+X)))))/(2A))
 == integral(x/(x^2-a x),x)
 answer: C+ln(abs(-A+X))
+== limit(sqrt(x^2+a x)-x,x,inf)
+answer: ((A)/(2))
+== limit(sqrt(x^2+a x),x,inf)
+answer: inf

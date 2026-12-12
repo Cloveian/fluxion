@@ -686,6 +686,20 @@ static int far_gap(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     return out;
 }
 
+/*x^2 + a x runs off like its top term even with a term under it that has no sign (a is a letter)*/
+static int far_top_term(pcas_ast_t *e, pcas_ast_t *var) {
+    pcas_ast_t *lead = NULL;
+    deg_t d;
+    int s, out = FAR_NONE;
+
+    if(growth(e, var, &d, &lead) && d.n > 0) {
+        s = limit_sign_of(lead);
+        out = s == 1 ? FAR_UP : s == -1 ? FAR_DOWN : FAR_NONE;
+    }
+    ast_Cleanup(lead);
+    return out;
+}
+
 static int far_sum(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     pcas_ast_t *c, *cv, *sum = ast_MakeOperator(OP_ADD);
     bool up = false, down = false, wave = false;
@@ -701,7 +715,7 @@ static int far_sum(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
         }
         if(f == FAR_NONE) {
             ast_Cleanup(sum);
-            return FAR_NONE;
+            return far_top_term(e, var);
         }
         if(f == FAR_FIN)
             ast_ChildAppend(sum, cv);
