@@ -77,6 +77,12 @@ int solve_numeric(pcas_ast_t *e, Symbol var, double *out, int max) {
         found = -1;
         goto done;
     }
+    for(i = 0, j = 0; i < n; i++) /*sin(x) - cos(pi/2 - x) is 0 for every x, the float dust in it isn't roots*/
+        j += ok[i] && fabs(fs[i]) > 1e-4;
+    if(j == 0) {
+        found = -1;
+        goto done;
+    }
     for(i = 0; i < n && found < max; i++) {
         double lo = xs[i], hi, flo = fs[i], mid = lo, fm, root;
 

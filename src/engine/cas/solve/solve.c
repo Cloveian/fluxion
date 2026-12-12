@@ -508,6 +508,32 @@ static int drop_repeats(pcas_ast_t **out, int n) {
     return n;
 }
 
+static bool has_family(pcas_ast_t **out, int n) {
+    int i;
+
+    for(i = 0; i < n; i++)
+        if(has_symbol(out[i], SYM_N))
+            return true;
+    return false;
+}
+
+static bool has_trig(pcas_ast_t *e) {
+    return has_operator(e, OP_SIN) || has_operator(e, OP_COS) || has_operator(e, OP_TAN) || has_operator(e, OP_COT) || has_operator(e, OP_SEC) || has_operator(e, OP_CSC);
+}
+
+/*the whole equation worked out with every identity is 0 = 0*/
+static bool solve_all_by_identity(pcas_ast_t *expr) {
+    pcas_ast_t *c = ast_Copy(expr);
+    bool zero;
+
+    if(c == NULL)
+        return false;
+    simplify(c, SIMP_ALL);
+    zero = !pcas_cancelled && solve_is_zero(c);
+    ast_Cleanup(c);
+    return zero;
+}
+
 int solve_ex(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
     pcas_ast_t *e = ast_Copy(expr);
     coefs_t p;
@@ -608,6 +634,11 @@ int solve_ex(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
         for(i = k; i < n; i++)
             out[i] = NULL;
         n = k;
+    }
+
+    if(!pcas_cancelled && ((n > 0 && has_family(out, n)) || (n == SOLVE_UNKNOWN && has_trig(expr))) && solve_all_by_identity(expr)) { /*sin(x)^2 + cos(x)^2 = 1 gave 2n pi + pi from its substitution*/
+        solve_clear_roots(out);
+        n = SOLVE_ALL;
     }
 
     if(pcas_cancelled) /*half a root list isn't an answer either*/

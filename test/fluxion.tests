@@ -304,6 +304,10 @@ solve; sqrt(2)X=2; X; sqrt(2)
 solve; X+1=X+1; X; true
 solve; X+1=X+2; X; false
 solve; 0=0; X; true
+#trig identities are every x, not the one family a substitution turns them into
+solve; sin(X)^2+cos(X)^2=1; X; true
+solve; cos(X)^2_sin(X)^2=cos(2X); X; true
+solve; sin(X)=cos(pi/2_X); X; true
 solve; 1=2; X; false
 solve; X^2=X^2+1; X; false
 solve; X/X=1; X; true
