@@ -987,6 +987,10 @@ simplify; ln(1/e); -1
 simplify; ln(sqrt(e)/e); -1/2
 simplify; ln(e^2/e^3); -1
 simplify; ln(2/e); ln(2)_1
+simplify; ln(1/2); -ln(2)
+simplify; logb(1/8,2); -3
+simplify; log(1/1000); -3
+simplify; ln(1/2)+ln(2); 0
 simplify; ln(X/e^3); ln(X)_3
 simplify; log(5)+logb(10,3); logb(10,3)+log(5)
 

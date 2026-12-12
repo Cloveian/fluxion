@@ -379,6 +379,8 @@ answer: 2
 answer: DNE
 == integral(ln(x),x,0,1)
 answer: -1
+== integral(abs(ln(x)),x,1/2,2)
+answer: ((3ln(2)_1)/(2))
 == limit(sin(x)/x+2,x,inf)
 answer: 2
 == toint(x*ln(2+x^2),2<=x<=3)

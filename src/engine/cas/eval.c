@@ -1207,6 +1207,17 @@ static bool eval_log(pcas_ast_t *e, unsigned short flags) {
 
         }
 
+        /*Fluxion: ln(1/2) is -ln(2), logb(1/8, 2) is -3. one over a whole number is the log of that number with a minus*/
+        if(val->type == NODE_NUMBER && mp_rat_compare_zero(val->op.num) > 0 && mp_int_compare_value(mp_rat_numer_ref(val->op.num), 1) == 0 && !mp_rat_is_integer(val->op.num)) {
+            mp_rat inv = num_Copy(val->op.num);
+
+            if(inv != NULL && mp_rat_recip(inv, inv) == MP_OK) {
+                replace_node(e, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_LOG, ast_Copy(base), ast_MakeNumber(inv))));
+                return true;
+            }
+            num_Cleanup(inv);
+        }
+
         /*Fluxion: ln(1/e) is -1, ln(sqrt(e)/e) is -1/2. a fraction over a power of e is a difference of logs, a positive bottom crosses no branch*/
         if(isoptype(val, OP_DIV) && base->type == NODE_SYMBOL && base->op.symbol == SYM_EULER && pure_e_power(ast_ChildGet(val, 1))) {
             pcas_ast_t *den = ast_ChildGet(val, 1); /*the log of e to k is k*/
