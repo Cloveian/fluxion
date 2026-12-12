@@ -61,6 +61,33 @@ static ans_t *numeric_ans(char var, const double *r, int n) {
     return ans_text(text, 0);
 }
 
+/* a fraction whose bottom is exactly 0, bottoms without letters get worked out (2-2) */
+static bool zero_bottom(pcas_ast_t *e) {
+    pcas_ast_t *c, *b;
+    double v;
+    bool zero = false;
+
+    if(e == NULL || e->type != NODE_OPERATOR)
+        return false;
+    if(isoptype(e, OP_DIV) && ast_ChildLength(e) == 2) {
+        b = ast_ChildGet(e, 1);
+        if(b->type == NODE_NUMBER)
+            zero = mp_rat_compare_zero(b->op.num) == 0;
+        else if(approx_double(b, &v) && v > -1e-9 && v < 1e-9) {
+            b = ast_Copy(b);
+            simplify(b, SIMP_ALL);
+            zero = b != NULL && b->type == NODE_NUMBER && mp_rat_compare_zero(b->op.num) == 0;
+            ast_Cleanup(b);
+        }
+        if(zero)
+            return true;
+    }
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(zero_bottom(c))
+            return true;
+    return false;
+}
+
 static void run_solve(char *src) {
     pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *e, *rhs;
     char shown, rel;
@@ -80,6 +107,11 @@ static void run_solve(char *src) {
     if(rhs != NULL)
         e = ast_MakeBinary(OP_ADD, e, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), rhs));
 
+    if(zero_bottom(e)) {
+        push_message("undefined, divides by 0", 0);
+        ast_Cleanup(e);
+        return;
+    }
     if(setting_angle == ANGLE_DEGREES)
         e = degrees_in(e);
     if(rel != 0) {
@@ -604,33 +636,6 @@ static unsigned long run_key(const char *cmd, const char *src) {
     for(p = src; *p != '\0'; p++)
         h = ((h ^ (unsigned char)*p) * 16777619UL) & 0xffffffffUL;
     return h | 1; /* 0 means no key */
-}
-
-/* a fraction whose bottom is exactly 0, bottoms without letters get worked out (2-2) */
-static bool zero_bottom(pcas_ast_t *e) {
-    pcas_ast_t *c, *b;
-    double v;
-    bool zero = false;
-
-    if(e == NULL || e->type != NODE_OPERATOR)
-        return false;
-    if(isoptype(e, OP_DIV) && ast_ChildLength(e) == 2) {
-        b = ast_ChildGet(e, 1);
-        if(b->type == NODE_NUMBER)
-            zero = mp_rat_compare_zero(b->op.num) == 0;
-        else if(approx_double(b, &v) && v > -1e-9 && v < 1e-9) {
-            b = ast_Copy(b);
-            simplify(b, SIMP_ALL);
-            zero = b != NULL && b->type == NODE_NUMBER && mp_rat_compare_zero(b->op.num) == 0;
-            ast_Cleanup(b);
-        }
-        if(zero)
-            return true;
-    }
-    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
-        if(zero_bottom(c))
-            return true;
-    return false;
 }
 
 /* parse what's in line, run the command or a simplify with the form on top, push

@@ -839,3 +839,7 @@ message: undefined, divides by 0
 message: undefined, divides by 0
 == deriv(abs(x),x,0)
 message: undefined, divides by 0
+== solve(x/0=1,x)
+message: undefined, divides by 0
+== solve(1/(2-2)+x=1,x)
+message: undefined, divides by 0
