@@ -63,6 +63,10 @@ static ans_t *applied_absolute(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *b, Symb
         *message = "a < b";
         return NULL;
     }
+    if(has_other_letter(f, (Symbol)var)) { /* max and min get compared as numbers */
+        *message = "f: numbers besides x";
+        return NULL;
+    }
     x = ast_MakeSymbol((Symbol)var);
     ok = x != NULL && defined_across(f, x, a, b);
     ast_Cleanup(x);
