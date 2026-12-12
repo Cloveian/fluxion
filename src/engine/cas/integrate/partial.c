@@ -150,6 +150,24 @@ const char *integ_long_division(pcas_ast_t *e) {
     return divide_split(e, ast_ChildGet(f, 1), ast_ChildGet(f, 1), false);
 }
 
+/*numbers and letters (not var) with + * / and whole powers, no root or i: a root that comes out of a quadratic with a perfect square discriminant, -a or (b - a)/2*/
+static bool rational_in_letters(pcas_ast_t *e, Symbol var) {
+    pcas_ast_t *c;
+
+    if(e->type == NODE_NUMBER)
+        return true;
+    if(e->type == NODE_SYMBOL)
+        return e->op.symbol != var && e->op.symbol != SYM_IMAG;
+    if(isoptype(e, OP_POW) && !(ast_ChildGet(e, 1)->type == NODE_NUMBER && mp_rat_is_integer(ast_ChildGet(e, 1)->op.num)))
+        return false;
+    if(!isoptype(e, OP_ADD) && !isoptype(e, OP_MULT) && !isoptype(e, OP_DIV) && !isoptype(e, OP_POW))
+        return false;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(!rational_in_letters(c, var))
+            return false;
+    return true;
+}
+
 /*the rational roots of bottom when it is degree 2 to 4 over *dih*stinct ones and top is a lower degree: how many, in roots (new trees) and the leading coefficient in *lead. 0 when it isn't, nothing left over*/
 int partial_roots(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var, pcas_ast_t *roots[SOLVE_MAX], pcas_ast_t **lead) {
     int dp, dq, i, n;
@@ -166,7 +184,7 @@ int partial_roots(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var, pcas_ast_t *r
     n = solve_ex(bottom, var, roots, false);
     for(i = 0; i < n && ok; i++) {
         fold_number_divs(roots[i]);
-        ok = roots[i]->type == NODE_NUMBER;
+        ok = rational_in_letters(roots[i], var);
     }
     if(n != dq || !ok) {
         for(i = 0; i < n; i++)

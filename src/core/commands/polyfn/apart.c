@@ -139,7 +139,7 @@ static void list_row(steps_t *st, step_t **l, int i, pcas_ast_t *left, pcas_ast_
 
 /* the cover-up way of apart: factor the bottom, a letter over each factor, multiply by the bottom, x at each root, solve, put them in. proper fractions with 2 to 4 rational roots, like partial_sum. false when it isn't one */
 static bool apart_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
-    static const Symbol letters[4] = { SYM_A, SYM_B, SYM_C, SYM_D };
+    Symbol letters[4], s;
     pcas_ast_t *e = ast_Copy(f), *roots[SOLVE_MAX] = { NULL }, *lead = NULL, *x = ast_MakeSymbol((Symbol)var), *top = NULL, *bottom;
     pcas_ast_t *prod, *setup, *times, *whole, *sum, *den, *num, *t;
     step_t *l = NULL;
@@ -149,8 +149,11 @@ static bool apart_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
     simplify(e, SIMP_ALL);
     comdenom(e, true);
     ok = isoptype(e, OP_DIV) && has_symbol(ast_ChildGet(e, 1), var);
-    for(i = 0; ok && i < 4; i++)
-        ok = letters[i] != var;
+    /* first 4 letters that aren't x or in f, roots can be letters now */
+    for(i = 0, s = SYM_A; i < 4 && s <= SYM_Z; s++)
+        if(s != var && !has_symbol(f, s))
+            letters[i++] = s;
+    ok = ok && i == 4;
     if(ok) {
         top = ast_ChildGet(e, 0);
         bottom = ast_ChildGet(e, 1);

@@ -93,3 +93,4 @@ fromroots(2,-3)
 # subst: the value in as written, then what it comes to
 subst(x^2+1,x=3)
 subst(sin(x)+x,x=pi)
+apart(1/(x^2+a x))

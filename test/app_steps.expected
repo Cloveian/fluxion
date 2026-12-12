@@ -164,3 +164,5 @@ steps: (X_2)(X+3)|a(b+c)=ab+ac|X(X+3)_2(X+3)|a(b+c)=ab+ac|X(X+3)_2X_6|a(b+c)=ab+
 steps: X^2+1|x=a|3^2+1|10
 == subst(sin(x)+x,x=pi)
 steps: X+sin(X)|x=a|sin(pi)+pi|pi
+== apart(1/(x^2+a x))
+steps: 1/(AX+X^2)|x^2-a^2=(x-a)(x+a)|1/((X_-A)*X)|P/(ab)=A/a+B/b|B/(X_-A)+C/X|P=Ab+Ba|1=B*X+C*(X_-A)|x=r|1=B-A,1=CA|A=n/d|B=-1/A,C=1/A|A/a+B/b|1/(AX)_1/(A^2+AX)
