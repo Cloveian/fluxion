@@ -539,6 +539,31 @@ static ans_t *numeric_ineq(pcas_ast_t *f, Symbol var, char shown, char rel) {
     return col;
 }
 
+/* x > a, 2x + a <= b: one end, from the root of a line whose lead is a number. letters in it give the answer no number to test at */
+static ans_t *line_letters_ans(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var, char shown, char rel, bool one_row) {
+    pcas_ast_t *lead = NULL, *root[SOLVE_MAX] = { NULL }, *copy = ast_Copy(top);
+    ans_t *col = NULL;
+    bool up, closed = rel == CH_LE || rel == CH_GE;
+    int i;
+
+    /* a letter in the bottom has no sign either, x/a > 1 flips with a */
+    if(copy == NULL || (bottom != NULL && (has_symbol(bottom, var) || has_other_letter(bottom, var))) || poly_degree(copy, var, &lead) != 1 || lead == NULL
+       || lead->type != NODE_NUMBER || mp_rat_compare_zero(lead->op.num) == 0 || solve_ex(copy, var, root, false) != 1 || root[0] == NULL) {
+        ast_Cleanup(copy);
+        ast_Cleanup(lead);
+        for(i = 0; i < SOLVE_MAX; i++)
+            ast_Cleanup(root[i]);
+        return NULL;
+    }
+    up = (rel == '>' || rel == CH_GE) == (mp_rat_compare_zero(lead->op.num) > 0); /*a negative lead turns it round*/
+    col = one_row ? ans_row(0) : ans_col(0);
+    ans_add(col, up ? ineq_row(shown, root[0], closed, NULL, false) : ineq_row(shown, NULL, false, root[0], closed));
+    ast_Cleanup(copy);
+    ast_Cleanup(lead);
+    ast_Cleanup(root[0]);
+    return col;
+}
+
 ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, const char **failure) {
     edge_t edges[EDGES_MAX];
     bool gap[EDGES_MAX + 1], edge[EDGES_MAX];
@@ -573,11 +598,14 @@ ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
         for(i = 0; i < n; i++)
             ast_Cleanup(edges[i].at);
         n = 0;
-        col = periodic_ans(top, bottom, g, var, shown, rel, one_row); /* sin(x) > 1/2 has roots with an N in them */
-        if(col == NULL && !one_row && setting_angle != ANGLE_DEGREES)
+        if(has_other_letter(g, var)) /* a letter has no sign to test at */
+            col = line_letters_ans(top, bottom, var, shown, rel, one_row);
+        if(col == NULL && !has_other_letter(g, var))
+            col = periodic_ans(top, bottom, g, var, shown, rel, one_row); /* sin(x) > 1/2 has roots with an N in them */
+        if(col == NULL && !one_row && setting_angle != ANGLE_DEGREES && !has_other_letter(g, var))
             col = numeric_ineq(f, var, shown, rel); /* last resort, labelled */
         if(col == NULL)
-            fail = "no solution";
+            fail = has_other_letter(g, var) ? "can't solve with letters in it" : "no solution";
     } else {
         float lof = 0, hif = 0;
         bool has_lo = false, has_hi = false, undef = false;

@@ -458,3 +458,16 @@ pcas_ast_t *poly_remainder(pcas_ast_t *top, pcas_ast_t *bot, Symbol var) {
     poly_free(&rem);
     return tree;
 }
+
+/* a letter other than var somewhere in e */
+bool has_other_letter(pcas_ast_t *e, Symbol var) {
+    pcas_ast_t *c;
+
+    if(e->type == NODE_SYMBOL)
+        return e->op.symbol >= SYM_A && e->op.symbol <= SYM_Z && e->op.symbol != var;
+    if(e->type == NODE_OPERATOR)
+        for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+            if(has_other_letter(c, var))
+                return true;
+    return false;
+}

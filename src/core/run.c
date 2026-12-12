@@ -88,19 +88,6 @@ static bool zero_bottom(pcas_ast_t *e) {
     return false;
 }
 
-/* a letter other than var somewhere in e */
-static bool other_letter(pcas_ast_t *e, Symbol var) {
-    pcas_ast_t *c;
-
-    if(e->type == NODE_SYMBOL)
-        return e->op.symbol >= SYM_A && e->op.symbol <= SYM_Z && e->op.symbol != var;
-    if(e->type == NODE_OPERATOR)
-        for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
-            if(other_letter(c, var))
-                return true;
-    return false;
-}
-
 static void run_solve(char *src) {
     pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *e, *rhs;
     char shown, rel;
@@ -146,7 +133,7 @@ static void run_solve(char *src) {
     if(n == SOLVE_UNKNOWN && !pcas_cancelled && setting_angle != ANGLE_DEGREES) /* last resort, labelled */
         found = solve_numeric(e, var, num, NUMERIC_MAX);
     ms = (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC);
-    letters = n == SOLVE_UNKNOWN && e != NULL && other_letter(e, var); /*e is gone after an oom*/
+    letters = n == SOLVE_UNKNOWN && e != NULL && has_other_letter(e, var); /*e is gone after an oom*/
     ast_Cleanup(e);
 
     if(pcas_cancelled)
