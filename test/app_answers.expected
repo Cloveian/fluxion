@@ -952,3 +952,9 @@ answer: (A+X)(B+X)
 answer: (A_X)(B_X)
 == absolute(x^2+a x,0<=x<=1)
 message: f: numbers besides x
+== limit(a x ln(1+1/x),x,inf)
+answer: A
+== limit((1+1/x)^(a x),x,inf)
+answer: e^(A)
+== limit((1+a/x)^(b x),x,inf)
+answer: e^(AB)

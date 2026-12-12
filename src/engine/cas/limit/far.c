@@ -758,6 +758,28 @@ static int far_zero_inf(pcas_ast_t *e, pcas_ast_t *zero, pcas_ast_t *var, pcas_a
     return out;
 }
 
+/*a x ln(1+1/x): a letter has no sign for 0 * inf, so the rest gets its own limit and the letters multiply it*/
+static int far_scaled_product(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
+    pcas_ast_t *k = ast_MakeOperator(OP_MULT), *rest = ast_MakeOperator(OP_MULT), *c, *rv = NULL;
+    int f = FAR_NONE;
+
+    if(k != NULL && rest != NULL && tries > 0) {
+        for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+            ast_ChildAppend(has_symbol(c, var->op.symbol) ? rest : k, ast_Copy(c));
+        if(ast_ChildGet(k, 0) != NULL && ast_ChildGet(rest, 0) != NULL) {
+            simplify(rest, SIMP_ALL);
+            f = limit_far(rest, var, &rv, tries - 1);
+        }
+    }
+    if(f == FAR_FIN) {
+        ast_Cleanup(rest);
+        return fin(v, ast_MakeBinary(OP_MULT, k, rv));
+    }
+    ast_Cleanup(k);
+    ast_Cleanup(rest);
+    return FAR_NONE;
+}
+
 static int far_product(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries) {
     pcas_ast_t *c, *cv, *prod = ast_MakeOperator(OP_MULT), *zero = NULL;
     bool inf = false, unsure = false;
@@ -786,8 +808,10 @@ static int far_product(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t **v, int tries
     if(!inf)
         return fin(v, prod);
     ast_Cleanup(prod);
-    if(zero != NULL)
-        return far_zero_inf(e, zero, var, v, tries);
+    if(zero != NULL) {
+        f = unsure ? far_scaled_product(e, var, v, tries) : FAR_NONE;
+        return f != FAR_NONE ? f : far_zero_inf(e, zero, var, v, tries);
+    }
     return unsure ? FAR_NONE : sign;
 }
 
