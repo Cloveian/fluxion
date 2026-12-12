@@ -754,6 +754,21 @@ answer: Npi+((pi)/(12))?X?Npi+((5pi)/(12))
 answer: 2Npi<X<2Npi+pi
 == solve(e^x(x-1)<0,x)
 answer: X<1
+== solve(e^x>x+2)
+answer: X<-1.84141
+answer: OR
+answer: X>1.14619
+answer: (NUMERIC)
+== solve(e^x<=x+2)
+answer: -1.84141?X?1.14619
+answer: (NUMERIC)
+== solve(x^2<2^x)
+answer: -0.766665<X<2
+answer: OR
+answer: X>4
+answer: (NUMERIC)
+== solve(x>ln(x))
+message: no solution
 == taylor(sin(x)/x,x=0,6)
 answer: ((-X^(6))/(5040))+((X^(4))/(120))_((X^(2))/(6))+1
 == taylor(ln(1+x)/x,x=0,3)

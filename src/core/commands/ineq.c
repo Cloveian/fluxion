@@ -3,9 +3,11 @@
 #include "core/core.h"
 #include "core/values.h"
 #include "core/numval.h"
+#include "core/settings.h"
 
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 #include "engine/cas/cas.h"
@@ -20,6 +22,7 @@
 */
 
 #define EDGES_MAX (2 * SOLVE_MAX)
+#define NUMERIC_EDGES 8 /* roots the numeric fallback keeps */
 
 typedef struct {
     pcas_ast_t *at; /* exact, for the answer */
@@ -424,6 +427,118 @@ static void strip_positive(pcas_ast_t *e) {
         replace_node(e, ast_ChildGet(e, 0));
 }
 
+/* a fraction with the letter on the bottom, a negative power of it, tan and friends: the sign can flip across a pole with no root there */
+static bool pole_risk(pcas_ast_t *e, Symbol var) {
+    pcas_ast_t *c;
+    double v;
+
+    if(e->type != NODE_OPERATOR || !has_symbol(e, var))
+        return false;
+    if((isoptype(e, OP_DIV) && has_symbol(ast_ChildGet(e, 1), var)) || isoptype(e, OP_TAN) || isoptype(e, OP_COT) || isoptype(e, OP_SEC) || isoptype(e, OP_CSC))
+        return true;
+    if(isoptype(e, OP_POW) && has_symbol(ast_ChildGet(e, 0), var) && (!approx_double(ast_ChildGet(e, 1), &v) || v < 0))
+        return true;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(pole_risk(c, var))
+            return true;
+    return false;
+}
+
+/* the sign chart on the numeric roots of f when the exact ones can't be found, ln(x) > x - 2. rows of text with decimals, NULL when there's nothing numeric to say */
+static ans_t *numeric_ineq(pcas_ast_t *f, Symbol var, char shown, char rel) {
+    double r[NUMERIC_EDGES], t, v;
+    bool gap[NUMERIC_EDGES + 1], edge[NUMERIC_EDGES];
+    pcas_ast_t *x = ast_MakeSymbol(var);
+    ans_t *col = NULL;
+    int n = 0, i, j, p, q, runs = 0;
+
+    if(x == NULL || pcas_cancelled || pole_risk(f, var) || (n = solve_numeric(f, var, r, NUMERIC_EDGES)) < 0 || n >= NUMERIC_EDGES) { /* full is probably more past it */
+        ast_Cleanup(x);
+        return NULL;
+    }
+    for(i = 1; i < n; i++) /* in order, the chart reads left to right */
+        for(j = i; j > 0 && r[j - 1] > r[j]; j--) {
+            t = r[j];
+            r[j] = r[j - 1];
+            r[j - 1] = t;
+        }
+    for(i = 0; i <= n; i++) { /* a few points in each gap, a half defined gap (ln(x) left of 0) isn't something to guess at */
+        static const double at[3] = { 0.05, 0.5, 0.95 }, out[3] = { 0.001, 1, 10 };
+        int seen = 0, pos = 0, k;
+
+        for(k = 0; k < 3; k++) {
+            t = i > 0 && i < n ? r[i - 1] + (r[i] - r[i - 1]) * at[k]
+              : i == 0 && n > 0 ? r[0] - out[k]
+              : n > 0 ? r[n - 1] + out[k]
+              : (k - 1) * 10.0;
+            if(number_at(f, x, t, &v)) {
+                seen++;
+                pos += v > 0 ? 1 : v < 0 ? -1 : 0;
+            }
+        }
+        if(seen != 0 && seen != 3) /* mixed */
+            break;
+        if(seen == 3 && pos != 3 && pos != -3)
+            break;
+        gap[i] = seen == 3 && wanted(pos > 0 ? 1 : -1, rel);
+    }
+    if(i <= n) { /* broke out */
+        ast_Cleanup(x);
+        return NULL;
+    }
+    for(i = 0; i < n; i++)
+        edge[i] = rel == CH_LE || rel == CH_GE;
+    col = ans_col(0);
+    for(p = 0; p <= 2 * n; p++) {
+        char text[96], a[24], b[24];
+        int len;
+
+        if(!truth(gap, edge, p))
+            continue;
+        for(q = p; q + 1 <= 2 * n && truth(gap, edge, q + 1); q++)
+            ;
+        if(p == 0 && q == 2 * n) {
+            ans_free(col);
+            col = ans_text("true", 0);
+            runs = 1;
+            break;
+        }
+        if(p > 0)
+            num_text(r[p % 2 == 0 ? p / 2 - 1 : p / 2], 6, a);
+        if(q < 2 * n)
+            num_text(r[q / 2], 6, b);
+        len = 0;
+        if(p > 0 && q < 2 * n) {
+            strcpy(text, a);
+            len = (int)strlen(text);
+            text[len++] = p % 2 == 1 ? CH_LE : '<';
+            text[len++] = shown;
+            text[len++] = q % 2 == 1 ? CH_LE : '<';
+            strcpy(text + len, b);
+        } else if(p > 0) {
+            text[len++] = shown;
+            text[len++] = p % 2 == 1 ? CH_GE : '>';
+            strcpy(text + len, a);
+        } else {
+            text[len++] = shown;
+            text[len++] = q % 2 == 1 ? CH_LE : '<';
+            strcpy(text + len, b);
+        }
+        if(runs++ > 0)
+            ans_add(col, ans_text("or", 0));
+        ans_add(col, ans_text(text, 0));
+        p = q;
+    }
+    if(runs == 0) {
+        ans_free(col);
+        col = ans_text("false", 0);
+    } else if(col != NULL) {
+        ans_add(col, ans_text("(numeric)", 0));
+    }
+    ast_Cleanup(x);
+    return col;
+}
+
 ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, const char **failure) {
     edge_t edges[EDGES_MAX];
     bool gap[EDGES_MAX + 1], edge[EDGES_MAX];
@@ -459,6 +574,8 @@ ans_t *ineq_ans(pcas_ast_t *f, Symbol var, char shown, char rel, bool one_row, c
             ast_Cleanup(edges[i].at);
         n = 0;
         col = periodic_ans(top, bottom, g, var, shown, rel, one_row); /* sin(x) > 1/2 has roots with an N in them */
+        if(col == NULL && !one_row && setting_angle != ANGLE_DEGREES)
+            col = numeric_ineq(f, var, shown, rel); /* last resort, labelled */
         if(col == NULL)
             fail = "no solution";
     } else {
