@@ -456,8 +456,13 @@ static int solve_atom(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex)
     if(nu < 0)
         n = SOLVE_UNKNOWN;
     for(i = 0; i < nu && n >= 0 && !pcas_cancelled; i++) {
-        pcas_ast_t *eq = ast_MakeBinary(OP_ADD, ast_Copy(g), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(us[i]))), *part[SOLVE_MAX] = {NULL};
-        int np = eq != NULL ? solve_ex(eq, var, part, complex) : SOLVE_UNKNOWN;
+        pcas_ast_t *eq, *part[SOLVE_MAX] = {NULL};
+        int np;
+
+        if(isoptype(g, OP_POW) && is_negative_for_sure(us[i])) /*e^x = -2 has no real x*/
+            continue;
+        eq = ast_MakeBinary(OP_ADD, ast_Copy(g), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(us[i])));
+        np = eq != NULL ? solve_ex(eq, var, part, complex) : SOLVE_UNKNOWN;
 
         ast_Cleanup(eq);
         if(np < 0 || n + np > SOLVE_MAX)

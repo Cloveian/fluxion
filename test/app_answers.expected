@@ -881,3 +881,7 @@ answer: X=2A_sqrt(3),2A+sqrt(3)
 message: can't solve with letters in it
 == solve(sqrt(x+a)=sqrt(x)+1,x)
 message: can't solve with letters in it
+== solve(e^x=4e^(-x),x)
+answer: X=ln(2)
+== solve(e^x=a e^(-x),x)
+answer: X=((ln(A))/(2))
