@@ -958,3 +958,13 @@ answer: A
 answer: e^(A)
 == limit((1+a/x)^(b x),x,inf)
 answer: e^(AB)
+== sum(a/k^2,k,1,inf)
+answer: ((Api^(2))/(6))
+== sum(a (-1)^k/k,k,1,inf)
+answer: -Aln(2)
+== sum(a,k,1,inf)
+message: undecided
+== sum(a k^2/2^k,k,1,inf)
+answer: 6A
+== sum(a/k,k,1,inf)
+message: undecided

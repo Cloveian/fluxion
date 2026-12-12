@@ -561,6 +561,47 @@ static pcas_ast_t *alt_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo) {
     return s;
 }
 
+/* c f(k) with c a letter or letters: the sum of f(k) times c. only when f(k) has a value, c could be 0 (c * inf is no answer) */
+static pcas_ast_t *letter_scaled_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message, steps_t *st) {
+    pcas_ast_t *c = NULL, *rest = NULL, *v = NULL, *ch, *top;
+
+    top = isoptype(f, OP_DIV) ? ast_ChildGet(f, 0) : f;
+    if(isoptype(top, OP_MULT) || top != f) {
+        c = ast_MakeOperator(OP_MULT);
+        rest = ast_MakeOperator(OP_MULT);
+        if(!isoptype(top, OP_MULT)) {
+            if(c != NULL && rest != NULL)
+                ast_ChildAppend(has_symbol(top, k->op.symbol) ? rest : c, ast_Copy(top));
+        } else {
+            for(ch = ast_ChildGet(top, 0); c != NULL && rest != NULL && ch != NULL; ch = ch->next)
+                ast_ChildAppend(has_symbol(ch, k->op.symbol) ? rest : c, ast_Copy(ch));
+        }
+        if(rest != NULL && top != f) { /*the bottom stays with the part that has k*/
+            if(ast_ChildGet(rest, 0) == NULL)
+                ast_ChildAppend(rest, ast_MakeInt(1));
+            rest = ast_MakeBinary(OP_DIV, rest, ast_Copy(ast_ChildGet(f, 1)));
+        }
+    }
+    if(c == NULL || rest == NULL || !has_other_letter(c, k->op.symbol) || !has_symbol(rest, k->op.symbol)) {
+        ast_Cleanup(c);
+        ast_Cleanup(rest);
+        return NULL;
+    }
+    simplify(rest, SIMP_ALL);
+    v = series_infinite_sum(rest, k, first, message, NULL);
+    ast_Cleanup(rest);
+    if(v == NULL || pcas_cancelled || inf_sign(v) != 0 || (v->type == NODE_SYMBOL && v->op.symbol == SYM_DNE)) {
+        ast_Cleanup(c);
+        ast_Cleanup(v);
+        *message = "undecided";
+        return NULL;
+    }
+    series_note_term(st, f, "c f(k), the sum of f(k) times c");
+    v = ast_MakeBinary(OP_MULT, c, v);
+    simplify(v, SIMP_ALL);
+    return v;
+}
+
 /* sum(f, k, lo, inf): the geometric ones, the telescoping rational ones, 1/k^p, and what the n-th term, ratio and a few thousand terms say. the value, inf, -inf or dne, or NULL with a message */
 pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, const char **message, steps_t *st) {
     pcas_ast_t *r, *l, *v, *p;
@@ -576,11 +617,17 @@ pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     }
     series_even_signs(f, k);
     simplify(f, SIMP_ALL);
+    if(!has_symbol(f, k->op.symbol) && has_other_letter(f, k->op.symbol)) { /* a could be 0 or below */
+        *message = "undecided";
+        return NULL;
+    }
     if(!has_symbol(f, k->op.symbol)) { /* the same number every time */
         series_note_term(st, f, "c + c + c + ...");
         simplify(f, SIMP_ALL);
         return is_ast_int(f, 0) ? ast_MakeInt(0) : ast_MakeSymbol(SYM_INF);
     }
+    if((v = letter_scaled_sum(f, k, first, message, st)) != NULL || *message != NULL)
+        return v;
     r = series_step_ratio(f, k);
     if(r == NULL) /* oom */
         return NULL;
