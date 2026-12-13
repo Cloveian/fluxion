@@ -97,7 +97,7 @@ static bool hole_in(pcas_ast_t *e) {
         return true;
     if(isoptype(e, OP_SIN_INV) || isoptype(e, OP_COS_INV)) {
         b = ast_ChildGet(e, 0);
-        if(b->type == NODE_NUMBER && (mp_rat_compare_value(b->op.num, 1, 1) > 0 || mp_rat_compare_value(b->op.num, -1, 1) < 0))
+        if(b != NULL && b->type == NODE_NUMBER && (mp_rat_compare_value(b->op.num, 1, 1) > 0 || mp_rat_compare_value(b->op.num, -1, 1) < 0))
             return true;
     }
     for(k = ast_ChildGet(e, 0); k != NULL; k = k->next)

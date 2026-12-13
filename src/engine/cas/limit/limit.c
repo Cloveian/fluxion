@@ -151,7 +151,7 @@ static bool dominant_logs(pcas_ast_t *e, pcas_ast_t *var) {
         return false;
     for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
         did = dominant_logs(c, var) || did;
-    if(!isoptype(e, OP_LOG) || !isoptype(ast_ChildGet(e, 1), OP_ADD) || ast_ChildLength(ast_ChildGet(e, 1)) != 2)
+    if(!isoptype(e, OP_LOG) || ast_ChildGet(e, 1) == NULL || !isoptype(ast_ChildGet(e, 1), OP_ADD) || ast_ChildLength(ast_ChildGet(e, 1)) != 2) /*a LOG with one child is oom*/
         return did;
     sum = ast_ChildGet(e, 1);
     if(!exp_of_x(ast_ChildGet(sum, 0), var, &v1) || !exp_of_x(ast_ChildGet(sum, 1), var, &v2) || v1 == v2)
