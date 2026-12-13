@@ -112,6 +112,8 @@ done:
 static pcas_ast_t *linear_factor(pcas_ast_t *x, pcas_ast_t *r) {
     pcas_ast_t *at = ast_Copy(r);
 
+    if(at == NULL) /*oom*/
+        return NULL;
     if(at->type == NODE_NUMBER && mp_rat_compare_zero(at->op.num) == 0) {
         ast_Cleanup(at);
         return ast_Copy(x);
@@ -150,7 +152,7 @@ static bool apart_lines(steps_t *st, pcas_ast_t *f, Symbol var) {
 
     simplify(e, SIMP_ALL);
     comdenom(e, true);
-    ok = isoptype(e, OP_DIV) && has_symbol(ast_ChildGet(e, 1), var);
+    ok = e != NULL && isoptype(e, OP_DIV) && has_symbol(ast_ChildGet(e, 1), var);
     /* first 4 letters that aren't x or in f, roots can be letters now */
     for(i = 0, s = SYM_A; i < 4 && s <= SYM_Z; s++)
         if(s != var && !has_symbol(f, s))

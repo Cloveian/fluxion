@@ -127,6 +127,8 @@ bool steps_integral(pcas_ast_t *I, steps_t *out) {
     bool ok;
 
     out->n = 0;
+    if(ast_ChildGet(I, 1) == NULL) /*oom*/
+        return false;
     if(isoptype(I, OP_INTEGRAL) && k == 4 && ast_ChildGet(I, 1)->type == NODE_SYMBOL && !integ_defined_between(I)) { /*improper*/
         ok = integ_improper_steps(I, out);
         if(!ok)

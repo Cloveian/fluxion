@@ -129,7 +129,7 @@ static bool taylor_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, int n, Symb
         c = ast_MakeBinary(OP_DIV, c, ast_MakeInt(fact));
         simplify(c, SIMP_ALL);
         ok = ok && steps_expr(out, ast_Copy(c)) != NULL;
-        if(is_ast_int(c, 0))
+        if(c == NULL || is_ast_int(c, 0)) /* NULL is oom */
             ast_Cleanup(c);
         else
             ast_ChildAppend(sum, taylor_term(c, a, var, k));

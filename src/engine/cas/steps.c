@@ -898,7 +898,7 @@ bool steps_derivative(pcas_ast_t *d, steps_t *out) {
     int n, i;
 
     out->n = 0;
-    if(!isoptype(d, OP_DERIV) || ast_ChildGet(d, 1)->type != NODE_SYMBOL)
+    if(d == NULL || !isoptype(d, OP_DERIV) || ast_ChildGet(d, 1) == NULL || ast_ChildGet(d, 1)->type != NODE_SYMBOL) /*NULL is oom*/
         return false;
     var = ast_ChildGet(d, 1)->op.symbol;
 
@@ -969,6 +969,8 @@ bool steps_derivative(pcas_ast_t *d, steps_t *out) {
 }
 
 bool steps_calc(pcas_ast_t *e, steps_t *out) {
+    if(e == NULL) /*oom upstream*/
+        return false;
     if(isoptype(e, OP_LIMIT))
         return steps_limit(e, out);
     if(isoptype(e, OP_INTEGRAL))

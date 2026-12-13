@@ -36,7 +36,7 @@ static box_t *pair(box_kind_t kind, box_t *first, box_t *second, unsigned char l
 /* numbers + symbols */
 
 static bool is_negative_number(pcas_ast_t *e) {
-    return e->type == NODE_NUMBER && mp_rat_compare_zero(e->op.num) < 0;
+    return e != NULL && e->type == NODE_NUMBER && mp_rat_compare_zero(e->op.num) < 0; /* NULL is a product with nothing in it, oom */
 }
 
 /* digits of z without its sign. caller frees. */
