@@ -134,7 +134,9 @@ const char *integ_scale_binomial(pcas_ast_t *e, subs_t *subs) {
         return NULL;
     }
     q = ast_Copy(ast_ChildGet(f, 0)); /*the bottom by hand, a (c u)^n + k is k (1 +- u^n) and simplify doesn't get there*/
-    substitute(q, x, ast_MakeBinary(OP_MULT, ast_Copy(c), ast_Copy(u)));
+    t = ast_MakeBinary(OP_MULT, ast_Copy(c), ast_Copy(u)); /*substitute copies it*/
+    substitute(q, x, t);
+    ast_Cleanup(t);
     simplify(q, SIMP_ALL);
     q = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_Copy(c), ast_Copy(k)), /*the constant out front, the bracket stays as it is for the rules*/
             ast_MakeBinary(OP_DIV, q, ast_MakeBinary(OP_ADD, ast_MakeInt(1),
