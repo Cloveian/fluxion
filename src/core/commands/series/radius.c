@@ -50,11 +50,12 @@ static pcas_ast_t *abs_limit_inf(pcas_ast_t *f, pcas_ast_t *k) {
 
 /* steps page for radius inf (centre NULL) and 0: the ratio's limit, then r < 1 for every x, or only at the centre. series_head_k, series_head_lo and series_head_hi are set */
 static void radius_edge_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first, pcas_ast_t *lim, pcas_ast_t *centre) {
-    pcas_ast_t *inf = ast_MakeSymbol(SYM_INF);
+    pcas_ast_t *inf;
     step_t *l;
 
     if(st == NULL)
         return;
+    inf = ast_MakeSymbol(SYM_INF);
     series_head_k = k->op.symbol;
     series_head_lo = first;
     series_head_hi = inf;
