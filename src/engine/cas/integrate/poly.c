@@ -342,8 +342,10 @@ bool integ_poly_split(pcas_ast_t *p, pcas_ast_t *x, pcas_ast_t *c[], int max) {
     }
     ast_Cleanup(cur);
     if(k <= max) {
-        for(k = 0; k <= max; k++)
+        for(k = 0; k <= max; k++) {
             ast_Cleanup(c[k]);
+            c[k] = NULL;
+        }
         return false;
     }
     return true;
