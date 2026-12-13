@@ -196,6 +196,71 @@ const char *integ_letter_linear_bottom(pcas_ast_t *e) {
     return "P/(ax + b) = q/a + P(r)/(ax + b), r = -b/a";
 }
 
+/*P(x)/(a x + b)^m with a letter for a: u = a x + b, P((u - b)/a) = sum of d_j u^j, each term d_j u^(j-m) du / a. u is a letter not in f*/
+const char *integ_letter_linear_power(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *B, *L, *a, *b, *zero, *uvar, *P, *back, *d, *next, *c, *sum, *term;
+    mp_small m;
+    int deg, j, fact = 1;
+    Symbol us;
+
+    if(!isoptype(f, OP_DIV))
+        return NULL;
+    B = ast_ChildGet(f, 1);
+    if(!isoptype(B, OP_POW))
+        return NULL;
+    L = ast_ChildGet(B, 0);
+    if(!whole_number(ast_ChildGet(B, 1), &m) || m < 2 || m > 6 || !isoptype(L, OP_ADD))
+        return NULL;
+    deg = poly_degree(ast_ChildGet(f, 0), x->op.symbol, NULL);
+    if(deg < 1 || deg > LETTER_DEG_MAX || (a = integ_linear(L, x)) == NULL)
+        return NULL;
+    if(a->type == NODE_NUMBER || !has_other_letter(a, x->op.symbol)) {
+        ast_Cleanup(a);
+        return NULL;
+    }
+    for(us = SYM_Z; us > SYM_A && (us == x->op.symbol || has_symbol(f, us)); us--)
+        ;
+    zero = ast_MakeInt(0);
+    uvar = ast_MakeSymbol(us);
+    b = ast_Copy(L);
+    substitute(b, x, zero);
+    back = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, ast_Copy(uvar), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), b)), ast_Copy(a)); /*x = (u - b)/a*/
+    P = ast_Copy(ast_ChildGet(f, 0));
+    substitute(P, x, back);
+    ast_Cleanup(back);
+    expand(P, EXP_ALL);
+    simplify(P, SIMP_ALL);
+    sum = ast_MakeOperator(OP_ADD);
+    d = P;
+    for(j = 0; j <= deg && d != NULL && sum != NULL; j++) { /*d_j is the j-th slope at u = 0 over j!*/
+        c = ast_Copy(d);
+        substitute(c, uvar, zero);
+        c = ast_MakeBinary(OP_DIV, c, ast_MakeInt(fact));
+        if(j - m == -1)
+            term = integ_integral(ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_Copy(L)), x);
+        else
+            term = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_POW, ast_Copy(L), ast_MakeInt(j - m + 1)), ast_MakeInt(j - m + 1));
+        ast_ChildAppend(sum, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, c, term), j - m == -1 ? ast_MakeInt(1) : ast_Copy(a)));
+        next = slope_of(d, uvar);
+        if(d != P)
+            ast_Cleanup(d);
+        d = next;
+        fact *= j + 1;
+    }
+    if(d != P)
+        ast_Cleanup(d);
+    ast_Cleanup(P);
+    ast_Cleanup(zero);
+    ast_Cleanup(uvar);
+    ast_Cleanup(a);
+    if(sum == NULL || pcas_cancelled || j <= deg) { /*a slope failed part way*/
+        ast_Cleanup(sum);
+        return NULL;
+    }
+    replace_node(e, sum);
+    return "u = ax + b, x = (u - b)/a";
+}
+
 /*P/Q with P as big as Q or bigger, long *dih*vision: the quotient plus the remainder over Q*/
 const char *integ_long_division(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1);
