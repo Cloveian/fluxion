@@ -44,6 +44,10 @@ static ans_t *applied_differential(pcas_ast_t *f, pcas_ast_t *a, pcas_ast_t *dx,
         change = minus(value_at(f, var, to), value_at(f, var, a));
         simplify(dy, SIMP_ALL);
         simplify(change, SIMP_ALL);
+        if(has_other_letter(change, var)) { /*(a+h)^2-a^2 is 2ah+h^2*/
+            expand(change, EXP_ALL);
+            simplify(change, SIMP_ALL);
+        }
         if(applied_rec != NULL)
             differential_note(applied_rec, f, a, to, var, typed, dy, change);
         col = ans_col(0);

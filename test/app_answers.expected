@@ -1133,3 +1133,12 @@ message: can't solve with letters in it
 message: f: numbers besides x
 == range(1/(x-a))
 message: f: numbers besides x
+== delta(x^2,a,h)
+answer: DY =2AH
+answer: CHANGE IN Y =2AH+H^(2)
+== delta(x^3,a,h)
+answer: DY =3HA^(2)
+answer: CHANGE IN Y =3HA^(2)+3AH^(2)+H^(3)
+== delta(a x^2,1,h)
+answer: DY =2AH
+answer: CHANGE IN Y =AH^(2)+2AH
