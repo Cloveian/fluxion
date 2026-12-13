@@ -463,6 +463,8 @@ pcas_ast_t *poly_remainder(pcas_ast_t *top, pcas_ast_t *bot, Symbol var) {
 bool has_other_letter(pcas_ast_t *e, Symbol var) {
     pcas_ast_t *c;
 
+    if(e == NULL) /*oom upstream*/
+        return false;
     if(e->type == NODE_SYMBOL)
         return e->op.symbol >= SYM_A && e->op.symbol <= SYM_Z && e->op.symbol != var;
     if(e->type == NODE_OPERATOR)
