@@ -80,7 +80,7 @@ static bool positive_const(pcas_ast_t *e) {
     return nonneg;
 }
 
-/*c + k u^2 (sign 1), c - k u^2 (sign -1) or k u^2 - c (sign 2), c over 0 (see positive_const, any_c skips that for sign 1) and k a number over 0: u, with c and k new. else NULL*/
+/*c + k u^2 (sign 1), c - k u^2 (sign -1) or k u^2 - c (sign 2), c over 0 (see positive_const, any_c skips that for sign 1, a letter c is ok for sign -1) and k a number over 0: u, with c and k new. else NULL*/
 static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, bool any_c, pcas_ast_t **c, pcas_ast_t **k) {
     pcas_ast_t *a, *b, *sq, *flipped = NULL;
     double kv;
@@ -99,6 +99,12 @@ static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, bool any_
         simplify(flipped, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
         const_ok = positive_const(flipped);
         a = flipped;
+    } else if(sign < 0) { /*real only where c is over 0, so a letter is fine and -9 or -A^2 aren't*/
+        flipped = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a));
+        simplify(flipped, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
+        const_ok = approx_double(a, &kv) ? kv > 0 : !positive_const(flipped);
+        ast_Cleanup(flipped);
+        flipped = NULL;
     } else {
         const_ok = any_c || positive_const(a);
     }
@@ -226,8 +232,14 @@ static const char *table_pow(pcas_ast_t *f, pcas_ast_t *x, pcas_ast_t **F) {
     sign = integ_is_value(n, -1, 1) ? 1 : integ_is_value(n, -1, 2) ? -1 : 0;
     if(sign != 0 && (u = square_plus(b, x, sign, false, &c, &k)) != NULL) {
         if((a = integ_linear(u, x)) != NULL) {
-            pcas_ast_t *r = sqrt_of(ast_MakeBinary(OP_DIV, ast_Copy(k), ast_Copy(c)));
-            pcas_ast_t *bottom = sqrt_of(sign > 0 ? ast_MakeBinary(OP_MULT, ast_Copy(c), ast_Copy(k)) : ast_Copy(k));
+            pcas_ast_t *r;
+            pcas_ast_t *bottom;
+
+            if(sign > 0)
+                r = sqrt_of(ast_MakeBinary(OP_DIV, ast_Copy(k), ast_Copy(c)));
+            else
+                r = ast_MakeBinary(OP_DIV, sqrt_of(ast_Copy(k)), sqrt_of(ast_Copy(c))); /*sqrt(k/c) wont split for a letter c*/
+            bottom = sqrt_of(sign > 0 ? ast_MakeBinary(OP_MULT, ast_Copy(c), ast_Copy(k)) : ast_Copy(k));
 
             G = ast_MakeUnary(sign > 0 ? OP_TAN_INV : OP_SIN_INV, ast_MakeBinary(OP_MULT, r, ast_Copy(u)));
             *F = integ_over(ast_MakeBinary(OP_DIV, G, bottom), a);
