@@ -214,6 +214,38 @@ static pcas_ast_t *telescoping(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, bool *
     return total;
 }
 
+/* 1/(k+c)^p and 1/(2k+c)^p (c odd) for p = 2 or 4, from k = lo: zeta(p), or its odd n for the 2k, less the n before the first one. NULL for any other term */
+static pcas_ast_t *shifted_zeta(pcas_ast_t *f, pcas_ast_t *k, mp_small lo) {
+    static const int whole_n[] = { 6, 90 }, odd_n[] = { 8, 96 }; /* zeta(p) = pi^p / 6, 90 and (1 - 2^-p) zeta(p) = pi^p / 8, 96 */
+    pcas_ast_t *base, *slope, *at, *zero, *part, *v;
+    mp_small p, m, c = 0, first, n;
+    bool ok;
+
+    if(lo < -TERMS_MAX || lo > TERMS_MAX || !isoptype(f, OP_DIV) || !is_ast_int(ast_ChildGet(f, 0), 1) || !isoptype(ast_ChildGet(f, 1), OP_POW) || !whole_number(ast_ChildGet(ast_ChildGet(f, 1), 1), &p) || (p != 2 && p != 4))
+        return NULL;
+    base = ast_ChildGet(ast_ChildGet(f, 1), 0);
+    slope = slope_of(base, k);
+    ok = slope != NULL && whole_number(slope, &m) && (m == 1 || m == 2);
+    ast_Cleanup(slope);
+    if(!ok)
+        return NULL;
+    zero = ast_MakeInt(0);
+    at = value_at(base, k->op.symbol, zero);
+    ast_Cleanup(zero);
+    ok = at != NULL && whole_number(at, &c) && c >= -TERMS_MAX && c <= TERMS_MAX && (m == 1 || c % 2 != 0) && !(m == 1 && c == 0); /*1/k^p has its own steps*/
+    ast_Cleanup(at);
+    first = m * lo + c; /* the n it starts at, one term each before it so capped */
+    if(!ok || first < 1 || first > TERMS_MAX)
+        return NULL;
+    part = ast_MakeInt(0);
+    for(n = 1; n < first; n += m)
+        part = ast_MakeBinary(OP_ADD, part, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeBinary(OP_POW, ast_MakeInt(n), ast_MakeInt(p))));
+    v = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_POW, ast_MakeSymbol(SYM_PI), ast_MakeInt(p)), ast_MakeInt((m == 1 ? whole_n : odd_n)[p / 2 - 1])),
+                       ast_MakeBinary(OP_MULT, ast_MakeInt(-1), part));
+    simplify(v, SIMP_ALL);
+    return v;
+}
+
 /* f k^p settling on a number that isn't 0 for a p from 1 to 8 makes it a 1/k^p kind: 1 or under runs off, over 1 converges. the value for c/k^p with an even p, else a few thousand terms and the tail (text in *message). NULL when it isn't that kind, *twice_p is 2p once it is */
 static pcas_ast_t *p_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, const char **message, int *twice_p) {
     static const int zeta[] = { 6, 90, 945, 9450 }; /* zeta(2) is pi^2/6, zeta(4) pi^4/90 */
@@ -694,6 +726,10 @@ pcas_ast_t *series_infinite_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *first,
     if(diverges) {
         series_note_term(st, f, "a(k) = g(k) - g(k+1), g runs off");
         return ast_MakeSymbol(SYM_INF);
+    }
+    if((v = shifted_zeta(f, k, lo)) != NULL) {
+        series_note_term(st, f, "zeta(p), odd n only for 2k + c");
+        return v;
     }
     if((v = p_series(f, k, lo, message, &twice_p)) != NULL || *message != NULL || pcas_cancelled) {
         if(!pcas_cancelled && twice_p > 0) { /* p = 2, 2 > 1 */

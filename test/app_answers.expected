@@ -1043,3 +1043,13 @@ answer: 0
 answer: DNE
 == limit(cos(1/(x-3)),x,3+)
 answer: DNE
+== sum(1/(2k+1)^2,k,0,inf)
+answer: ((pi^(2))/(8))
+== sum(1/(2k+1)^4,k,0,inf)
+answer: ((pi^(4))/(96))
+== sum(1/(2k-1)^2,k,1,inf)
+answer: ((pi^(2))/(8))
+== sum(1/(k+1)^2,k,0,inf)
+answer: ((pi^(2))/(6))
+== sum(1/(k+2)^2,k,1,inf)
+answer: ((pi^(2))/(6))_((5)/(4))
