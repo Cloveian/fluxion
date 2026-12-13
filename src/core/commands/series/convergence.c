@@ -646,10 +646,15 @@ static pcas_ast_t *letter_scaled_sum(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *f
     v = series_infinite_sum(rest, k, first, message, NULL);
     ast_Cleanup(rest);
     if(v == NULL || pcas_cancelled || inf_sign(v) != 0 || (v->type == NODE_SYMBOL && v->op.symbol == SYM_DNE)) {
+        bool converges = v == NULL && !pcas_cancelled && *message != NULL && strncmp(*message, "converges", 9) == 0;
+
         ast_Cleanup(c);
         ast_Cleanup(d);
         ast_Cleanup(v);
-        *message = "undecided";
+        if(!converges)
+            *message = "undecided";
+        else if(strncmp(*message, "converges: about", 16) == 0) /* times c it's not that number, still converges (c = 0 too) */
+            *message = "converges";
         return NULL;
     }
     series_note_term(st, f, "c f(k), the sum of f(k) times c");

@@ -1160,3 +1160,9 @@ answer: CENTreH
 answer: LEFT END H_2 DIVERGES
 answer: RIGHT END H+2 DIVERGES
 answer: intERVAL (H_2, H+2)
+== sum(a/(k^2+1),k,1,inf)
+message: converges
+== sum(a/k^3,k,1,inf)
+message: converges
+== sum(a/k,k,1,inf)
+message: undecided
