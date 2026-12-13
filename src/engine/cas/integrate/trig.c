@@ -697,17 +697,39 @@ static void inverse_of_sub(pcas_ast_t *e, pcas_ast_t *s, pcas_ast_t *u, bool sin
     }
 }
 
+/*1, -1 or 0 (can't tell) for the c or k of a quadratic: a number, a square of a letter (a^2 is over 0 for the a that matter), a minus of one, a product of those*/
+static int quad_sign(pcas_ast_t *e) {
+    pcas_ast_t *ch;
+    double v;
+    int sign = 1, t;
+
+    if(approx_double(e, &v))
+        return v > 0 ? 1 : v < 0 ? -1 : 0;
+    if(known_positive(e) || (isoptype(e, OP_POW) && is_even_node(ast_ChildGet(e, 1)) && !has_imaginary_node(e)))
+        return 1;
+    if(!isoptype(e, OP_MULT))
+        return 0;
+    for(ch = ast_ChildGet(e, 0); ch != NULL; ch = ch->next) {
+        if((t = quad_sign(ch)) == 0)
+            return 0;
+        sign *= t;
+    }
+    return sign;
+}
+
 /*sqrt(c - k x^2) is x = a sin(u), sqrt(c + k x^2) x = a tan(u), sqrt(k x^2 - c) x = a sec(u), a = sqrt(c/k). the power of that root is c^n times a power of cos or tan, u in the range where those are over 0*/
 const char *integ_trig_sub(pcas_ast_t *e, subs_t *subs) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *cq[3] = {NULL}, *P, *u, *a = NULL, *c = NULL, *k = NULL;
     pcas_ast_t *R, *Rb, *T, *xr, *dx, *q, *g, *two_n;
     const char *name = NULL;
-    double av, cv;
+    int av, cv;
     int kind, i, par = 1;
 
     if(subs->n >= SUBS_MAX || (integ_has_inverse_trig(f) && !integ_trig_first) || (P = integ_quad_root(f, x, cq)) == NULL) /*acos(sin(u)) doesn't simplify, by parts goes first and this is the second try*/
         return NULL;
-    if(cq[1] != NULL && approx_double(cq[2], &av) && approx_double(cq[0], &cv) && is_ast_int(cq[1], 0) && (u = integ_fresh(subs)) != NULL) {
+    if(cq[1] != NULL && is_ast_int(cq[1], 0) && (u = integ_fresh(subs)) != NULL) {
+        av = quad_sign(cq[2]);
+        cv = quad_sign(cq[0]);
         kind = av < 0 && cv > 0 ? 1 : av > 0 && cv > 0 ? 2 : av > 0 && cv < 0 ? 3 : 0;
         if(kind == 3)
             par = integ_parity(f, x); /*x = a sec(u) is the x over a side, the other one needs |x| in the answer and a sign for an even f*/

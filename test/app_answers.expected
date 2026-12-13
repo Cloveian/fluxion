@@ -1061,3 +1061,15 @@ answer: C+(((AX)^(2)_2ABXln(abs(X+((B)/(A))))+2ABX_2ln(abs(X+((B)/(A))))B^(2))/(
 answer: C+((-2AX_B)/(2A^(2)(AX+B)^(2)))
 == integral((c x+d)/(a x+b)^2,x)
 answer: C+((Cln(abs(X+((B)/(A))))(AX)^(2)_DXA^(2)+2ABCXln(abs(X+((B)/(A))))+ABCX_ABD+Cln(abs(X+((B)/(A))))B^(2)+CB^(2))/(AA(AX+B)(AX+B)))
+== integral(x^2 sqrt(a^2-x^2),x)
+answer: ((((2A^(2)X^(3)sqrt(A^(2)_X^(2)))/(abs(A)))_((XA^(4)sqrt(A^(2)_X^(2)))/(abs(A)))+abs(A)asin(((X)/(abs(A))))A^(4))/(8abs(A)))+C
+== integral(1/(a^2-x^2)^(3/2),x)
+answer: C+((Xsqrt(1_((X^(2))/(A^(2)))))/(A^(2)(1_((X^(2))/(A^(2))))abs(A)))
+== integral(x^2/sqrt(a^2-x^2),x)
+answer: ((-Xsqrt(1_((X^(2))/(A^(2))))A^(2))/(2abs(A)))+((A^(2)asin(((X)/(abs(A)))))/(2))+C
+== integral(x^2 sqrt(x^2+a^2),x)
+answer: ((((XA^(4)sqrt(A^(2)+X^(2)))/(abs(A)))+((2A^(2)X^(3)sqrt(A^(2)+X^(2)))/(abs(A)))_ln(((abs(X+sqrt(A^(2)+X^(2))))/(abs(abs(A)))))abs(A)A^(4))/(8abs(A)))+C
+== integral(1/(x^2+a^2)^(3/2),x)
+answer: C+((Xsqrt(((X^(2))/(A^(2)))+1))/(A^(2)(((X^(2))/(A^(2)))+1)abs(A)))
+== integral(1/(x^2 sqrt(x^2+a^2)),x)
+answer: C_((sqrt(A^(2)+X^(2)))/(XA^(2)))
