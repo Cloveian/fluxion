@@ -390,6 +390,40 @@ static int solve_even(pcas_ast_t *f, Symbol var, pcas_ast_t **out, int n, bool c
     return m < 0 ? m : n;
 }
 
+/*x^4 + a x^2 + b, letters in the coefs: quadratic in var^2 then +-sqrt(u) each. no sign test, letters could be anything*/
+static int solve_even_sym(pcas_ast_t *f, Symbol var, pcas_ast_t **out, int n) {
+    pcas_ast_t *g = ast_Copy(f), *u[2] = { NULL }, *r;
+    coefs_t p;
+    int m = SOLVE_UNKNOWN, i;
+
+    if(g == NULL || !halve_powers(g, var)) {
+        ast_Cleanup(g);
+        return SOLVE_UNKNOWN;
+    }
+    simplify(g, SIMP_SOLVE);
+    if(solve_read_poly(g, var, &p)) {
+        if(p.deg == 2 && !p.numeric)
+            m = solve_solve_quadratic_sym(&p, u, 0);
+        solve_coefs_free(&p);
+    }
+    ast_Cleanup(g);
+    for(i = m - 1; i >= 0; i--)
+        if(n + 1 <= SOLVE_MAX) {
+            r = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_POW, ast_Copy(u[i]), ast_MakeNumber(num_FromFraction(1, 2))));
+            simplify(r, SIMP_ALL);
+            n = solve_add_root(out, n, r);
+        }
+    for(i = 0; i < m; i++)
+        if(n + 1 <= SOLVE_MAX) {
+            r = ast_MakeBinary(OP_POW, ast_Copy(u[i]), ast_MakeNumber(num_FromFraction(1, 2)));
+            simplify(r, SIMP_ALL);
+            n = solve_add_root(out, n, r);
+        }
+    for(i = 0; i < 2; i++)
+        ast_Cleanup(u[i]);
+    return m > 0 ? n : SOLVE_UNKNOWN;
+}
+
 /*ax^deg+b under csolve, all deg roots by nth_roots. solve_even's sqrt(+-2i/sqrt(3)) on 3x^4+4 is 1.8M work, this ~18k*/
 static int solve_binomial(coefs_t *p, pcas_ast_t **out, int n) {
     pcas_ast_t *c, *root;
@@ -445,6 +479,8 @@ int solve_solve_factor(pcas_ast_t *f, Symbol var, pcas_ast_t **out, int n, bool 
         n = solve_binomial(&p, out, n);
     else if((p.deg == 4 || p.deg == 6) && p.numeric)
         n = solve_even(f, var, out, n, complex);
+    else if(p.deg == 4 && !p.numeric)
+        n = solve_even_sym(f, var, out, n);
     else
         n = SOLVE_UNKNOWN;      /*other quartics someday, ferrari looks even worse*/
 

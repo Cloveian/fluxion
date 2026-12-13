@@ -585,6 +585,8 @@ int solve_ex(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
             ast_Cleanup(f);
         } else if(p.deg == 2) {
             n = solve_solve_quadratic_sym(&p, out, 0);   /*letters in the coefs, no factoring those*/
+        } else if(p.deg == 4) {
+            n = solve_solve_factor(e, var, out, 0, complex);   /*x^4 + a x^2 + b, only the even ones come out*/
         }
         solve_coefs_free(&p);
     }
