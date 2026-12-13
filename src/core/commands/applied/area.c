@@ -97,7 +97,7 @@ static ans_t *applied_area(pcas_ast_t *f, pcas_ast_t *g, pcas_ast_t *a, pcas_ast
     if(n == SOLVE_ALL) {
         *message = "f = g";
     } else if(n < 0) {
-        *message = "f=g: no solution";
+        *message = has_other_letter(d, var) ? "f, g: numbers besides x" : "f=g: no solution";
     } else {
         if(a != NULL)
             edge[edges++] = a;

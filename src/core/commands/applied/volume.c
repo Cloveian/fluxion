@@ -17,7 +17,7 @@ static bool edges_from(pcas_ast_t *d, Symbol var, double lo, double hi, pcas_ast
     int found = applied_roots_between(d, var, true, lo, hi, roots), i;
 
     if(found < 0 && found != SOLVE_ALL) {
-        *message = "f=g: no solution";
+        *message = has_other_letter(d, var) ? "f, g: numbers besides x" : "f=g: no solution";
         return false;
     }
     for(i = 0; i < found; i++)

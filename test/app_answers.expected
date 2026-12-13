@@ -1027,3 +1027,7 @@ answer: C+((A^(2)atan(((X)/(abs(A))))+atan(((X)/(abs(A))))X^(2)_Xabs(A))/(2(A^(2
 answer: C+((3atan(((X)/(abs(A))))A^(2)+3atan(((X)/(abs(A))))X^(2)+3Xabs(A))/(2(A^(2)+X^(2))A^(2)abs(A)))
 == integral(1/(x^2-a^2)^2,x)
 answer: C+((-ln(((abs(-A+X))/(abs(A+X))))A^(2)+2AX+ln(((abs(-A+X))/(abs(A+X))))X^(2))/(4A(A^(2)_AX)(A^(2)+AX)))
+== area(x^2,a x,0<=x<=1)
+message: f, g: numbers besides x
+== area(x^2,a,0<=x<=1)
+message: f, g: numbers besides x
