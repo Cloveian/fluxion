@@ -759,6 +759,8 @@ static const char *work_out(pcas_ast_t *f, Symbol var, ans_t **out) {
     if(have_a)
         asym_free(&a);
     domain_free(&d);
+    if(fail != NULL && has_other_letter(f, var) && (strcmp(fail, "no limit") == 0 || strcmp(fail, "periodic: unsupported") == 0)) /*decimal() and the limits need numbers*/
+        return "f: numbers besides x";
     return fail;
 }
 

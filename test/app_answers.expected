@@ -1125,3 +1125,11 @@ answer: FROM THE LEFT-1
 answer: FROM THE RIGHT1
 answer: apply(F,A) IS UNDEFINED
 answer: DISCONTINUITY: JUMP
+== domain(sqrt(x^2-a^2))
+message: can't solve with letters in it
+== domain(ln(x^2-a))
+message: can't solve with letters in it
+== range(a x^2+b)
+message: f: numbers besides x
+== range(1/(x-a))
+message: f: numbers besides x

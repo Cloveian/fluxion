@@ -336,7 +336,7 @@ static void run_domain(char *src) {
     Symbol var;
     clock_t start;
     unsigned long ms;
-    bool ok;
+    bool ok, letters;
     ans_t *col;
     const char *why;
 
@@ -359,6 +359,7 @@ static void run_domain(char *src) {
             return;
         }
     }
+    letters = e != NULL && has_other_letter(e, var); /*e is gone after an oom*/
     ast_Cleanup(e);
 
     if(pcas_cancelled) {
@@ -381,7 +382,7 @@ static void run_domain(char *src) {
     if(d.lower == NULL && d.upper == NULL && d.nholes == 0) {
         /* "all reals (and maybe more)" would be a lie the other way round */
         if(d.partial)
-            push_message("no solution", ms);
+            push_message(letters ? "can't solve with letters in it" : "no solution", ms);
         else
             push_ans(ans_text("all reals", 0), NULL, ms);
         return;
