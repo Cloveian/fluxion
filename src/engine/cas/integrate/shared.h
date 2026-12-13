@@ -94,6 +94,7 @@ bool integ_numbers_and(pcas_ast_t *e, Symbol var);
 pcas_ast_t *integ_poly_tidy(pcas_ast_t *e);
 void integ_roots_over_x(pcas_ast_t *e, Symbol var); /*sqrt(1 + 1/(4x)) is sqrt(x + 1/4)/sqrt(x)*/
 const char *integ_reduction(pcas_ast_t *e);
+const char *integ_quadratic_power(pcas_ast_t *e);
 pcas_ast_t *integ_coef_copy(pcas_ast_t *c);
 bool integ_poly_split(pcas_ast_t *p, pcas_ast_t *x, pcas_ast_t *c[], int max);
 const char *integ_quartic_one(pcas_ast_t *e);

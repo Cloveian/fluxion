@@ -193,6 +193,46 @@ static bool squarefree_split(pcas_ast_t *g, pcas_ast_t *x, pcas_ast_t *base[], i
     return ok;
 }
 
+/*x^2*/
+static bool is_x_squared(pcas_ast_t *t, pcas_ast_t *x) {
+    return isoptype(t, OP_POW) && ast_Compare(ast_ChildGet(t, 0), x) && is_ast_int(ast_ChildGet(t, 1), 2);
+}
+
+/*k/(x^2 + c)^m and x^2/(x^2 + c)^m with a letter in c, m 2 to 6. int 1/V^m = x/(2c(m-1)V^(m-1)) + (2m-3)/(2c(m-1)) int 1/V^(m-1), and x^2/V^m = 1/V^(m-1) - c/V^m*/
+const char *integ_quadratic_power(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *B, *base, *c = NULL, *low, *cV, *whole, *t;
+    mp_small m;
+    bool x2top;
+
+    if(!isoptype(f, OP_DIV))
+        return NULL;
+    B = ast_ChildGet(f, 1);
+    if(!isoptype(B, OP_POW) || !whole_number(ast_ChildGet(B, 1), &m) || m < 2 || m > 6)
+        return NULL;
+    base = ast_ChildGet(B, 0);
+    if(!isoptype(base, OP_ADD) || ast_ChildLength(base) != 2)
+        return NULL;
+    for(t = ast_ChildGet(base, 0); t != NULL; t = t->next)
+        if(is_x_squared(t, x))
+            c = t == ast_ChildGet(base, 0) ? ast_ChildGet(base, 1) : ast_ChildGet(base, 0);
+    x2top = is_x_squared(ast_ChildGet(f, 0), x);
+    if(c == NULL || has_symbol(c, x->op.symbol) || !has_other_letter(c, x->op.symbol) || (!x2top && has_symbol(ast_ChildGet(f, 0), x->op.symbol)))
+        return NULL;
+    low = ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeBinary(OP_POW, ast_Copy(base), ast_MakeInt(m - 1)));
+    cV = ast_MakeBinary(OP_MULT, ast_Copy(c), ast_MakeBinary(OP_POW, ast_Copy(base), ast_MakeInt(m - 1)));
+    whole = ast_MakeBinary(OP_ADD,
+        ast_MakeBinary(OP_DIV, ast_Copy(x), ast_MakeBinary(OP_MULT, ast_MakeInt(2 * (m - 1)), cV)),
+        ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, ast_MakeInt(2 * m - 3), ast_MakeBinary(OP_MULT, ast_MakeInt(2 * (m - 1)), ast_Copy(c))), integ_integral(ast_Copy(low), x)));
+    if(x2top)
+        whole = ast_MakeBinary(OP_ADD, integ_integral(low, x), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_MULT, ast_Copy(c), whole)));
+    else {
+        ast_Cleanup(low);
+        whole = ast_MakeBinary(OP_MULT, ast_Copy(ast_ChildGet(f, 0)), whole);
+    }
+    replace_node(e, whole);
+    return "int 1/V^m reduces to 1/V^(m-1), V = x^2 + c";
+}
+
 /*P/Q for any Q that factors, P of a lower degree: each factor b^m split off by B U + C b^m = P (extended gcd), then b^m taken down to b a power at a time. no cap on the degree, partial_general's system of unknowns was*/
 const char *integ_reduction(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *g, *scale = ast_MakeInt(1), *sum = ast_MakeOperator(OP_ADD), *A = NULL, *W, *U, *s, *B, *C, *base[FACTORS_MAX];

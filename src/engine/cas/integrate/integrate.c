@@ -170,6 +170,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         return name;
     if((name = integ_scale_binomial(e, subs)) != NULL)
         return name;
+    if((name = integ_quadratic_power(e)) != NULL)
+        return name;
     if((name = integ_reduction(e)) != NULL)
         return name;
     if((integ_has_e_power(f) || has_operator(f, OP_SIN) || has_operator(f, OP_COS)) && (name = integ_hyperbolic_form(e)) != NULL) /*e^x sinh(2x) and sinh(x) cos(x) go round in circles by parts*/
