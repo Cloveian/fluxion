@@ -1176,3 +1176,11 @@ answer: X(X_Y)(X+Y)
 answer: (X_Y)(X+Y)(X_2Y)(X+2Y)
 == factor(x^2+y^2)
 answer: X^(2)+Y^(2)
+== solve(x^3-3a x^2+3a^2 x-a^3=0,x)
+answer: X=A
+== solve(x^3-a x^2-b x^2+a b x=0,x)
+answer: X=0,B,A
+== solve(x^3+a x^2+x+a=0,x)
+answer: X=-i,i,-A
+== solve(x^3-a^3=0,x)
+answer: X=A,((Aisqrt(3)_A)/(2)),((-Aisqrt(3)_A)/(2))

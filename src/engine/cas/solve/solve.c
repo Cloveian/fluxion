@@ -622,6 +622,17 @@ int solve_ex(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
         n = solve_isolate(e, var, out, complex);   /*not a polynomial in it, but it's only there once*/
         n = solve_drop_undefined(out, n);
     }
+    if(n == SOLVE_UNKNOWN && !pcas_cancelled && solve_read_poly(e, var, &p)) { /*x^3 - 3a x^2 + 3a^2 x - a^3 is (x - a)^3, no formula for those with letters*/
+        pcas_ast_t *f = p.deg == 3 || p.deg == 4 ? ast_Copy(e) : NULL;
+
+        solve_coefs_free(&p);
+        if(f != NULL) {
+            solve_clear_roots(out);
+            factor(f, FAC_POLYNOMIAL);
+            n = solve_solve_factor(f, var, out, 0, complex);
+            ast_Cleanup(f);
+        }
+    }
 
     if(n == SOLVE_UNKNOWN && !pcas_cancelled)
         n = solve_over(expr, var, out, complex);
