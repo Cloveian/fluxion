@@ -1429,6 +1429,28 @@ static bool eval_gcd(pcas_ast_t *e) {
     return true;
 }
 
+/*Fluxion: nCr(n, 2) with a letter in n is n(n-1)/2, nPr(n, 3) is n(n-1)(n-2). r a whole number up to 6, 0 is 1*/
+static bool eval_choose_symbolic(pcas_ast_t *e) {
+    pcas_ast_t *n = ast_ChildGet(e, 0), *b = ast_ChildGet(e, 1), *prod;
+    mp_small r, i, fact = 1;
+
+    if(n == NULL || b == NULL || n->type == NODE_NUMBER || b->type != NODE_NUMBER || !mp_rat_is_integer(b->op.num)
+       || mp_int_to_int(mp_rat_numer_ref(b->op.num), &r) != MP_OK || r < 0 || r > 6)
+        return false;
+    prod = ast_MakeOperator(OP_MULT);
+    if(prod == NULL)
+        return false;
+    ast_ChildAppend(prod, ast_MakeInt(1));
+    for(i = 0; i < r; i++) {
+        ast_ChildAppend(prod, ast_MakeBinary(OP_ADD, ast_Copy(n), ast_MakeInt(-i)));
+        fact *= i + 1;
+    }
+    if(optype(e) == OP_NCR && fact > 1)
+        prod = ast_MakeBinary(OP_DIV, prod, ast_MakeInt(fact));
+    replace_node(e, prod);
+    return true;
+}
+
 /*Fluxion: n(n-1)...(n-r+1), divided down as it goes for nCr, so 50 choose 2 never builds 50!.
 nCr walks the shorter side, 50 choose 48 is 2 steps too*/
 static bool eval_choose(pcas_ast_t *e) {
@@ -1437,6 +1459,8 @@ static bool eval_choose(pcas_ast_t *e) {
     mp_small steps, i;
     bool done = false;
 
+    if(eval_choose_symbolic(e))
+        return true;
     if(!int_args(e, &n, &r) || mp_int_compare_zero(r) < 0 || mp_int_compare(r, n) > 0)
         return false;
 
