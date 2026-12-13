@@ -136,6 +136,66 @@ const char *integ_fraction_bottom(pcas_ast_t *e) {
     return "one fraction on the bottom, 1/X + 1 = (X + 1)/X";
 }
 
+#define LETTER_DEG_MAX 6 /*x^6/(a x + b), past that it is a lot of terms*/
+
+/*P(x)/(a x + b) with a letter in a: r = -b/a, P = (x - r) q + P(r), q = sum of c_k x^j r^(k-1-j) over the c_k x^k in P*/
+const char *integ_letter_linear_bottom(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *a, *b, *zero, *r, *d, *next, *c, *q, *sum;
+    int deg, j, k, fact = 1;
+    bool done;
+
+    if(!isoptype(f, OP_DIV) || !isoptype(ast_ChildGet(f, 1), OP_ADD))
+        return NULL;
+    deg = poly_degree(ast_ChildGet(f, 0), x->op.symbol, NULL);
+    if(deg < 1 || deg > LETTER_DEG_MAX || (a = integ_linear(ast_ChildGet(f, 1), x)) == NULL)
+        return NULL;
+    if(a->type == NODE_NUMBER || !has_other_letter(a, x->op.symbol)) {
+        ast_Cleanup(a);
+        return NULL;
+    }
+    zero = ast_MakeInt(0);
+    b = ast_Copy(ast_ChildGet(f, 1));
+    substitute(b, x, zero);
+    r = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), b), ast_Copy(a));
+    simplify(r, SIMP_ALL);
+    q = ast_MakeOperator(OP_ADD);
+    d = ast_Copy(ast_ChildGet(f, 0));
+    for(k = 0; k <= deg && d != NULL && q != NULL; k++) { /*c_k is the k-th slope at 0 over k!*/
+        if(k > 0) {
+            c = ast_Copy(d);
+            substitute(c, x, zero);
+            c = ast_MakeBinary(OP_DIV, c, ast_MakeInt(fact));
+            for(j = 0; j < k; j++)
+                ast_ChildAppend(q, ast_MakeBinary(OP_MULT, ast_Copy(c), ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_POW, ast_Copy(x), ast_MakeInt(j)),
+                                                  ast_MakeBinary(OP_POW, ast_Copy(r), ast_MakeInt(k - 1 - j)))));
+            ast_Cleanup(c);
+        }
+        next = slope_of(d, x);
+        ast_Cleanup(d);
+        d = next;
+        fact *= k + 1;
+    }
+    done = d != NULL; /*slope_of failed part way, q is short*/
+    ast_Cleanup(d);
+    ast_Cleanup(zero);
+    c = ast_Copy(ast_ChildGet(f, 0));
+    substitute(c, x, r); /*P(r)*/
+    ast_Cleanup(r);
+    if(!done || q == NULL || pcas_cancelled || (sum = ast_MakeOperator(OP_ADD)) == NULL) {
+        ast_Cleanup(a);
+        ast_Cleanup(q);
+        ast_Cleanup(c);
+        return NULL;
+    }
+    expand(q, EXP_ALL);
+    simplify(q, SIMP_ALL);
+    simplify(c, SIMP_ALL);
+    ast_ChildAppend(sum, ast_MakeBinary(OP_DIV, integ_integral(q, x), a));
+    ast_ChildAppend(sum, integ_integral(ast_MakeBinary(OP_DIV, c, ast_Copy(ast_ChildGet(f, 1))), x));
+    replace_node(e, sum);
+    return "P/(ax + b) = q/a + P(r)/(ax + b), r = -b/a";
+}
+
 /*P/Q with P as big as Q or bigger, long *dih*vision: the quotient plus the remainder over Q*/
 const char *integ_long_division(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1);

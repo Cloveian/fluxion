@@ -85,6 +85,7 @@ void integ_trig_basic(pcas_ast_t *e);
 bool integ_over_one(pcas_ast_t *e, pcas_ast_t **N, pcas_ast_t **D);
 const char *integ_fraction_bottom(pcas_ast_t *e);
 const char *integ_long_division(pcas_ast_t *e);
+const char *integ_letter_linear_bottom(pcas_ast_t *e);
 const char *integ_squared_split(pcas_ast_t *e);
 pcas_ast_t *integ_factor_power(pcas_ast_t *b, int p);
 bool integ_split_factors(pcas_ast_t *g, Symbol var, pcas_ast_t *base[], int mult[], int max, int *nf, pcas_ast_t **scale);
