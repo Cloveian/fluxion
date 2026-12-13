@@ -84,7 +84,7 @@ static bool positive_const(pcas_ast_t *e) {
 static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, bool any_c, pcas_ast_t **c, pcas_ast_t **k) {
     pcas_ast_t *a, *b, *sq, *flipped = NULL;
     double kv;
-    bool const_ok;
+    bool const_ok, kpos;
 
     if(!isoptype(e, OP_ADD) || ast_ChildLength(e) != 2)
         return NULL;
@@ -120,7 +120,10 @@ static pcas_ast_t *square_plus(pcas_ast_t *e, pcas_ast_t *x, int sign, bool any_
     }
     if(sign < 0)
         *k = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), *k);
-    if(*k == NULL || !approx_double(*k, &kv) || kv <= 0 || !isoptype(sq, OP_POW) || !integ_is_value(ast_ChildGet(sq, 1), 2, 1)) {
+    if(*k != NULL)
+        simplify(*k, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
+    kpos = *k != NULL && positive_const(*k); /*9, or a^2 in a^2 x^2*/
+    if(*k == NULL || !kpos || !isoptype(sq, OP_POW) || !integ_is_value(ast_ChildGet(sq, 1), 2, 1)) {
         ast_Cleanup(*k);
         ast_Cleanup(flipped);
         return NULL;

@@ -1190,3 +1190,11 @@ answer: 0
 answer: inf
 == limit(x^a/2^x,x,inf)
 answer: 0
+== integral(1/(1+a^2 x^2),x)
+answer: C+((atan(Xabs(A)))/(abs(A)))
+== integral(1/sqrt(1-a^2 x^2),x)
+answer: C+((asin(Xabs(A)))/(abs(A)))
+== integral(1/sqrt(1+a^2 x^2),x)
+answer: C+((ln(abs(Xabs(A)+sqrt((AX)^(2)+1))))/(abs(A)))
+== integral(1/(a^2 x^2+b^2),x)
+answer: C+((atan(((Xabs(A))/(abs(B)))))/(abs(B)abs(A)))
