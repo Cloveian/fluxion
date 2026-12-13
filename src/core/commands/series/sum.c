@@ -20,7 +20,7 @@
 
 /* sum(f, k, a, b) and product(f, k, a, b) */
 
-#define DEGREE_MAX 3 /* highest power with a sum formula */
+#define DEGREE_MAX 5 /* highest power with a sum formula */
 
 /* lo + (lo+1) + ... + hi, or the product, each term worked out. NULL when cancelled */
 static pcas_ast_t *run_terms(pcas_ast_t *f, pcas_ast_t *k, mp_small lo, mp_small hi, bool product) {
@@ -59,12 +59,31 @@ static pcas_ast_t *power_sum(int j, pcas_ast_t *n) {
         ast_Cleanup(half);
         return ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(n), ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_ADD, ast_Copy(n), ast_MakeInt(1)),
                               ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_Copy(n)), ast_MakeInt(1)))), ast_MakeInt(6));
-    default:
+    case 3:
         return ast_MakeBinary(OP_POW, half, ast_MakeInt(2));
+    case 4: { /* n(n+1)(2n+1)(3n^2+3n-1)/30 */
+        pcas_ast_t *n1, *n2, *quad;
+
+        ast_Cleanup(half);
+        n1 = ast_MakeBinary(OP_ADD, ast_Copy(n), ast_MakeInt(1));
+        n2 = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_Copy(n)), ast_MakeInt(1));
+        quad = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(3), ast_MakeBinary(OP_POW, ast_Copy(n), ast_MakeInt(2))),
+                              ast_MakeBinary(OP_MULT, ast_MakeInt(3), ast_Copy(n))), ast_MakeInt(-1));
+        return ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(n), ast_MakeBinary(OP_MULT, n1, ast_MakeBinary(OP_MULT, n2, quad))), ast_MakeInt(30));
+    }
+    default: { /* n^2 (n+1)^2 (2n^2+2n-1)/12 */
+        pcas_ast_t *n1sq, *quad;
+
+        ast_Cleanup(half);
+        n1sq = ast_MakeBinary(OP_POW, ast_MakeBinary(OP_ADD, ast_Copy(n), ast_MakeInt(1)), ast_MakeInt(2));
+        quad = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_MakeBinary(OP_POW, ast_Copy(n), ast_MakeInt(2))),
+                              ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_Copy(n))), ast_MakeInt(-1));
+        return ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_POW, ast_Copy(n), ast_MakeInt(2)), ast_MakeBinary(OP_MULT, n1sq, quad)), ast_MakeInt(12));
+    }
     }
 }
 
-/* f as c0 + c1 k + c2 k^2 + c3 k^3 in c[], from the derivatives at 0. returns the degree, -1 when it's not a polynomial that small */
+/* f as c0 + c1 k + ... + c5 k^5 in c[], from the derivatives at 0. returns the degree, -1 when it's not a polynomial that small */
 static int coefficients(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t **c) {
     pcas_ast_t *d = ast_Copy(f), *z = ast_MakeInt(0), *next;
     int j, fact = 1;
@@ -256,9 +275,22 @@ static bool k_in_exponent(pcas_ast_t *e, pcas_ast_t *k) {
     return false;
 }
 
+/* g is c k or k c with no k in c, c handed back */
+static bool c_times_k(pcas_ast_t *g, pcas_ast_t *k, pcas_ast_t **c) {
+    if(!isoptype(g, OP_MULT) || ast_ChildLength(g) != 2)
+        return false;
+    if(ast_Compare(ast_ChildGet(g, 1), k))
+        *c = ast_ChildGet(g, 0);
+    else if(ast_Compare(ast_ChildGet(g, 0), k))
+        *c = ast_ChildGet(g, 1);
+    else
+        return false;
+    return !has_symbol(*c, k->op.symbol);
+}
+
 /* the value of sum( or product( from its 4 pieces, NULL and a message when it can't. st gets the steps when there is one */
 static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message, steps_t *st) {
-    pcas_ast_t *e = NULL;
+    pcas_ast_t *e = NULL, *c = NULL;
     mp_small lo, hi;
 
     series_head_k = product ? 0 : a[1]->op.symbol;
@@ -285,13 +317,21 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
         if(ast_Compare(a[0], a[1]) && is_ast_int(a[2], 1)) {
             e = ast_MakeUnary(OP_FACTORIAL, ast_Copy(a[3]));
             series_note_term(st, a[0], "k! = 1*2*...*k");
+        } else if(!has_symbol(a[0], a[1]->op.symbol)) { /* c n - lo + 1 times */
+            e = ast_MakeBinary(OP_POW, ast_Copy(a[0]), ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_ADD, ast_Copy(a[3]), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a[2]))), ast_MakeInt(1)));
+            simplify(e, SIMP_ALL);
+            series_note_term(st, a[0], "c * c * ... * c");
+        } else if(c_times_k(a[0], a[1], &c) && is_ast_int(a[2], 1)) { /* c k from 1 is c^n n! */
+            e = ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_POW, ast_Copy(c), ast_Copy(a[3])), ast_MakeUnary(OP_FACTORIAL, ast_Copy(a[3])));
+            simplify(e, SIMP_ALL);
+            series_note_term(st, a[0], "c k = c * k");
         } else {
             *message = "product: number ends or 1<=k<=n";
         }
     } else {
         e = sum_formula(a[0], a[1], a[2], a[3]);
         if(e == NULL) {
-            *message = "term: poly in k to k^3 or r^k";
+            *message = "term: poly in k to k^5 or r^k";
         } else {
             series_note_term(st, a[0], k_in_exponent(a[0], a[1]) ? "sum r^k = (r^(n + 1) - 1)/(r - 1)" : "sum k = n(n + 1)/2, ...");
             expand(e, EXP_ALL);
@@ -374,7 +414,7 @@ const char *series_sum_work(const char *cmd, char *src) {
 }
 
 bool series_sum_run(const char *cmd, char *src) {
-    pcas_ast_t *a[4] = { NULL }, *e = NULL;
+    pcas_ast_t *a[4] = { NULL }, *e = NULL, *shown;
     const char *message;
     bool product;
     ans_t *out = NULL;
@@ -396,7 +436,11 @@ bool series_sum_run(const char *cmd, char *src) {
     e = sum_value(a, product, &message, NULL);
     if(e != NULL && !pcas_cancelled) {
         simplify_canonical_form(e, CANONICAL_ALL);
-        out = ans_expr(ast_Copy(e), false);
+        shown = pcas_cancelled ? NULL : ast_Copy(e);
+        if(shown != NULL && !pcas_cancelled) /*a copy that ran out of memory is a branch short*/
+            out = ans_expr(shown, false);
+        else
+            ast_Cleanup(shown);
     }
     if(pcas_cancelled && out == NULL)
         message = pcas_oom ? "no memory" : "break";
