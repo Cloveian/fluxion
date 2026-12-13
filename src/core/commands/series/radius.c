@@ -133,11 +133,33 @@ static void radius_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *f
     ast_Cleanup(sym);
 }
 
+/* ends smallest first, letters ok when they differ by a number (a - 1, a + 1), false when they cant be told apart */
+static bool ends_ordered(pcas_ast_t **roots) {
+    pcas_ast_t *d, *t;
+    double v;
+    bool ok;
+
+    if(approx_double(roots[0], &v) && approx_double(roots[1], &v)) {
+        sort_roots(roots, 2);
+        return true;
+    }
+    d = ast_MakeBinary(OP_ADD, ast_Copy(roots[1]), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(roots[0])));
+    if(d != NULL)
+        simplify(d, SIMP_ALL);
+    ok = d != NULL && approx_double(d, &v) && v != 0;
+    if(ok && v < 0) {
+        t = roots[0];
+        roots[0] = roots[1];
+        roots[1] = t;
+    }
+    ast_Cleanup(d);
+    return ok;
+}
+
 /* radius(f, k, x, from): the ratio test for sum of f, k from `from` (1 if left out), the radius and centre of the x it adds up for and what happens at the two ends. st gets the lines when it isn't NULL */
 static ans_t *radius_ans(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t *first, const char **message, steps_t *st) {
     pcas_ast_t *r = series_step_ratio(f, k), *l, *eq, *roots[SOLVE_MAX] = { NULL }, *g, *half, *centre = NULL, *width = NULL, *lim;
     ans_t *col = NULL, *row;
-    double lo, hi;
     int n, i, verdict[2] = { -1, -1 };
 
     if(r == NULL)
@@ -165,14 +187,13 @@ static ans_t *radius_ans(pcas_ast_t *f, pcas_ast_t *k, pcas_ast_t *x, pcas_ast_t
     eq = ast_MakeBinary(OP_ADD, l, ast_MakeInt(-1)); /* limit of the ratio = 1 */
     n = solve_ex(eq, x->op.symbol, roots, false);
     ast_Cleanup(eq);
-    if(n != 2 || !approx_double(roots[0], &lo) || !approx_double(roots[1], &hi)) {
+    if(n != 2 || !ends_ordered(roots)) {
         for(i = 0; i < SOLVE_MAX; i++)
             ast_Cleanup(roots[i]);
         ast_Cleanup(lim);
-        *message = n == 2 ? "ends: numbers" : "ratio test: no ends"; /* a letter in an end cant be sorted */
+        *message = n == 2 ? "ends: numbers" : "ratio test: no ends"; /* ends with letters that cant be told apart */
         return NULL;
     }
-    sort_roots(roots, 2);
     half = ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(2));
     centre = ast_MakeBinary(OP_MULT, ast_Copy(half), ast_MakeBinary(OP_ADD, ast_Copy(roots[0]), ast_Copy(roots[1])));
     width = ast_MakeBinary(OP_MULT, half, ast_MakeBinary(OP_ADD, ast_Copy(roots[1]), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(roots[0]))));

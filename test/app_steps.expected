@@ -174,3 +174,5 @@ steps: sum(K=0..N)|A/2^K|sumr^k=(r^(n+1)-1)/(r-1)|-2A(1/2)^(N+1)+2A
 steps: limit(sin(1/X),X,0)|-1<=sinx<=1,itkeepsgoinground|dne
 == sum(1/(2k+1)^2,k,0,inf)
 steps: sum(K=0..inf)|1/(2K+1)^2|zeta(p),oddnonlyfor2k+c|pi^2/8
+== radius((x-a)^k/k,k,x)
+steps: sum(K=1..inf)|(-A+X)^K/K|lim|a(k+1)/a(k)||R=abs(-A+X)|r<1|abs(-A+X)<1|r=1|X=A_1,X=A+1|(x-C)^k,R|C=A|R=1|leftend:converges|X=A_1|rightend:diverges|X=A+1

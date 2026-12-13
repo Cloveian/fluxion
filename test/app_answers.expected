@@ -1142,3 +1142,21 @@ answer: CHANGE IN Y =3HA^(2)+3AH^(2)+H^(3)
 == delta(a x^2,1,h)
 answer: DY =2AH
 answer: CHANGE IN Y =AH^(2)+2AH
+== radius((x-a)^k/k,k,x)
+answer: radius1
+answer: CENTreA
+answer: LEFT END A_1 CONVERGES
+answer: RIGHT END A+1 DIVERGES
+answer: intERVAL [A_1, A+1)
+== radius((x+a)^k/k^2,k,x)
+answer: radius1
+answer: CENTre-A
+answer: LEFT END -A_1 CONVERGES
+answer: RIGHT END -A+1 CONVERGES
+answer: intERVAL [-A_1, -A+1]
+== radius((x-h)^k/(2^k),k,x)
+answer: radius2
+answer: CENTreH
+answer: LEFT END H_2 DIVERGES
+answer: RIGHT END H+2 DIVERGES
+answer: intERVAL (H_2, H+2)
