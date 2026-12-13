@@ -149,10 +149,18 @@ static void run_solve(char *src) {
     else if(n == 0)
         push_ans(ans_text("false", 0), NULL, ms);
     else {
+        for(i = 0; i < n; i++)
+            if(has_other_letter(roots[i], var)) { /*(b^2 - a^2)/(2b - 2a) shares a factor*/
+                cancel_fractions(roots[i]);
+                simplify(roots[i], SIMP_ALL);
+            }
         if(setting_angle == ANGLE_DEGREES)
             for(i = 0; i < n; i++)
                 degrees_out(roots[i]);
-        push_ans(solutions_ans(shown, roots, n), NULL, ms);
+        if(pcas_cancelled) /*the tidy above was cut off*/
+            push_message(pcas_oom ? "no memory" : "break", ms);
+        else
+            push_ans(solutions_ans(shown, roots, n), NULL, ms);
     }
 
     for(i = 0; i < n; i++)

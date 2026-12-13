@@ -280,6 +280,25 @@ int solve(pcas_ast_t *expr, Symbol var, pcas_ast_t **out) {
     return solve_ex(expr, var, out, false);
 }
 
+/*c abs(u) - c abs(v), two terms with opposite numbers on abs: squaring gives the same roots, none to check out*/
+static bool abs_equals_abs(pcas_ast_t *e) {
+    pcas_ast_t *t;
+    double c[2], v;
+    int i = 0;
+
+    if(!isoptype(e, OP_ADD) || ast_ChildLength(e) != 2)
+        return false;
+    for(t = ast_ChildGet(e, 0); t != NULL; t = t->next, i++) {
+        c[i] = 1;
+        if(isoptype(t, OP_MULT) && ast_ChildLength(t) == 2 && approx_double(ast_ChildGet(t, 0), &v) && isoptype(ast_ChildGet(t, 1), OP_ABS)) {
+            c[i] = v;
+        } else if(!isoptype(t, OP_ABS)) {
+            return false;
+        }
+    }
+    return c[0] == -c[1];
+}
+
 /*Fluxion: abs(u) with var in it and more var around, abs(x) = 2x + 3 or abs(x - 1) = abs(x + 2). c abs(u) + rest = 0 squared is c^2 u^2 = rest^2,
 which also has the roots of c abs(u) = -rest the other way round, so the ones that dont work in expr go. two abs terms square one off at a time*/
 static int solve_abs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
@@ -318,6 +337,8 @@ static int solve_abs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **o
 
     if(n == SOLVE_ALL) /*squared up, abs(x) + x = 0 is x^2 = x^2 and only holds below 0*/
         return SOLVE_UNKNOWN;
+    if(abs_equals_abs(e))
+        return n;
     return solve_keep_checked(expr, var, out, n, false);
 }
 

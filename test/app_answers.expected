@@ -1079,3 +1079,9 @@ answer: X=-sqrt(((-A+sqrt(A^(2)_4B))/(2))),-sqrt(((-A_sqrt(A^(2)_4B))/(2))),sqrt
 answer: X=-sqrt(((-B+sqrt(-4AC+B^(2)))/(2A))),-sqrt(((-B_sqrt(-4AC+B^(2)))/(2A))),sqrt(((-B_sqrt(-4AC+B^(2)))/(2A))),sqrt(((-B+sqrt(-4AC+B^(2)))/(2A)))
 == solve(x^4-a x^2=0,x)
 answer: X=-sqrt(A),0,sqrt(A)
+== solve(abs(x-a)=abs(x-b),x)
+answer: X=((A+B)/(2))
+== solve(abs(2x-a)=abs(x+b),x)
+answer: X=((A_B)/(3)),A+B
+== solve((x+a)/(x-b)=c,x)
+answer: X=((BC+A)/(C_1))
