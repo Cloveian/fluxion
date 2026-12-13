@@ -499,6 +499,12 @@ static bool exp_dominates(pcas_ast_t *e, pcas_ast_t *var) {
     return yes;
 }
 
+/*x^a, a not a number or var in it: no l'hopital count to run, the exponential wins whatever a is*/
+static bool letter_power(pcas_ast_t *e, pcas_ast_t *var) {
+    return isoptype(e, OP_POW) && ast_ChildGet(e, 0)->type == NODE_SYMBOL && ast_ChildGet(e, 0)->op.symbol == var->op.symbol
+           && !has_symbol(ast_ChildGet(e, 1), var->op.symbol) && has_other_letter(ast_ChildGet(e, 1), var->op.symbol);
+}
+
 /*e^x against x^n, degree 4+ is too many l'hopital rounds and a root only makes more roots*/
 static bool exp_vs_power(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var) {
     pcas_ast_t *lead = NULL;
@@ -534,6 +540,10 @@ static int far_ratio(pcas_ast_t *top, pcas_ast_t *bottom, pcas_ast_t *var, pcas_
     }
     if(isoptype(top, OP_POW) && isoptype(bottom, OP_POW) && has_symbol(ast_ChildGet(top, 1), var->op.symbol) && (out = far_pow_gap(top, bottom, var, v, tries)) != FAR_NONE)
         return out;
+    if(exp_dominates(bottom, var) && letter_power(top, var)) /*x^a/e^x*/
+        return fin(v, ast_MakeInt(0));
+    if(exp_dominates(top, var) && letter_power(bottom, var)) /*e^x/x^a, x^a is over 0 out there*/
+        return FAR_UP;
     ft = limit_far(top, var, &t, tries);
     fb = limit_far(bottom, var, &b, tries);
     if(ft == FAR_NONE || fb == FAR_NONE) { /*(2x + sin(x))/(x - cos(x)), both still grow*/

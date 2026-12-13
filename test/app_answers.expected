@@ -1184,3 +1184,9 @@ answer: X=0,B,A
 answer: X=-i,i,-A
 == solve(x^3-a^3=0,x)
 answer: X=A,((Aisqrt(3)_A)/(2)),((-Aisqrt(3)_A)/(2))
+== limit(x^a e^(-x),x,inf)
+answer: 0
+== limit(e^x/x^a,x,inf)
+answer: inf
+== limit(x^a/2^x,x,inf)
+answer: 0
