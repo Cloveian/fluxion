@@ -64,6 +64,8 @@ static bool positive_const(pcas_ast_t *e) {
     double v;
     bool nonneg = true;
 
+    if(e == NULL) /*oom*/
+        return false;
     if(approx_double(e, &v))
         return v > 0;
     if(isoptype(e, OP_POW)) {

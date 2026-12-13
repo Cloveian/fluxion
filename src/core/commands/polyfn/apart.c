@@ -88,6 +88,8 @@ static ans_t *apart_of(pcas_ast_t *f, Symbol var, const char **message) {
     } else if(whole != NULL) {
         sum = ast_MakeBinary(OP_ADD, ast_Copy(whole), sum);
     }
+    if(sum == NULL) /*oom*/
+        goto done;
     if(isoptype(sum, OP_ADD)) /*a term at a time, all of it at once puts the fractions back over one bottom*/
         for(t = ast_ChildGet(sum, 0); t != NULL; t = t->next)
             simplify(t, SIMP_ALL);

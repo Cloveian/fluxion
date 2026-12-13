@@ -457,13 +457,13 @@ static pcas_ast_t *exp_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo) {
     }
     b = ast_MakeBinary(OP_MULT, r, ast_MakeBinary(OP_ADD, ast_Copy(k), ast_MakeInt(1))); /* b = a(k+1)/a(k) (k+1) */
     simplify(b, SIMP_ALL);
-    if(has_symbol(b, k->op.symbol) || is_ast_int(b, 0)) {
+    if(b == NULL || has_symbol(b, k->op.symbol) || is_ast_int(b, 0)) { /* NULL is oom */
         ast_Cleanup(b);
         return NULL;
     }
     c = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(f), ast_MakeUnary(OP_FACTORIAL, ast_Copy(k))), ast_MakeBinary(OP_POW, ast_Copy(b), ast_Copy(k)));
     simplify(c, SIMP_ALL);
-    if(has_symbol(c, k->op.symbol)) {
+    if(c == NULL || has_symbol(c, k->op.symbol)) {
         ast_Cleanup(b);
         ast_Cleanup(c);
         return NULL;
@@ -562,6 +562,8 @@ static pcas_ast_t *alt_series(pcas_ast_t *f, pcas_ast_t *k, mp_small lo) {
         if(term == NULL)
             continue;
         c = ast_MakeBinary(OP_MULT, term, ast_MakeInt((from[i] % 2 ? -1 : 1) * (int)alt_under(i, from[i])));
+        if(c == NULL) /* oom */
+            break;
         simplify(c, SIMP_ALL);
         same = c->type != NODE_SYMBOL && !has_symbol(c, k->op.symbol) && !is_ast_int(c, 0) && approx_double(c, &cv);
         for(t = 1; t <= 6 && same; t++) { /* f(j) against c (-1)^j / m(j) */
