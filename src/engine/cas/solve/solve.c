@@ -591,6 +591,10 @@ int solve_ex(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
 
     if(n == SOLVE_UNKNOWN)
         solve_clear_roots(out); /*roots solve_factor had before it gave up, the next tries write from 0*/
+    if(n == SOLVE_UNKNOWN && !pcas_cancelled)
+        n = solve_solve_sin_cos(e, var, out, complex);
+    if(n == SOLVE_UNKNOWN)
+        solve_clear_roots(out);
     if(n == SOLVE_UNKNOWN && !pcas_cancelled && count_var(e, var) == 1) {
         n = solve_isolate(e, var, out, complex);   /*not a polynomial in it, but it's only there once*/
         n = solve_drop_undefined(out, n);

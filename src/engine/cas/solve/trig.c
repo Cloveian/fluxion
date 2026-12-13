@@ -130,6 +130,60 @@ static bool halve_angles(pcas_ast_t *e, Symbol var) {
     return changed;
 }
 
+/*Fluxion: k sin(u) cos(u) with k free of var, k out in *k and u in *u (pointers into t). 2sin(x)cos(x) is sin(2x)*/
+static bool sin_cos_term(pcas_ast_t *t, Symbol var, pcas_ast_t **u, pcas_ast_t **k) {
+    pcas_ast_t *c, *sin_t = NULL, *cos_t = NULL;
+
+    if(!isoptype(t, OP_MULT))
+        return false;
+    *k = ast_MakeInt(1);
+    for(c = ast_ChildGet(t, 0); c != NULL; c = c->next) {
+        if(!has_symbol(c, var))
+            *k = ast_MakeBinary(OP_MULT, *k, ast_Copy(c));
+        else if(isoptype(c, OP_SIN) && sin_t == NULL)
+            sin_t = c;
+        else if(isoptype(c, OP_COS) && cos_t == NULL)
+            cos_t = c;
+        else
+            break;
+    }
+    if(c == NULL && sin_t != NULL && cos_t != NULL && ast_Compare(ast_ChildGet(sin_t, 0), ast_ChildGet(cos_t, 0))) {
+        *u = ast_ChildGet(sin_t, 0);
+        return true;
+    }
+    ast_Cleanup(*k);
+    *k = NULL;
+    return false;
+}
+
+/*Fluxion: k sin(u) cos(u) + c = 0 is (k/2) sin(2u) + c = 0, c free of var*/
+int solve_solve_sin_cos(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex) {
+    pcas_ast_t *t, *u = NULL, *k = NULL, *eq, *rest;
+    int n;
+
+    if(!isoptype(e, OP_ADD))
+        return SOLVE_UNKNOWN;
+    for(t = ast_ChildGet(e, 0); t != NULL && k == NULL; t = t->next)
+        if(sin_cos_term(t, var, &u, &k))
+            break;
+    if(t == NULL)
+        return SOLVE_UNKNOWN;
+    eq = ast_MakeOperator(OP_ADD);
+    ast_ChildAppend(eq, ast_MakeBinary(OP_MULT, ast_MakeBinary(OP_DIV, k, ast_MakeInt(2)), ast_MakeUnary(OP_SIN, ast_MakeBinary(OP_MULT, ast_MakeInt(2), ast_Copy(u)))));
+    for(rest = ast_ChildGet(e, 0); rest != NULL; rest = rest->next) {
+        if(rest == t)
+            continue;
+        if(has_symbol(rest, var)) { /*another term with var, not one sine*/
+            ast_Cleanup(eq);
+            return SOLVE_UNKNOWN;
+        }
+        ast_ChildAppend(eq, ast_Copy(rest));
+    }
+    n = solve_ex(eq, var, out, complex);
+    ast_Cleanup(eq);
+    return n;
+}
+
 /*Fluxion: sin(2x) = sin(x) goes through the double angle first, then a product or a quadratic in sin x, cos x*/
 int solve_solve_double_angle(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex) {
     pcas_ast_t *f = ast_Copy(e);
@@ -172,8 +226,6 @@ int solve_solve_trig_ratio(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool com
     /*tan(u) + b/a. a missing number is 1*/
     f = ast_MakeBinary(OP_DIV, b != NULL ? ast_Copy(b) : ast_MakeInt(1), a != NULL ? ast_Copy(a) : ast_MakeInt(1));
     eq = ast_MakeBinary(OP_ADD, ast_MakeUnary(OP_TAN, ast_Copy(ast_ChildGet(sin_t, 0))), f);
-    if(eq == NULL)
-        return SOLVE_UNKNOWN;
     n = solve_ex(eq, var, out, complex);
     ast_Cleanup(eq);
     return n;

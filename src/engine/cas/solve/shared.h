@@ -63,6 +63,7 @@ bool solve_swap_atom(pcas_ast_t *e, pcas_ast_t *g, Symbol var, Symbol u);
 pcas_ast_t *solve_smaller_base(pcas_ast_t *e, Symbol var, pcas_ast_t *cur);
 int solve_solve_trig_tan(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out);
 int solve_solve_double_angle(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex);
+int solve_solve_sin_cos(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex);
 int solve_solve_trig_ratio(pcas_ast_t *e, Symbol var, pcas_ast_t **out, bool complex);
 
 #endif
