@@ -580,6 +580,97 @@ static pcas_ast_t *poly_factor(pcas_ast_t *e) {
     return result;
 }
 
+/*b with its u put over v and multiplied by v^deg: 2u + 1 is 2u + v*/
+static pcas_ast_t *homogenized(pcas_ast_t *b, Symbol u, Symbol v) {
+    pcas_ast_t *h, *from, *to;
+    int d = poly_degree(b, u, NULL);
+
+    if(d < 1 || (h = ast_Copy(b)) == NULL)
+        return ast_Copy(b);
+    from = ast_MakeSymbol(u);
+    to = ast_MakeBinary(OP_DIV, ast_MakeSymbol(u), ast_MakeSymbol(v));
+    substitute(h, from, to);
+    ast_Cleanup(from);
+    ast_Cleanup(to);
+    h = ast_MakeBinary(OP_MULT, h, factor_power_or_self(ast_MakeSymbol(v), d));
+    expand(h, EXP_ALL);
+    simplify(h, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
+    return h;
+}
+
+/*x^2 + 3xy + 2y^2 in two letters: P(t, 1) factored, then the second letter put back. the product is checked against e, so one that isn't the same degree all through fails there*/
+static pcas_ast_t *homogeneous_factor(pcas_ast_t *e) {
+    pcas_ast_t *g, *one, *f, *prod, *ch, *base, *chk, *ee;
+    Symbol s, u = SYM_INVALID, v = SYM_INVALID;
+    int n, m, pieces;
+    double pw;
+    bool same;
+
+    if(e == NULL || !isoptype(e, OP_ADD)) /*NULL is oom*/
+        return NULL;
+    for(s = SYM_A; s <= SYM_Z; s++) {
+        if(!has_symbol(e, s))
+            continue;
+        if(u == SYM_INVALID)
+            u = s;
+        else if(v == SYM_INVALID)
+            v = s;
+        else
+            return NULL;
+    }
+    if(v == SYM_INVALID || poly_degree(e, u, NULL) < 1 || poly_degree(e, v, NULL) < 1)
+        return NULL;
+    n = poly_degree(ast_ChildGet(e, 0), u, NULL) + poly_degree(ast_ChildGet(e, 0), v, NULL); /*the first term's degree*/
+    m = n - poly_degree(e, u, NULL); /*the v^m that P(t, 1) lost*/
+    g = ast_Copy(e);
+    base = ast_MakeSymbol(v);
+    one = ast_MakeInt(1);
+    substitute(g, base, one);
+    ast_Cleanup(base);
+    ast_Cleanup(one);
+    simplify(g, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
+    f = poly_factor(g);
+    ast_Cleanup(g);
+    if(f == NULL)
+        return NULL;
+    for(ch = ast_ChildGet(f, 0), pieces = 0; ch != NULL; ch = ch->next) { /*-x + y is only -(x - y), not a factoring*/
+        if(ch->type == NODE_NUMBER)
+            continue;
+        if(isoptype(ch, OP_POW) && is_whole_node(ast_ChildGet(ch, 1)) && approx_double(ast_ChildGet(ch, 1), &pw))
+            pieces += (int)pw;
+        else
+            pieces++;
+    }
+    if(m < 0 || pieces < 2) {
+        ast_Cleanup(f);
+        return NULL;
+    }
+    prod = ast_MakeOperator(OP_MULT);
+    for(ch = ast_ChildGet(f, 0); ch != NULL; ch = ch->next) {
+        if(isoptype(ch, OP_POW)) {
+            base = homogenized(ast_ChildGet(ch, 0), u, v);
+            ast_ChildAppend(prod, ast_MakeBinary(OP_POW, base, ast_Copy(ast_ChildGet(ch, 1))));
+        } else {
+            ast_ChildAppend(prod, homogenized(ch, u, v));
+        }
+    }
+    ast_Cleanup(f);
+    if(m > 0)
+        ast_ChildAppend(prod, factor_power_or_self(ast_MakeSymbol(v), m));
+    chk = ast_Copy(prod);
+    ee = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(e));
+    chk = ast_MakeBinary(OP_ADD, chk, ee);
+    expand(chk, EXP_ALL);
+    simplify(chk, SIMP_ALL);
+    same = chk != NULL && is_ast_int(chk, 0);
+    ast_Cleanup(chk);
+    if(!same || pcas_cancelled) {
+        ast_Cleanup(prod);
+        return NULL;
+    }
+    return prod;
+}
+
 /*factors e as one polynomial if it is one (products expanded first). if not,
 the polynomials in its top-level parts: the top and bottom of a fraction, the
 factors of a product, the base of a power. not inside functions: sin(X^2 _ 1)
@@ -598,6 +689,8 @@ bool factor_factor_polynomial(pcas_ast_t *e) {
     expand(copy, EXP_ALL);
     simplify(copy, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
     result = poly_factor(copy);
+    if(result == NULL)
+        result = homogeneous_factor(copy);
     ast_Cleanup(copy);
 
     if(result != NULL) {

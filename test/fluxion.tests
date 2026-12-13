@@ -114,6 +114,13 @@ factor; X^2+XY_X_Y; (X_1)(X+Y)
 factor; YX^2_Y+ZX^2_Z; (X_1)(X+1)(Y+Z)
 factor; AX_AY_BX+BY; (B_A)(Y_X)
 factor; AB+AC+BD+CD; (A+D)(B+C)
+#two letters, every term the same degree: P(t,1) factored with the second letter put back
+factor; X^2+3XY+2Y^2; (X+Y)(X+2Y)
+factor; A^2_5AB+6B^2; (A_2B)(A_3B)
+factor; X^3_XY^2; X(X_Y)(X+Y)
+factor; 12X^2_7XY+Y^2; (3X_Y)(4X_Y)
+factor; X^2+Y^2; X^2+Y^2
+factor; X^3_3X^2Y+3XY^2_Y^3; (X_Y)^3
 factor; XYZ+XZ+YZ+Z; Z(X+1)(Y+1)
 factor; 2XY+2X+2Y+2; 2(X+1)(Y+1)
 factor; Y(X^2_1)+Y; YX^2

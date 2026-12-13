@@ -129,7 +129,7 @@ steps: X^3+1|(X^3)/(X)=X^2|X^2(X+2)=X^3+2X^2|X^3+1_(X^3+2X^2)=-2X^2+1|(-2X^2)/(X
 == divide(2x^3-3x+1,x^2+1)
 steps: 2X^3_3X+1|(2X^3)/(X^2)=2X|2X*(X^2+1)=2X^3+2X|2X^3_3X+1_(2X^3+2X)=-5X+1|q=a+b+...|2X|p=qd+r|-5X+1|r
 == definition(x^2,x)
-steps: (H+X)^2|-f(x)|-X^2+(H+X)^2|/h,h->0|limit((-X^2+(H+X)^2)/H,H,0)|x=a|(-X^2+(X+0)^2)/0|0/0|limf/g=limf'/g'|limit((2H+2X)/1,H,0)|x=a|(2X+0*2)/1|2X
+steps: (H+X)^2|-f(x)|-X^2+(H+X)^2|/h,h->0|limit((-X^2+(H+X)^2)/H,H,0)|x=a|(-X^2+(X+0)^2)/0|0/0|p(x)=(x-r)q(x)|limit((H(H+2X))/H,H,0)|(uv)/(uw)=v/w|limit(H+2X,H,0)|x=a|2X+0|2X
 == linear(sqrt(x),4,4.1)
 steps: deriv(sqrt(X),X,4)|(x^n)'=nx^(n-1)|~(X^(1/2_1)deriv(X,X,X))/2|(x^n)'=nx^(n-1)|~(X^(1/2_1))/2|1u=u,u+u=2u|~sqrt(X)/(2X)|x=a|~1/4|1/4|f(a)|sqrt(4)|2|y-y1=m(x-x1)|Y_2=1/4(X_4)|y=m(x-x1)+y1|Y=X/4+1|x=x0|1+(41/10)/4=81/40|f(x0)|sqrt((41/10))=sqrt(410)/10
 == delta(x^2,3,0.1)
