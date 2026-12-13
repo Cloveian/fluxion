@@ -67,6 +67,24 @@ bool numbers_same(double a, double b) {
     return fabs(a - b) <= 1e-9 * (fabs(b) > 1 ? fabs(b) : 1);
 }
 
+bool value_finite(pcas_ast_t *e) {
+    return e != NULL && !has_symbol(e, SYM_INF) && !has_symbol(e, SYM_DNE);
+}
+
+bool values_same(pcas_ast_t *p, pcas_ast_t *q) {
+    pcas_ast_t *d;
+    double a, b;
+    bool same;
+
+    if(approx_double(p, &a) && approx_double(q, &b))
+        return numbers_same(a, b);
+    d = ast_MakeBinary(OP_ADD, ast_Copy(p), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(q)));
+    simplify(d, SIMP_ALL);
+    same = d != NULL && is_ast_int(d, 0); /*NULL is oom*/
+    ast_Cleanup(d);
+    return same;
+}
+
 /* the limit from each side and f(a), each NULL when there isn't one, with the verdict under them */
 ans_t *limits_ans(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict) {
     ans_t *col = ans_col(0);

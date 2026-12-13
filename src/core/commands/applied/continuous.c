@@ -45,7 +45,6 @@ static void continuity_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *a, Symbol va
 static ans_t *applied_continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const char **message) {
     /* no f(a) when a bottom is 0 there, simplify says 0/0 is 1 */
     pcas_ast_t *left = limit_at(f, var, a, -1), *right = limit_at(f, var, a, 1), *at = bottom_zero(f, var, a) ? NULL : value_at(f, var, a);
-    double l = 0, r = 0, v = 0;
     bool left_ok, right_ok, at_ok;
     const char *verdict;
     ans_t *col = NULL;
@@ -55,11 +54,11 @@ static ans_t *applied_continuity(pcas_ast_t *f, pcas_ast_t *a, Symbol var, const
     } else if(applied_has_op(left, OP_LIMIT) || applied_has_op(right, OP_LIMIT)) {
         *message = "no limit";
     } else {
-        left_ok = approx_double(left, &l);
-        right_ok = approx_double(right, &r);
-        at_ok = at != NULL && approx_double(at, &v);
-        if(left_ok && right_ok && numbers_same(l, r))
-            verdict = at_ok && numbers_same(v, l) ? "continuous" : "discontinuity: removable";
+        left_ok = value_finite(left);
+        right_ok = value_finite(right);
+        at_ok = value_finite(at);
+        if(left_ok && right_ok && values_same(left, right))
+            verdict = at_ok && values_same(at, left) ? "continuous" : "discontinuity: removable";
         else if(left_ok && right_ok)
             verdict = "discontinuity: jump";
         else

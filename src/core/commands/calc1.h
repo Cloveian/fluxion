@@ -30,6 +30,12 @@ pcas_ast_t *beside(pcas_ast_t *r, int side);
 /* equal to about 9 digits, relative once past 1 */
 bool numbers_same(double a, double b);
 
+/* a value that came out: no infinity or DNE in it, letters are fine */
+bool value_finite(pcas_ast_t *e);
+
+/* p and q the same value, numbers by numbers_same and anything with letters when their *dih*ference is 0 */
+bool values_same(pcas_ast_t *p, pcas_ast_t *q);
+
 /* the answer under a continuity answer. NULL left, right or at say undefined, verdict is the last line */
 ans_t *limits_ans(pcas_ast_t *left, pcas_ast_t *right, pcas_ast_t *at, const char *verdict);
 
