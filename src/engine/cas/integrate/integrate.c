@@ -152,6 +152,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         return name;
     if((name = integ_long_division(e)) != NULL)
         return name;
+    if((name = integ_quad_over_quad(e)) != NULL)
+        return name;
     if((name = integ_quadratic_squared(e)) != NULL)
         return name;
     if((name = integ_squared_split(e)) != NULL)

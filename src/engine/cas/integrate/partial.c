@@ -275,6 +275,44 @@ const char *integ_long_division(pcas_ast_t *e) {
     return divide_split(e, ast_ChildGet(f, 1), ast_ChildGet(f, 1), false);
 }
 
+/*(p2 x^2 + p1 x + p0)/(k x^2 + c) with a letter in k, poly_quotient won't *dih*vide by one: p2/k + (p1 x + p0 - p2 c/k)/(k x^2 + c)*/
+const char *integ_quad_over_quad(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *ct[3], *cb[3], *q, *r, *sum;
+    Symbol var = x->op.symbol;
+    int i;
+
+    if(!isoptype(f, OP_DIV) || x->type != NODE_SYMBOL || poly_degree(ast_ChildGet(f, 0), var, NULL) != 2 || poly_degree(ast_ChildGet(f, 1), var, NULL) != 2)
+        return NULL;
+    if(!integ_poly_split(ast_ChildGet(f, 0), x, ct, 2))
+        return NULL;
+    if(!integ_poly_split(ast_ChildGet(f, 1), x, cb, 2)) { /*it cleans its own cb on a fail*/
+        for(i = 0; i < 3; i++)
+            ast_Cleanup(ct[i]);
+        return NULL;
+    }
+    if(!is_ast_int(cb[1], 0) || !has_other_letter(cb[2], var)) {
+        for(i = 0; i < 3; i++) {
+            ast_Cleanup(ct[i]);
+            ast_Cleanup(cb[i]);
+        }
+        return NULL;
+    }
+    q = ast_MakeBinary(OP_DIV, ast_Copy(ct[2]), ast_Copy(cb[2]));
+    r = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_MULT, ast_Copy(ct[1]), ast_Copy(x)),
+                       ast_MakeBinary(OP_ADD, ast_Copy(ct[0]), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(ct[2]), ast_Copy(cb[0])), ast_Copy(cb[2])))));
+    simplify(q, SIMP_ALL);
+    simplify(r, SIMP_ALL);
+    sum = ast_MakeOperator(OP_ADD);
+    ast_ChildAppend(sum, integ_integral(q, x));
+    ast_ChildAppend(sum, integ_integral(ast_MakeBinary(OP_DIV, r, ast_Copy(ast_ChildGet(f, 1))), x));
+    for(i = 0; i < 3; i++) {
+        ast_Cleanup(ct[i]);
+        ast_Cleanup(cb[i]);
+    }
+    replace_node(e, sum);
+    return "a/b = q + r/b";
+}
+
 /*numbers and letters (not var) with + * / and whole powers, no root or i: a root that comes out of a quadratic with a perfect square discriminant, -a or (b - a)/2*/
 static bool rational_in_letters(pcas_ast_t *e, Symbol var) {
     pcas_ast_t *c;
