@@ -243,6 +243,19 @@ static void terms_note(steps_t *st, pcas_ast_t *f, pcas_ast_t *k, mp_small lo, m
         steps_rule(&st->line[st->n - 1], product ? "a1 * a2 * ..." : "a1 + a2 + ...");
 }
 
+/* k in some exponent of e, geometric (3*2^k, a/2^k) */
+static bool k_in_exponent(pcas_ast_t *e, pcas_ast_t *k) {
+    pcas_ast_t *c;
+
+    if(isoptype(e, OP_POW) && has_symbol(ast_ChildGet(e, 1), k->op.symbol))
+        return true;
+    if(e->type == NODE_OPERATOR)
+        for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+            if(k_in_exponent(c, k))
+                return true;
+    return false;
+}
+
 /* the value of sum( or product( from its 4 pieces, NULL and a message when it can't. st gets the steps when there is one */
 static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message, steps_t *st) {
     pcas_ast_t *e = NULL;
@@ -280,7 +293,7 @@ static pcas_ast_t *sum_value(pcas_ast_t **a, bool product, const char **message,
         if(e == NULL) {
             *message = "term: poly in k to k^3 or r^k";
         } else {
-            series_note_term(st, a[0], isoptype(a[0], OP_POW) ? "sum r^k = (r^(n + 1) - 1)/(r - 1)" : "sum k = n(n + 1)/2, ...");
+            series_note_term(st, a[0], k_in_exponent(a[0], a[1]) ? "sum r^k = (r^(n + 1) - 1)/(r - 1)" : "sum k = n(n + 1)/2, ...");
             expand(e, EXP_ALL);
             simplify(e, SIMP_ALL);
         }
