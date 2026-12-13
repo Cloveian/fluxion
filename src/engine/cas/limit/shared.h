@@ -44,6 +44,7 @@ step_t *limit_conjugate_steps(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *
 void limit_squeeze_lines(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir, pcas_ast_t *g, bool is_sin, step_t **last);
 step_t *limit_round_lines(steps_t *s, step_t *l, pcas_ast_t *f, pcas_ast_t *var);
 bool limit_keeps_going_round(pcas_ast_t *e, pcas_ast_t *var);
+bool limit_pole_goes_round(pcas_ast_t *e, pcas_ast_t *var, double av, int dir);
 pcas_ast_t *limit_squeezed(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, int dir, steps_t *s, step_t *l, step_t **last);
 int limit_sign_of(pcas_ast_t *v);
 int limit_drop_abs(pcas_ast_t *e, pcas_ast_t *var, pcas_ast_t *a, int dir);

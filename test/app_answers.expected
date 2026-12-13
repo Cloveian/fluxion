@@ -1031,3 +1031,15 @@ answer: C+((-ln(((abs(-A+X))/(abs(A+X))))A^(2)+2AX+ln(((abs(-A+X))/(abs(A+X))))X
 message: f, g: numbers besides x
 == area(x^2,a,0<=x<=1)
 message: f, g: numbers besides x
+== limit(sin(1/x),x,0)
+answer: DNE
+== limit(cos(1/x),x,0+)
+answer: DNE
+== limit(2+sin(1/(x-1)),x,1)
+answer: DNE
+== limit(x sin(1/x),x,0)
+answer: 0
+== limit(sin(1/(x-2)),x,2)
+answer: DNE
+== limit(cos(1/(x-3)),x,3+)
+answer: DNE

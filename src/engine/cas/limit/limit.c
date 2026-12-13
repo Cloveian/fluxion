@@ -249,6 +249,7 @@ pcas_ast_t *limit_limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps_
     pcas_ast_t *g, *top, *bottom, *t, *b, *out = NULL;
     step_t *l = NULL, *end;
     bool cancelled, tan;
+    double pole_at;
     int tries;
 
     if(s != NULL && (t = lim(f, var, a, dir)) != NULL) {
@@ -304,6 +305,11 @@ pcas_ast_t *limit_limit_of(pcas_ast_t *f, pcas_ast_t *var, pcas_ast_t *a, steps_
     }
     if((out = limit_squeezed(f, var, a, dir, s, l, &end)) != NULL) {
         limit_step(s, end, "g <= f <= h, lim g = lim h = L", ast_Copy(out));
+        return out;
+    }
+    if(root && !pcas_cancelled && approx_double(a, &pole_at) && limit_pole_goes_round(f, var, pole_at, dir)) { /*sin(1/x) at 0*/
+        out = ast_MakeSymbol(SYM_DNE);
+        limit_step(s, l, "-1 <= sin x <= 1, it keeps going round", ast_Copy(out));
         return out;
     }
     tan = has_operator(f, OP_TAN) && !limit_defined_at(f, var, a);

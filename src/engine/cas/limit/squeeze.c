@@ -27,6 +27,37 @@ bool limit_keeps_going_round(pcas_ast_t *e, pcas_ast_t *var) {
     }
 }
 
+/*g runs off to +-inf as x comes up to av from the side (1 right, -1 left): 10h away is far and h farther. h grows with av, a float cant tell av+1e-7 from av at 2*/
+static bool runs_off_at(pcas_ast_t *g, pcas_ast_t *var, double av, int side) {
+    double h = 1e-7 * (1 + fabs(av)), near, nearer;
+
+    return number_at(g, var, av + side * 10 * h, &near) && number_at(g, var, av + side * h, &nearer)
+           && fabs(nearer) > 1e4 && fabs(nearer) > 5 * fabs(near);
+}
+
+/*sin(1/x) at 0 (dir 0 both sides, 1 or -1 the one): a trig function of something that blows up at a keeps going round, no limit. like limit_keeps_going_round for a number a*/
+bool limit_pole_goes_round(pcas_ast_t *e, pcas_ast_t *var, double av, int dir) {
+    pcas_ast_t *c, *rest = NULL;
+
+    if(e->type != NODE_OPERATOR || !has_symbol(e, var->op.symbol))
+        return false;
+    switch(optype(e)) {
+    case OP_SIN: case OP_COS: case OP_TAN: case OP_SEC: case OP_CSC: case OP_COT:
+        return (dir >= 0 ? runs_off_at(ast_ChildGet(e, 0), var, av, 1) : true) && (dir <= 0 ? runs_off_at(ast_ChildGet(e, 0), var, av, -1) : true);
+    case OP_ADD: case OP_MULT:
+        for(c = ast_ChildGet(e, 0); c != NULL; c = c->next) {
+            if(!has_symbol(c, var->op.symbol))
+                continue;
+            if(rest != NULL)
+                return false;
+            rest = c;
+        }
+        return rest != NULL && limit_pole_goes_round(rest, var, av, dir);
+    default:
+        return false;
+    }
+}
+
 /*numbers times sin and cos of anything, added up: stuck between two numbers*/
 static bool bounded_trig(pcas_ast_t *e) {
     pcas_ast_t *c;

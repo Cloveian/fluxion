@@ -170,3 +170,5 @@ steps: 1/(AX+X^2)|x^2-a^2=(x-a)(x+a)|1/((X_-A)*X)|P/(ab)=A/a+B/b|B/(X_-A)+C/X|P=
 steps: sum(K=0..N)|3*2^K|sumr^k=(r^(n+1)-1)/(r-1)|3*2^(N+1)_3
 == sum(a/2^k,k,0,n)
 steps: sum(K=0..N)|A/2^K|sumr^k=(r^(n+1)-1)/(r-1)|-2A(1/2)^(N+1)+2A
+== limit(sin(1/x),x,0)
+steps: limit(sin(1/X),X,0)|-1<=sinx<=1,itkeepsgoinground|dne
