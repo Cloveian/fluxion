@@ -47,6 +47,10 @@ static pcas_ast_t *combine(OperatorType op, pcas_ast_t *a, pcas_ast_t *b) {
     if(e == NULL || pcas_cancelled)
         return e;
     simplify(e, SIMP_SYS);
+    if(has_symbol(e, SYM_IMAG)) { /*(1+i)(1-i)/2 has to be 1 or a 0 pivot isn't*/
+        expand(e, EXP_ALL);
+        simplify(e, SIMP_SYS);
+    }
     return e;
 }
 

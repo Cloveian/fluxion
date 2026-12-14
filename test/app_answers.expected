@@ -1256,3 +1256,9 @@ answer: B+X
 answer: C+((4iatan(((1)/(X+sqrt(X^(2)+1))))+ln(X^(2)+1))/(2))
 == integral(1/(x+2i),x,0,1)
 answer: ((2iatan(2)+ln(((5)/(4)))_ipi)/(2))
+== system((2+i)x+3y=1,x-i y=2,x,y)
+answer: X=((7)/(4))_((5i)/(4)),Y=((-5)/(4))+((i)/(4))
+== system((1+i)x+y=1,x-y=2,x,y)
+answer: X=((6)/(5))_((3i)/(5)),Y=((-4)/(5))_((3i)/(5))
+== system(i x+y=1,x-i y=2,x,y)
+answer: FALSE
