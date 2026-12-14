@@ -753,7 +753,7 @@ static pcas_ast_t *quadratic_letter_factor(pcas_ast_t *e) {
     if(e == NULL || !isoptype(e, OP_ADD))
         return NULL;
     for(s = SYM_A; s <= SYM_Z && prod == NULL; s++) {
-        if(!has_symbol(e, s) || poly_degree(e, s, NULL) != 2 || poly_coefs(e, s, c) != 2)
+        if(!has_symbol(e, s) || !has_other_letter(e, s) || poly_degree(e, s, NULL) != 2 || poly_coefs(e, s, c) != 2) /*one letter goes to poly_factor*/
             continue;
         if(!is_ast_int(c[2], 1)) {
             for(i = 0; i < 3; i++)
