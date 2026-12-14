@@ -122,6 +122,12 @@ factor; 12X^2_7XY+Y^2; (3X_Y)(4X_Y)
 factor; X^2+Y^2; X^2+Y^2
 factor; X^3_3X^2Y+3XY^2_Y^3; (X_Y)^3
 factor; X^2Y_Y^3; Y(X_Y)(X+Y)
+#a square minus a square that isn't a pair of letters: monic in one letter, b^2 - 4c an exact square
+factor; X^2+2XY+Y^2_A^2; (-A+X+Y)(A+X+Y)
+factor; X^2_Y^2_2Y_1; (X_Y_1)(X+Y+1)
+factor; A^2+2AB+B^2_C^2; (A+B_C)(A+B+C)
+factor; X^2_6X+9_Y^2; (X_Y_3)(X+Y_3)
+factor; X^2+AX+B; X(A+X)+B
 factor; XYZ+XZ+YZ+Z; Z(X+1)(Y+1)
 factor; 2XY+2X+2Y+2; 2(X+1)(Y+1)
 factor; Y(X^2_1)+Y; YX^2

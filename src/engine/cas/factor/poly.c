@@ -699,6 +699,99 @@ static pcas_ast_t *homogeneous_factor(pcas_ast_t *e) {
     return r;
 }
 
+/*the square root of D when it is a polynomial's square: 4 a^2 is 2 a, 4 y^2 + 8 y + 4 is 2 (y + 1). new, NULL when it isn't*/
+static pcas_ast_t *exact_sqrt(pcas_ast_t *D) {
+    pcas_ast_t *r, *t, *f;
+    double v, w;
+    long k;
+
+    if(D == NULL)
+        return NULL;
+    if(D->type == NODE_NUMBER) {
+        if(!approx_double(D, &v) || v < 0 || v > 1000000 || v != (double)(long)v)
+            return NULL;
+        for(k = 0; (double)(k * k) < v; k++)
+            ;
+        return (double)(k * k) == v ? ast_MakeInt((int)k) : NULL;
+    }
+    if(isoptype(D, OP_POW)) {
+        if(ast_ChildGet(D, 1) == NULL || !is_whole_node(ast_ChildGet(D, 1)) || !approx_double(ast_ChildGet(D, 1), &w) || w < 2 || ((long)w) % 2 != 0)
+            return NULL;
+        return factor_power_or_self(ast_Copy(ast_ChildGet(D, 0)), (int)w / 2);
+    }
+    if(isoptype(D, OP_MULT)) {
+        r = ast_MakeOperator(OP_MULT);
+        for(t = ast_ChildGet(D, 0); t != NULL && r != NULL; t = t->next) {
+            f = exact_sqrt(t);
+            if(f == NULL) {
+                ast_Cleanup(r);
+                return NULL;
+            }
+            ast_ChildAppend(r, f);
+        }
+        return r;
+    }
+    if(isoptype(D, OP_ADD)) { /*factored, 4y^2 + 8y + 4 is 4 (y + 1)^2*/
+        f = ast_Copy(D);
+        if(f == NULL) /*oom*/
+            return NULL;
+        factor(f, FAC_POLYNOMIAL);
+        r = isoptype(f, OP_ADD) ? NULL : exact_sqrt(f);
+        ast_Cleanup(f);
+        return r;
+    }
+    return NULL;
+}
+
+/*s^2 + b s + c with letters in b and c, b^2 - 4c a polynomial's square: (s + (b - d)/2)(s + (b + d)/2), d its root. x^2 + 2xy + y^2 - a^2, x^2 - y^2 - 2y - 1. checked against e after*/
+static pcas_ast_t *quadratic_letter_factor(pcas_ast_t *e) {
+    pcas_ast_t *c[3], *D, *d, *f1, *f2, *chk, *prod = NULL, *sv;
+    Symbol s;
+    int i;
+    bool same;
+
+    if(e == NULL || !isoptype(e, OP_ADD))
+        return NULL;
+    for(s = SYM_A; s <= SYM_Z && prod == NULL; s++) {
+        if(!has_symbol(e, s) || poly_degree(e, s, NULL) != 2 || poly_coefs(e, s, c) != 2)
+            continue;
+        if(!is_ast_int(c[2], 1)) {
+            for(i = 0; i < 3; i++)
+                ast_Cleanup(c[i]);
+            continue;
+        }
+        D = ast_MakeBinary(OP_ADD, ast_MakeBinary(OP_POW, c[1] != NULL ? ast_Copy(c[1]) : ast_MakeInt(0), ast_MakeInt(2)),
+                           ast_MakeBinary(OP_MULT, ast_MakeInt(-4), c[0] != NULL ? ast_Copy(c[0]) : ast_MakeInt(0)));
+        expand(D, EXP_ALL);
+        simplify(D, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
+        d = exact_sqrt(D);
+        ast_Cleanup(D);
+        if(d != NULL && !is_ast_int(d, 0)) {
+            sv = ast_MakeSymbol(s);
+            f1 = ast_MakeBinary(OP_ADD, ast_Copy(sv), ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, c[1] != NULL ? ast_Copy(c[1]) : ast_MakeInt(0), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(d))), ast_MakeInt(2)));
+            f2 = ast_MakeBinary(OP_ADD, sv, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_ADD, c[1] != NULL ? ast_Copy(c[1]) : ast_MakeInt(0), ast_Copy(d)), ast_MakeInt(2)));
+            expand(f1, EXP_ALL);
+            expand(f2, EXP_ALL);
+            simplify(f1, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
+            simplify(f2, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_RATIONAL | SIMP_EVAL | SIMP_LIKE_TERMS);
+            prod = ast_MakeBinary(OP_MULT, f1, f2);
+            chk = ast_MakeBinary(OP_ADD, ast_Copy(prod), ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(e)));
+            expand(chk, EXP_ALL);
+            simplify(chk, SIMP_ALL);
+            same = chk != NULL && is_ast_int(chk, 0);
+            ast_Cleanup(chk);
+            if(!same || pcas_cancelled) {
+                ast_Cleanup(prod);
+                prod = NULL;
+            }
+        }
+        ast_Cleanup(d);
+        for(i = 0; i < 3; i++)
+            ast_Cleanup(c[i]);
+    }
+    return prod;
+}
+
 /*factors e as one polynomial if it is one (products expanded first). if not,
 the polynomials in its top-level parts: the top and bottom of a fraction, the
 factors of a product, the base of a power. not inside functions: sin(X^2 _ 1)
@@ -719,6 +812,8 @@ bool factor_factor_polynomial(pcas_ast_t *e) {
     result = poly_factor(copy);
     if(result == NULL)
         result = homogeneous_factor(copy);
+    if(result == NULL)
+        result = quadratic_letter_factor(copy);
     ast_Cleanup(copy);
 
     if(result != NULL) {
