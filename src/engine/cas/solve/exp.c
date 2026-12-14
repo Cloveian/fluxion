@@ -149,6 +149,48 @@ int solve_solve_logs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **o
     return solve_keep_checked(expr, var, out, n, true);
 }
 
+/*c log(A, x) + rest = 0 with x only as the base: log_x(A) = d is x = A^(1/d). letters can't be checked after, a base over 0 and not 1 is on the one who types it*/
+int solve_log_base(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out) {
+    pcas_ast_t *t, *lg = NULL, *coef = NULL, *rest = ast_MakeOperator(OP_ADD), *d, *r;
+    bool bad = false;
+    int n = SOLVE_UNKNOWN;
+
+    if(rest == NULL || !isoptype(e, OP_ADD)) {
+        ast_Cleanup(rest);
+        return SOLVE_UNKNOWN;
+    }
+    for(t = ast_ChildGet(e, 0); t != NULL && !bad; t = t->next) {
+        if(!has_symbol(t, var))
+            ast_ChildAppend(rest, ast_Copy(t));
+        else if(lg != NULL)
+            bad = true;
+        else if(isoptype(t, OP_LOG))
+            lg = t;
+        else if(isoptype(t, OP_MULT) && ast_ChildGet(t, 2) == NULL && !has_symbol(ast_ChildGet(t, 0), var) && isoptype(ast_ChildGet(t, 1), OP_LOG)) {
+            coef = ast_ChildGet(t, 0);
+            lg = ast_ChildGet(t, 1);
+        } else
+            bad = true;
+    }
+    if(bad || lg == NULL || ast_ChildGet(lg, 0)->type != NODE_SYMBOL || ast_ChildGet(lg, 0)->op.symbol != var || has_symbol(ast_ChildGet(lg, 1), var)) {
+        ast_Cleanup(rest);
+        return SOLVE_UNKNOWN;
+    }
+    d = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), rest), coef != NULL ? ast_Copy(coef) : ast_MakeInt(1)); /*rest is d's now*/
+    simplify(d, SIMP_ALL);
+    if(d != NULL && !is_ast_int(d, 0)) {
+        r = ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(lg, 1)), ast_MakeBinary(OP_DIV, ast_MakeInt(1), d));
+        d = NULL;
+        simplify(r, SIMP_ALL);
+        out[0] = r;
+        n = 1;
+        if(!has_other_letter(expr, var))
+            n = solve_keep_checked(expr, var, out, n, true);
+    }
+    ast_Cleanup(d);
+    return n;
+}
+
 /*Fluxion: the first sin / cos / tan, log of var stuff or base^(var stuff) in e*/
 pcas_ast_t *solve_atom_of(pcas_ast_t *e, Symbol var) {
     pcas_ast_t *c, *a;

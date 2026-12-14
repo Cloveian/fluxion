@@ -1204,3 +1204,11 @@ answer: C+((Xabs(A)_atan(Xabs(A)))/(A^(2)abs(A)))
 answer: ((Aabs(A)atan(AX)X^(2)_Xabs(A)+atan(Xabs(A)))/(2Aabs(A)))+C
 == integral(x^2/(a^2 x^2+b^2),x)
 answer: C+((-B^(2)atan(((Xabs(A))/(abs(B))))+Xabs(A)abs(B))/(A^(2)abs(B)abs(A)))
+== solve(log(2,x)=3,x)
+answer: X=((3)root(2))
+== solve(log(a,x)=b,x)
+answer: X=((B)root(A))
+== solve(2log(a,x)=b,x)
+answer: X=A^(((2)/(B)))
+== solve(log(8,x)=0,x)
+message: no solution

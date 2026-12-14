@@ -652,6 +652,10 @@ int solve_ex(pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex) {
         solve_clear_roots(out);
         n = solve_solve_logs(e, expr, var, out, complex);
     }
+    if(n == SOLVE_UNKNOWN && !pcas_cancelled) {
+        solve_clear_roots(out);
+        n = solve_log_base(e, expr, var, out);
+    }
     if(n == SOLVE_UNKNOWN && !pcas_cancelled) { /*Fluxion*/
         solve_clear_roots(out);
         n = solve_solve_exp_bases(e, expr, var, out, complex);

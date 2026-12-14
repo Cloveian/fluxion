@@ -58,6 +58,7 @@ int solve_solve_root_away(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_
 int solve_solve_fraction_powers(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out);
 int solve_solve_exp_bases(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex);
 int solve_solve_logs(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out, bool complex);
+int solve_log_base(pcas_ast_t *e, pcas_ast_t *expr, Symbol var, pcas_ast_t **out);
 pcas_ast_t *solve_atom_of(pcas_ast_t *e, Symbol var);
 bool solve_swap_atom(pcas_ast_t *e, pcas_ast_t *g, Symbol var, Symbol u);
 pcas_ast_t *solve_smaller_base(pcas_ast_t *e, Symbol var, pcas_ast_t *cur);
