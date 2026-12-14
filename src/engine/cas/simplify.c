@@ -883,6 +883,17 @@ bool fractions_to_bars_text(pcas_ast_t *e) {
     return bars(e, false);
 }
 
+/*every letter at most degree 1 in e, or only inside functions. x^2 + i x + 2 times its conjugate would be a quartic*/
+static bool linear_in_letters(pcas_ast_t *e) {
+    Symbol s;
+
+    for(s = SYM_A; s <= SYM_Z; s++) {
+        if(has_symbol(e, s) && poly_degree(e, s, NULL) > 1)
+            return false;
+    }
+    return true;
+}
+
 bool simplify_canonical_form(pcas_ast_t *e, unsigned char flags) {
     bool changed = false, intermediate_change;
     unsigned i;
@@ -1096,7 +1107,7 @@ bool simplify_canonical_form(pcas_ast_t *e, unsigned char flags) {
                     ast_Cleanup(square);
                     ast_Cleanup(conj);
                 }
-            } else if(isoptype(den, OP_ADD) && has_symbol(den, SYM_IMAG) && has_other_letter(den, SYM_INVALID)) {
+            } else if(isoptype(den, OP_ADD) && has_symbol(den, SYM_IMAG) && has_other_letter(den, SYM_INVALID) && linear_in_letters(den)) {
                 /*Fluxion: 1/(a + b i) is (a - b i)/(a^2 + b^2), letters are real. the bottom has no i left so it doesn't come round again*/
                 pcas_ast_t *conj = ast_Copy(den), *square, *imag = ast_MakeSymbol(SYM_IMAG), *minus_i = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeSymbol(SYM_IMAG));
 
