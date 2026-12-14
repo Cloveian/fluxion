@@ -570,6 +570,9 @@ cancel; (X^3+X^2_8X_12)/(X_3); (X+2)^2
 cancel; (X^3+X^2_8X_12)/(X+2); (X+2)(X_3)
 cancel; (X^3+X^2_8X_12)/(X+2)^2; X_3
 cancel; (X^2_1)/(X_1); X+1
+cancel; (X^2+3XY+2Y^2)/(X+Y); X+2Y
+cancel; (X^3_XY^2)/(X^2_XY); X+Y
+cancel; (A^2_5AB+6B^2)/(A_2B); A_3B
 cancel; (4X^2_1)/(2X_1); 2X+1
 cancel; (X^2+2X+1)/(X+1); X+1
 cancel; (X^3_X)/(X^2_1); X
