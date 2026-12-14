@@ -1252,3 +1252,7 @@ answer: X_1
 answer: 12X+12
 == gcd(a x+a b,x+b)
 answer: B+X
+== integral(1/(x+i),x)
+answer: C+((4iatan(((1)/(X+sqrt(X^(2)+1))))+ln(X^(2)+1))/(2))
+== integral(1/(x+2i),x,0,1)
+answer: ((2iatan(2)+ln(((5)/(4)))_ipi)/(2))

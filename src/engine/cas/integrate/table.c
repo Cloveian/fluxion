@@ -53,8 +53,10 @@ bool integ_is_value(pcas_ast_t *e, long p, long q) {
     return is;
 }
 
-/*ln|u|, u taken*/
+/*ln|u|, u taken. with i in u it is ln(u), |x + i| would drop the imaginary part*/
 pcas_ast_t *integ_ln_abs(pcas_ast_t *u) {
+    if(u != NULL && has_symbol(u, SYM_IMAG))
+        return ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), u);
     return ast_MakeBinary(OP_LOG, ast_MakeSymbol(SYM_EULER), ast_MakeUnary(OP_ABS, u));
 }
 
