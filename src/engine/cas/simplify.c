@@ -1096,6 +1096,25 @@ bool simplify_canonical_form(pcas_ast_t *e, unsigned char flags) {
                     ast_Cleanup(square);
                     ast_Cleanup(conj);
                 }
+            } else if(isoptype(den, OP_ADD) && ast_ChildLength(den) == 2 && has_symbol(den, SYM_IMAG) && has_other_letter(den, SYM_INVALID)
+                      && has_symbol(ast_ChildGet(den, 0), SYM_IMAG) != has_symbol(ast_ChildGet(den, 1), SYM_IMAG)) {
+                /*Fluxion: 1/(a + b i) is (a - b i)/(a^2 + b^2), letters are real. the bottom has no i left so it doesn't come round again*/
+                pcas_ast_t *conj = ast_Copy(den), *square;
+                int im = has_symbol(ast_ChildGet(den, 0), SYM_IMAG) ? 0 : 1;
+
+                replace_node(ast_ChildGet(conj, im), ast_MakeBinary(OP_MULT, ast_MakeNumber(num_FromInt(-1)), ast_Copy(ast_ChildGet(den, im))));
+                square = ast_MakeBinary(OP_MULT, ast_Copy(den), ast_Copy(conj));
+                expand(square, EXP_ALL);
+                simplify(square, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL | SIMP_RATIONAL | SIMP_LIKE_TERMS);
+                if(square != NULL && conj != NULL && !has_symbol(square, SYM_IMAG) && !is_ast_int(square, 0)) {
+                    replace_node(e, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(num), conj), square));
+                    expand(ast_ChildGet(e, 0), EXP_ALL);
+                    simplify(e, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL | SIMP_RATIONAL | SIMP_LIKE_TERMS);
+                    intermediate_change = changed = true;
+                } else {
+                    ast_Cleanup(square);
+                    ast_Cleanup(conj);
+                }
             }
         }
 

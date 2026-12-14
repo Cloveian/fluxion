@@ -2244,5 +2244,10 @@ simplify; abs(1_sqrt(2)); sqrt(2)_1
 simplify; abs(sqrt(2)+1); sqrt(2)+1
 #a gaussian number over a gaussian number is a + bi, and re, im, arg of one read it that way
 simplifytext; 1/(2i+4); 1/5_(i)/10
+#letters are real, 1/(a + b i) is (a - b i)/(a^2 + b^2)
+simplifytext; 1/(A+Bi); (A_Bi)/(A^2+B^2)
+simplifytext; (A+Bi)/(C+Di); (AC_ADi)/(C^2+D^2)+(BCi+BD)/(C^2+D^2)
+simplifytext; 3/(2+Ai); (-3Ai+6)/(A^2+4)
+simplifytext; 1/(sqrt(2)+i); sqrt(2)/3_(i)/3
 simplify; im((2+i)/(1_i)); 3/2
 simplify; arg((1+i)/(1_i)); pi/2
