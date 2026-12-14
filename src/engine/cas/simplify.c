@@ -1105,7 +1105,7 @@ bool simplify_canonical_form(pcas_ast_t *e, unsigned char flags) {
                 replace_node(ast_ChildGet(conj, im), ast_MakeBinary(OP_MULT, ast_MakeNumber(num_FromInt(-1)), ast_Copy(ast_ChildGet(den, im))));
                 square = ast_MakeBinary(OP_MULT, ast_Copy(den), ast_Copy(conj));
                 expand(square, EXP_ALL);
-                simplify(square, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL | SIMP_RATIONAL | SIMP_LIKE_TERMS);
+                simplify(square, SIMP_ALL); /*cos^2 + sin^2 is 1*/
                 if(square != NULL && conj != NULL && !has_symbol(square, SYM_IMAG) && !is_ast_int(square, 0)) {
                     replace_node(e, ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_Copy(num), conj), square));
                     expand(ast_ChildGet(e, 0), EXP_ALL);
