@@ -1096,13 +1096,14 @@ bool simplify_canonical_form(pcas_ast_t *e, unsigned char flags) {
                     ast_Cleanup(square);
                     ast_Cleanup(conj);
                 }
-            } else if(isoptype(den, OP_ADD) && ast_ChildLength(den) == 2 && has_symbol(den, SYM_IMAG) && has_other_letter(den, SYM_INVALID)
-                      && has_symbol(ast_ChildGet(den, 0), SYM_IMAG) != has_symbol(ast_ChildGet(den, 1), SYM_IMAG)) {
+            } else if(isoptype(den, OP_ADD) && has_symbol(den, SYM_IMAG) && has_other_letter(den, SYM_INVALID)) {
                 /*Fluxion: 1/(a + b i) is (a - b i)/(a^2 + b^2), letters are real. the bottom has no i left so it doesn't come round again*/
-                pcas_ast_t *conj = ast_Copy(den), *square;
-                int im = has_symbol(ast_ChildGet(den, 0), SYM_IMAG) ? 0 : 1;
+                pcas_ast_t *conj = ast_Copy(den), *square, *imag = ast_MakeSymbol(SYM_IMAG), *minus_i = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_MakeSymbol(SYM_IMAG));
 
-                replace_node(ast_ChildGet(conj, im), ast_MakeBinary(OP_MULT, ast_MakeNumber(num_FromInt(-1)), ast_Copy(ast_ChildGet(den, im))));
+                if(conj != NULL && imag != NULL && minus_i != NULL)
+                    substitute(conj, imag, minus_i);
+                ast_Cleanup(imag);
+                ast_Cleanup(minus_i);
                 square = ast_MakeBinary(OP_MULT, ast_Copy(den), ast_Copy(conj));
                 expand(square, EXP_ALL);
                 simplify(square, SIMP_ALL); /*cos^2 + sin^2 is 1*/

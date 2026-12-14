@@ -537,3 +537,5 @@ im(1/(a+i b))
 re((a+b i)/(c+d i))
 e^(-i x)
 conj(e^(i x))
+1/(a+b i)^2
+1/(a+b i+c)
