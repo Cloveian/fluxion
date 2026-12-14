@@ -539,3 +539,6 @@ e^(-i x)
 conj(e^(i x))
 1/(a+b i)^2
 1/(a+b i+c)
+gcd(x^2-1,x^2-2x+1)
+lcm(6x+6,4x+4)
+gcd(a x+a b,x+b)

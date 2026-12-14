@@ -196,6 +196,12 @@ simplify; ln(-2+2i); ln(8)/2+(3ipi)/4
 simplify; ln(-2_2i); ln(8)/2_(3ipi)/4
 gcd; 2^(3/2); -2; 2
 gcd; X^(5/2); X; X
+#gcd and lcm of polynomials through their factors, a part that may still split (two letters, not linear) stays as typed
+simplify; gcd(X^2_1,X^2_2X+1); X_1
+simplify; lcm(6X+6,4X+4); 12X+12
+simplify; gcd(AX+AB,X+B); B+X
+simplify; gcd(XY,X^2); X
+simplify; gcd(X^2+XY+Y^2,X^2+XY+Y^2); gcd(X^2+XY+Y^2,X^2+XY+Y^2)
 simplify; atan(1+sqrt(2)); (3pi)/8
 simplify; atan(1_sqrt(2)); (-pi)/8
 simplify; atan(-1+sqrt(2)); pi/8

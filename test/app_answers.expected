@@ -1246,3 +1246,9 @@ answer: cos(X)_isin(X)
 answer: ((A^(2)_2ABi_B^(2))/(2(AB)^(2)+A^(4)+B^(4)))
 == 1/(a+b i+c)
 answer: ((A_Bi+C)/(A^(2)+2AC+B^(2)+C^(2)))
+== gcd(x^2-1,x^2-2x+1)
+answer: X_1
+== lcm(6x+6,4x+4)
+answer: 12X+12
+== gcd(a x+a b,x+b)
+answer: B+X

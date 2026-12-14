@@ -133,9 +133,9 @@ ITEM(it_fact,     "!",     NULL, ITEM_CHAR,     "!",        HAVE_YES, NULL,
      "factorial. 5! -> 120")
 ITEM(it_int,      "int",   "int", ITEM_FUNCTION, "int($)",   HAVE_YES, "floor, like the TI's int(",
      "rounds down, like the TI's int(. int(7/2) -> 3")
-ITEM(it_gcd,      "gcd",   "gcd", ITEM_FUNCTION, "gcd($,$)", HAVE_YES, "whole numbers only, others stay as typed",
-     "greatest common divisor. gcd(12,18) -> 6")
-ITEM(it_lcm,      "lcm",   "lcm", ITEM_FUNCTION, "lcm($,$)", HAVE_YES, "whole numbers only, others stay as typed",
+ITEM(it_gcd,      "gcd",   "gcd", ITEM_FUNCTION, "gcd($,$)", HAVE_YES, "numbers or polynomials, others stay as typed",
+     "greatest common divisor. gcd(12,18) -> 6, gcd(x^2-1,x^2-2x+1) -> x-1")
+ITEM(it_lcm,      "lcm",   "lcm", ITEM_FUNCTION, "lcm($,$)", HAVE_YES, "numbers or polynomials, others stay as typed",
      "least common multiple. lcm(4,6) -> 12")
 ITEM(it_ncr,      "nCr",   "ncr", ITEM_FUNCTION, "nCr($,$)", HAVE_YES, "n first, then r, typed ncr(",
      "combinations, order doesn't matter. nCr(5,2) -> 10")

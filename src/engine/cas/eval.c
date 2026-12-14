@@ -1404,13 +1404,143 @@ static bool int_args(pcas_ast_t *e, mp_int *a, mp_int *b) {
     return true;
 }
 
+#define GCD_PARTS 16
+
+/*a part that has to be irreducible for the gcd to be right: a letter, one letter up to degree 3, or a sum of numbers and number*letter. anything else (x^2 + x y + y^2) may still split*/
+static bool gcd_base_ok(pcas_ast_t *b) {
+    pcas_ast_t *t;
+    Symbol s, only = SYM_INVALID;
+    int letters = 0;
+
+    if(b->type == NODE_SYMBOL)
+        return true;
+    for(s = SYM_A; s <= SYM_Z; s++) {
+        if(has_symbol(b, s)) {
+            only = s;
+            letters++;
+        }
+    }
+    if(letters == 1)
+        return poly_degree(b, only, NULL) >= 0 && poly_degree(b, only, NULL) <= 3;
+    if(!isoptype(b, OP_ADD))
+        return false;
+    for(t = ast_ChildGet(b, 0); t != NULL; t = t->next) {
+        if(t->type == NODE_NUMBER || t->type == NODE_SYMBOL)
+            continue;
+        if(!isoptype(t, OP_MULT) || ast_ChildLength(t) != 2 || ast_ChildGet(t, 0)->type != NODE_NUMBER || ast_ChildGet(t, 1)->type != NODE_SYMBOL)
+            return false;
+    }
+    return true;
+}
+
+/*a factored polynomial as an integer out front (kept under 32768 so lcm's product fits 32 bits) and base^exponent parts, false when it isn't that shape or has more than GCD_PARTS*/
+static bool gcd_parts(pcas_ast_t *f, pcas_ast_t *base[], mp_small ex[], int *n, mp_small *c) {
+    pcas_ast_t *t, *b;
+    mp_small x, k;
+    int i;
+
+    *n = 0;
+    *c = 1;
+    for(t = isoptype(f, OP_MULT) ? ast_ChildGet(f, 0) : f; t != NULL; t = isoptype(f, OP_MULT) ? t->next : NULL) {
+        b = t;
+        x = 1;
+        if(t->type == NODE_NUMBER) {
+            if(!mp_rat_is_integer(t->op.num) || mp_int_to_int(mp_rat_numer_ref(t->op.num), &k) != MP_OK)
+                return false;
+            if(k < -32767 || k > 32767)
+                return false;
+            k = k < 0 ? -k : k;
+            if(k != 0 && *c > 32767 / k)
+                return false;
+            *c *= k;
+            continue;
+        }
+        if(isoptype(t, OP_POW) && ast_ChildGet(t, 1) != NULL && ast_ChildGet(t, 1)->type == NODE_NUMBER && mp_rat_is_integer(ast_ChildGet(t, 1)->op.num)
+           && mp_int_to_int(mp_rat_numer_ref(ast_ChildGet(t, 1)->op.num), &x) == MP_OK && x > 0 && x < 64) {
+            b = ast_ChildGet(t, 0);
+        } else {
+            x = 1;
+        }
+        for(i = 0; i < *n && !ast_Compare(base[i], b); i++);
+        if(i < *n) {
+            ex[i] += x;
+        } else if(*n < GCD_PARTS) {
+            base[*n] = b;
+            ex[(*n)++] = x;
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+static mp_small small_gcd(mp_small a, mp_small b) {
+    while(b != 0) {
+        mp_small t = a % b;
+        a = b;
+        b = t;
+    }
+    return a;
+}
+
+/*Fluxion: gcd and lcm of two polynomials through their factors, gcd(x^2-1, x^2-2x+1) is x-1. the lowest power of each shared factor for gcd, the highest of all of them for lcm*/
+static bool eval_poly_gcd(pcas_ast_t *e) {
+    pcas_ast_t *f[2], *ba[GCD_PARTS], *bb[GCD_PARTS], *res;
+    mp_small ea[GCD_PARTS], eb[GCD_PARTS], ca, cb, c, x;
+    int na, nb, i, j, k;
+    bool ok = false, is_gcd = optype(e) == OP_GCD;
+
+    f[0] = f[1] = NULL;
+    for(k = 0; k < 2; k++) {
+        f[k] = ast_Copy(ast_ChildGet(e, k));
+        if(f[k] == NULL || f[k]->type == NODE_NUMBER || !has_other_letter(f[k], (Symbol)0))
+            goto done;
+        factor(f[k], FAC_ALL);
+    }
+    if(!gcd_parts(f[0], ba, ea, &na, &ca) || !gcd_parts(f[1], bb, eb, &nb, &cb))
+        goto done;
+    for(i = 0; i < na; i++)
+        if(!gcd_base_ok(ba[i]))
+            goto done;
+    for(j = 0; j < nb; j++)
+        if(!gcd_base_ok(bb[j]))
+            goto done;
+    c = small_gcd(ca, cb);
+    if(!is_gcd)
+        c = c == 0 ? 0 : ca / c * cb;
+    res = ast_MakeOperator(OP_MULT);
+    ast_ChildAppend(res, ast_MakeInt(c));
+    for(i = 0; i < na; i++) {
+        for(j = 0; j < nb && !ast_Compare(ba[i], bb[j]); j++);
+        if(j < nb)
+            x = (ea[i] < eb[j]) == is_gcd ? ea[i] : eb[j];
+        else
+            x = is_gcd ? 0 : ea[i];
+        if(x > 0)
+            ast_ChildAppend(res, x == 1 ? ast_Copy(ba[i]) : ast_MakeBinary(OP_POW, ast_Copy(ba[i]), ast_MakeInt(x)));
+    }
+    for(j = 0; j < nb && !is_gcd; j++) {
+        for(i = 0; i < na && !ast_Compare(ba[i], bb[j]); i++);
+        if(i == na)
+            ast_ChildAppend(res, eb[j] == 1 ? ast_Copy(bb[j]) : ast_MakeBinary(OP_POW, ast_Copy(bb[j]), ast_MakeInt(eb[j])));
+    }
+    replace_node(e, res);
+    ok = true;
+done:
+    ast_Cleanup(f[0]);
+    ast_Cleanup(f[1]);
+    return ok;
+}
+
 /*Fluxion: imath says MP_UNDEF for gcd(0,0), 0 is what everyone means. its lcm has the sign of a*b, hence the abs*/
 static bool eval_gcd(pcas_ast_t *e) {
     mp_int a, b;
     mp_rat res;
     mp_result ok;
 
-    if(!int_args(e, &a, &b) || (res = num_FromInt(0)) == NULL)
+    if(!int_args(e, &a, &b))
+        return eval_poly_gcd(e);
+    if((res = num_FromInt(0)) == NULL)
         return false;
 
     if(mp_int_compare_zero(a) == 0 && mp_int_compare_zero(b) == 0)
