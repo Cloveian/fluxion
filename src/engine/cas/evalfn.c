@@ -168,7 +168,7 @@ static bool eval_complex(pcas_ast_t *e) {
 
     if(z == NULL)
         return false;
-    if(op != OP_CONJ && has_symbol(z, SYM_IMAG) && !has_other_letter(z, (Symbol)0)) /*a + bi first, (1+i)/(1-i) has i in a bottom. with letters it grows a lot*/
+    if(op != OP_CONJ && has_symbol(z, SYM_IMAG) && (!has_other_letter(z, (Symbol)0) || isoptype(z, OP_DIV))) /*a + bi first, (1+i)/(1-i) has i in a bottom. letters only for a fraction, a sum with them grows a lot*/
         simplify_canonical_form(z, CANONICAL_ALL);
     zbar = conjugate(z);
     if(zbar == NULL) {
