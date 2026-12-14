@@ -1262,3 +1262,9 @@ answer: X=((7)/(4))_((5i)/(4)),Y=((-5)/(4))+((i)/(4))
 answer: X=((6)/(5))_((3i)/(5)),Y=((-4)/(5))_((3i)/(5))
 == system(i x+y=1,x-i y=2,x,y)
 answer: FALSE
+== abs(3+4i)^2
+answer: 25
+== abs(a+b i)^2
+answer: A^(2)+B^(2)
+== abs(a+b i)^4
+answer: (A^(2)+B^(2))^(2)

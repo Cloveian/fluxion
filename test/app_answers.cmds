@@ -547,3 +547,6 @@ integral(1/(x+2i),x,0,1)
 system((2+i)x+3y=1,x-i y=2,x,y)
 system((1+i)x+y=1,x-y=2,x,y)
 system(i x+y=1,x-i y=2,x,y)
+abs(3+4i)^2
+abs(a+b i)^2
+abs(a+b i)^4

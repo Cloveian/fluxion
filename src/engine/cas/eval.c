@@ -863,8 +863,8 @@ static bool eval_pow(pcas_ast_t *e, unsigned short flags) {
             return true;
         }
 
-        /*Fluxion: abs(A)^even is A^even*/
-        if(isoptype(a, OP_ABS) && is_even_node(b)) {
+        /*Fluxion: abs(A)^even is A^even, for a real A. abs(3+4i)^2 is 25*/
+        if(isoptype(a, OP_ABS) && is_even_node(b) && !has_symbol(ast_ChildGet(a, 0), SYM_IMAG)) {
             replace_node(e, ast_MakeBinary(OP_POW, ast_Copy(ast_ChildGet(a, 0)), ast_Copy(b)));
             return true;
         }
