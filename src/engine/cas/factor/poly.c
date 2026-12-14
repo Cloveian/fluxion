@@ -598,33 +598,20 @@ static pcas_ast_t *homogenized(pcas_ast_t *b, Symbol u, Symbol v) {
     return h;
 }
 
-/*x^2 + 3xy + 2y^2 in two letters: P(t, 1) factored, then the second letter put back. the product is checked against e, so one that isn't the same degree all through fails there*/
-static pcas_ast_t *homogeneous_factor(pcas_ast_t *e) {
+/*a -1 or other negative number out front*/
+static bool negative_lead(pcas_ast_t *prod) {
+    pcas_ast_t *c = ast_ChildGet(prod, 0);
+
+    return c != NULL && c->type == NODE_NUMBER && mp_rat_compare_zero(c->op.num) < 0;
+}
+
+/*x^2 + 3xy + 2y^2 in two letters: P(t, 1), t = u, factored, then v put back. the product is checked against e, so one that isn't the same degree all through fails there*/
+static pcas_ast_t *homogeneous_try(pcas_ast_t *e, Symbol u, Symbol v) {
     pcas_ast_t *g, *one, *f, *prod, *ch, *base, *chk, *ee;
-    Symbol s, u = SYM_INVALID, v = SYM_INVALID;
     int n, m, pieces;
     double pw;
     bool same;
 
-    if(e == NULL || !isoptype(e, OP_ADD)) /*NULL is oom*/
-        return NULL;
-    for(s = SYM_A; s <= SYM_Z; s++) {
-        if(!has_symbol(e, s))
-            continue;
-        if(u == SYM_INVALID)
-            u = s;
-        else if(v == SYM_INVALID)
-            v = s;
-        else
-            return NULL;
-    }
-    if(v == SYM_INVALID || poly_degree(e, u, NULL) < 1 || poly_degree(e, v, NULL) < 1)
-        return NULL;
-    if(poly_degree(e, v, NULL) > poly_degree(e, u, NULL)) { /*the one with more in it is t, x^3 - a x^2 is t^3 - t^2 and not just t - 1*/
-        s = u;
-        u = v;
-        v = s;
-    }
     n = poly_degree(ast_ChildGet(e, 0), u, NULL) + poly_degree(ast_ChildGet(e, 0), v, NULL); /*the first term's degree*/
     m = n - poly_degree(e, u, NULL); /*the v^m that P(t, 1) lost*/
     g = ast_Copy(e);
@@ -674,6 +661,42 @@ static pcas_ast_t *homogeneous_factor(pcas_ast_t *e) {
         return NULL;
     }
     return prod;
+}
+
+/*the letter with more in it is t (x^3 - a x^2 is t^3 - t^2, not -t + 1), the other way round when that leaves a minus out front, x^2 y - y^3 with t = y is -y(-x + y)(x + y), with t = x it is y(x - y)(x + y)*/
+static pcas_ast_t *homogeneous_factor(pcas_ast_t *e) {
+    pcas_ast_t *r, *r2;
+    Symbol s, u = SYM_INVALID, v = SYM_INVALID;
+
+    if(e == NULL || !isoptype(e, OP_ADD)) /*NULL is oom*/
+        return NULL;
+    for(s = SYM_A; s <= SYM_Z; s++) {
+        if(!has_symbol(e, s))
+            continue;
+        if(u == SYM_INVALID)
+            u = s;
+        else if(v == SYM_INVALID)
+            v = s;
+        else
+            return NULL;
+    }
+    if(v == SYM_INVALID || poly_degree(e, u, NULL) < 1 || poly_degree(e, v, NULL) < 1)
+        return NULL;
+    if(poly_degree(e, v, NULL) > poly_degree(e, u, NULL)) {
+        s = u;
+        u = v;
+        v = s;
+    }
+    r = homogeneous_try(e, u, v);
+    if(r != NULL && negative_lead(r)) {
+        r2 = homogeneous_try(e, v, u);
+        if(r2 != NULL && !negative_lead(r2)) {
+            ast_Cleanup(r);
+            return r2;
+        }
+        ast_Cleanup(r2);
+    }
+    return r;
 }
 
 /*factors e as one polynomial if it is one (products expanded first). if not,
