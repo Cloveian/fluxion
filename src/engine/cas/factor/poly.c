@@ -620,6 +620,11 @@ static pcas_ast_t *homogeneous_factor(pcas_ast_t *e) {
     }
     if(v == SYM_INVALID || poly_degree(e, u, NULL) < 1 || poly_degree(e, v, NULL) < 1)
         return NULL;
+    if(poly_degree(e, v, NULL) > poly_degree(e, u, NULL)) { /*the one with more in it is t, x^3 - a x^2 is t^3 - t^2 and not just t - 1*/
+        s = u;
+        u = v;
+        v = s;
+    }
     n = poly_degree(ast_ChildGet(e, 0), u, NULL) + poly_degree(ast_ChildGet(e, 0), v, NULL); /*the first term's degree*/
     m = n - poly_degree(e, u, NULL); /*the v^m that P(t, 1) lost*/
     g = ast_Copy(e);
@@ -636,7 +641,7 @@ static pcas_ast_t *homogeneous_factor(pcas_ast_t *e) {
     for(ch = ast_ChildGet(f, 0), pieces = 0; ch != NULL; ch = ch->next) { /*-x + y is only -(x - y), not a factoring*/
         if(ch->type == NODE_NUMBER)
             continue;
-        if(isoptype(ch, OP_POW) && is_whole_node(ast_ChildGet(ch, 1)) && approx_double(ast_ChildGet(ch, 1), &pw))
+        if(isoptype(ch, OP_POW) && ast_ChildGet(ch, 1) != NULL && is_whole_node(ast_ChildGet(ch, 1)) && approx_double(ast_ChildGet(ch, 1), &pw))
             pieces += (int)pw;
         else
             pieces++;

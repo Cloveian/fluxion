@@ -160,6 +160,8 @@ static const char *one_rule(pcas_ast_t *e, subs_t *subs) {
         return name;
     if((name = integ_partial_fractions(e)) != NULL)
         return name;
+    if((name = integ_letter_roots(e)) != NULL)
+        return name;
     if((name = integ_quadratic_bottom(e)) != NULL)
         return name;
     if((name = integ_quartic_one(e)) != NULL)

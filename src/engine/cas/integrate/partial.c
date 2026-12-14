@@ -261,6 +261,76 @@ const char *integ_letter_linear_power(pcas_ast_t *e) {
     return "u = ax + b, x = (u - b)/a";
 }
 
+/*P/Q with Q = scale (k1 x + b1)^m1 (k2 x + b2)^m2 ... after factor(), a letter in it. the part over (ki x + bi)^(mi - t) is H^(t)(ri) / (t! ki^t), H = P / (scale times the other factors) and ri = -bi/ki, each as an integral of its own*/
+const char *integ_letter_roots(pcas_ast_t *e) {
+    pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1), *g, *scale = ast_MakeInt(1), *sum = ast_MakeOperator(OP_ADD), *base[FACTORS_MAX], *kk[FACTORS_MAX] = { NULL }, *rr[FACTORS_MAX] = { NULL };
+    pcas_ast_t *H, *D, *b0, *c, *next, *term;
+    Symbol var = x->op.symbol;
+    int mult[FACTORS_MAX], nf = 0, i, j, t, dq, dp, total = 0, fact;
+    bool ok;
+
+    dq = isoptype(f, OP_DIV) && x->type == NODE_SYMBOL ? poly_degree(ast_ChildGet(f, 1), var, NULL) : -1;
+    dp = dq > 0 ? poly_degree(ast_ChildGet(f, 0), var, NULL) : -1;
+    if(dq < 2 || dq > LETTER_DEG_MAX || dp < 0 || dp >= dq || scale == NULL || sum == NULL || !has_other_letter(ast_ChildGet(f, 1), var) || (g = ast_Copy(ast_ChildGet(f, 1))) == NULL) {
+        ast_Cleanup(scale);
+        ast_Cleanup(sum);
+        return NULL;
+    }
+    factor(g, FAC_POLYNOMIAL);
+    ok = integ_split_factors(g, var, base, mult, FACTORS_MAX, &nf, &scale) && nf > 0;
+    for(i = 0; ok && i < nf; i++) {
+        total += mult[i] * poly_degree(base[i], var, NULL);
+        ok = poly_degree(base[i], var, NULL) == 1 && (kk[i] = integ_linear(base[i], x)) != NULL;
+        if(ok) { /*ri = -bi/ki*/
+            b0 = ast_Copy(base[i]);
+            c = ast_MakeInt(0);
+            substitute(b0, x, c);
+            ast_Cleanup(c);
+            rr[i] = ast_MakeBinary(OP_DIV, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), b0), ast_Copy(kk[i]));
+            ok = rr[i] != NULL;
+            if(ok)
+                simplify(rr[i], SIMP_ALL);
+        }
+    }
+    ok = ok && total == dq;
+    for(i = 0; ok && i < nf && !pcas_cancelled; i++) {
+        D = ast_MakeOperator(OP_MULT);
+        ast_ChildAppend(D, ast_Copy(scale));
+        for(j = 0; j < nf; j++)
+            if(j != i)
+                ast_ChildAppend(D, integ_factor_power(base[j], mult[j]));
+        H = ast_MakeBinary(OP_DIV, ast_Copy(ast_ChildGet(f, 0)), D);
+        fact = 1;
+        for(t = 0; t < mult[i] && H != NULL; t++) {
+            c = ast_Copy(H);
+            substitute(c, x, rr[i]);
+            c = ast_MakeBinary(OP_DIV, c, ast_MakeBinary(OP_MULT, ast_MakeInt(fact), ast_MakeBinary(OP_POW, ast_Copy(kk[i]), ast_MakeInt(t))));
+            if(c != NULL)
+                simplify(c, SIMP_ALL);
+            term = ast_MakeBinary(OP_DIV, c, integ_factor_power(base[i], mult[i] - t));
+            ast_ChildAppend(sum, integ_integral(term, x));
+            next = t + 1 < mult[i] ? slope_of(H, x) : NULL;
+            ast_Cleanup(H);
+            H = next;
+            fact *= t + 1;
+        }
+        ast_Cleanup(H);
+        ok = t == mult[i];
+    }
+    for(i = 0; i < nf; i++) {
+        ast_Cleanup(kk[i]);
+        ast_Cleanup(rr[i]);
+    }
+    ast_Cleanup(g);
+    ast_Cleanup(scale);
+    if(!ok || pcas_cancelled) {
+        ast_Cleanup(sum);
+        return NULL;
+    }
+    replace_node(e, sum);
+    return "P/Q = A/(x - r) + B/(x - r)^2 + ..., the parts by the cover-up with derivatives";
+}
+
 /*P/Q with P as big as Q or bigger, long *dih*vision: the quotient plus the remainder over Q*/
 const char *integ_long_division(pcas_ast_t *e) {
     pcas_ast_t *f = ast_ChildGet(e, 0), *x = ast_ChildGet(e, 1);
