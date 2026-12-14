@@ -334,6 +334,10 @@ bool integ_poly_split(pcas_ast_t *p, pcas_ast_t *x, pcas_ast_t *c[], int max) {
             break;
         t = poly_minus(cur, c[k]);
         ast_Cleanup(cur);
+        if(t == NULL) { /*oom*/
+            cur = NULL;
+            break;
+        }
         cur = is_ast_int(t, 0) ? t : poly_exact(t, x, x->op.symbol);
         if(cur != t)
             ast_Cleanup(t);
