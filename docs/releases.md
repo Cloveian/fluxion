@@ -1,5 +1,46 @@
 # Releases
 
+## v0.4.0 - 2026-12-16
+
+Fewer "no solution"s, fewer integrals that stay integrals, and a few answers that were just wrong aren't anymore (╯°□°)╯
+
+### New toys
+
+- **Letters in answers.** `solve(x^2+a x=0,x)` is `0` and `-a`, `solve((x-a)(x-b)=0,x)` is `a` and `b`, `solve(x^4+a x^2+b=0,x)` works, and so do `integral(x^2/(x+a),x)`, `integral(1/(1+a^2 x^2),x)`, `integral(1/(x^2+a^2)^2,x)`, `limit((1+1/x)^(a x),x,inf)` (`e^a`), `sum(a (-1)^k/k,k,1,inf)` and `factor(x^2+(a+b)x+ab)`. When a command can't do it with a letter in it, it says it needs numbers besides x and not "no solution".
+- **Complex numbers.** `1/(a+b i)` is `(a-b i)/(a^2+b^2)` (letters are real), `(1+i)/(1-i)` is `i`, `re(1/(a+i b))` is `a/(a^2+b^2)`, systems with an `i` in them solve, and `gcd(` and `lcm(` take polynomials, `gcd(x^2-1,x^2-2x+1)` is `x-1`.
+- **Improper integrals.** `integral(e^(-x^2),x,-inf,inf)` is `sqrt(pi)` (shifted and scaled ones too), `integral(sin(x)/x,x,0,inf)` is `pi/2`, odd integrals over the whole line that converge are 0, and `area(` and `volume(` take `inf` ends, so the volume of `1/x` from 1 to infinity turned about y=0 is `pi` (Gabriel's horn). `abs(` inside an integral cuts at every root of what's inside it, `integral(abs(sin(x)),x,0,2pi)` is 4.
+- **Arc length.** `arclength(sqrt(x),0,1)` is exact, and when there is no antiderivative an end with a pole gets a number anyway, `arclength(sqrt(x),0,4)` is 4.646788.
+- **Series and limits.** `sum(n/2^n,n,1,inf)` is 2, `sum(x^k/k!,k,0,inf)` is `e^x`, `sum((-1)^k/k,k,1,inf)` is `-ln(2)`, `radius((2k)! x^k/(k!)^2)` is 1/4, `limit(x^10/e^x,x,inf)` is 0 at any degree and `limit(n!/n^n,n,inf)` is 0.
+- **Range and extrema.** `range(tan(x))` is every real, `range(sin(x))` is -1 to 1, `range(e^x+e^(-x))` is `y >= 2`, and `extrema(sin(x)+cos(x))` is a max `sqrt(2)` at `pi/4 + 2Npi` and a min at `5pi/4 + 2Npi`.
+- **Inequalities and roots.** `solve(ln(x)<1)` is `0 < x < e`, `solve(sin(x)>1/2,x)` is `2Npi + pi/6 < x < 2Npi + 5pi/6`, and when the ends won't come out exact they come out as numbers. `solve(sin(x)cos(x)=1/2,x)` is `n pi + pi/4`, `x^(2/3)=4` is -8 and 8, and `cos(pi/8)` and `sin(pi/12)` have exact values.
+- **Names longer than one letter.** `var(rate)` makes `rate` one variable, so `rate*time` isn't r times a times t times e. Declared names are kept with the rest of what you've saved.
+- **Leave commands out of a build.** `make NO="volume area"` builds without those commands (58 of them can go), and `NO=steps` leaves out the steps pages. It's for building your own smaller CE app.
+
+### Glow up
+
+- **Faster.** The engine does the same work in about a quarter of the time on the PC (the test file's engine time went from 4.4 s to under 1 s). The slow part was trying the same pairs of terms over and over, and it now remembers the ones that came to nothing. Limits at infinity give up on a function past 150 nodes and `K!/(K+12)!` is 5 times faster.
+- **Every command in its own file.** `applied`, `calc1`, `polyfn`, `series`, `tri`, `geom`, and the integral, solve, limit and factor engines are folders now. Nothing changes for you, it's what made `NO=` possible.
+- **Checked.** The sympy fuzz and the Rubi integral bench (0 wrong), the crash sweep that fails the nth allocation (now up to 12000 and over the steps pages), and the sanitizers.
+
+### Unbroke
+
+- `acos(x)sqrt(3-x^2)` had an antiderivative that wasn't one, it stays an integral. `asin(sin(2))` was 2 and is `pi-2`. `100!/98!` is 9900 and `9!/12!` is `1/1320`.
+- `abs(x)+x=0` said every value, `solve(1/(x+1)=0)` said `x = 1/0`, `0/0` was 1, `deriv(sqrt(x),x,0)` was `1/(0*2)` and `solve(x/0=1,x)` said `x = 0`. A fraction with a zero bottom is "undefined, divides by 0" now.
+- `integral(1/(x+i),x)` lost its imaginary part, `system((2+i)x+3y=1,x-i y=2)` said FALSE, and `abs(3+4i)^2` was `24i-7`.
+- `inflect((x^2+1)/x)` had a point at 0 with `y = 1/0`. `integral(x/(1+x^10),x,-inf,inf)` and `integral(1/(1+X^5),X,-inf,inf)` ran for over a minute, and a root of a root never finished.
+- About 60 places crashed when memory ran out, in `area(`, `volume(`, the steps pages and the integral rules. They check now.
+
+### Before you install on a CE
+
+- **Back up the whole calculator first.** The installer writes straight into flash, and a backup costs nothing.
+- **Fluxion is bigger.** The CE build is 1,195,344 bytes (v0.3.0 was 1,027,524), so check you have the archive room before sending it.
+
+### Not yet
+
+- `integral(1/((2x+3i+2)(3x+2i+1)),x)` runs for minutes. It finds the complex roots and then spends its time on the many terms of the answer.
+- `limit(ln(x),x,0)` stays a limit, a two sided limit at the edge of a domain doesn't answer with the one side that exists.
+- No graphs and no matrices, and a longer name has to be declared with `var(` first.
+
 ## v0.3.0 - 2026-12-07
 
 Type it the way the textbook writes it, and the integrator stops giving up (ﾉ^ヮ^)ﾉ*:･ﾟ♪
