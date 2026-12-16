@@ -99,7 +99,7 @@ function stack(box, cards) {
 // anything not listed ends up in the last one
 const FOLDERS = [
     ["Algebra", ["Solving", "Simplifying", "Factoring", "Systems", "Fractions", "Roots, powers and logs"]],
-    ["Calculus", ["Calculus", "Trig"]],
+    ["Calculus", ["Derivatives", "Integrals and limits", "Curves", "Areas and volumes", "Series", "Unknown functions", "Trig"]],
     ["Functions", ["Functions", "Geometry and lines", "Conics"]],
     ["Editor", ["The 2D editor", "History, copy and paste", "Menus and keys"]],
     ["Tools", ["Numbers", "Probability", "Variables", "Modes and settings", "On the calculator"]],

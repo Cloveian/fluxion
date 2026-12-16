@@ -48,42 +48,67 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Multivariable factoring | yes\* |
 | Prime factoring         | yes   |
 
-### Calculus
+### Derivatives
 
-| Feature                      |       |
-| ---------------------------- | ----- |
-| *Dih*rivatives               | yes\* |
-| Derivative at a value        | yes\* |
-| Integrals                    | yes\* |
-| Improper integrals           | yes   |
-| Numeric integrals (6 digits) | yes\* |
-| Limits                       | yes\* |
-| Tangent line, normal line    | yes   |
-| Intervals, points as input   | yes   |
-| Linear approximation         | yes\* |
-| Differentials (dy)           | yes\* |
-| Newton's method              | yes\* |
-| *Dih*rivative by definition  | yes\* |
-| Implicit derivatives         | yes\* |
-| Critical points              | yes\* |
-| Max, min, inflections        | yes\* |
-| Absolute max, min on [a, b]  | yes\* |
-| Up and down intervals        | yes   |
-| Taylor polynomials           | yes   |
-| Average value                | yes\* |
-| Area between curves          | yes\* |
-| Volume of revolution         | yes\* |
-| Arc length, surface area     | yes\* |
-| Riemann sums (n up to 50)    | yes\* |
+| Feature                     |       |
+| --------------------------- | ----- |
+| *Dih*rivatives              | yes\* |
+| Derivative at a value       | yes\* |
+| *Dih*rivative by definition | yes\* |
+| Implicit derivatives        | yes\* |
+| Differentials (dy)          | yes\* |
+| Linear approximation        | yes\* |
+
+### Integrals and limits
+
+| Feature                                                 |       |
+| ------------------------------------------------------- | ----- |
+| Integrals                                               | yes\* |
+| Improper integrals                                      | yes   |
+| Numeric integrals (6 digits)                            | yes\* |
+| Limits                                                  | yes\* |
+| Continuity at a point                                   | yes\* |
 | A limit of sums as an integral, and back (toint, tosum) | yes\* |
+| Riemann sums (n up to 50)                               | yes\* |
+| f from f' or f''                                        | yes\* |
+
+### Curves
+
+| Feature                     |       |
+| --------------------------- | ----- |
+| Tangent line, normal line   | yes   |
+| Newton's method             | yes\* |
+| Critical points             | yes\* |
+| Max, min, inflections       | yes\* |
+| Absolute max, min on [a, b] | yes\* |
+| Up and down intervals       | yes   |
+| Taylor polynomials          | yes   |
+| Mean value theorem, Rolle   | yes\* |
+
+### Areas and volumes
+
+| Feature                  |       |
+| ------------------------ | ----- |
+| Average value            | yes\* |
+| Area between curves      | yes\* |
+| Volume of revolution     | yes\* |
+| Arc length, surface area | yes\* |
+
+### Series
+
+| Feature               |       |
+| --------------------- | ----- |
+| Sums and products     | yes\* |
+| Infinite series       | yes\* |
+| Radius of convergence | yes\* |
+
+### Unknown functions
+
+| Feature                                                                      |       |
+| ---------------------------------------------------------------------------- | ----- |
+| Intervals, points as input                                                   | yes   |
 | Integrals, limits, values and slopes of an unknown f from known ones (given) | yes\* |
-| Your own functions: f(x)=x^2+1, then f(3), f(a+1), integral(f(x),x,0,1) | yes |
-| f from f' or f''             | yes\* |
-| Mean value theorem, Rolle    | yes\* |
-| Continuity at a point        | yes\* |
-| Sums and products            | yes\* |
-| Infinite series              | yes\* |
-| Radius of convergence        | yes\* |
+| Your own functions: f(x)=x^2+1, then f(3), f(a+1), integral(f(x),x,0,1)      | yes   |
 
 ### Systems
 
@@ -131,7 +156,6 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Polynomial from roots        | yes   |
 | Discriminant                 | yes   |
 | Parabola from roots / vertex | yes   |
-| Defining f(x)                | no    |
 | Graphs                       | no    |
 
 ### The 2D editor
