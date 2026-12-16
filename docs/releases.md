@@ -14,12 +14,12 @@ Fewer "no solution"s, fewer integrals that stay integrals, and a few answers tha
 - **Range and extrema.** `range(tan(x))` is every real, `range(sin(x))` is -1 to 1, `range(e^x+e^(-x))` is `y >= 2`, and `extrema(sin(x)+cos(x))` is a max `sqrt(2)` at `pi/4 + 2Npi` and a min at `5pi/4 + 2Npi`.
 - **Inequalities and roots.** `solve(ln(x)<1)` is `0 < x < e`, `solve(sin(x)>1/2,x)` is `2Npi + pi/6 < x < 2Npi + 5pi/6`, and when the ends won't come out exact they come out as numbers. `solve(sin(x)cos(x)=1/2,x)` is `n pi + pi/4`, `x^(2/3)=4` is -8 and 8, and `cos(pi/8)` and `sin(pi/12)` have exact values.
 - **Names longer than one letter.** `var(rate)` makes `rate` one variable, so `rate*time` isn't r times a times t times e. Declared names are kept with the rest of what you've saved.
-- **Leave commands out of a build.** `make NO="volume area"` builds without those commands (58 of them can go), and `NO=steps` leaves out the steps pages. It's for building your own smaller CE app.
+- **Build a smaller CE app.** The CE app keeps getting bigger, so you can leave out what you don't use. `make NO="volume area"` builds without those commands (58 of them can go), and `NO=steps` leaves out the steps pages. When it was added, taking out all 58 commands saved 217 KB (the app went from 1,031,850 to 814,444 bytes), `NO=steps` alone saved 155 KB, and `given(` by itself is 43 KB of that.
 
 ### Glow up
 
 - **Faster.** The engine does the same work in about a quarter of the time on the PC (the test file's engine time went from 4.4 s to under 1 s). The slow part was trying the same pairs of terms over and over, and it now remembers the ones that came to nothing. Limits at infinity give up on a function past 150 nodes and `K!/(K+12)!` is 5 times faster.
-- **Every command in its own file.** `applied`, `calc1`, `polyfn`, `series`, `tri`, `geom`, and the integral, solve, limit and factor engines are folders now. Nothing changes for you, it's what made `NO=` possible.
+- **Every command in its own file, and why that matters.** `applied`, `calc1`, `polyfn`, `series`, `tri`, `geom`, and the integral, solve, limit and factor engines are folders now. A command used to be a branch in one big `if` ladder plus an entry in the catalog, and that is what kept all of them in the build whether anything used them or not. Now each file brings its own table row, so a command nobody asks for isn't linked in at all. The split on its own doesn't save a byte, and it doesn't change anything you type. What it gives you is `NO=`, a smaller app on a calculator that's running out of room, and a new command that is one file and one row. `integrate.c` was 4,772 lines, a quarter of the whole engine, and isn't one file anymore.
 - **Checked.** The sympy fuzz and the Rubi integral bench (0 wrong), the crash sweep that fails the nth allocation (now up to 12000 and over the steps pages), and the sanitizers.
 
 ### Unbroke
