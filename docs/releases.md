@@ -19,7 +19,7 @@ Fewer "no solution"s, fewer integrals that stay integrals, and a few answers tha
 ### Glow up
 
 - **Faster.** The engine does the same work in about a quarter of the time on the PC (the test file's engine time went from 4.4 s to under 1 s). The slow part was trying the same pairs of terms over and over, and it now remembers the ones that came to nothing. Limits at infinity give up on a function past 150 nodes and `K!/(K+12)!` is 5 times faster.
-- **Every command in its own file, and why that matters.** `applied`, `calc1`, `polyfn`, `series`, `tri`, `geom`, and the integral, solve, limit and factor engines are folders now. A command used to be a branch in one big `if` ladder plus an entry in the catalog, and that is what kept all of them in the build whether anything used them or not. Now each file brings its own table row, so a command nobody asks for isn't linked in at all. The split on its own doesn't save a byte, and it doesn't change anything you type. What it gives you is `NO=`, a smaller app on a calculator that's running out of room, and a new command that is one file and one row. `integrate.c` was 4,772 lines, a quarter of the whole engine, and isn't one file anymore.
+- **Commands live in their own files.** Each one has its own file and its own entry in a table. Before, one long list named every command, so none could be left out. Now a build can skip the ones it doesn't want (`NO=`, above). The app you download still has them all.
 - **Checked.** The sympy fuzz and the Rubi integral bench (0 wrong), the crash sweep that fails the nth allocation (now up to 12000 and over the steps pages), and the sanitizers.
 
 ### Unbroke
