@@ -32,7 +32,7 @@ Fewer "no solution"s, fewer integrals that stay integrals, and a few answers tha
 
 ### Before you install on a CE
 
-- **Back up the whole calculator first.** The installer writes straight into flash, and a backup costs nothing.
+- **Back up the whole calculator first.** The installer writes straight into flash; it should be safe, but there have been hickups in the past.
 - **Fluxion is bigger.** The CE build is 1,195,344 bytes (v0.3.0 was 1,027,524), so check you have the archive room before sending it.
 
 ### Not yet
