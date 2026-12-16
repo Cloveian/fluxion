@@ -1,3 +1,5 @@
+#if !defined(FLX_NO_ELLIPSE) || !defined(FLX_NO_HYPERBOLA)
+
 #include "core/commands/conic.h"
 
 #include "core/core.h"
@@ -330,7 +332,7 @@ static const char *from_equation(bool hyper, pcas_ast_t *lhs, pcas_ast_t *rhs, a
     pcas_ast_t *p, *h, *k, *xx, *yy, *a2, *b2, *a, *b, *c, *m, *lines[2];
     const char *message;
     bool across;
-    int signs[3], sx, sy;
+    int signs[3] = { 0, 0, 0 }, sx, sy;
     ans_t *col;
 
     p = sub(ast_Copy(lhs), ast_Copy(rhs));
@@ -510,16 +512,20 @@ bool conic_run(const char *cmd, char *src) {
     char *piece[ARGS_MAX], *eq = NULL, *s;
     ans_t *out = NULL;
     clock_t start;
-    bool hyper;
+    bool hyper = false, known = false;
     int n, i, depth = 0;
 
     if(cmd == NULL)
         return false;
+#ifndef FLX_NO_ELLIPSE
     if(strcmp(cmd, "ellipse") == 0)
-        hyper = false;
-    else if(strcmp(cmd, "hyperbola") == 0)
-        hyper = true;
-    else
+        known = true;
+#endif
+#ifndef FLX_NO_HYPERBOLA
+    if(strcmp(cmd, "hyperbola") == 0)
+        known = hyper = true;
+#endif
+    if(!known)
         return false;
 
     /* an = means the equation one, else it has to be the 6 numbers */
@@ -570,3 +576,5 @@ bool conic_run(const char *cmd, char *src) {
         ast_Cleanup(a[i]);
     return true;
 }
+
+#endif

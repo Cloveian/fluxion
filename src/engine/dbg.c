@@ -41,13 +41,25 @@ void _print_tree(pcas_ast_t *e, unsigned indent, unsigned index) {
 
     switch(e->type) {
     case NODE_NUMBER: {
-        char *num = num_ToString(e->op.num, 6);
+        char *num;
+
+        if(!is_approx(e) && !mp_rat_is_integer(e->op.num)) { /*exact a/b*/
+            int len = mp_rat_string_len(e->op.num, RADIX);
+
+            num = malloc(len);
+            if(num != NULL && mp_rat_to_string(e->op.num, RADIX, num, len) != MP_OK)
+                num[0] = '\0';
+        } else {
+            num = num_ToString(e->op.num, 6);
+        }
         DBG(("NUMBER: %s\n", num));
         free(num);
         break;
     } case NODE_SYMBOL:
         if(e->op.symbol >= SYM_IMAG && e->op.symbol <= SYM_DNE)
             DBG(("SYMBOL: %s\n", symbols[e->op.symbol - SYM_IMAG]));
+        else if(sym_name(e->op.symbol) != NULL)
+            DBG(("SYMBOL: %s\n", sym_name(e->op.symbol)));
         else
             DBG(("SYMBOL: %c\n", e->op.symbol));
         break;

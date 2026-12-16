@@ -13,6 +13,9 @@ answer: V =((11pi)/(30))
 == volume(x^3,1,1,2,y=-4)
 answer: SET UPpiintegral(((X^(3)+4)^(2)_5^(2)),X,1,2)
 answer: V =((274pi)/(7))
+== volume(-2x^2-2,-4x^2+1,-1,4,y=-4)
+answer: SET UPpi(integral(((-4X^(2)+5)^(2)_(-2X^(2)+2)^(2)),X,-1,1)+integral((-4X^(2)+5)^(2),X,1,((sqrt(42))/(6)))+integral((-2X^(2)+2)^(2),X,((sqrt(42))/(6)),((sqrt(5))/(2)))+integral(((-2X^(2)+2)^(2)_(-4X^(2)+5)^(2)),X,((sqrt(5))/(2)),((sqrt(6))/(2)))+integral(((-4X^(2)+5)^(2)_(-2X^(2)+2)^(2)),X,((sqrt(6))/(2)),4))
+answer: V =((900pisqrt(5)+266pisqrt(42)+252387pi_1404pisqrt(6))/(135))
 == volume(2sqrt(3y),0,0,5,x=0,y)
 answer: SET UPpiintegral(((2sqrt(3Y))^(2)_0^(2)),Y,0,5)
 answer: V =150pi
@@ -117,6 +120,10 @@ message: n: 2-10
 answer: apply(F,X+H) =((H+X)/(H+X+7))
 answer: apply(F,X+H)-apply(F,X) =((7H)/(HX+X^(2)+7H+14X+49))
 answer: F'(X) =((7)/((X+7)^(2)))
+== definition(4x^4+2x^3+x^2+4,x)
+answer: apply(F,X+H) =4(H+X)^(4)+2(H+X)^(3)+(H+X)^(2)+4
+answer: apply(F,X+H)-apply(F,X) =4(H+X)^(4)_4X^(4)+2H(H+X)^(2)+2X(H+X)^(2)_2X^(3)+(H+X)^(2)_X^(2)
+answer: F'(X) =16X^(3)+6X^(2)+2X
 == definition(x^2,3,x)
 answer: apply(F,A+H) =(H+3)^(2)
 answer: apply(F,A+H)-apply(F,A) =(H+3)^(2)_9
@@ -157,8 +164,34 @@ answer: HORIZONTALY=0
 answer: VERTICALX=Npi+((pi)/(2))
 == asym(1/cos(x),x)
 answer: VERTICALX=Npi+((pi)/(2))
+== asym(x/sqrt(x^2+1),x)
+answer: HORIZONTALY=-1,1
+== asym(ln(x))
+answer: VERTICALX=0
+== asym(x+sin(x)/x)
+answer: HOLEX=0
+answer: SLANTY=X
+== asym(sqrt(x)/x)
+answer: VERTICALX=0
+answer: HORIZONTALY=0
+== asym(x*e^(1/x))
+answer: VERTICALX=0
+== asym(ln(x)+ln(1-x))
+answer: VERTICALX=0,1
+== asym(sqrt(x^2+4x))
+answer: SLANTSY=-X_2,X+2
 == domain(x^2/sqrt(x^4+7),x)
 answer: ALL reALS
+== domain(ln(x^2-1))
+answer: X<-1ORX>1
+== domain(ln(abs(x)))
+answer: X<0ORX>0
+== domain(sqrt(x^2-4x+3))
+answer: X?1ORX?3
+== domain(ln(x-1)/sqrt(5-x))
+answer: 1<X<5
+== domain(sqrt(x-1)+sqrt(5-x))
+answer: 1?X?5
 == piecewise(1-x^2,x<=0,2x+1,x>0,x=-6)
 answer: -35
 == piecewise(x^2+3,x<1,(x-2)^2,x>=1,x=1)
@@ -207,6 +240,12 @@ answer: ((-3)/(2))
 answer: 2X
 == deriv(x^2,x,3)
 answer: 6
+== deriv(sinh(x)/cosh(x),x,x)
+answer: ((1)/(cosh(X)^(2)))
+== deriv(sin(x)/cos(x),x,x)
+answer: ((1)/(cos(X)^(2)))
+== deriv(cosh(x)/sinh(x),x,x)
+answer: ((-1)/(sinh(X)^(2)))
 == integral(x^2,x,0,3)
 answer: 9
 == sum(1/2^k,k,0,inf)
@@ -230,13 +269,21 @@ answer: inf
 == sum((-2)^k,k,0,inf)
 answer: DNE
 == sum(1/k!,k,0,inf)
-message: converges: about 2.718282
+answer: e
 == sum(k^2/k!,k,0,inf)
 message: converges: about 5.436564
 == sum((-1)^k/k,k,1,inf)
-message: converges: about -0.693147
+answer: -ln(2)
+== sum((-1)^k/(2k+1),k,2,inf)
+answer: ((pi)/(4))_((2)/(3))
+== sum((-1)^k/k^2,k,1,inf)
+answer: ((-pi^(2))/(12))
 == sum(1/(4k^2-1),k,1,inf)
-message: converges: about 0.5
+answer: ((1)/(2))
+== sum(1/(4k^2-4k-3),k,2,inf)
+answer: ((1)/(3))
+== sum(1/(4k^2-1),k,3,inf)
+answer: ((1)/(10))
 == sum(k/(k+1),k,1,inf)
 answer: inf
 == sum(2^k k,k,1,inf)
@@ -266,6 +313,15 @@ answer: SET UPintegral(((2pi(X^(4)+3)sqrt((((X^(4)_1)/(2X^(2))))^(2)+1))/(6X)),X
 answer: S =((47pi)/(16))
 == surface(x-1,0,2)
 message: f: >= 0
+== surface(sqrt(x),1,4)
+answer: SET UPintegral(2pisqrt(X)sqrt(1+(((sqrt(X))/(2X)))^(2)),X,1,4)
+answer: S =((17pisqrt(17)_5pisqrt(5))/(6))
+== arclength(ln(x),1,2)
+answer: SET UPintegral(sqrt(1+(((1)/(X)))^(2)),X,1,2)
+answer: L =((2sqrt(5)+ln(((abs(sqrt(2)+1)abs(sqrt(5)_1))/(abs(sqrt(5)+1)abs(sqrt(2)_1))))_2sqrt(2))/(2))
+== arclength(ln(cos(x)),0,1)
+answer: SET UPintegral(sqrt((-tan(X))^(2)+1),X,0,1)
+answer: L =ln(abs(tan(1)+sec(1)))
 == arclength(cosh(x),0,1)
 answer: SET UPintegral(sqrt(sinh(X)^(2)+1),X,0,1)
 answer: L =sinh(1)
@@ -296,14 +352,15 @@ answer: CENTre3
 answer: radius1
 answer: CENTre0
 answer: LEFT END -1 CONVERGES
-answer: RIGHT END 1 UNDECIDED
+answer: RIGHT END 1 DIVERGES
+answer: intERVAL [-1, 1)
 == radius(k^k x^k,k,x)
 answer: radius = 0, IT ADDS UP ONLY AT THE CENTre
 answer: CENTre0
 == radius(5,k,x)
 message: ratio: no x
 == sum((-2)^k/(k 2^k),k,1,inf)
-message: converges: about -0.693147
+answer: -ln(2)
 == sum(1/(k ln(k)),k,2,inf)
 answer: inf
 == sum(1/(k ln(k)^2),k,2,inf)
@@ -322,6 +379,8 @@ answer: 2
 answer: DNE
 == integral(ln(x),x,0,1)
 answer: -1
+== integral(abs(ln(x)),x,1/2,2)
+answer: ((3ln(2)_1)/(2))
 == limit(sin(x)/x+2,x,inf)
 answer: 2
 == toint(x*ln(2+x^2),2<=x<=3)
@@ -345,6 +404,18 @@ answer: sum =-18
 answer: sum =-12
 == area(x,x^2,0<=x<=1)
 answer: area =((1)/(6))
+== area(e^x,x+1,0<=x<=1)
+answer: area =((-5+2e)/(2))
+== area(e^(-x),0,0<=x<=inf)
+answer: area =1
+== area(1/x^2,0,-inf<=x<=-1)
+answer: area =1
+== area(x e^(-x^2),0,-inf<=x<=inf)
+answer: area =1
+== area(1/x,0,1<=x<=inf)
+answer: area =inf
+== area(x^2,x,0<=x<=inf)
+answer: area =inf
 == average(x^2,0<=x<=3)
 answer: average =3
 == absolute(x^3-3x,-2<=x<=3)
@@ -362,6 +433,18 @@ answer: V =((pi)/(3))
 == volume(2sqrt(3y),0,0<=y<=5,x=0)
 answer: SET UPpiintegral(((2sqrt(3Y))^(2)_0^(2)),Y,0,5)
 answer: V =150pi
+== volume(e^x,x+1,0<=x<=1,y=0)
+answer: SET UPpiintegral((-(X+1)^(2)+(e^(X))^(2)),X,0,1)
+answer: V =((3pie^(2)_17pi)/(6))
+== volume(1/x,0,1<=x<=inf,y=0)
+answer: SET UPpiintegral((-0^(2)+(((1)/(X)))^(2)),X,1,inf)
+answer: V =pi
+== volume(1/x,0,1<=x<=inf,x=0)
+answer: SET UP2piintegral((((X_0))/(X)),X,1,inf)
+answer: V =inf
+== volume(e^(-x),0,0<=x<=inf,y=0)
+answer: SET UPpiintegral(((((1)/(e^(X))))^(2)_0^(2)),X,0,inf)
+answer: V =((pi)/(2))
 == tangent(x^2,x=3)
 answer: Y =6X_9
 == subst(x^2+1,x=3)
@@ -459,6 +542,10 @@ answer: 1
 answer: 1
 == limit(sin(x)/x,x=0)
 answer: 1
+== limit(x^10/e^x,x,inf)
+answer: 0
+== limit(e^x/x^10,x,inf)
+answer: inf
 == definition(x^2,x=3)
 answer: apply(F,A+H) =(H+3)^(2)
 answer: apply(F,A+H)-apply(F,A) =(H+3)^(2)_9
@@ -484,3 +571,700 @@ answer: Y=((-4X^(2)+20X_16)/(3))
 answer: Y=-2X^(2)+12X_10
 == parabola(2,2,0)
 message: roots: need two
+== range(sin(x))
+answer: -1?Y?1
+== range(3cos(2x+1)-2)
+answer: -5?Y?1
+== range(atan(x))
+answer: ((-pi)/(2))<Y<((pi)/(2))
+== range(2^x+1)
+answer: Y>1
+== range(abs(x)-3)
+answer: Y?-3
+== range(tanh(x))
+answer: -1<Y<1
+== range(e^x/(e^x+1))
+answer: 0<Y<1
+== range(tan(x))
+answer: ALL reALS
+== range(2tan(x)+1)
+answer: ALL reALS
+== range(tan(x)+x)
+answer: ALL reALS
+== range(sec(x))
+answer: Y?-1
+answer: OR
+answer: Y?1
+== range(tan(x)^2)
+answer: Y?0
+== range(1/(1+sin(x)))
+answer: Y?((1)/(2))
+== solve(csc(x)cot(x)=0,x)
+answer: X=Npi+((pi)/(2))
+== range(x+sin(x))
+answer: ALL reALS
+== range(sinh(x))
+answer: ALL reALS
+== range(sin(x)cos(x))
+answer: ((-1)/(2))?Y?((1)/(2))
+== range(cos(x)^2-sin(x))
+answer: -1?Y?((5)/(4))
+== range(abs(sin(x))+abs(cos(x)))
+answer: 1?Y?sqrt(2)
+== range(sqrt(2+sin(x)))
+answer: 1?Y?sqrt(3)
+== range(sqrt(x+1))
+answer: Y?0
+== range(e^x+e^(-x))
+answer: Y?2
+== range(e^(2x)+e^(-2x))
+answer: Y?2
+== range(e^(x^2))
+answer: Y?1
+== range(e^(x^3))
+answer: Y>0
+== radius((-1)^k*x^k/sqrt(k),k,x,1)
+answer: radius1
+answer: CENTre0
+answer: LEFT END -1 DIVERGES
+answer: RIGHT END 1 CONVERGES
+answer: intERVAL (-1, 1])
+== radius(3^k*x^(2k+1)/(2k+1),k,x)
+answer: radius((sqrt(3))/(3))
+answer: CENTre0
+answer: LEFT END ((-sqrt(3))/(3)) DIVERGES
+answer: RIGHT END ((sqrt(3))/(3)) DIVERGES
+answer: intERVAL (((-sqrt(3))/(3)), ((sqrt(3))/(3)))
+== radius((2k)! x^k/(k!)^2,k,x)
+answer: radius((1)/(4))
+answer: CENTre0
+answer: LEFT END ((-1)/(4)) DIVERGES
+answer: RIGHT END ((1)/(4)) UNDECIDED
+== radius((3k)! x^k/(k!)^3,k,x)
+answer: radius((1)/(27))
+answer: CENTre0
+answer: LEFT END ((-1)/(27)) DIVERGES
+answer: RIGHT END ((1)/(27)) UNDECIDED
+== radius(x^k/k^k,k,x)
+answer: radius = inf, IT ADDS UP FOR EVERY X
+== arclength(ln(sin(x)),1,2)
+answer: SET UPintegral(sqrt((((1)/(tan(X))))^(2)+1),X,1,2)
+answer: L =1.047605 (NUMERIC)
+== arclength(sqrt(x),0,4)
+answer: SET UPintegral(sqrt(1+(((sqrt(X))/(2X)))^(2)),X,0,4)
+answer: L =((4sqrt(17)+ln(sqrt(17)+4))/(4))
+== sum(k!/k^k,k,1,inf)
+message: converges: about 1.879854
+== sum(k^k/k!,k,1,inf)
+answer: inf
+== sum(1/ln(k),k,2,inf)
+answer: inf
+== sum(sin(k)/k^2,k,1,inf)
+message: converges: compared with 1/k^2
+== sum(sin(k)/k,k,1,inf)
+message: undecided
+== sum(k^2/2^k,k,1,inf)
+answer: 6
+== sum((2k+1)/3^k,k,0,inf)
+answer: 3
+== sum(k(-1/2)^k,k,1,inf)
+answer: ((-2)/(9))
+== sum(x^k/k!,k,2,inf)
+answer: -X+e^(X)_1
+== sum(2^k/k!,k,0,inf)
+answer: e^(2)
+== system(e^x=y,y=2)
+answer: X=ln(2),Y=2
+== system(sin(x)=y,y=1/2)
+answer: X=2Npi+((pi)/(6)),Y=((1)/(2))
+answer: OR
+answer: X=2Npi+((5pi)/(6)),Y=((1)/(2))
+== system(tan(x)=y,y=1)
+answer: X=Npi+((pi)/(4)),Y=1
+== system(e^x=y,y=x+2)
+answer: X = -1.84141, Y = 0.158594 (NUMERIC)
+answer: X = 1.14619, Y = 3.14619 (NUMERIC)
+== system(cos(x)=y,y=x)
+answer: X = 0.739085, Y = 0.739085 (NUMERIC)
+== system(sin(x)=cos(y),x+y=pi/2)
+message: system: same equation
+== solve(cos(x)^2-sin(x)^2=cos(2x),x)
+answer: TRUE
+== solve(sin(x)=cos(pi/2-x),x)
+answer: TRUE
+== solve(sin(3x)=3sin(x)-4sin(x)^3,x)
+answer: TRUE
+== solve(cosh(x)^2-sinh(x)^2=1,x)
+answer: TRUE
+== solve(sqrt(x^2)=x,x)
+message: 8 or more roots
+== apart(1/(x^3+x))
+answer: ((1)/(X))_((X)/(X^(2)+1))
+== apart(x/(x^2+2x+1))
+answer: ((1)/(X+1))_((1)/((X+1)^(2)))
+== apart((x^2+1)/(x^2*(x+1)))
+answer: ((2)/(X+1))_((1)/(X))+((1)/(X^(2)))
+== apart(1/(x^4-1))
+answer: ((1)/(4(X_1)))_((1)/(4(X+1)))_((1)/(2(X^(2)+1)))
+== apart(x^2/(x^2+1)^2)
+answer: ((1)/(X^(2)+1))_((1)/((X^(2)+1)^(2)))
+== apart(x^3/(x^2+1)^3)
+answer: ((X)/((X^(2)+1)^(2)))_((X)/((X^(2)+1)^(3)))
+== apart(1/(x^2+1)^2)
+answer: ((1)/((X^(2)+1)^(2)))
+== apart((x^2+1)/(x-1))
+answer: X+1+((2)/(X_1))
+== apart((x^3+1)/(x^2-1))
+answer: X+((1)/(X_1))
+== apart(x^3/(x+1))
+answer: X^(2)_X+1_((1)/(X+1))
+== apart((x^3+x)/(x^2+1))
+answer: X
+== (x-3)(4x/(x-3)+2)
+answer: 6X_6
+== (x+1)(1/(x+1)+1)
+answer: X+2
+== (x+1)/(x-1)+(x-1)/(x+1)
+answer: ((2X^(2)+2)/((X+1)(X_1)))
+== critical(abs(x))
+answer: X=0
+== critical(x^(2/3)-x)
+answer: X=0,((8)/(27))
+== critical(x^2 ln(x))
+answer: X=((sqrt(e))/(e))
+== extrema(abs(x^2-1))
+answer: min(-1,0)
+answer: max(0,1)
+answer: min(1,0)
+== inflect(x^(1/3))
+answer: inflectION(0,0)
+== inflect(x*ln(x))
+message: no inflection points
+== inflect((x^2+1)/x)
+message: no inflection points
+== extrema(sin(x)+cos(x))
+answer: max(2Npi+((pi)/(4)),sqrt(2))
+answer: min(2Npi+((5pi)/(4)),-sqrt(2))
+== extrema(abs(sin(x)))
+answer: min(Npi,0)
+answer: max(Npi+((pi)/(2)),1)
+== inflect(sin(x))
+answer: inflectION(Npi,0)
+== solve(x^2+y^2=1,y)
+answer: Y=-sqrt(-X^(2)+1),sqrt(-X^(2)+1)
+== solve(x^2-y^2=1,y)
+answer: Y=-sqrt(X^(2)_1),sqrt(X^(2)_1)
+== solve(ln(x)<1,x)
+answer: 0<X<e
+== solve(sqrt(x)>x,x)
+answer: 0<X<1
+== solve(ln(x^2)>0,x)
+answer: X<-1
+answer: OR
+answer: X>1
+== solve(sqrt(x^2-4)<=0,x)
+answer: X=-2
+answer: OR
+answer: X=2
+== solve(ln(x-2)>=1,x)
+answer: X?2+e
+== solve(sin(x)>1/2,x)
+answer: 2Npi+((pi)/(6))<X<2Npi+((5pi)/(6))
+== solve(cos(x)>=0,x)
+answer: 2Npi+((3pi)/(2))?X?2Npi+((5pi)/(2))
+== solve(tan(x)>1,x)
+answer: Npi+((pi)/(4))<X<Npi+((pi)/(2))
+== solve(sin(x)<0,x)
+answer: 2Npi+pi<X<2Npi+2pi
+== solve(2sin(x)^2-1>0,x)
+answer: 2Npi+((pi)/(4))<X<2Npi+((3pi)/(4))
+answer: OR
+answer: 2Npi+((5pi)/(4))<X<2Npi+((7pi)/(4))
+== solve(sin(2x)>=1/2,x)
+answer: Npi+((pi)/(12))?X?Npi+((5pi)/(12))
+== solve(e^x sin(x)>0,x)
+answer: 2Npi<X<2Npi+pi
+== solve(e^x(x-1)<0,x)
+answer: X<1
+== solve(e^x>x+2)
+answer: X<-1.84141
+answer: OR
+answer: X>1.14619
+answer: (NUMERIC)
+== solve(e^x<=x+2)
+answer: -1.84141?X?1.14619
+answer: (NUMERIC)
+== solve(x^2<2^x)
+answer: -0.766665<X<2
+answer: OR
+answer: X>4
+answer: (NUMERIC)
+== solve(x>ln(x))
+message: no solution
+== taylor(sin(x)/x,x=0,6)
+answer: ((-X^(6))/(5040))+((X^(4))/(120))_((X^(2))/(6))+1
+== taylor(ln(1+x)/x,x=0,3)
+answer: ((-X^(3))/(4))+((X^(2))/(3))_((X)/(2))+1
+== taylor(1/x,x=0,3)
+message: no series here, f or a derivative isn't finite at a
+== taylor(sqrt(x),x=1,3)
+answer: (((X_1)^(3))/(16))_(((X_1)^(2))/(8))+((X)/(2))+((1)/(2))
+== taylor(x^3,x=2,2)
+answer: 6(X_2)^(2)+12X_16
+== sin(pi/12)
+answer: (((sqrt(3)_1)sqrt(2))/(4))
+== cos(5pi/12)
+answer: (((sqrt(3)_1)sqrt(2))/(4))
+== tan(pi/12)
+answer: 2_sqrt(3)
+== increasing(sin(x)+x)
+answer: increasingALL reALS
+== increasing(x^3)
+answer: increasingALL reALS
+== increasing(x^3-3x)
+answer: increasingX<-1ORX>1
+answer: DECreasinG-1<X<1
+== inflect(x-sin(x))
+answer: inflectION(2Npi,2Npi)
+answer: inflectION(2Npi+pi,2Npi+pi)
+== 1/0
+message: undefined, divides by 0
+== 0/0
+message: undefined, divides by 0
+== 3/(2-2)
+message: undefined, divides by 0
+== deriv(1/x,x,0)
+message: undefined, divides by 0
+== deriv(sqrt(x),x,0)
+message: undefined, divides by 0
+== deriv(abs(x),x,0)
+message: undefined, divides by 0
+== solve(x/0=1,x)
+message: undefined, divides by 0
+== solve(1/(2-2)+x=1,x)
+message: undefined, divides by 0
+== circle(1/0)
+message: undefined, divides by 0
+== domain(1/0)
+message: undefined, divides by 0
+== system(x/0=1,y=2)
+message: undefined, divides by 0
+== integral(sqrt(1+1/(4x)),x,0,1)
+answer: ((2sqrt(5)+ln(sqrt(5)+2))/(4))
+== integral(sqrt(2+3/x),x)
+answer: C+sqrt(X)sqrt(2X+3)+((3sqrt(2)ln(abs(sqrt(2X)+sqrt(2X+3))))/(2))
+== arclength(x^(2/3),1,8)
+answer: SET UPintegral(sqrt((((2X^(((2)/(3))))/(3X)))^(2)+1),X,1,8)
+answer: L =((80sqrt(10)_13sqrt(13))/(27))
+== integral(sqrt(x^(2/3)+1),x,0,1)
+answer: ((9sqrt(2))/(8))_((3ln(abs(sqrt(2)+1)))/(8))
+== arclength(sqrt(4-x^2),0,1)
+answer: SET UPintegral(sqrt(1+(((-Xsqrt(-X^(2)+4))/(-X^(2)+4)))^(2)),X,0,1)
+answer: L =((pi)/(3))
+== integral(sqrt(1+x^2/(1-x^2)),x)
+answer: C+asin(X)
+== solve(x^2+a x=0,x)
+answer: X=-A,0
+== solve(x^2-a^2=0,x)
+answer: X=-A,A
+== solve(x^2-a x-2a^2=0,x)
+answer: X=-A,2A
+== solve(x^2=4a^2,x)
+answer: X=-2A,2A
+== solve((x-a)(x-b)=0,x)
+answer: X=B,A
+== solve((x-a)^2=b,x)
+answer: X=A_sqrt(B),A+sqrt(B)
+== solve((x-2a)^2=3,x)
+answer: X=2A_sqrt(3),2A+sqrt(3)
+== solve(x^5+a x+1=0,x)
+message: can't solve with letters in it
+== solve(sqrt(x+a)=sqrt(x)+1,x)
+message: can't solve with letters in it
+== solve(e^x=4e^(-x),x)
+answer: X=ln(2)
+== solve(e^x=a e^(-x),x)
+answer: X=((ln(A))/(2))
+== solve(x^2+b^2=0,x)
+answer: X=-Bi,Bi
+== solve(x^2+4a^2=0,x)
+answer: X=-2Ai,2Ai
+== solve(a^x=a^2,x)
+answer: X=2
+== logb(a^2,a)
+answer: 2
+== divide(x^2,x+a,x)
+answer: QUOTIENT-A+X
+answer: reMAINDERA^(2)
+== integral(x^2/(x+a),x)
+answer: ((2ln(abs(A+X))A^(2)_2AX+X^(2))/(2))+C
+== integral(x^3/(x^2+a^2),x)
+answer: ((-ln(abs(A^(2)+X^(2)))A^(2)+X^(2))/(2))+C
+== asym((x^2+1)/(x+a))
+answer: VERTICALX=-A
+answer: SLANTY=-A+X
+== apart((x+1)/(x+a))
+answer: 1_((A)/(A+X))+((1)/(A+X))
+== divide(x^2,x+a x,x)
+message: p q: polynomials in x
+== integral(sqrt(x^2+a),x)
+answer: C+((Aln(abs(X+sqrt(X^(2)+A)))+Xsqrt(X^(2)+A))/(2))
+== integral(1/sqrt(x^2-a),x)
+answer: C+ln(abs(X+sqrt(X^(2)_A)))
+== integral(1/(x^2+a x),x)
+answer: C+((ln(((abs(X))/(abs(A+X)))))/(A))
+== integral(1/(x^2-a^2),x)
+answer: C+((ln(((abs(-A+X))/(abs(A+X)))))/(2A))
+== integral(x/(x^2-a x),x)
+answer: C+ln(abs(-A+X))
+== limit(sqrt(x^2+a x)-x,x,inf)
+answer: ((A)/(2))
+== limit(sqrt(x^2+a x),x,inf)
+answer: inf
+== sum(3*2^k,k,0,n)
+answer: 3*2^(N+1)_3
+== sum(a/2^k,k,0,n)
+answer: -2A(((1)/(2)))^(N+1)+2A
+== sum(2^k/3,k,0,n)
+answer: ((2^(N+1))/(3))_((1)/(3))
+== sum(a r^k,k,0,n)
+answer: ((AR^(N+1))/(R_1))_((A)/(R_1))
+== solve(x>a,x)
+answer: X>A
+== solve(2x+a<=b,x)
+answer: X?((-A+B)/(2))
+== solve(a-x>1,x)
+answer: X<A_1
+== increasing(x^2+a x)
+answer: increasingX>((-A)/(2))
+answer: DECreasinGX<((-A)/(2))
+== solve(x^2>a,x)
+message: can't solve with letters in it
+== solve(x/a>1,x)
+message: can't solve with letters in it
+== system(2x+y=a,x+2y=b,x,y)
+answer: X=((2A_B)/(3)),Y=((-A+2B)/(3))
+== system(6x+3y=a,x-y=b,x,y)
+answer: X=((A+3B)/(9)),Y=((A_6B)/(9))
+== factor(x^2+(a+b)x+a b)
+answer: (B+X)(A+X)
+== factor(x^2-(a+b)x+a b)
+answer: (-A+X)(-B+X)
+== absolute(x^2+a x,0<=x<=1)
+message: f: numbers besides x
+== limit(a x ln(1+1/x),x,inf)
+answer: A
+== limit((1+1/x)^(a x),x,inf)
+answer: e^(A)
+== limit((1+a/x)^(b x),x,inf)
+answer: e^(AB)
+== sum(a/k^2,k,1,inf)
+answer: ((Api^(2))/(6))
+== sum(a (-1)^k/k,k,1,inf)
+answer: -Aln(2)
+== sum(a,k,1,inf)
+message: undecided
+== sum(a k^2/2^k,k,1,inf)
+answer: 6A
+== sum(a/k,k,1,inf)
+message: undecided
+== sum((-1)^k/(a k),k,1,inf)
+answer: ((-ln(2))/(A))
+== sum((-1)^k/(a k^2),k,1,inf)
+answer: ((-pi^(2))/(12A))
+== sum(a/(b k^2),k,1,inf)
+answer: ((Api^(2))/(6B))
+== radius(x^k/(a k),k,x)
+answer: radius1
+answer: CENTre0
+answer: LEFT END -1 CONVERGES
+answer: RIGHT END 1 UNDECIDED
+== radius(a^k x^k,k,x)
+message: ends: numbers
+== abs(pi-4)
+answer: 4_pi
+== integral(abs(x-pi),x,0,4)
+answer: pi^(2)+8_4pi
+== abs(1-sqrt(2))
+answer: sqrt(2)_1
+== (1+i)/(1-i)
+answer: i
+== (3+4i)/(1+2i)
+answer: ((11)/(5))_((2i)/(5))
+== im((2+i)/(1-i))
+answer: ((3)/(2))
+== arg((1+i)/(1-i))
+answer: ((pi)/(2))
+== solve(sin(x)cos(x)=1/2,x)
+answer: X=Npi+((pi)/(4))
+== solve(sin(x)cos(x)=1/4,x)
+answer: X=Npi+((pi)/(12)),Npi+((5pi)/(12))
+== solve(3sin(2x)cos(2x)=1,x)
+answer: X=((Npi)/(2))+((asin(((2)/(3))))/(4)),((Npi)/(2))+((pi)/(4))_((asin(((2)/(3))))/(4))
+== solve(sin(x)cos(x)=1,x)
+answer: FALSE
+== nCr(n,2)
+answer: ((N^(2))/(2))_((N)/(2))
+== nCr(n+1,3)
+answer: ((N^(3))/(6))_((N)/(6))
+== nPr(n,3)
+answer: (N_1)(N^(2)_2N)
+== nCr(n,2)/nCr(n,1)
+answer: ((N)/(2))_((1)/(2))
+== integral(x/(a x+b),x)
+answer: C+((AX_Bln(abs(X+((B)/(A)))))/(A^(2)))
+== integral(x^2/(a x+b),x)
+answer: C+(((AX)^(2)_2ABX+2ln(abs(X+((B)/(A))))B^(2))/(2A^(3)))
+== integral((c x+d)/(a x+b),x)
+answer: C+((ACX+ADln(abs(X+((B)/(A))))_BCln(abs(X+((B)/(A)))))/(A^(2)))
+== integral(x^3/(a x-b),x)
+answer: ((2(AX)^(3)+3B(AX)^(2)+6AXB^(2)+6ln(abs(X_((B)/(A))))B^(3))/(6A^(4)))+C
+== integral(1/(x^2+a^2)^2,x)
+answer: C+((A^(2)atan(((X)/(abs(A))))+atan(((X)/(abs(A))))X^(2)+Xabs(A))/(2A^(2)(A^(2)+X^(2))abs(A)))
+== integral(x^2/(x^2+a^2)^2,x)
+answer: C+((A^(2)atan(((X)/(abs(A))))+atan(((X)/(abs(A))))X^(2)_Xabs(A))/(2(A^(2)+X^(2))abs(A)))
+== integral(3/(x^2+a^2)^2,x)
+answer: C+((3atan(((X)/(abs(A))))A^(2)+3atan(((X)/(abs(A))))X^(2)+3Xabs(A))/(2A^(2)(A^(2)+X^(2))abs(A)))
+== integral(1/(x^2-a^2)^2,x)
+answer: C+((A^(2)ln(((abs(A+X))/(abs(-A+X))))+2AX_ln(((abs(A+X))/(abs(-A+X))))X^(2))/(4A^(3)(A_X)(A+X)))
+== area(x^2,a x,0<=x<=1)
+message: f, g: numbers besides x
+== area(x^2,a,0<=x<=1)
+message: f, g: numbers besides x
+== limit(sin(1/x),x,0)
+answer: DNE
+== limit(cos(1/x),x,0+)
+answer: DNE
+== limit(2+sin(1/(x-1)),x,1)
+answer: DNE
+== limit(x sin(1/x),x,0)
+answer: 0
+== limit(sin(1/(x-2)),x,2)
+answer: DNE
+== limit(cos(1/(x-3)),x,3+)
+answer: DNE
+== sum(1/(2k+1)^2,k,0,inf)
+answer: ((pi^(2))/(8))
+== sum(1/(2k+1)^4,k,0,inf)
+answer: ((pi^(4))/(96))
+== sum(1/(2k-1)^2,k,1,inf)
+answer: ((pi^(2))/(8))
+== sum(1/(k+1)^2,k,0,inf)
+answer: ((pi^(2))/(6))
+== sum(1/(k+2)^2,k,1,inf)
+answer: ((pi^(2))/(6))_((5)/(4))
+== integral(x^2/(a x+b)^3,x)
+answer: C+((2ln(abs(X+((B)/(A))))(AX)^(2)+4ABXln(abs(X+((B)/(A))))+4ABX+2B^(2)ln(abs(X+((B)/(A))))+3B^(2))/(2A^(3)(AX+B)^(2)))
+== integral(x^2/(a x+b)^2,x)
+answer: C+(((AX)^(2)_2ABXln(abs(X+((B)/(A))))+2ABX_2ln(abs(X+((B)/(A))))B^(2))/(A^(3)(AX+B)))
+== integral(x/(a x+b)^3,x)
+answer: C+((-2AX_B)/(2A^(2)(AX+B)^(2)))
+== integral((c x+d)/(a x+b)^2,x)
+answer: C+((Cln(abs(X+((B)/(A))))(AX)^(2)_DXA^(2)+2ABCXln(abs(X+((B)/(A))))+ABCX_ABD+Cln(abs(X+((B)/(A))))B^(2)+CB^(2))/(AA(AX+B)(AX+B)))
+== integral(x^2 sqrt(a^2-x^2),x)
+answer: ((((2A^(2)X^(3)sqrt(A^(2)_X^(2)))/(abs(A)))_((XA^(4)sqrt(A^(2)_X^(2)))/(abs(A)))+abs(A)asin(((X)/(abs(A))))A^(4))/(8abs(A)))+C
+== integral(1/(a^2-x^2)^(3/2),x)
+answer: C+((Xsqrt(1_((X^(2))/(A^(2)))))/(A^(2)(1_((X^(2))/(A^(2))))abs(A)))
+== integral(x^2/sqrt(a^2-x^2),x)
+answer: ((-Xsqrt(1_((X^(2))/(A^(2))))A^(2))/(2abs(A)))+((A^(2)asin(((X)/(abs(A)))))/(2))+C
+== integral(x^2 sqrt(x^2+a^2),x)
+answer: ((((XA^(4)sqrt(A^(2)+X^(2)))/(abs(A)))+((2A^(2)X^(3)sqrt(A^(2)+X^(2)))/(abs(A)))_ln(((abs(X+sqrt(A^(2)+X^(2))))/(abs(abs(A)))))abs(A)A^(4))/(8abs(A)))+C
+== integral(1/(x^2+a^2)^(3/2),x)
+answer: C+((Xsqrt(((X^(2))/(A^(2)))+1))/(A^(2)(((X^(2))/(A^(2)))+1)abs(A)))
+== integral(1/(x^2 sqrt(x^2+a^2)),x)
+answer: C_((sqrt(A^(2)+X^(2)))/(XA^(2)))
+== solve(x^4+a x^2+b=0,x)
+answer: X=-sqrt(((-A+sqrt(A^(2)_4B))/(2))),-sqrt(((-A_sqrt(A^(2)_4B))/(2))),sqrt(((-A_sqrt(A^(2)_4B))/(2))),sqrt(((-A+sqrt(A^(2)_4B))/(2)))
+== solve(a x^4+b x^2+c=0,x)
+answer: X=-sqrt(((-B+sqrt(-4AC+B^(2)))/(2A))),-sqrt(((-B_sqrt(-4AC+B^(2)))/(2A))),sqrt(((-B_sqrt(-4AC+B^(2)))/(2A))),sqrt(((-B+sqrt(-4AC+B^(2)))/(2A)))
+== solve(x^4-a x^2=0,x)
+answer: X=-sqrt(A),0,sqrt(A)
+== solve(abs(x-a)=abs(x-b),x)
+answer: X=((A+B)/(2))
+== solve(abs(2x-a)=abs(x+b),x)
+answer: X=((A_B)/(3)),A+B
+== solve((x+a)/(x-b)=c,x)
+answer: X=((BC+A)/(C_1))
+== sum(k^4,k,1,n)
+answer: ((N^(5))/(5))+((N^(4))/(2))+((N^(3))/(3))_((N)/(30))
+== sum(k^5,k,1,n)
+answer: ((N^(6))/(6))+((N^(5))/(2))+((5N^(4))/(12))_((N^(2))/(12))
+== sum(3k^4-2k,k,1,n)
+answer: ((3N^(5))/(5))+((3N^(4))/(2))+N^(3)_N^(2)_((11N)/(10))
+== product(2,k,1,n)
+answer: 2^(N)
+== product(a k,k,1,n)
+answer: A^(N)N!
+== product(a,k,3,n)
+answer: A^(N_2)
+== integral(1/sqrt(a-x^2),x)
+answer: C+asin(((Xsqrt(A))/(A)))
+== integral(sqrt(a-x^2),x)
+answer: C+((Aasin(((Xsqrt(A))/(A)))+Xsqrt(-X^(2)+A))/(2))
+== integral(1/sqrt(a-4x^2),x)
+answer: C+((asin(((2Xsqrt(A))/(A))))/(2))
+== integral(1/sqrt(-4-x^2),x)
+answer: integral(((sqrt(-X^(2)_4))/(-X^(2)_4)),X)
+== continuous(x^2,x=a)
+answer: FROM THE LEFTA^(2)
+answer: FROM THE RIGHTA^(2)
+answer: apply(F,A)A^(2)
+answer: continuous
+== continuous((x^2-a^2)/(x-a),x=a)
+answer: FROM THE LEFT2A
+answer: FROM THE RIGHT2A
+answer: apply(F,A) IS UNDEFINED
+answer: DISCONTINUITY: reMOVABLE
+== continuous(1/(x-a),x=a)
+answer: FROM THE LEFT-inf
+answer: FROM THE RIGHTinf
+answer: apply(F,A) IS UNDEFINED
+answer: DISCONTINUITY: INFINITE
+== continuous(abs(x-a)/(x-a),x=a)
+answer: FROM THE LEFT-1
+answer: FROM THE RIGHT1
+answer: apply(F,A) IS UNDEFINED
+answer: DISCONTINUITY: JUMP
+== domain(sqrt(x^2-a^2))
+message: can't solve with letters in it
+== domain(ln(x^2-a))
+message: can't solve with letters in it
+== range(a x^2+b)
+message: f: numbers besides x
+== range(1/(x-a))
+message: f: numbers besides x
+== delta(x^2,a,h)
+answer: DY =2AH
+answer: CHANGE IN Y =2AH+H^(2)
+== delta(x^3,a,h)
+answer: DY =3HA^(2)
+answer: CHANGE IN Y =3HA^(2)+3AH^(2)+H^(3)
+== delta(a x^2,1,h)
+answer: DY =2AH
+answer: CHANGE IN Y =AH^(2)+2AH
+== radius((x-a)^k/k,k,x)
+answer: radius1
+answer: CENTreA
+answer: LEFT END A_1 CONVERGES
+answer: RIGHT END A+1 DIVERGES
+answer: intERVAL [A_1, A+1)
+== radius((x+a)^k/k^2,k,x)
+answer: radius1
+answer: CENTre-A
+answer: LEFT END -A_1 CONVERGES
+answer: RIGHT END -A+1 CONVERGES
+answer: intERVAL [-A_1, -A+1]
+== radius((x-h)^k/(2^k),k,x)
+answer: radius2
+answer: CENTreH
+answer: LEFT END H_2 DIVERGES
+answer: RIGHT END H+2 DIVERGES
+answer: intERVAL (H_2, H+2)
+== sum(a/(k^2+1),k,1,inf)
+message: converges
+== sum(a/k^3,k,1,inf)
+message: converges
+== sum(a/k,k,1,inf)
+message: undecided
+== factor(x^2+3x y+2y^2)
+answer: (X+Y)(X+2Y)
+== factor(a^2-5a b+6b^2)
+answer: (A_2B)(A_3B)
+== factor(x^3-x y^2)
+answer: X(X_Y)(X+Y)
+== factor(x^4-5x^2y^2+4y^4)
+answer: (X_Y)(X+Y)(X_2Y)(X+2Y)
+== factor(x^2+y^2)
+answer: X^(2)+Y^(2)
+== solve(x^3-3a x^2+3a^2 x-a^3=0,x)
+answer: X=A
+== solve(x^3-a x^2-b x^2+a b x=0,x)
+answer: X=0,B,A
+== solve(x^3+a x^2+x+a=0,x)
+answer: X=-i,i,-A
+== solve(x^3-a^3=0,x)
+answer: X=A,((Aisqrt(3)_A)/(2)),((-Aisqrt(3)_A)/(2))
+== limit(x^a e^(-x),x,inf)
+answer: 0
+== limit(e^x/x^a,x,inf)
+answer: inf
+== limit(x^a/2^x,x,inf)
+answer: 0
+== integral(1/(1+a^2 x^2),x)
+answer: C+((atan(Xabs(A)))/(abs(A)))
+== integral(1/sqrt(1-a^2 x^2),x)
+answer: C+((asin(Xabs(A)))/(abs(A)))
+== integral(1/sqrt(1+a^2 x^2),x)
+answer: C+((ln(abs(Xabs(A)+sqrt((AX)^(2)+1))))/(abs(A)))
+== integral(1/(a^2 x^2+b^2),x)
+answer: C+((atan(((Xabs(A))/(abs(B)))))/(abs(B)abs(A)))
+== integral(x^2/(1+a^2 x^2),x)
+answer: C+((Xabs(A)_atan(Xabs(A)))/(A^(2)abs(A)))
+== integral(x atan(a x),x)
+answer: ((Aabs(A)atan(AX)X^(2)_Xabs(A)+atan(Xabs(A)))/(2Aabs(A)))+C
+== integral(x^2/(a^2 x^2+b^2),x)
+answer: C+((-B^(2)atan(((Xabs(A))/(abs(B))))+Xabs(A)abs(B))/(A^(2)abs(B)abs(A)))
+== solve(log(2,x)=3,x)
+answer: X=((3)root(2))
+== solve(log(a,x)=b,x)
+answer: X=((B)root(A))
+== solve(2log(a,x)=b,x)
+answer: X=A^(((2)/(B)))
+== solve(log(8,x)=0,x)
+message: no solution
+== integral(1/(x^3-a x^2),x)
+answer: C+((A+Xln(((abs(-A+X))/(abs(X)))))/(XA^(2)))
+== integral((x^2+1)/(x^3-a x^2),x)
+answer: C+((XA^(2)ln(abs(-A+X))+A_Xln(abs(X))+Xln(abs(-A+X)))/(XA^(2)))
+== integral(1/(x (x-a)^2),x)
+answer: C_((-Aln(((abs(X))/(abs(-A+X))))_A+Xln(((abs(X))/(abs(-A+X)))))/(A^(2)(A_X)))
+== integral(1/(x^3-3a x^2+3a^2 x-a^3),x)
+answer: C_((1)/(2(-A+X)^(2)))
+== factor(x^2+2x y+y^2-a^2)
+answer: (-A+X+Y)(A+X+Y)
+== factor(x^2-y^2-2y-1)
+answer: (X_Y_1)(X+Y+1)
+== factor(a^2+2a b+b^2-c^2)
+answer: (A+B_C)(A+B+C)
+== 1/(a+b i)
+answer: ((A_Bi)/(A^(2)+B^(2)))
+== (a+b i)/(c+d i)
+answer: ((AC_ADi+BCi+BD)/(C^(2)+D^(2)))
+== 3/(2+a i)
+answer: ((-3Ai+6)/(A^(2)+4))
+== re(1/(a+i b))
+answer: ((A)/(A^(2)+B^(2)))
+== im(1/(a+i b))
+answer: ((-B)/(A^(2)+B^(2)))
+== re((a+b i)/(c+d i))
+answer: ((AC+BD)/(C^(2)+D^(2)))
+== e^(-i x)
+answer: cos(X)_isin(X)
+== conj(e^(i x))
+answer: cos(X)_isin(X)
+== 1/(a+b i)^2
+answer: ((1)/(A^(2)+2ABi_B^(2)))
+== 1/(a+b i+c)
+answer: ((A_Bi+C)/(A^(2)+2AC+B^(2)+C^(2)))
+== gcd(x^2-1,x^2-2x+1)
+answer: X_1
+== lcm(6x+6,4x+4)
+answer: 12X+12
+== gcd(a x+a b,x+b)
+answer: B+X
+== integral(1/(x+i),x)
+answer: C+((4iatan(((1)/(X+sqrt(X^(2)+1))))+ln(X^(2)+1))/(2))
+== integral(1/(x+2i),x,0,1)
+answer: ((2iatan(2)+ln(((5)/(4)))_ipi)/(2))
+== system((2+i)x+3y=1,x-i y=2,x,y)
+answer: X=((7)/(4))_((5i)/(4)),Y=((-5)/(4))+((i)/(4))
+== system((1+i)x+y=1,x-y=2,x,y)
+answer: X=((6)/(5))_((3i)/(5)),Y=((-4)/(5))_((3i)/(5))
+== system(i x+y=1,x-i y=2,x,y)
+answer: FALSE
+== abs(3+4i)^2
+answer: 25
+== abs(a+b i)^2
+answer: A^(2)+B^(2)
+== abs(a+b i)^4
+answer: (A^(2)+B^(2))^(2)

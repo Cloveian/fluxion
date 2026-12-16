@@ -2,7 +2,7 @@
 # the app's answers (FLX_ANSWER, a line each) to the commands in test/app_answers.cmds, one per line
 # usage: sh test/app_answers.sh build-pc/fluxion-app > out, make test diffs it with test/app_answers.expected
 B=$(realpath "$1")
-CMDS=$(realpath "$(dirname "$0")/app_answers.cmds")
+CMDS=${CMDS_FILE:-$(realpath "$(dirname "$0")/app_answers.cmds")} # test/par.sh hands it one line
 D=$(mktemp -d) || exit 1
 trap 'rm -rf "$D"' EXIT
 cd "$D" || exit 1

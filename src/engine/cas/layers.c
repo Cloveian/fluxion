@@ -1,3 +1,7 @@
+#include "steps.h"
+
+#ifndef FLX_NO_STEPS
+
 /*Fluxion: steps for f(x) = c as layers, one a line, for what the quadratic ones in steps.c don't take: sqrt(x+3) = 5, 2^x = 8, abs(x) = 4, ln(x) = 2. not in upstream PineappleCAS.*/
 
 #include <math.h>
@@ -21,7 +25,12 @@ static pcas_ast_t *var_child(pcas_ast_t *e, Symbol var) {
 
 /*the k of x^(1/k), the way normalize leaves a root*/
 static bool root_index(pcas_ast_t *p, mp_small *k) {
-    return isoptype(p, OP_DIV) && is_ast_int(ast_ChildGet(p, 0), 1) && whole_number(ast_ChildGet(p, 1), k) && *k >= 2;
+    mp_small top, bottom;
+
+    if(!fraction_ints(p, &top, &bottom) || top != 1 || bottom < 2)
+        return false;
+    *k = bottom;
+    return true;
 }
 
 /*next[m..2m) = the negatives of next[0..m), for +-. false when a line has no room for them*/
@@ -312,8 +321,7 @@ bool steps_layers(pcas_ast_t *left, pcas_ast_t *right, Symbol var, steps_t *out)
             exact = true;
             trig = true;
             half = op == OP_SIN ? is_ast_int(inv, 0)
-                : op == OP_COS && isoptype(inv, OP_DIV) && is_ast_int(ast_ChildGet(inv, 1), 2)
-                  && ast_ChildGet(inv, 0)->type == NODE_SYMBOL && ast_ChildGet(inv, 0)->op.symbol == SYM_PI;
+                : op == OP_COS && is_half_pi(inv);
             next[0] = ast_MakeBinary(OP_ADD, inv, turns_of(op == OP_TAN || half ? 1 : 2));
             if(op != OP_TAN && !half) { /*sin: pi - inv, cos: -inv, a turn later each*/
                 pcas_ast_t *neg = ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(inv));
@@ -402,3 +410,5 @@ done:
         steps_free(out);
     return ok;
 }
+
+#endif

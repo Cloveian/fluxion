@@ -1,3 +1,5 @@
+#ifndef FLX_NO_STEPS
+
 /* the steps page's state, the engine works the steps out (cas/steps.c) and shell/work.c draws them */
 
 #include "work.h"
@@ -415,3 +417,101 @@ void work_pick(int i) {
     sel = i;
     folded[i] = kids[i] && !folded[i];
 }
+
+#else /* a build with no steps: nothing opens, nothing is on the page */
+
+#include "work.h"
+
+const char *work_open(char *src) {
+    (void)src;
+    return "no steps";
+}
+
+const char *work_open_system(char *src) {
+    (void)src;
+    return "no steps";
+}
+
+const char *work_open_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var) {
+    (void)kind;
+    (void)f;
+    (void)a;
+    (void)n;
+    (void)var;
+    return "no steps";
+}
+
+const char *work_open_expr(char kind, pcas_ast_t *e) {
+    (void)kind;
+    ast_Cleanup(e);
+    return "no steps";
+}
+
+const char *work_open_calc(pcas_ast_t *e) {
+    ast_Cleanup(e);
+    return "no steps";
+}
+
+steps_t *work_prepare(void) {
+    return NULL;
+}
+
+steps_t *work_scratch(void) {
+    return NULL;
+}
+
+const char *work_open_prepared(void) {
+    return "no steps";
+}
+
+const char *work_open_doc(const char *const *lines, int n) {
+    (void)lines;
+    (void)n;
+    return "no steps";
+}
+
+bool work_is_open(void) {
+    return false;
+}
+
+void work_close(void) {
+}
+
+bool work_key(action_t a, bool wide) {
+    (void)a;
+    (void)wide;
+    return false;
+}
+
+const char *const *work_softkeys(void) {
+    return NULL;
+}
+
+int work_method(void) {
+    return 0;
+}
+
+unsigned work_off(void) {
+    return 0;
+}
+
+unsigned work_generation(void) {
+    return 0;
+}
+
+int work_rows(void) {
+    return 0;
+}
+
+const steps_t *work_steps(void) {
+    return NULL;
+}
+
+Symbol work_var(void) {
+    return SYM_X;
+}
+
+void work_release(void) {
+}
+
+#endif

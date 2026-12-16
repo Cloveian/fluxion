@@ -177,7 +177,7 @@ typedef struct {
 } cplx;
 
 /*a^b on the principal branch, e^(b ln a). 0^b only for b over 0*/
-static bool cpow(cplx a, cplx b, cplx *z) {
+static bool cplx_pow(cplx a, cplx b, cplx *z) {
     real lr, la, wr, wi;
 
     if(a.re == 0 && a.im == 0) {
@@ -255,7 +255,7 @@ static bool cvalue(pcas_ast_t *e, cplx *z) {
             b.re = b.re / r;
             b.im = -b.im / r;
         }
-        if(!cpow(a, b, z))
+        if(!cplx_pow(a, b, z))
             return false;
         break;
     default:
@@ -313,13 +313,13 @@ bool approx(pcas_ast_t *e) {
     bool changed = false;
     real x;
 
-    if(e->type == NODE_NUMBER)
+    if(e == NULL || e->type == NODE_NUMBER) /*NULL after an oom*/
         return false;
 
     /*sums, products and fractions stay exact (simplify's eval does them), only the
     irrational parts are rounded: 7e^15+1 has the error of e^15 alone*/
     if(!isoptype(e, OP_ADD) && !isoptype(e, OP_MULT) && !isoptype(e, OP_DIV) && value(e, &x)) {
-        replace_node(e, ast_MakeNumber(rat_from(x)));
+        replace_node(e, ast_MakeApprox(rat_from(x)));
         return true;
     }
 

@@ -8,6 +8,7 @@
 
 /* one value over one denominator, number first. changes v, doesn't keep it */
 ans_t *value_ans(pcas_ast_t *v);
+ans_t *numeric_value_ans(double v); /* 1.047605 (numeric) */
 ans_t *values_ans(pcas_ast_t **v, int n); /* -5, 6 */
 ans_t *solutions_ans(char var, pcas_ast_t **roots, int n); /* x = -5, 6 */
 ans_t *point_ans(pcas_ast_t *x, pcas_ast_t *y); /* ( a, b ) */

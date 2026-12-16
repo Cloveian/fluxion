@@ -1,3 +1,5 @@
+#ifndef FLX_NO_GIVEN
+
 #include "core/commands/given.h"
 
 #include "core/core.h"
@@ -177,3 +179,5 @@ const char *given_work(const char *cmd, char *src) {
         steps_free(st);
     return result;
 }
+
+#endif

@@ -60,20 +60,23 @@ mp_result mp_rat_init(mp_rat r)
     return res;
   }
 
-  return mp_int_set_value(MP_DENOM_P(r), 1);
+  MP_DIGITS(MP_DENOM_P(r))[0] = 1; /*Fluxion: init left it a 0 in the one digit it has*/
+  return MP_OK;
 }
 
 /*Fluxion: see mp_int_alloc in imath.c, same trick for rationals*/
 static mpq_t oom_rat;
 static bool  oom_rat_ready = false;
 
+static pcas_pool_t rat_pool; /*Fluxion: spare rationals, see pcas_pool_t*/
+
 mp_rat mp_rat_alloc(void)
 {
-  mp_rat out = pcas_malloc(sizeof(*out));
+  mp_rat out = pcas_pool_alloc(&rat_pool, sizeof(*out));
 
   if (out != NULL) {
     if (mp_rat_init(out) != MP_OK) {
-      free(out);
+      pcas_pool_free(&rat_pool, out);
       out = NULL;
     }
   }
@@ -169,7 +172,7 @@ void      mp_rat_free(mp_rat r)
 
   if (r == &oom_rat) /*Fluxion: the static one, see mp_rat_alloc*/
     return;
-  free(r);
+  pcas_pool_free(&rat_pool, r);
 }
 
 mp_result mp_rat_numer(mp_rat r, mp_int z)
@@ -480,6 +483,10 @@ int       mp_rat_compare_value(mp_rat r, mp_small n, mp_small d)
 
   if (d == 1 && mp_rat_is_integer(r)) /*Fluxion: whole against whole, no temporary*/
     return mp_int_compare_value(MP_NUMER_P(r), n);
+  if (d == 1 && n == 0) /*Fluxion: a fraction against 0 is its sign (the bottom is positive)*/
+    return mp_int_compare_zero(MP_NUMER_P(r));
+  if (d == 1 && n == 1) /*Fluxion: p/q against 1 is p against q*/
+    return mp_int_compare(MP_NUMER_P(r), MP_DENOM_P(r));
   if ((res = mp_rat_init(&tmp)) != MP_OK)
     return out;
   if ((res = mp_rat_set_value(&tmp, n, d)) != MP_OK)
@@ -895,6 +902,23 @@ mp_result mp_rat_read_cdecimal(mp_rat r, mp_size radix, const char *str,
 /* Private functions for internal use.  Make unchecked assumptions about format
    and validity of inputs. */
 
+/*Fluxion: the sign goes on the numerator*/
+static void s_rat_fix_signs(mp_rat r)
+{
+  if (MP_SIGN(MP_NUMER_P(r)) == MP_SIGN(MP_DENOM_P(r)))
+    MP_SIGN(MP_NUMER_P(r)) = MP_SIGN(MP_DENOM_P(r)) = MP_ZPOS;
+  else {
+    MP_SIGN(MP_NUMER_P(r)) = MP_NEG;
+    MP_SIGN(MP_DENOM_P(r)) = MP_ZPOS;
+  }
+}
+
+/*Fluxion: |z| is 1*/
+static int s_is_unit(mp_int z)
+{
+  return MP_USED(z) == 1 && MP_DIGITS(z)[0] == 1;
+}
+
 static mp_result s_rat_reduce(mp_rat r)
 {
   mpz_t gcd;
@@ -902,6 +926,12 @@ static mp_result s_rat_reduce(mp_rat r)
 
   if (mp_int_compare_zero(MP_NUMER_P(r)) == 0) {
     mp_int_set_value(MP_DENOM_P(r), 1);
+    return MP_OK;
+  }
+
+  /*Fluxion: 1/q and p/1 are in lowest terms already, skips the gcd*/
+  if (s_is_unit(MP_NUMER_P(r)) || s_is_unit(MP_DENOM_P(r))) {
+    s_rat_fix_signs(r);
     return MP_OK;
   }
 
@@ -921,12 +951,7 @@ static mp_result s_rat_reduce(mp_rat r)
   }
 
   /* Fix up the signs of numerator and denominator */
-  if (MP_SIGN(MP_NUMER_P(r)) == MP_SIGN(MP_DENOM_P(r)))
-    MP_SIGN(MP_NUMER_P(r)) = MP_SIGN(MP_DENOM_P(r)) = MP_ZPOS;
-  else {
-    MP_SIGN(MP_NUMER_P(r)) = MP_NEG;
-    MP_SIGN(MP_DENOM_P(r)) = MP_ZPOS;
-  }
+  s_rat_fix_signs(r);
 
  CLEANUP:
   mp_int_clear(&gcd);

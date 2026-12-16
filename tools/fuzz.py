@@ -366,6 +366,7 @@ def turn_kind(d, x, inflection):
 def turning_check(f, lines, inflection):
     d = sp.diff(f, X, 2 if inflection else 1)
     got = []
+    family = False
     for kind, text in lines:
         if kind == "message":
             if "can't tell" in text:
@@ -375,17 +376,33 @@ def turning_check(f, lines, inflection):
         xy = top_split(m.group(2)) if m else []
         if len(xy) != 2:
             return f"can't read {text}"
-        xv, yv = fval(to_sympy(xy[0]), 0), fval(to_sympy(xy[1]), 0)
+        xe, ye = to_sympy(xy[0]), to_sympy(xy[1])
+        if xe.has(Nn):  # a family (max(2Npi+pi/4, sqrt(2))): each N from -2 to 2 is a turn of that kind
+            family = True
+            for nv in (-2, -1, 0, 1, 2):
+                xv, yv = fval(xe.subs(Nn, nv), 0), fval(ye.subs(Nn, nv), 0)
+                fx = fval(f, xv) if xv is not None else None
+                if yv is None or fx is None or far(fx, yv):
+                    return f"{text}: N = {nv}, f there is {fx} not {yv}"
+                if abs(fval(d, xv) or 0) > 1e-6 or turn_kind(d, xv, inflection) != m.group(1).lower():
+                    return f"{text}: N = {nv}, it's {turn_kind(d, xv, inflection)} there"
+            continue
+        xv, yv = fval(xe, 0), fval(ye, 0)
         fx = dx = None
         if xv is not None:
             fx, dx = fval(f, xv), fval(d, xv)
         if yv is None or fx is None or far(fx, yv):
             return f"{text}: f there is {fx}"
-        if dx is None or abs(dx) > 1e-6:
+        if dx is not None and abs(dx) > 1e-6:  # no slope at all (|x| at 0) is a turn too, the sign check below
             return f"{text}: the slope there is {dx}"
+        if dx is None and turn_kind(d, xv, inflection) is None:  # sympy gives x^(2/3) a complex value left of 0, nothing to judge by
+            return "skip"
         if turn_kind(d, xv, inflection) != m.group(1).lower():
             return f"{text}: it's {turn_kind(d, xv, inflection)} there"
-        got.append(round(xv, 6))
+        if dx is not None:
+            got.append(round(xv, 6))
+    if family:  # every point of a family checked, the list of them isn't compared
+        return None
     truth = sp.solveset(d, X, sp.S.Reals)
     if not isinstance(truth, sp.FiniteSet):
         return None
@@ -422,7 +439,8 @@ def increasing_check(f, lines):
         m = re.match(r"(?i)^(increasing|decreasing)(.*)$", text) if kind == "answer" else None
         if not m:
             return "skip"
-        (inc if m.group(1).lower() == "increasing" else dec).extend(intervals(m.group(2)))
+        rest = m.group(2).strip().lower()
+        (inc if m.group(1).lower() == "increasing" else dec).extend([(-1e9, 1e9)] if rest == "all reals" else intervals(m.group(2)))
     edges = [e for iv in inc + dec for e in iv]
     for _ in range(16):
         px = random.uniform(-6, 6)

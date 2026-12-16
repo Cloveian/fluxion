@@ -1,3 +1,7 @@
+#include "steps.h"
+
+#ifndef FLX_NO_STEPS
+
 /*Fluxion: steps for expand( and factor(, the way you'd do them on paper. not in upstream PineappleCAS.*/
 
 #include "steps.h"
@@ -254,3 +258,5 @@ bool steps_factor(pcas_ast_t *e, steps_t *out) {
     }
     return true;
 }
+
+#endif

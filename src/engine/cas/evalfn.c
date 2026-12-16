@@ -13,7 +13,7 @@ static bool rational_of(pcas_ast_t *e, mp_rat out) {
 
     if(c == NULL)
         return false;
-    fold_fraction(c);
+    fold_number_divs(c);
     ok = c->type == NODE_NUMBER && mp_rat_copy(c->op.num, out) == MP_OK;
     ast_Cleanup(c);
     return ok;
@@ -162,12 +162,19 @@ static pcas_ast_t *part(pcas_ast_t *z, pcas_ast_t *zbar, bool imaginary) {
 
 /*re(z) = (z + conj z)/2, im(z) = (z - conj z)/(2i), arg of a number a + bi by its parts. the rest of simplify tidies the trees*/
 static bool eval_complex(pcas_ast_t *e) {
-    pcas_ast_t *z = ast_ChildGet(e, 0), *zbar = conjugate(z), *out = NULL, *re, *im;
+    pcas_ast_t *z = ast_Copy(ast_ChildGet(e, 0)), *zbar, *out = NULL, *re, *im;
     OperatorType op = optype(e);
     double a, b;
 
-    if(zbar == NULL)
+    if(z == NULL)
         return false;
+    if(op != OP_CONJ && has_symbol(z, SYM_IMAG) && (!has_other_letter(z, (Symbol)0) || isoptype(z, OP_DIV))) /*a + bi first, (1+i)/(1-i) has i in a bottom. letters only for a fraction, a sum with them grows a lot*/
+        simplify_canonical_form(z, CANONICAL_ALL);
+    zbar = conjugate(z);
+    if(zbar == NULL) {
+        ast_Cleanup(z);
+        return false;
+    }
     if(op == OP_CONJ) {
         out = zbar;
         zbar = NULL;
@@ -197,6 +204,7 @@ static bool eval_complex(pcas_ast_t *e) {
         ast_Cleanup(im);
     }
     ast_Cleanup(zbar);
+    ast_Cleanup(z);
     if(out == NULL)
         return false;
     replace_node(e, out);

@@ -32,6 +32,7 @@ typedef enum {
     TEST_SIMPLIFY_TEXT, /*Fluxion: simplifytext; expression; text. cancel and simplify like enter, no form setting, as it's shown*/
     TEST_STEPS,     /*Fluxion: steps; equation; var and method; the lines | the move | lines*/
     TEST_TRUTH,     /*Fluxion: truth; left=right (or < > <= >=); true, false or unknown, then a comma and the route or the counterexample*/
+    TEST_DECLARE,   /*Fluxion: declare; NAME; ; a multi-letter variable for the lines after it*/
     TEST_NUMERIC,   /*Fluxion: numeric; left=right; var; the real roots by sign changes, comma seperated, within 1e-5*/
 
     TEST_INVALID
@@ -53,6 +54,8 @@ test_t *test_Parse(char *line);
 test_t **test_Load(char *file, unsigned *len);
 
 bool test_Run(test_t *t);
+/*Fluxion: us test_Run spent checking an answer (numeric compare, d/dx of an antiderivative), budget takes it off*/
+extern unsigned long test_check_us;
 void test_Cleanup(test_t *t);
 void test_CleanupArr(test_t **arr, unsigned len);
 void test_Print(test_t *t);

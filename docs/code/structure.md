@@ -10,7 +10,7 @@ fluxion/
 │   ├── main.c  calculator start: app_run()
 │   ├── main_pc.c  the same app on the PC (window, or scripted keys -> PNG)
 │   ├── engine/   PineappleCAS engine (MIT, see its README for what's changed)
-│   │   ├── cas/   simplify, expand, factor, derivative, identities, solve (+ trig families, systems in system.c), integrate, limit, truth (true / false statements), evalfn (floor, mod, conj ...), asym, approx (decimal), degrees. the show-the-work lines are steps.c with a file a kind: polysteps, systemsteps, ineqsteps, exprsteps (expand, factor, simplify), cmdsteps (tangent, critical, extrema, inflect, implicit)
+│   │   ├── cas/   simplify, expand, factor (a folder: factor, gcd, monomial, common, poly, cancel, patterns, shared.h is what they share), derivative, identities, solve (+ trig families, systems in system.c), integrate (a folder, a file a family: table, usub, parts, trig, partial, poly, special, hyper, definite, steps, shared.h is what they share), limit (a folder too: limit, real, notes, squeeze, far, shared.h), truth (true / false statements), evalfn (floor, mod, conj ...), asym, approx (decimal), degrees. the show-the-work lines are steps.c with a file a kind: polysteps, systemsteps, ineqsteps, exprsteps (expand, factor, simplify), cmdsteps (tangent, critical, extrema, inflect, implicit)
 │   │   ├── imath/  big-number + rational maths
 │   │   └── pc/  PC-only command line + test runner (empty on the calculator)
 │   ├── device/  the machine under it all. screen.h / keys.h / store.h / power.h / clipboard.h are the interfaces (the only thing the layers above include), a folder each for what implements them
@@ -82,6 +82,7 @@ includes only point down: engine and device include nothing outside themselves, 
 - `sh test/app_steps.sh build-pc/fluxion-app`: the steps page the app builds (FLX_STEPS=1, one `steps:` line, the same text the test rows use) for every command in test/app_steps.cmds, graph then enter on the answer is show steps. make test diffs it with test/app_steps.expected, about 6 seconds. a new shell steps page gets a line in the .cmds and its page in the .expected
 - `tools/uikeys.py`: the key / click tokens and pasted commands that uifuzz.py and golden.py both build their scripts from, so a new key goes in one place
 - `python3 tools/check_demos.py [feature|demo|file] [name]`: the CE keys of the web page's demos (web/feature-demos.txt, web/demo.txt) through `fluxion-app`, one line each with what it ends on. a demo ending on a message or nothing is stale (a folder got longer and the letter moved). `DEMO_PNG=dir` saves a picture of where each one ends. the Nspire's demos can't be played this way, they need the wasm build
+- `python3 tools/deps.py list` or `deps.py <name>`: object level dependency graph of the PC build from `nm` (run `make pc` first). `list` ranks objects by the bytes only they keep alive, a name shows what that object needs and what goes when it's left out. -O1 -g sizes, so only a ranking
 - `python3 tools/check_appvars.py bin-installer FLUXAP`: the appvar names `make installer` made are the prefix plus the index, no more than 8 characters (the installer looks them up by that name, see installer/README.md)
 - `sh tools/linux-tarball.sh v0.2.0`: the Linux uber-beta tarball into release/Fluxion-<version>/, from `build-pc/fluxion-desktop` and the system's libSDL3 (`tools/linux/` has the launcher and the readme that go in it)
 - CEmu: by hand. `cemu-autotester` comes with CEdev if i ever want scripted key presses
@@ -91,6 +92,10 @@ includes only point down: engine and device include nothing outside themselves, 
 - CEmu + relative paths: `-s bin/FLUXION.8xp` silently does nothing if CEmu is already open from another folder. use the full path (VS Code configs use `${workspaceFolder}`)
 - IntelliSense thinks `int` is 32-bit, it's 24-bit on the eZ80. trust the compiler not the editor
 - `make debug` right after a normal build says "nothing to be done", `make clean` first
+- `make pc NO="volume area"` leaves those applied commands out (`-DFLX_NO_VOLUME` and so on, each file in `commands/applied/` is wrapped in its own `#ifndef`, and the table in applied.c skips them). the PC objects rebuild when NO changes, the web and nspire ones need a `make clean` first, and the CE build gets its own `obj-app-no-...` folder
+- `NO=steps` leaves the whole steps engine, the steps page and the desktop steps view out (`-DFLX_NO_STEPS`). those files are wrapped in `#ifndef`, `cas/steps_stub.c` and the `#else` halves of `core/work.c` and `shell/work.c` stand in (a stub that takes an ast frees it, the rest say false), and what the rest of the app uses for real stays in `cas/steps_util.c`. the `steps;` test rows and app_steps are skipped, about 155 KB less on the CE
+- `NO=cyclotomic` leaves the cyclotomic pieces of factor out (`-DFLX_NO_CYCLOTOMIC` in factor/poly.c, an empty `poly_take_cyclotomic` stands in), 7.9 KB less on the CE
+- a `#only name` line in `test/fluxion.tests` blanks the rows under it (till a blank or comment line) when `name` is in NO, so the tests still pass with that left out
 - over 64 KB the toolchain splits it into a launcher + appvars (3 files to send), `COMPRESSED = YES` keeps it as one `.8xp`
 - engine syntax: capital single letter variables, `_` is subtract, `-` is negate (TI style)
 

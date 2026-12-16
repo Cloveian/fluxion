@@ -1,3 +1,7 @@
+#include "steps.h"
+
+#ifndef FLX_NO_STEPS
+
 /*Fluxion: steps for tangent(, critical(, extrema(, inflect( and implicit(, built from the *dih*rivative and equation steps. not in upstream PineappleCAS.*/
 
 #include "steps.h"
@@ -89,19 +93,6 @@ pcas_ast_t *steps_plug_in(pcas_ast_t *e, pcas_ast_t *x, pcas_ast_t *a) {
     return c;
 }
 
-pcas_ast_t *taylor_term(pcas_ast_t *c, pcas_ast_t *a, Symbol var, int k) {
-    pcas_ast_t *x = ast_MakeSymbol(var), *base;
-
-    if(k == 0) {
-        ast_Cleanup(x);
-        return c;
-    }
-    base = is_ast_int(a, 0) ? x : ast_MakeBinary(OP_ADD, x, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), ast_Copy(a)));
-    c = ast_MakeBinary(OP_MULT, c, k == 1 ? base : ast_MakeBinary(OP_POW, base, ast_MakeInt(k)));
-    simplify(c, SIMP_ALL);
-    return c;
-}
-
 /*f(a) + f'(a)(x-a) + ... to order n (0 to 8): f(a), then each *dih*rivative with its steps and its value over k!, then the sum. false when it doesn't fit the page*/
 static bool taylor_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var) {
     static const char *const plug[] = { "f(a)", "x = a", "x = a, /2", "x = a, /6", "x = a, /24", "x = a, /120", "x = a, /720", "x = a, /5040", "x = a, /40320" };
@@ -138,7 +129,7 @@ static bool taylor_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, int n, Symb
         c = ast_MakeBinary(OP_DIV, c, ast_MakeInt(fact));
         simplify(c, SIMP_ALL);
         ok = ok && steps_expr(out, ast_Copy(c)) != NULL;
-        if(is_ast_int(c, 0))
+        if(c == NULL || is_ast_int(c, 0)) /* NULL is oom */
             ast_Cleanup(c);
         else
             ast_ChildAppend(sum, taylor_term(c, a, var, k));
@@ -149,7 +140,7 @@ static bool taylor_lines(steps_t *out, pcas_ast_t *f, pcas_ast_t *a, int n, Symb
         if(ast_ChildLength(sum) == 0)
             ok = steps_expr(out, ast_MakeInt(0)) != NULL;
         else
-            simplify(sum, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
+            simplify(sum, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL | SIMP_LIKE_TERMS);
         if(ok && ast_ChildLength(sum) > 0) {
             ok = steps_expr(out, sum) != NULL;
             sum = NULL;
@@ -428,3 +419,5 @@ bool steps_command(int kind, pcas_ast_t *f, pcas_ast_t *a, int n, Symbol var, st
     steps_shown(out);
     return true;
 }
+
+#endif

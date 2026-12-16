@@ -88,6 +88,9 @@ typedef enum {
 #define isoptype(e, op) ((e)->type == NODE_OPERATOR && optype(e) == (op))
 #define opbase(e)       e->op.operator.base
 
+/*Fluxion: a rounded number, prints as a decimal*/
+#define is_approx(e) ((e)->type == NODE_NUMBER && (e)->op.number.approx)
+
 #define is_ast_int(e, val) ((e)->type == NODE_NUMBER && mp_rat_compare_value((e)->op.num, val, 1) == 0)
 
 typedef struct _pcas_Node {
@@ -99,6 +102,12 @@ typedef struct _pcas_Node {
     union {
         /*NODE_NUMBER*/
         mp_rat num;
+
+        /*Fluxion: q is num, approx = rounded so it prints as a decimal. read through is_approx*/
+        struct {
+            mp_rat q;
+            bool approx;
+        } number;
 
         /*NODE_SYMBOL*/
         Symbol symbol;
@@ -126,8 +135,26 @@ void num_Cleanup(mp_rat num);
 
 pcas_ast_t *ast_MakeNumber(mp_rat num);
 pcas_ast_t *ast_MakeInt(mp_small n); /*Fluxion*/
-pcas_ast_t *ast_MakeSymbol(char symbol);
+pcas_ast_t *ast_MakeFraction(mp_small p, mp_small q); /*Fluxion: the number p/q*/
+pcas_ast_t *ast_SplitFraction(pcas_ast_t *e); /*Fluxion: 3/4 as the DIV of 3 and 4, a new tree*/
+bool ast_IsSplittable(pcas_ast_t *e); /*Fluxion: a plain fraction number, what ast_SplitFraction takes*/
+unsigned long ast_Hash(pcas_ast_t *e, unsigned long seed); /*Fluxion: the tree as one number, two seeds make a 64 bit key (a long is 32 bits on the CE)*/
+pcas_ast_t *ast_MakeApprox(mp_rat num); /*Fluxion: a rounded number*/
+pcas_ast_t *ast_MakeSymbol(Symbol symbol);
 
+/*Fluxion: declared multi-letter variables. ids from SYM_NAME0 up, names are capitals as the engine text has them*/
+#define SYM_NAME0 128
+#define SYM_NAMES_MAX 8
+#define SYM_NAME_LEN 8
+#define is_name_symbol(s) ((s) >= SYM_NAME0 && (s) < SYM_NAME0 + SYM_NAMES_MAX)
+Symbol sym_declare(const char *name); /*SYM_INVALID when it's full or not 2 to 8 capitals*/
+const char *sym_name(Symbol s); /*NULL if s isn't a declared name*/
+unsigned sym_read_name(const char *text, unsigned avail, Symbol *s); /*longest declared name at the start, its length or 0*/
+void sym_forget_names(void);
+bool sym_is_variable(Symbol s); /*a letter, theta or a declared name*/
+extern unsigned sym_epoch; /*Fluxion: bumped when the declared names change, caches that depend on them drop what they hold*/
+
+pcas_ast_t *ast_Detach(pcas_ast_t *e); /*Fluxion: e's contents in a new node, e is left empty for replace_node(e, f(ast_Detach(e))) with no copy*/
 pcas_ast_t *ast_MakeOperator(OperatorType type);
 pcas_ast_t *ast_MakeUnary(OperatorType type, pcas_ast_t *operand);
 pcas_ast_t *ast_MakeBinary(OperatorType type, pcas_ast_t *left, pcas_ast_t *right);
@@ -136,6 +163,7 @@ pcas_ast_t *ast_Copy(pcas_ast_t *e);
 bool ast_Compare(pcas_ast_t *a, pcas_ast_t *b);
 
 void ast_Cleanup(pcas_ast_t *e);
+void ast_FreeNode(pcas_ast_t *e); /*Fluxion: just the node, a replace_node leaves its children to the other one*/
 
 /*Functions dealing with the children of operator asts*/
 pcas_error_t ast_ChildAppend(pcas_ast_t *parent, pcas_ast_t *child);

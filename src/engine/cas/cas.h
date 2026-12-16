@@ -2,6 +2,7 @@
 #define CAS_H_
 
 #include "../ast.h"
+#include "../trace.h"
 #include "derivative.h"
 
 /*
@@ -257,12 +258,21 @@ what solve and system sort their roots by*/
 pcas_ast_t *approx_number(pcas_ast_t *e);
 /*Fluxion: the same as a double, false when it isn't a plain real number (pi/2 + pi n, i)*/
 bool approx_double(pcas_ast_t *e, double *v);
-/*Fluxion: a/b with both numbers becomes the one rational, in place. right after a simplify, that leaves them split*/
-void fold_fraction(pcas_ast_t *e);
+/*Fluxion: every a/b of two numbers in e becomes the one rational, in place (simplify.c). true when something folded*/
+bool fold_number_divs(pcas_ast_t *e);
+/*Fluxion: e is (1/2)pi, where acos(0) lands (solve.c)*/
+bool is_half_pi(pcas_ast_t *e);
+/*Fluxion: the 1/2 of (1/2)x goes under a bar, x/2, in place, one bar per product (simplify.c). true when something moved*/
+bool fractions_to_bars(pcas_ast_t *e);
+bool fractions_to_bars_text(pcas_ast_t *e);
+/*Fluxion: p/q of an exact number, or of a/b over two whole numbers, false when it doesn't fit (simplify.c)*/
+bool fraction_ints(pcas_ast_t *e, mp_small *p, mp_small *q);
 /*Fluxion: is the symbol s anywhere in e*/
 bool has_symbol(const pcas_ast_t *e, Symbol s);
-/*Fluxion: the operator op anywhere in e (limit.c)*/
+/*Fluxion: the operator op anywhere in e (limit/far.c)*/
 bool has_operator(pcas_ast_t *e, OperatorType op);
+/*Fluxion: e has at most *room nodes, counted down as it goes (limit/far.c, integrate/definite.c)*/
+bool nodes_within(pcas_ast_t *e, int *room);
 /*Fluxion: sinh, cosh and tanh as e powers, in place (integrate.c)*/
 void hyper_to_exp(pcas_ast_t *e);
 /*Fluxion: sin(kx) and friends, k 2 to 4, as sin(x) and cos(x), in place (integrate.c)*/
@@ -367,9 +377,10 @@ void degrees_out(pcas_ast_t *e);
   of the slant one (top one degree higher), NULL for none, horiz is NULL then.
   a function that isn't a polynomial fraction (9e^x/(e^x-5)) can head somewhere else
   at each end: horiz when they match, else left (x to -inf) and right, NULL for an end
-  that goes nowhere or didn't come out*/
+  that goes nowhere or didn't come out. sqrt(x^2+4x) follows x + 2 to the right and
+  -x - 2 to the left, slant is the left one then and slant2 the right*/
 typedef struct {
-    pcas_ast_t *holes[SOLVE_MAX], *vert[SOLVE_MAX], *horiz, *slant, *left, *right;
+    pcas_ast_t *holes[SOLVE_MAX], *vert[SOLVE_MAX], *horiz, *slant, *slant2, *left, *right;
     int nholes, nvert;
 } asym_t;
 bool asym(pcas_ast_t *f, Symbol var, asym_t *out);
@@ -410,11 +421,15 @@ bool system_row(pcas_ast_t *eq, int n, const Symbol *vars, pcas_ast_t **row, pca
 /*Fluxion: degree of e (simplified and expanded) as a polynomial in var, -1 if it
   isn't one. the leading coefficient goes in *lead if that's not NULL (new tree)*/
 int poly_degree(pcas_ast_t *e, Symbol var, pcas_ast_t **lead);
+/*Fluxion: a letter A to Z other than var somewhere in e*/
+bool has_other_letter(pcas_ast_t *e, Symbol var);
 /*Fluxion: the same, and c[0] + c[1]var + c[2]var^2 into c (new trees, NULL for 0, all NULL at -1). higher terms are left out*/
 int poly_coefs(pcas_ast_t *e, Symbol var, pcas_ast_t *c[3]);
 
 /*Fluxion: top/bottom as A1/(x-r1) + A2/(x-r2) + ... when the bottom has *dih*stinct rational roots and the top is a lower degree, new. NULL when it isn't (integrate.c, apart( uses it too)*/
 pcas_ast_t *partial_sum(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var);
+/*Fluxion: the same for repeated roots and quadrattic factors, (x+1)^2 and x^2+1 in the bottom, up to 6 in degree. new, NULL when it isn't one*/
+pcas_ast_t *partial_general(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var, bool single);
 /*Fluxion: the parts of partial_sum a steps page walks through. partial_roots gives the n roots of bottom (new trees) and its lead, 0 when partial_sum would say NULL. cover_up gives the top at root i and the bottom's other factors there, both new and not simplified*/
 int partial_roots(pcas_ast_t *top, pcas_ast_t *bottom, Symbol var, pcas_ast_t *roots[SOLVE_MAX], pcas_ast_t **lead);
 void cover_up(pcas_ast_t *top, pcas_ast_t *lead, pcas_ast_t *roots[], int n, int i, pcas_ast_t *x, pcas_ast_t **num, pcas_ast_t **den);

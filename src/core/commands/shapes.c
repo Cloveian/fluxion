@@ -27,8 +27,6 @@
 #define LINES_MAX 4
 #define EPS 1e-5F
 
-enum { S_CIRCLE, S_RECT, S_SQUARE, S_TRAP, S_SPHERE, S_CYL, S_CONE, S_CUBE, S_BOX, S_POLYGON, S_COUNT };
-
 /* @ is half a turn, 180 or pi by the angle mode. a line with one in it is an
    angle and gets the degree sign. and _ is minus, - is the negative sign in
    str_table */
@@ -38,31 +36,52 @@ static const struct {
     struct {
         const char *label, *formula;
     } lines[LINES_MAX];
-} shapes[S_COUNT] = {
+} shapes[] = {
+#ifndef FLX_NO_CIRCLE
     { "circle", "circle(r)", 1,
       { { "area", "pi*$0^2" }, { "circumference", "2*pi*$0" }, { "diameter", "2*$0" } } },
+#endif
+#ifndef FLX_NO_RECT
     { "rect", "rect(l, w)", 2,
       { { "area", "$0*$1" }, { "perimeter", "2*$0+2*$1" }, { "diagonal", "sqrt($0^2+$1^2)" } } },
+#endif
+#ifndef FLX_NO_SQUARE
     { "square", "square(s)", 1,
       { { "area", "$0^2" }, { "perimeter", "4*$0" }, { "diagonal", "$0*sqrt(2)" } } },
+#endif
+#ifndef FLX_NO_TRAP
     { "trap", "trap(a, b, h), a b parallel", 3,
       { { "area", "($0+$1)*$2/2" } } },
+#endif
+#ifndef FLX_NO_SPHERE
     { "sphere", "sphere(r)", 1,
       { { "volume", "4/3*pi*$0^3" }, { "surface area", "4*pi*$0^2" } } },
+#endif
+#ifndef FLX_NO_CYL
     { "cyl", "cyl(r, h)", 2,
       { { "volume", "pi*$0^2*$1" }, { "surface area", "2*pi*$0^2+2*pi*$0*$1" }, { "side area", "2*pi*$0*$1" } } },
+#endif
+#ifndef FLX_NO_CONE
     /* the slant goes into the surface area whole, sqrt and all */
     { "cone", "cone(r, h)", 2,
       { { "volume", "pi*$0^2*$1/3" }, { "slant", "sqrt($0^2+$1^2)" },
         { "surface area", "pi*$0^2+pi*$0*sqrt($0^2+$1^2)" } } },
+#endif
+#ifndef FLX_NO_CUBE
     { "cube", "cube(s)", 1,
       { { "volume", "$0^3" }, { "surface area", "6*$0^2" }, { "diagonal", "$0*sqrt(3)" } } },
+#endif
+#ifndef FLX_NO_BOX
     { "box", "box(l, w, h)", 3,
       { { "volume", "$0*$1*$2" }, { "surface area", "2*($0*$1+$0*$2+$1*$2)" }, { "diagonal", "sqrt($0^2+$1^2+$2^2)" } } },
+#endif
+#ifndef FLX_NO_POLYGON
     /* regular polygon for the each-angle ones, the sum and diagonals don't care */
     { "polygon", "polygon(n)", 1,
       { { "angle sum", "($0_2)*@" }, { "interior", "($0_2)*@/$0" }, { "exterior", "2*@/$0" },
         { "diagonals", "$0*($0_3)/2" } } },
+#endif
+    { NULL }
 };
 
 /* each piece on its own first, so a typo gets the parser's message and not some
@@ -165,10 +184,10 @@ bool shapes_run(const char *cmd, char *src) {
 
     if(cmd == NULL)
         return false;
-    for(c = 0; c < S_COUNT; c++)
+    for(c = 0; shapes[c].name != NULL; c++)
         if(strcmp(cmd, shapes[c].name) == 0)
             break;
-    if(c == S_COUNT)
+    if(shapes[c].name == NULL)
         return false;
 
     n = args_split(src, piece, ARGS_MAX);
@@ -179,7 +198,7 @@ bool shapes_run(const char *cmd, char *src) {
 
     start = clock();
     for(i = 0; i < n && message == NULL && !pcas_cancelled; i++)
-        message = check(piece[i], c == S_POLYGON);
+        message = check(piece[i], strcmp(shapes[c].name, "polygon") == 0);
 
     if(message == NULL && !pcas_cancelled) {
         out = ans_col(0);

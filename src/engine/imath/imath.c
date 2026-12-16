@@ -462,6 +462,14 @@ mp_result  mp_int_set_value(mp_int z, mp_small value)
   mpz_t    vtmp;
   mp_digit vbuf[MP_VALUE_DIGITS(value)];
 
+  /*Fluxion: one digit, which is most of them, goes straight in*/
+  if (z != NULL && value > -(mp_small) MP_DIGIT_MAX && value < (mp_small) MP_DIGIT_MAX) {
+    MP_DIGITS(z)[0] = (mp_digit) (value < 0 ? -value : value);
+    MP_USED(z) = 1;
+    MP_SIGN(z) = value < 0 ? MP_NEG : MP_ZPOS;
+    return MP_OK;
+  }
+
   s_fake(&vtmp, value, vbuf);
   return mp_int_copy(&vtmp, z);
 }
@@ -470,6 +478,13 @@ mp_result  mp_int_set_uvalue(mp_int z, mp_usmall uvalue)
 {
   mpz_t    vtmp;
   mp_digit vbuf[MP_VALUE_DIGITS(uvalue)];
+
+  if (z != NULL && uvalue <= MP_DIGIT_MAX) {
+    MP_DIGITS(z)[0] = (mp_digit) uvalue;
+    MP_USED(z) = 1;
+    MP_SIGN(z) = MP_ZPOS;
+    return MP_OK;
+  }
 
   s_ufake(&vtmp, uvalue, vbuf);
   return mp_int_copy(&vtmp, z);
@@ -739,6 +754,19 @@ mp_result mp_int_mul(mp_int a, mp_int b, mp_int c)
   /* If the output is not identical to any of the inputs, we'll write the
      results directly; otherwise, allocate a temporary space. */
   ua = MP_USED(a); ub = MP_USED(b);
+
+  /*Fluxion: two one digit numbers with a one digit product, no buffers*/
+  if (ua == 1 && ub == 1 && MP_DIGIT_BIT <= 16) {
+    mp_word w = (mp_word) MP_DIGITS(a)[0] * MP_DIGITS(b)[0];
+
+    if (w <= MP_DIGIT_MAX) {
+      MP_DIGITS(c)[0] = (mp_digit) w;
+      MP_USED(c) = 1;
+      MP_SIGN(c) = osign;
+      return MP_OK;
+    }
+  }
+
   osize = MAX(ua, ub);
   osize = 4 * ((osize + 1) / 2);
 
@@ -1161,6 +1189,14 @@ int       mp_int_compare_value(mp_int z, mp_small value)
   CHECK(z != NULL);
 
   if (vsign == MP_SIGN(z)) {
+    /*Fluxion: a one digit z against a one digit value, no fake number*/
+    if (MP_USED(z) == 1 && value > -(mp_small) MP_DIGIT_MAX && value < (mp_small) MP_DIGIT_MAX) {
+      mp_digit d = MP_DIGITS(z)[0], m = (mp_digit) (value < 0 ? -value : value);
+
+      cmp = d < m ? -1 : d > m ? 1 : 0;
+      return (vsign == MP_ZPOS) ? cmp : -cmp;
+    }
+
     cmp = s_vcmp(z, value);
 
     return (vsign == MP_ZPOS) ? cmp : -cmp;
@@ -1344,6 +1380,23 @@ mp_result mp_int_gcd(mp_int a, mp_int b, mp_int c)
     return mp_int_abs(b, c);
   else if (cb == 0)
     return mp_int_abs(a, c);
+
+  /*Fluxion: both fit 32 bits (most do), Euclid on plain words, no copies*/
+  if (MP_USED(a) * MP_DIGIT_BIT <= 32 && MP_USED(b) * MP_DIGIT_BIT <= 32) {
+    uint32_t x = 0, y = 0, rem;
+    mp_size i;
+
+    for (i = MP_USED(a); i > 0; i--)
+      x = (x << (MP_DIGIT_BIT % 32)) | MP_DIGITS(a)[i - 1];
+    for (i = MP_USED(b); i > 0; i--)
+      y = (y << (MP_DIGIT_BIT % 32)) | MP_DIGITS(b)[i - 1];
+    while (y != 0) {
+      rem = x % y;
+      x = y;
+      y = rem;
+    }
+    return mp_int_set_uvalue(c, (mp_usmall) x);
+  }
 
   mp_int_init(&t);
   if ((res = mp_int_init_copy(&u, a)) != MP_OK)

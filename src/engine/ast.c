@@ -1,4 +1,7 @@
 #include "ast.h"
+#include "trace.h"
+
+#include <string.h>
 
 mp_rat num_FromString(const char *str) {
     mp_rat n = mp_rat_alloc();
@@ -73,13 +76,21 @@ void num_Cleanup(mp_rat num) {
         mp_rat_free(num);
 }
 
+/*Fluxion: spare nodes, see pcas_pool_t*/
+static pcas_pool_t node_pool;
+
+void ast_FreeNode(pcas_ast_t *e) {
+    pcas_pool_free(&node_pool, e);
+}
+
 pcas_ast_t *ast_MakeNumber(mp_rat num) {
     pcas_ast_t *ret;
 
+    TRACE("ast_MakeNumber");
     /*Fluxion: oom. a NULL num is read_num's buffer not fitting, imath itself hands out its spare*/
     if(num == NULL)
         return NULL;
-    ret = pcas_malloc(sizeof(pcas_ast_t));
+    ret = pcas_pool_alloc(&node_pool, sizeof(pcas_ast_t));
     if(ret == NULL) { /*we own num either way*/
         num_Cleanup(num);
         return NULL;
@@ -87,7 +98,8 @@ pcas_ast_t *ast_MakeNumber(mp_rat num) {
     ret->type = NODE_NUMBER;
     ret->next = NULL;
 
-    ret->op.num = num;
+    ret->op.number.q = num;
+    ret->op.number.approx = false;
 
     return ret;
 }
@@ -97,8 +109,124 @@ pcas_ast_t *ast_MakeInt(mp_small n) {
     return ast_MakeNumber(num_FromInt(n));
 }
 
-pcas_ast_t *ast_MakeSymbol(char symbol) {
-    pcas_ast_t *ret = pcas_malloc(sizeof(pcas_ast_t));
+pcas_ast_t *ast_MakeFraction(mp_small p, mp_small q) {
+    return ast_MakeNumber(num_FromFraction(p, q));
+}
+
+bool ast_IsSplittable(pcas_ast_t *e) {
+    return e->type == NODE_NUMBER && !is_approx(e) && !mp_rat_is_integer(e->op.num);
+}
+
+/*the DIV of a fraction number's top and bottom, NULL for anything else (or oom)*/
+pcas_ast_t *ast_SplitFraction(pcas_ast_t *e) {
+    pcas_ast_t *top, *bottom, *ret;
+
+    if(!ast_IsSplittable(e))
+        return NULL;
+    top = ast_MakeNumber(num_FromInt(1));
+    bottom = ast_MakeNumber(num_FromInt(1));
+    if(top == NULL || bottom == NULL) {
+        ast_Cleanup(top);
+        ast_Cleanup(bottom);
+        return NULL;
+    }
+    mp_rat_reduce(e->op.num);
+    mp_int_copy(mp_rat_numer_ref(e->op.num), mp_rat_numer_ref(top->op.num));
+    mp_int_copy(mp_rat_denom_ref(e->op.num), mp_rat_numer_ref(bottom->op.num));
+    ret = ast_MakeBinary(OP_DIV, top, bottom);
+    return ret;
+}
+
+/*FNV style, shape and values. a number counts as it is written (approx and all), 2/4 and 1/2 hash apart*/
+unsigned long ast_Hash(pcas_ast_t *e, unsigned long h) {
+    pcas_ast_t *k;
+    mp_size i;
+
+#define HASH_MIX(x) (h = (h ^ (unsigned long)(x)) * 16777619UL)
+    if(e == NULL)
+        return HASH_MIX(0xFF);
+    HASH_MIX(e->type);
+    if(e->type == NODE_SYMBOL) {
+        HASH_MIX(e->op.symbol);
+    } else if(e->type == NODE_NUMBER) {
+        mp_int top = mp_rat_numer_ref(e->op.num), bottom = mp_rat_denom_ref(e->op.num);
+
+        HASH_MIX(e->op.number.approx);
+        HASH_MIX(MP_SIGN(top));
+        for(i = 0; i < MP_USED(top); i++)
+            HASH_MIX(MP_DIGITS(top)[i]);
+        HASH_MIX(0xFE);
+        for(i = 0; i < MP_USED(bottom); i++)
+            HASH_MIX(MP_DIGITS(bottom)[i]);
+    } else {
+        HASH_MIX(optype(e));
+        for(k = opbase(e); k != NULL; k = k->next)
+            h = ast_Hash(k, h);
+        HASH_MIX(0xFD); /*where the children stop*/
+    }
+#undef HASH_MIX
+    return h;
+}
+
+pcas_ast_t *ast_MakeApprox(mp_rat num) {
+    pcas_ast_t *ret = ast_MakeNumber(num);
+
+    if(ret != NULL)
+        ret->op.number.approx = true;
+    return ret;
+}
+
+static char sym_names[SYM_NAMES_MAX][SYM_NAME_LEN + 1];
+unsigned sym_epoch;
+
+Symbol sym_declare(const char *name) {
+    unsigned i, n = 0;
+
+    while(name[n] >= 'A' && name[n] <= 'Z')
+        n++;
+    if(n < 2 || n > SYM_NAME_LEN || name[n] != '\0')
+        return SYM_INVALID;
+    for(i = 0; i < SYM_NAMES_MAX; i++) {
+        if(sym_names[i][0] == '\0') {
+            memcpy(sym_names[i], name, n + 1);
+            sym_epoch++;
+            return (Symbol)(SYM_NAME0 + i);
+        }
+        if(strcmp(sym_names[i], name) == 0)
+            return (Symbol)(SYM_NAME0 + i);
+    }
+    return SYM_INVALID;
+}
+
+const char *sym_name(Symbol s) {
+    return is_name_symbol(s) && sym_names[s - SYM_NAME0][0] != '\0' ? sym_names[s - SYM_NAME0] : NULL;
+}
+
+unsigned sym_read_name(const char *text, unsigned avail, Symbol *s) {
+    unsigned i, best = 0;
+
+    for(i = 0; i < SYM_NAMES_MAX; i++) {
+        unsigned n = (unsigned)strlen(sym_names[i]);
+
+        if(n > best && n <= avail && memcmp(text, sym_names[i], n) == 0) {
+            best = n;
+            *s = (Symbol)(SYM_NAME0 + i);
+        }
+    }
+    return best;
+}
+
+void sym_forget_names(void) {
+    memset(sym_names, 0, sizeof sym_names);
+    sym_epoch++;
+}
+
+bool sym_is_variable(Symbol s) {
+    return (s >= SYM_A && s <= SYM_Z) || s == SYM_THETA || sym_name(s) != NULL;
+}
+
+pcas_ast_t *ast_MakeSymbol(Symbol symbol) {
+    pcas_ast_t *ret = pcas_pool_alloc(&node_pool, sizeof(pcas_ast_t));
     if(ret == NULL) /*Fluxion: oom*/
         return NULL;
     ret->type = NODE_SYMBOL;
@@ -110,7 +238,7 @@ pcas_ast_t *ast_MakeSymbol(char symbol) {
 }
 
 pcas_ast_t *ast_MakeOperator(OperatorType type) {
-    pcas_ast_t *ret = pcas_malloc(sizeof(pcas_ast_t));
+    pcas_ast_t *ret = pcas_pool_alloc(&node_pool, sizeof(pcas_ast_t));
     if(ret == NULL) /*Fluxion: oom*/
         return NULL;
     ret->type = NODE_OPERATOR;
@@ -119,6 +247,23 @@ pcas_ast_t *ast_MakeOperator(OperatorType type) {
     optype(ret) = type;
     opbase(ret) = NULL;
 
+    return ret;
+}
+
+pcas_ast_t *ast_Detach(pcas_ast_t *e) {
+    pcas_ast_t *ret;
+
+    if(e == NULL) /*oom upstream, like ast_Copy*/
+        return NULL;
+    ret = pcas_pool_alloc(&node_pool, sizeof(pcas_ast_t));
+    if(ret == NULL) /*oom, e is left as it was*/
+        return NULL;
+    ret->type = e->type;
+    ret->next = NULL;
+    ret->op = e->op;
+    e->type = NODE_OPERATOR; /*empty, replace_node frees nothing of it*/
+    optype(e) = OP_ADD;
+    opbase(e) = NULL;
     return ret;
 }
 
@@ -147,22 +292,37 @@ pcas_ast_t *ast_MakeBinary(OperatorType type, pcas_ast_t *left, pcas_ast_t *righ
 pcas_ast_t *ast_Copy(pcas_ast_t *e) {
     if(e == NULL)
         return NULL;
+    TRACE("ast_Copy");
 
     switch(e->type) {
-    case NODE_NUMBER:
-        return ast_MakeNumber(num_Copy(e->op.num));
+    case NODE_NUMBER: {
+        pcas_ast_t *copy = ast_MakeNumber(num_Copy(e->op.num));
+
+        if(copy != NULL)
+            copy->op.number.approx = e->op.number.approx;
+        return copy;
+    }
     case NODE_SYMBOL:
         return ast_MakeSymbol(e->op.symbol);
     case NODE_OPERATOR: {
-        pcas_ast_t *copy, *child;
+        pcas_ast_t *copy, *child, *tail = NULL;
 
         copy = ast_MakeOperator(optype(e));
         if(copy == NULL) /*Fluxion: oom, no point copying the children*/
             return NULL;
-        child = opbase(e);
 
-        for(child = opbase(e); child != NULL; child = child->next)
-            ast_ChildAppend(copy, ast_Copy(child));
+        for(child = opbase(e); child != NULL; child = child->next) {
+            pcas_ast_t *c = ast_Copy(child);
+
+            if(c == NULL) /*oom, copy comes up a child short*/
+                continue;
+            c->next = NULL;
+            if(tail == NULL)
+                opbase(copy) = c;
+            else
+                tail->next = c;
+            tail = c;
+        }
 
         return copy;
     }
@@ -281,7 +441,7 @@ void ast_Cleanup(pcas_ast_t *e) {
     }
     }
 
-    free(e);
+    ast_FreeNode(e);
 }
 
 pcas_error_t ast_ChildAppend(pcas_ast_t *parent, pcas_ast_t *child) {

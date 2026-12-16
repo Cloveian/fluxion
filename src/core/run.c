@@ -1,4 +1,5 @@
 #include "core/run.h"
+#include "engine/flx_features.h"
 #include "core/core.h"
 #include "core/host.h"
 #include "core/history.h"
@@ -12,18 +13,13 @@
 #include "core/usage.h"
 #include "core/settings.h"
 #include "core/work.h"
-#include "core/commands/geom.h"
+#include "core/commands/commands.h"
 #include "core/commands/polyfn.h"
 #include "core/commands/calc1.h"
 #include "core/commands/applied.h"
 #include "core/commands/series.h"
 #include "core/commands/given.h"
-#include "core/commands/tri.h"
 #include "core/commands/ineq.h"
-#include "core/commands/conic.h"
-#include "core/commands/piece.h"
-#include "core/commands/shapes.h"
-#include "core/commands/range.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -47,11 +43,12 @@
 
 /* "x = 1.1673, 2.5 (numeric)" */
 static ans_t *numeric_ans(char var, const double *r, int n) {
-    char text[NUMERIC_MAX * 18 + 32];
-    int i, len = 4;
+    char text[NUMERIC_MAX * 18 + 32], one[2];
+    const char *name = names_shown(var, one);
+    int i, len = (int)strlen(name) + 3;
 
-    text[0] = var;
-    strcpy(text + 1, " = ");
+    strcpy(text, name);
+    strcpy(text + len - 3, " = ");
     for(i = 0; i < n && len < (int)sizeof text - 32; i++) {
         if(i > 0) {
             strcpy(text + len, ", ");
@@ -64,6 +61,33 @@ static ans_t *numeric_ans(char var, const double *r, int n) {
     return ans_text(text, 0);
 }
 
+/* a fraction whose bottom is exactly 0, bottoms without letters get worked out (2-2) */
+static bool zero_bottom(pcas_ast_t *e) {
+    pcas_ast_t *c, *b;
+    double v;
+    bool zero = false;
+
+    if(e == NULL || e->type != NODE_OPERATOR)
+        return false;
+    if(isoptype(e, OP_DIV) && ast_ChildLength(e) == 2) {
+        b = ast_ChildGet(e, 1);
+        if(b->type == NODE_NUMBER)
+            zero = mp_rat_compare_zero(b->op.num) == 0;
+        else if(approx_double(b, &v) && v > -1e-9 && v < 1e-9) {
+            b = ast_Copy(b);
+            simplify(b, SIMP_ALL);
+            zero = b != NULL && b->type == NODE_NUMBER && mp_rat_compare_zero(b->op.num) == 0;
+            ast_Cleanup(b);
+        }
+        if(zero)
+            return true;
+    }
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        if(zero_bottom(c))
+            return true;
+    return false;
+}
+
 static void run_solve(char *src) {
     pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *e, *rhs;
     char shown, rel;
@@ -73,6 +97,7 @@ static void run_solve(char *src) {
     unsigned long ms;
     double num[NUMERIC_MAX];
     int n, i, found = 0;
+    bool letters;
 
     if(why != NULL) {
         push_message(why, 0);
@@ -83,6 +108,11 @@ static void run_solve(char *src) {
     if(rhs != NULL)
         e = ast_MakeBinary(OP_ADD, e, ast_MakeBinary(OP_MULT, ast_MakeInt(-1), rhs));
 
+    if(zero_bottom(e)) {
+        push_message("undefined, divides by 0", 0);
+        ast_Cleanup(e);
+        return;
+    }
     if(setting_angle == ANGLE_DEGREES)
         e = degrees_in(e);
     if(rel != 0) {
@@ -103,23 +133,34 @@ static void run_solve(char *src) {
     if(n == SOLVE_UNKNOWN && !pcas_cancelled && setting_angle != ANGLE_DEGREES) /* last resort, labelled */
         found = solve_numeric(e, var, num, NUMERIC_MAX);
     ms = (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC);
+    letters = n == SOLVE_UNKNOWN && e != NULL && has_other_letter(e, var); /*e is gone after an oom*/
     ast_Cleanup(e);
 
     if(pcas_cancelled)
         push_message(pcas_oom ? "no memory" : "break", ms);
+    else if(n == SOLVE_UNKNOWN && found >= NUMERIC_MAX) /* sqrt(x^2) = x is every x past 0, the first 8 aren't an answer */
+        push_message("8 or more roots", ms);
     else if(n == SOLVE_UNKNOWN && found > 0)
         push_ans(numeric_ans(shown, num, found), NULL, ms);
     else if(n == SOLVE_UNKNOWN)
-        push_message("no solution", ms);
+        push_message(letters ? "can't solve with letters in it" : "no solution", ms);
     else if(n == SOLVE_ALL)
         push_ans(ans_text("true", 0), NULL, ms);
     else if(n == 0)
         push_ans(ans_text("false", 0), NULL, ms);
     else {
+        for(i = 0; i < n; i++)
+            if(has_other_letter(roots[i], var)) { /*(b^2 - a^2)/(2b - 2a) shares a factor*/
+                cancel_fractions(roots[i]);
+                simplify(roots[i], SIMP_ALL);
+            }
         if(setting_angle == ANGLE_DEGREES)
             for(i = 0; i < n; i++)
                 degrees_out(roots[i]);
-        push_ans(solutions_ans(shown, roots, n), NULL, ms);
+        if(pcas_cancelled) /*the tidy above was cut off*/
+            push_message(pcas_oom ? "no memory" : "break", ms);
+        else
+            push_ans(solutions_ans(shown, roots, n), NULL, ms);
     }
 
     for(i = 0; i < n; i++)
@@ -145,7 +186,7 @@ static const char *asym_work(char *src) {
     }
     zero = ast_MakeInt(0);
     far = ast_MakeSymbol(SYM_INF);
-    x = ast_MakeSymbol((char)var);
+    x = ast_MakeSymbol((Symbol)var);
     st = work_prepare();
     steps_rule(steps_expr(st, ast_Copy(e)), "vertical: the bottom is 0");
     ok = ok && zero != NULL && far != NULL && x != NULL && steps_eq(st, ast_Copy(ast_ChildGet(e, 1)), ast_Copy(zero)) != NULL
@@ -217,18 +258,21 @@ static void run_asym(char *src) {
         ans_add(col, labelled_ans("vertical", solutions_ans(shown, a.vert, a.nvert)));
     if(ne > 0) /* one when both ends match, else the left then the right */
         ans_add(col, labelled_ans("horizontal", solutions_ans('y', ends, ne)));
-    if(a.slant != NULL)
-        ans_add(col, labelled_ans("slant", solutions_ans('y', &a.slant, 1)));
+    if(a.slant != NULL) {
+        pcas_ast_t *slants[2] = { a.slant, a.slant2 };
+
+        ans_add(col, labelled_ans(a.slant2 != NULL ? "slants" : "slant", solutions_ans('y', slants, a.slant2 != NULL ? 2 : 1)));
+    }
     push_ans(col, NULL, ms);
     asym_free(&a);
 }
 
 /* x >= 2, one side of a domain() answer. rel is one character, the font has >= and <= */
 static ans_t *bound_ans(char var, char rel, pcas_ast_t *v) {
-    char name[2] = { var, '\0' }, op[2] = { rel, '\0' };
+    char one[2], op[2] = { rel, '\0' };
     ans_t *row = ans_row(0);
 
-    ans_add(row, ans_text(name, 0));
+    ans_add(row, ans_text(names_shown(var, one), 0));
     ans_add(row, ans_space(1));
     ans_add(row, ans_text(op, 0));
     ans_add(row, ans_space(1));
@@ -292,7 +336,7 @@ static void run_domain(char *src) {
     Symbol var;
     clock_t start;
     unsigned long ms;
-    bool ok;
+    bool ok, letters;
     ans_t *col;
     const char *why;
 
@@ -304,6 +348,18 @@ static void run_domain(char *src) {
     start = clock();
     ok = domain(e, var, &d);
     ms = (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC);
+    if(ok && !d.empty && d.partial && d.lower == NULL && d.upper == NULL && d.nholes == 0 && !pcas_cancelled) { /* ln(x^2 - 1) is two rays, domain() only holds one interval */
+        const char *fail = NULL;
+
+        col = ineq_domain_ans(e, var, shown, &fail);
+        if(col != NULL) {
+            ast_Cleanup(e);
+            domain_free(&d);
+            push_ans(col, fail, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+            return;
+        }
+    }
+    letters = e != NULL && has_other_letter(e, var); /*e is gone after an oom*/
     ast_Cleanup(e);
 
     if(pcas_cancelled) {
@@ -326,7 +382,7 @@ static void run_domain(char *src) {
     if(d.lower == NULL && d.upper == NULL && d.nholes == 0) {
         /* "all reals (and maybe more)" would be a lie the other way round */
         if(d.partial)
-            push_message("no solution", ms);
+            push_message(letters ? "can't solve with letters in it" : "no solution", ms);
         else
             push_ans(ans_text("all reals", 0), NULL, ms);
         return;
@@ -336,12 +392,14 @@ static void run_domain(char *src) {
     if(d.lower != NULL && d.upper != NULL && ast_Compare(d.lower, d.upper)) {
         /* sqrt(x-2)+sqrt(2-x), one point. open on either side and domain() already said empty */
         ans_add(col, bound_ans(shown, '=', d.lower));
+    } else if(d.lower != NULL && d.upper != NULL) {
+        ans_add(col, ineq_row(shown, d.lower, !d.lower_open, d.upper, !d.upper_open)); /* 1 < x < 5 on one row */
     } else {
         if(d.lower != NULL)
             ans_add(col, bound_ans(shown, d.lower_open ? '>' : CH_GE, d.lower));
+        if(d.upper != NULL)
+            ans_add(col, bound_ans(shown, d.upper_open ? '<' : CH_LE, d.upper));
     }
-    if(d.upper != NULL && !(d.lower != NULL && ast_Compare(d.lower, d.upper)))
-        ans_add(col, bound_ans(shown, d.upper_open ? '<' : CH_LE, d.upper));
     if(d.nholes > 0)
         ans_add(col, labelled_ans("except", solutions_ans(shown, d.holes, d.nholes)));
     if(d.partial)
@@ -405,13 +463,44 @@ static void run_truth(char *src) {
     push_ans(col, NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
 }
 
+/* two equations where one gives a letter in closed form: put it in the other and solve that numerically, e^x = y and y = x + 2. found sets go in nv as the values of vars[0] and vars[1] */
+static int system_numeric(pcas_ast_t **eqs, const Symbol *vars, double nv[][2], int max) {
+    int v, i, j, n, found = 0;
+
+    for(i = 0; i < 2 && found == 0; i++) {
+        for(v = 0; v < 2 && found == 0; v++) {
+            pcas_ast_t *roots[SOLVE_MAX] = { NULL }, *sv = ast_MakeSymbol(vars[v]), *sw = ast_MakeSymbol(vars[1 - v]), *e = ast_Copy(eqs[1 - i]);
+            double wv[NUMERIC_MAX], xv;
+
+            n = sv != NULL && sw != NULL && e != NULL ? solve_ex(eqs[i], vars[v], roots, false) : SOLVE_UNKNOWN;
+            if(n == 1 && !has_symbol(roots[0], vars[v]) && has_symbol(roots[0], vars[1 - v])) {
+                substitute(e, sv, roots[0]);
+                n = solve_numeric(e, vars[1 - v], wv, max < NUMERIC_MAX ? max : NUMERIC_MAX);
+                for(j = 0; j < n && found < max; j++)
+                    if(number_at(roots[0], sw, wv[j], &xv)) {
+                        nv[found][v] = xv;
+                        nv[found][1 - v] = wv[j];
+                        found++;
+                    }
+            }
+            for(j = 0; j < SOLVE_MAX; j++)
+                ast_Cleanup(roots[j]);
+            ast_Cleanup(sv);
+            ast_Cleanup(sw);
+            ast_Cleanup(e);
+        }
+    }
+    return found;
+}
+
 static void run_system(char *src) {
     pcas_ast_t *eqs[SYSTEM_MAX] = { NULL }, *out[SYSTEM_SETS][SYSTEM_MAX] = { { NULL } };
     char shown[SYSTEM_MAX];
     Symbol vars[SYSTEM_MAX];
     clock_t start;
     unsigned long ms;
-    int n = 0, i, k, got;
+    int n = 0, i, k, got, found = 0;
+    double nv[NUMERIC_MAX][2];
     ans_t *row, *col;
     const char *why = read_system(src, eqs, vars, shown, &n);
 
@@ -422,13 +511,43 @@ static void run_system(char *src) {
 
     start = clock();
     got = solve_system(eqs, n, vars, out);
+    if(got == SOLVE_UNKNOWN && n == 2 && !pcas_cancelled && setting_angle != ANGLE_DEGREES) /* last resort, labelled */
+        found = system_numeric(eqs, vars, nv, NUMERIC_MAX);
     ms = (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC);
     for(i = 0; i < n; i++)
         ast_Cleanup(eqs[i]);
+    for(k = 0; k < got && !pcas_cancelled; k++) /* (4a - 2b)/6 shares a 2 */
+        for(i = 0; i < n; i++)
+            if(out[k][i] != NULL && has_other_letter(out[k][i], vars[i])) {
+                cancel_fractions(out[k][i]);
+                simplify(out[k][i], SIMP_ALL);
+            }
 
     if(pcas_cancelled)
         push_message(pcas_oom ? "no memory" : "break", ms);
-    else if(got == SOLVE_UNKNOWN)
+    else if(got == SOLVE_UNKNOWN && found > 0) {
+        col = ans_col(0);
+        for(k = 0; k < found; k++) {
+            char text[96], one[2]; /* 2 names of 8, 2 numbers of up to 23, 18 of glue */
+            int len = 0;
+
+            for(i = 0; i < 2; i++) {
+                strcpy(text + len, names_shown(shown[i], one));
+                len += (int)strlen(text + len);
+                strcpy(text + len, " = ");
+                len += 3;
+                num_text(nv[k][i], 6, text + len);
+                len += (int)strlen(text + len);
+                if(i == 0) {
+                    strcpy(text + len, ", ");
+                    len += 2;
+                }
+            }
+            strcpy(text + len, " (numeric)");
+            ans_add(col, ans_text(text, 0));
+        }
+        push_ans(col, NULL, ms);
+    } else if(got == SOLVE_UNKNOWN)
         push_message("no solution", ms);
     else if(got == SOLVE_ALL)
         push_message("system: same equation", ms);
@@ -477,15 +596,15 @@ static char *calls_forms(char *src) {
 static const char *bare_usage(const char *cmd) {
     static const struct { const char *name, *usage; } table[] = {
         { "expand", "expand(f)" }, { "factor", "factor(f), a whole number gives primes" }, { "eval", "eval(f)" },
-        { "asym", "asym(f [,x])" }, { "domain", "domain(f [,x])" }, { "range", "range(f [,x])" },
-        { "slope", "slope((x1,y1),(x2,y2))" }, { "dist", "dist((x1,y1),(x2,y2))" },
-        { "mid", "mid((x1,y1),(x2,y2))" }, { "par", "par(m, (x1,y1))" },
-        { "perp", "perp(m, (x1,y1))" }, { "fromroots", "fromroots(r1, r2, ... [,x])" },
-        { "inverse", "inverse(f [,x])" }, { "discriminant", "discriminant(f [,x])" }, { "parabola", "parabola(r1, r2, vy)" }, { "apart", "apart(f [,x])" }, { "divide", "divide(p, q [,x])" }, { "amplitude", "amplitude(f [,x])" },
-        { "circle", "circle(r)" }, { "square", "square(s)" }, { "sphere", "sphere(r)" }, { "cube", "cube(s)" }, { "polygon", "polygon(n)" },
-        { "critical", "critical(f [,x])" }, { "extrema", "extrema(f [,x])" }, { "inflect", "inflect(f [,x])" }, { "increasing", "increasing(f [,x])" },
-        { "sum", "sum(f, a<=k<=b)" }, { "product", "product(f, a<=k<=b)" },
-        { "radius", "radius(f, k, x [,from])" }, { "piecewise", "piecewise(f1, c1, f2, c2, ... [,x=v])" },
+        { "asym", "asym(f [,x])" }, { "domain", "domain(f [,x])" }, IF_RANGE({ "range", "range(f [,x])" },)
+        IF_SLOPE({ "slope", "slope((x1,y1),(x2,y2))" },) IF_DIST({ "dist", "dist((x1,y1),(x2,y2))" },)
+        IF_MID({ "mid", "mid((x1,y1),(x2,y2))" },) IF_PAR({ "par", "par(m, (x1,y1))" },)
+        IF_PERP({ "perp", "perp(m, (x1,y1))" },) IF_FROMROOTS({ "fromroots", "fromroots(r1, r2, ... [,x])" },)
+        IF_INVERSE({ "inverse", "inverse(f [,x])" },) IF_DISCRIMINANT({ "discriminant", "discriminant(f [,x])" },) IF_PARABOLA({ "parabola", "parabola(r1, r2, vy)" },) IF_APART({ "apart", "apart(f [,x])" },) IF_DIVIDE({ "divide", "divide(p, q [,x])" },) IF_AMPLITUDE({ "amplitude", "amplitude(f [,x])" },)
+        IF_CIRCLE({ "circle", "circle(r)" },) IF_SQUARE({ "square", "square(s)" },) IF_SPHERE({ "sphere", "sphere(r)" },) IF_CUBE({ "cube", "cube(s)" },) IF_POLYGON({ "polygon", "polygon(n)" },)
+        IF_CRITICAL({ "critical", "critical(f [,x])" },) IF_EXTREMA({ "extrema", "extrema(f [,x])" },) IF_INFLECT({ "inflect", "inflect(f [,x])" },) IF_INCREASING({ "increasing", "increasing(f [,x])" },)
+        IF_SUM({ "sum", "sum(f, a<=k<=b)" },) IF_PRODUCT({ "product", "product(f, a<=k<=b)" },)
+        IF_RADIUS({ "radius", "radius(f, k, x [,from])" },) IF_PIECEWISE({ "piecewise", "piecewise(f1, c1, f2, c2, ... [,x=v])" },)
     };
     int i;
 
@@ -507,7 +626,7 @@ static bool has_equals(const char *s) {
 
 /* commands that let an = through: conics (the equation), piecewise (x=v and conditions), implicit, volume (y=c), and the ones that take x = a for a point */
 static bool takes_equals(const char *cmd) {
-    static const char *const names[] = { "ellipse", "hyperbola", "piecewise", "implicit", "volume", "tangent", "normal", "subst", "taylor", "linear", "newton", "continuous", "delta", "definition", "sum", "product", "initial", "given" };
+    static const char *const names[] = { IF_ELLIPSE("ellipse",) IF_HYPERBOLA("hyperbola",) IF_PIECEWISE("piecewise",) IF_IMPLICIT("implicit",) IF_VOLUME("volume",) IF_TANGENT("tangent",) IF_NORMAL("normal",) IF_SUBST("subst",) IF_TAYLOR("taylor",) IF_LINEAR("linear",) IF_NEWTON("newton",) IF_CONTINUOUS("continuous",) IF_DELTA("delta",) IF_DEFINITION("definition",) IF_SUM("sum",) IF_PRODUCT("product",) IF_INITIAL("initial",) IF_GIVEN("given",) };
     int i;
 
     for(i = 0; i < (int)(sizeof names / sizeof names[0]); i++)
@@ -534,6 +653,23 @@ static unsigned long run_key(const char *cmd, const char *src) {
     for(p = src; *p != '\0'; p++)
         h = ((h ^ (unsigned char)*p) * 16777619UL) & 0xffffffffUL;
     return h | 1; /* 0 means no key */
+}
+
+/* a /0 or /(0) in a command's text, the commands read their own arguments so zero_bottom never sees them */
+static bool literal_zero_bottom(const char *src) {
+    const char *p, *q;
+
+    for(p = strchr(src, '/'); p != NULL; p = strchr(p + 1, '/')) {
+        if(p[1] == '(') {
+            if(p[2] == '0' && p[3] == ')')
+                return true;
+            continue;
+        }
+        q = p + 1;
+        if(q[0] == '0' && !isdigit((unsigned char)q[1]) && q[1] != '.' && q[1] != '!')
+            return true;
+    }
+    return false;
 }
 
 /* parse what's in line, run the command or a simplify with the form on top, push
@@ -569,6 +705,21 @@ static bool run_one(editor_t *line, editor_t *shown) {
             push_message("stored", 0);
             if(!names_save())
                 core.status = "stored, not saved";
+            return true;
+        }
+    }
+
+    /* var(rate) declares a variable */
+    {
+        bool handled;
+        const char *err = names_declare_line(line->root, &handled);
+
+        if(handled) {
+            if(err != NULL) {
+                core.status = err;
+                return false;
+            }
+            push_message("variable", 0);
             return true;
         }
     }
@@ -640,6 +791,12 @@ static bool run_one(editor_t *line, editor_t *shown) {
         return true;
     }
 
+    if(cmd != NULL && literal_zero_bottom(src)) {
+        free(src);
+        push_message("undefined, divides by 0", 0);
+        return true;
+    }
+
     /* roots(p, x) is solve(p = 0, x), which is what solve does without an = anyway */
     if(cmd != NULL && (strcmp(cmd, "solve") == 0 || strcmp(cmd, "roots") == 0)) {
         run_solve(src);
@@ -671,9 +828,7 @@ static bool run_one(editor_t *line, editor_t *shown) {
         core.status = "no = here";
         return false;
     }
-    if(geom_run(cmd, src) || polyfn_run(cmd, src) || tri_run(cmd, src)
-       || conic_run(cmd, src) || piece_run(cmd, src) || shapes_run(cmd, src)
-       || range_run(cmd, src) || calc1_run(cmd, src) || applied_run(cmd, src) || series_run(cmd, src) || given_run(cmd, src)) {
+    if(commands_run(cmd, src)) {
         free(src);
         return true;
     }
@@ -688,6 +843,11 @@ static bool run_one(editor_t *line, editor_t *shown) {
     if(setting_angle == ANGLE_DEGREES)
         e = degrees_in(e);
 
+    if(zero_bottom(e)) {
+        push_message("undefined, divides by 0", 0);
+        ast_Cleanup(e);
+        return true;
+    }
     start = clock();
     indefinite = isoptype(e, OP_INTEGRAL) && ast_ChildLength(e) == 2;
 
@@ -711,6 +871,11 @@ static bool run_one(editor_t *line, editor_t *shown) {
     }
     if(!primes)
         simplify_canonical_form(e, form_canon());
+    if(!pcas_cancelled && zero_bottom(e)) { /* deriv(1/x,x,0) */
+        push_message("undefined, divides by 0", 0);
+        ast_Cleanup(e);
+        return true;
+    }
     if(setting_angle == ANGLE_DEGREES)
         degrees_out(e);
     if(indefinite && !pcas_cancelled && !has_operator(e, OP_INTEGRAL)) /* an antiderivative, + C last as written */
@@ -723,11 +888,7 @@ static bool run_one(editor_t *line, editor_t *shown) {
 
     /* no antiderivative: the number, labelled (not in degrees, the trig inside is in radians there) */
     if(!pcas_cancelled && setting_angle != ANGLE_DEGREES && integral_numeric(e, &number)) {
-        char text[40];
-
-        num_text(number, 7, text);
-        strcat(text, " (numeric)");
-        push_ans(ans_text(text, 0), NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
+        push_ans(numeric_value_ans(number), NULL, (unsigned long)((clock() - start) * 1000 / CLOCKS_PER_SEC));
         ast_Cleanup(e);
         return true;
     }
@@ -851,21 +1012,19 @@ void show_steps(void) {
         core.status = work_open_expr(strcmp(cmd, "expand") == 0 ? 'e' : 'f', e);
         return;
     }
-    if(cmd != NULL && (strcmp(cmd, "tangent") == 0 || strcmp(cmd, "critical") == 0 || strcmp(cmd, "extrema") == 0
-                       || strcmp(cmd, "inflect") == 0 || strcmp(cmd, "implicit") == 0 || strcmp(cmd, "normal") == 0
-                       || strcmp(cmd, "taylor") == 0 || strcmp(cmd, "increasing") == 0 || strcmp(cmd, "subst") == 0)) {
+    if(cmd != NULL && calc1_has(cmd)) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? calc1_work(cmd, src) : "no steps";
         free(src);
         return;
     }
-    if(cmd != NULL && (strcmp(cmd, "sum") == 0 || strcmp(cmd, "product") == 0 || strcmp(cmd, "radius") == 0)) {
+    if(cmd != NULL && series_has(cmd)) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? series_work(cmd, src) : "no steps";
         free(src);
         return;
     }
-    if(cmd != NULL && (strcmp(cmd, "divide") == 0 || strcmp(cmd, "apart") == 0 || strcmp(cmd, "inverse") == 0 || strcmp(cmd, "fromroots") == 0)) {
+    if(cmd != NULL && polyfn_has(cmd)) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? polyfn_work(cmd, src) : "no steps";
         free(src);
@@ -883,12 +1042,14 @@ void show_steps(void) {
         free(src);
         return;
     }
+#ifndef FLX_NO_GIVEN
     if(cmd != NULL && strcmp(cmd, "given") == 0) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? given_work(cmd, src) : "no steps";
         free(src);
         return;
     }
+#endif
     if(applied_has(cmd)) {
         src = ed_command_arg(&core.view);
         core.status = src != NULL ? applied_work(cmd, src) : "no steps";

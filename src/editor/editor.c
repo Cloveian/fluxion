@@ -1,4 +1,5 @@
 #include "editor.h"
+#include "engine/flx_features.h"
 #include "render/draw.h"
 #include "render/ast_boxes.h"
 
@@ -1873,14 +1874,14 @@ char *ed_row_to_engine(const ed_row_t *r) {
     return fn_powers(o.s);
 }
 
-static const char *const commands[] = { "expand", "factor", "eval", "solve", "asym", "domain", "range", "system",
-                                        "slope", "dist", "mid", "par", "perp", "roots", "fromroots", "inverse", "discriminant", "parabola",
-                                        "triangle", "amplitude", "pand", "por",
-                                        "ellipse", "hyperbola", "piecewise",
-                                        "circle", "rect", "square", "trap", "sphere", "cyl", "cone", "cube",
-                                        "box", "polygon",
-                                        "tangent", "normal", "critical", "extrema", "inflect", "implicit", "increasing", "taylor", "apart", "divide", "sum", "product", "radius",
-                                        "average", "area", "mvt", "continuous", "volume", "absolute", "initial", "riemann", "linear", "newton", "definition", "delta", "arclength", "surface", "toint", "tosum", "subst", "given" };
+static const char *const commands[] = { "expand", "factor", "eval", "solve", "asym", "domain", IF_RANGE("range",) "system",
+                                        IF_SLOPE("slope",) IF_DIST("dist",) IF_MID("mid",) IF_PAR("par",) IF_PERP("perp",) "roots", IF_FROMROOTS("fromroots",) IF_INVERSE("inverse",) IF_DISCRIMINANT("discriminant",) IF_PARABOLA("parabola",)
+                                        IF_TRIANGLE("triangle",) IF_AMPLITUDE("amplitude",) IF_PAND("pand",) IF_POR("por",)
+                                        IF_ELLIPSE("ellipse",) IF_HYPERBOLA("hyperbola",) IF_PIECEWISE("piecewise",)
+                                        IF_CIRCLE("circle",) IF_RECT("rect",) IF_SQUARE("square",) IF_TRAP("trap",) IF_SPHERE("sphere",) IF_CYL("cyl",) IF_CONE("cone",) IF_CUBE("cube",)
+                                        IF_BOX("box",) IF_POLYGON("polygon",)
+                                        IF_TANGENT("tangent",) IF_NORMAL("normal",) IF_CRITICAL("critical",) IF_EXTREMA("extrema",) IF_INFLECT("inflect",) IF_IMPLICIT("implicit",) IF_INCREASING("increasing",) IF_TAYLOR("taylor",) IF_APART("apart",) IF_DIVIDE("divide",) IF_SUM("sum",) IF_PRODUCT("product",) IF_RADIUS("radius",)
+                                        IF_AVERAGE("average",) IF_AREA("area",) IF_MVT("mvt",) IF_CONTINUOUS("continuous",) IF_VOLUME("volume",) IF_ABSOLUTE("absolute",) IF_INITIAL("initial",) IF_RIEMANN("riemann",) IF_LINEAR("linear",) IF_NEWTON("newton",) IF_DEFINITION("definition",) IF_DELTA("delta",) IF_ARCLENGTH("arclength",) IF_SURFACE("surface",) IF_TOINT("toint",) IF_TOSUM("tosum",) IF_SUBST("subst",) IF_GIVEN("given",) };
 
 const char *ed_command(const editor_t *ed) {
     const ed_node_t *n;
@@ -2422,6 +2423,22 @@ int ed_row_definition(const ed_row_t *r, char *name, int max, char *param) {
         return -1;
     *param = (char)(r->items[at + 1]->ch | 0x20);
     return at + 4;
+}
+
+int ed_row_call(const ed_row_t *r, const char *fn, char *arg, int max) {
+    int fl = (int)strlen(fn), n, at;
+    char word[16];
+
+    if(fl >= (int)sizeof word || letter_run(r, 0, word, fl + 1) < fl || strncmp(word, fn, (size_t)fl) != 0)
+        return -1;
+    at = fl;
+    if(at + 2 > r->len || !(r->items[at]->kind == ED_CHAR && r->items[at]->ch == '('))
+        return -1;
+    n = letter_run(r, at + 1, arg, max);
+    if(n == 0 || at + 1 + n + 1 != r->len || !(r->items[r->len - 1]->kind == ED_CHAR && r->items[r->len - 1]->ch == ')'))
+        return -1;
+    arg[n] = '\0';
+    return n;
 }
 
 bool ed_row_reaches(const ed_row_t *r, const ed_row_t *target) {

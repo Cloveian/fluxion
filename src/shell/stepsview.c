@@ -1,3 +1,5 @@
+#ifndef FLX_NO_STEPS
+
 #include "stepsview.h"
 
 #ifdef SCREEN_RESIZABLE
@@ -90,5 +92,7 @@ void stepsview_check(void) {
             return;
     close_steps();
 }
+
+#endif
 
 #endif

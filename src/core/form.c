@@ -110,9 +110,13 @@ void form_apply(pcas_ast_t *e) {
         if(x == NULL)
             return;
         comdenom(x, true);
+        if(isoptype(x, OP_DIV) && cancel_fractions(x)) /* (x^2 + 3x + 2)/(x + 1) shares a factor, x + 2 */
+            simplify(x, SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);
         if(isoptype(x, OP_DIV)) {
             expand(ast_ChildGet(x, 0), EXP_ALL);
             simplify(ast_ChildGet(x, 0), SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS);
+            if(has_operator(ast_ChildGet(x, 0), OP_COS) || has_operator(ast_ChildGet(x, 0), OP_COSH)) /*cos^2 + sin^2 over cos^2 is 1 over cos^2*/
+                simplify(ast_ChildGet(x, 0), SIMP_BASIC | SIMP_EVAL | SIMP_LIKE_TERMS | SIMP_ID_TRIG | SIMP_ID_HYPERBOLIC);
         }
         if(!pcas_cancelled && (steps_size(x) <= steps_size(e) || !has_root(x)))
             replace_node(e, x);

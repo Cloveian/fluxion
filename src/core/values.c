@@ -1,8 +1,12 @@
 #include "values.h"
 #include "form.h"
+#include "names.h"
+#include "numval.h"
 
 #include "engine/ast.h"
 #include "engine/cas/cas.h"
+
+#include <string.h>
 
 /* put the plain number first in a root's sum (or the top of its fraction) so
    (-3 - 2sqrt(6))/5, (-3 + 2sqrt(6))/5 read as a pair. the layout keeps the
@@ -42,6 +46,15 @@ static int radicals(pcas_ast_t *e) {
     for(c = e->op.operator.base; c != NULL; c = c->next)
         n += radicals(c);
     return n;
+}
+
+/* 7 digits, for an integral with no antiderivative */
+ans_t *numeric_value_ans(double v) {
+    char text[40];
+
+    num_text(v, 7, text);
+    strcat(text, " (numeric)");
+    return ans_text(text, 0);
 }
 
 /* one answer value, over one denominator, number first. the trig families stay
@@ -92,10 +105,10 @@ ans_t *values_ans(pcas_ast_t **v, int n) {
 
 /* x = -5, 6 */
 ans_t *solutions_ans(char var, pcas_ast_t **roots, int n) {
-    char name[2] = { var, '\0' };
+    char one[2];
     ans_t *row = ans_row(0);
 
-    ans_add(row, ans_text(name, 0));
+    ans_add(row, ans_text(names_shown(var, one), 0));
     ans_add(row, ans_space(1));
     ans_add(row, ans_text("=", 0));
     ans_add(row, ans_space(1));

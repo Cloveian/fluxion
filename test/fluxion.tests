@@ -34,7 +34,14 @@ factor; X^3/6_X/6; X(X_1)(X+1)/6
 
 #Degree 4 and up, and the root search limit (lowest and highest coefficient up to 1000000)
 factor; X^4_5X^2+4; (X_1)(X+1)(X_2)(X+2)
-factor; X^10_1; (X_1)(X+1)(X^8+X^6+X^4+X^2+1)
+#only cyclotomic
+factor; X^10_1; (X_1)(X+1)(X^4+X^3+X^2+X+1)(X^4_X^3+X^2_X+1)
+factor; X^24_1; (X_1)(X+1)(X^2+X+1)(X^2+1)(X^2_X+1)(X^4+1)(X^4_X^2+1)(X^8_X^4+1)
+factor; X^8+X^4+1; (X^2+X+1)(X^2_X+1)(X^4_X^2+1)
+factor; X^12+X^6+1; (X^6+X^3+1)(X^6_X^3+1)
+factor; X^4+1; X^4+1
+factor; (X^2+X+1)^2*(X^2_X+1); (X^2+X+1)^2(X^2_X+1)
+#the rest of the degree 4 and up rows
 factor; X^33+X^32; X^32(X+1)
 factor; 1000000X^2_1; (1000X_1)(1000X+1)
 factor; X^2_1000001; X^2_1000001
@@ -107,6 +114,20 @@ factor; X^2+XY_X_Y; (X_1)(X+Y)
 factor; YX^2_Y+ZX^2_Z; (X_1)(X+1)(Y+Z)
 factor; AX_AY_BX+BY; (B_A)(Y_X)
 factor; AB+AC+BD+CD; (A+D)(B+C)
+#two letters, every term the same degree: P(t,1) factored with the second letter put back
+factor; X^2+3XY+2Y^2; (X+Y)(X+2Y)
+factor; A^2_5AB+6B^2; (A_2B)(A_3B)
+factor; X^3_XY^2; X(X_Y)(X+Y)
+factor; 12X^2_7XY+Y^2; (3X_Y)(4X_Y)
+factor; X^2+Y^2; X^2+Y^2
+factor; X^3_3X^2Y+3XY^2_Y^3; (X_Y)^3
+factor; X^2Y_Y^3; Y(X_Y)(X+Y)
+#a square minus a square that isn't a pair of letters: monic in one letter, b^2 - 4c an exact square
+factor; X^2+2XY+Y^2_A^2; (-A+X+Y)(A+X+Y)
+factor; X^2_Y^2_2Y_1; (X_Y_1)(X+Y+1)
+factor; A^2+2AB+B^2_C^2; (A+B_C)(A+B+C)
+factor; X^2_6X+9_Y^2; (X_Y_3)(X+Y_3)
+factor; X^2+AX+B; X(A+X)+B
 factor; XYZ+XZ+YZ+Z; Z(X+1)(Y+1)
 factor; 2XY+2X+2Y+2; 2(X+1)(Y+1)
 factor; Y(X^2_1)+Y; YX^2
@@ -175,13 +196,19 @@ simplify; ln(-2+2i); ln(8)/2+(3ipi)/4
 simplify; ln(-2_2i); ln(8)/2_(3ipi)/4
 gcd; 2^(3/2); -2; 2
 gcd; X^(5/2); X; X
+#gcd and lcm of polynomials through their factors, a part that may still split (two letters, not linear) stays as typed
+simplify; gcd(X^2_1,X^2_2X+1); X_1
+simplify; lcm(6X+6,4X+4); 12X+12
+simplify; gcd(AX+AB,X+B); B+X
+simplify; gcd(XY,X^2); X
+simplify; gcd(X^2+XY+Y^2,X^2+XY+Y^2); gcd(X^2+XY+Y^2,X^2+XY+Y^2)
 simplify; atan(1+sqrt(2)); (3pi)/8
 simplify; atan(1_sqrt(2)); (-pi)/8
 simplify; atan(-1+sqrt(2)); pi/8
 simplify; atan(-1_sqrt(2)); (-3pi)/8
 #a = 0 and b < 0 too
 simplify; ln(-3i); ln(9)/2_(ipi)/2
-simplify; (-i)^(1/2); 2^(1/2)/2_(i2^(1/2))/2
+simplify; (-i)^(1/2); 1/2^(1/2)_i/2^(1/2)
 csolve; sin(iX)=1/2; X; (-ipi)/6_2ipiN,-2piNi+(5pi)/(6i)
 
 #abs of a product or fraction, numbers out as their size and i as 1, letters stay in
@@ -290,13 +317,17 @@ solve; AX+BX=C; X; C/(A+B)
 solve; XY=1; X; 1/Y
 solve; X+Y=0; X; -Y
 solve; -X+Y=0; X; Y
-solve; 2X+Y=1; X; (1_Y)/2
+solve; 2X+Y=1; X; -1/2*(-1+Y)
 solve; sqrt(2)X=2; X; sqrt(2)
 
 #Every value, or none
 solve; X+1=X+1; X; true
 solve; X+1=X+2; X; false
 solve; 0=0; X; true
+#trig identities are every x, not the one family a substitution turns them into
+solve; sin(X)^2+cos(X)^2=1; X; true
+solve; cos(X)^2_sin(X)^2=cos(2X); X; true
+solve; sin(X)=cos(pi/2_X); X; true
 solve; 1=2; X; false
 solve; X^2=X^2+1; X; false
 solve; X/X=1; X; true
@@ -386,6 +417,8 @@ asym; 1/sin(X); X; holes - | vert piN | horiz - | slant -
 domain; sqrt(X_2); X; lower 2 | upper - | holes -
 domain; 1/(X_1); X; lower - | upper - | holes 1
 domain; ln(X); X; lower 0o | upper - | holes -
+domain; sqrt(1+e^X); X; lower - | upper - | holes -
+domain; ln(2+sin(X)); X; lower - | upper - | holes -
 domain; sqrt(4_X)/(X+1); X; lower - | upper 4 | holes -1
 domain; X^2+1; X; lower - | upper - | holes -
 domain; 1/(X^2_4); X; lower - | upper - | holes -2,2
@@ -438,10 +471,10 @@ system; X=Y^1000000,Y=2; XY; 2^1000000,2
 system; X^2+Y^2=1,X=1+1/10000000; XY; false
 system; X^2+Y^2=1,X=1; XY; 1,0
 #a real pair got dropped here, 998^2 stayed a power so its like terms never met and the float check said no
-system; X^2=Y^2+3,XY+1000Y^2=998; XY; -2,1 | (-1999*111111^(1/2))/333333,-998/(3*111111^(1/2)) | (1999*111111^(1/2))/333333,998/(3*111111^(1/2)) | 2,-1
+system; X^2=Y^2+3,XY+1000Y^2=998; XY; -2,1 | -1999/(3*111111^(1/2)),-998/(3*111111^(1/2)) | 1999/(3*111111^(1/2)),998/(3*111111^(1/2)) | 2,-1
 system; X^2=Y^3,X^3+1000000=999992; XY; -2,2^(2/3)
 system; X=5*2^A,Y=X; XY; 5*2^A,5*2^A
-system; X^2=Y^2_9999,XY+10000Y^2=100000100; XY; (-10100*110011^(1/2))/(330033*101^(1/2)),(9901*101^(1/2))/(3*110011^(1/2)) | -1,-100 | 1,100 | (10100*110011^(1/2))/(330033*101^(1/2)),(-9901*101^(1/2))/(3*110011^(1/2))
+system; X^2=Y^2_9999,XY+10000Y^2=100000100; XY; (-100*101^(1/2))/(3*110011^(1/2)),(9901*101^(1/2))/(3*110011^(1/2)) | -1,-100 | 1,100 | (100*101^(1/2))/(3*110011^(1/2)),(-9901*101^(1/2))/(3*110011^(1/2))
 system; X^2=Y^2_99999999/100000000,XY+Y^2=9999/10000; XY; -1/10000,1 | 1/10000,-1
 #pairs with a sqrt of a negative in them aren't real ones, x^2+y^2=1 with x^2+2y^2=9 is x^2 = -7
 system; X^2+Y^2=1,X^2+2Y^2=9; XY; false
@@ -537,6 +570,7 @@ simplify; sqrt(2^40); 1048576
 simplify; (5/13)/(5/12); 12/13
 expand; (Y+7)^3; Y^3+21Y^2+147Y+343
 expand; (X+1)^8; X^8+8X^7+28X^6+56X^5+70X^4+56X^3+28X^2+8X+1
+expand; X*(1+X^2)^(-2); X/(1+X^4+2X^2)
 simplify; (X^2_Y^2)_(6X^2+4XY_Y^2); -5X^2_4XY
 simplify; sqrt(9)+sqrt(-16); 3+4i
 simplify; 7+14(25_1); 343
@@ -549,6 +583,9 @@ cancel; (X^3+X^2_8X_12)/(X_3); (X+2)^2
 cancel; (X^3+X^2_8X_12)/(X+2); (X+2)(X_3)
 cancel; (X^3+X^2_8X_12)/(X+2)^2; X_3
 cancel; (X^2_1)/(X_1); X+1
+cancel; (X^2+3XY+2Y^2)/(X+Y); X+2Y
+cancel; (X^3_XY^2)/(X^2_XY); X+Y
+cancel; (A^2_5AB+6B^2)/(A_2B); A_3B
 cancel; (4X^2_1)/(2X_1); 2X+1
 cancel; (X^2+2X+1)/(X+1); X+1
 cancel; (X^3_X)/(X^2_1); X
@@ -604,7 +641,7 @@ cancel; ((X^2_1)/(X+3))/((X_1)/(X+3)); X+1
 cancel; ((X^2_1)/2)/((X_1)/4); 2X+2
 cancel; (X/(X+1))/(X^2/(X^2_1)); 1_1/X
 cancel; (3(1_X)(X_1))/(4(X/2_1/2)); 3/2_(3X)/2
-cancel; (X(X/(X+1))(X/2_1/2))/((X_1)/X); X^3/(2X+2)
+cancel; (X(X/(X+1))(X/2_1/2))/((X_1)/X); X^3/(2(1+X))
 comdenom; (1/X+1/Y)/(1/X_1/Y); (X+Y)/(Y_X)
 
 #One fraction over a common denominator (a form). comdenomf = top and bottom factored. ACT Q26
@@ -680,6 +717,27 @@ simplify; 3cos(3pi); -3
 simplify; cos(3pi)+1; 0
 simplify; sin(5pi/2)+X; X+1
 simplify; cos(5pi)X; -X
+
+#a quarter turn next to a letter swaps sin and cos
+simplify; sin(X+pi/2); cos(X)
+simplify; cos(pi_X); -cos(X)
+simplify; sin(X+pi); -sin(X)
+simplify; cos(X+3pi/2); sin(X)
+simplify; tan(X+pi/2); -cot(X)
+simplify; sin(2X+pi/2); cos(2X)
+
+#15 and 75 degrees, the odd multiples of pi/12 (checked against python for p = -47 to 47)
+decimal; sin(pi/12); 0.258819
+decimal; cos(pi/12); 0.965926
+decimal; sin(5pi/12); 0.965926
+decimal; cos(11pi/12); -0.965926
+decimal; sin(-pi/12); -0.258819
+decimal; cos(25pi/12); 0.965926
+simplify; tan(pi/12); 2_sqrt(3)
+simplify; tan(5pi/12); 2+sqrt(3)
+simplify; tan(7pi/12); -2_sqrt(3)
+simplify; tan(-pi/12); sqrt(3)_2
+simplify; sin(pi/12)^2+cos(pi/12)^2; 1
 simplify; tan(5pi/4)+X; X+1
 simplify; cos(9pi/4)+X; X+sqrt(2)/2
 
@@ -752,10 +810,13 @@ decimal; 1.5[E]-3; 0.0015
 simplify; 1/(2X)+1/X^2; 1/(2X)+1/X^2
 simplify; 1/(2X)+1/(3X^2); 1/(2X)+1/(3X^2)
 comdenom; 1/(4X)+1/(6X^2); (3X+2)/(12X^2)
+
+#expand and an identity undid each other, every pass said changed. hung, the repeated end tree stops it
+simplify; (3/X_Y/2)^(X^2_sqrt(-1/2)); ((-Y)/2+3/X)^(X^2_(i)/2^(1/2))
 #a number's power in a bottom, 20000^2 from factoring. segfaulted, then lost a term
 comdenom; 1/(2*20000^2)+1/X; (X+800000000)/(800000000X)
 comdenom; 1/(6*20000^2)+1/(4X); (X+600000000)/(2400000000X)
-comdenom; 1/11+1/11^65; (11^65+11)/11^66
+comdenom; 1/11+1/11^65; 4457915684525902395869512133369841539490161434991526715513934826242/49037072529784926354564633467068256934391775784906793870653283088651
 comdenom; 1/(2*11^2)+1/11; 23/242
 solve; X^2_3X+1=0; X; 3/2_sqrt(5)/2,3/2+sqrt(5)/2
 solve; X^2_X_1=0; X; 1/2_sqrt(5)/2,1/2+sqrt(5)/2
@@ -832,6 +893,9 @@ solve; tanh(X)=1/2; X; atanh(1/2)
 solve; sin(X)=1/2; X; pi/6+2piN,2piN+(5pi)/6
 solve; cos(X)=0; X; pi/2+piN
 solve; tan(X)=1; X; pi/4+piN
+solve; cot(X)=0; X; pi/2+piN
+solve; cot(X)=1; X; pi/4+piN
+solve; cot(2X)=0; X; pi/4+(piN)/2
 solve; cos(2X)=1/2; X; pi/6+Npi,(-pi)/6+Npi
 solve; acot(X)=pi/4; X; 1
 solve; asec(X)=pi/3; X; 2
@@ -850,6 +914,8 @@ solve; e^(2X)_4e^X+5=0; X; false
 solve; sqrt(X+1)+sqrt(X)=3; X; 16/9
 solve; sqrt(2X+1)_sqrt(X)=1; X; 0,4
 solve; abs(X)=2X+3; X; -1
+solve; abs(X)+X=0; X; unknown
+solve; sqrt(X^2)+X=0; X; unknown
 solve; abs(X_1)=abs(X+2); X; -1/2
 solve; ln(X)+ln(X_3)=ln(10); X; 5
 solve; ln(X)+ln(X+2)=3; X; -1+(1+e^3)^(1/2)
@@ -873,6 +939,10 @@ solve; 4^X_3*2^(X+1)+8=0; X; 1,2
 solve; e^(X+1)_e^X=2; X; ln(2/(-1+e))
 solve; log(X)+log(X_3)=1; X; 5
 solve; log(X,2)+log(X_2,2)=3; X; 4
+solve; log(X,2)+log(X,4)=3; X; 4
+solve; log(X,3)+log(X,9)=3; X; 9
+solve; log(X,2)+2log(X,16)=3; X; 4
+solve; log(X,2)+log(X_1,4)=1; X; 2
 solve; log(X+1,2)_log(X_1,2)=2; X; 5/3
 solve; sin(X)=sqrt(3)cos(X); X; (-2pi)/3+2piN,pi/3+2piN
 solve; sin(X)+cos(X)=sqrt(2); X; pi/4+2piN
@@ -895,6 +965,11 @@ solve; sqrt(X)=-1; X; false
 solve; sqrt(X_5)=-2; X; false
 solve; (X+1)^(1/2)=0; X; -1
 solve; X^(1/3)=-2; X; -8
+solve; X^(2/3)=4; X; -8,8
+solve; X^(4/3)=16; X; -8,8
+solve; (X_1)^(2/3)=4; X; -7,9
+solve; X^(2/3)=-1; X; false
+solve; X^(3/2)=8; X; 4
 solve; e^(4X_2)=-1; X; false
 solve; 3^(4X)=-1; X; false
 solve; e^X=0; X; false
@@ -930,6 +1005,25 @@ solve; sqrt(-2X)=3X+1; X; -4/9+7^(1/2)/9
 
 #integer logs come out exact
 simplify; log(1000)+logb(8,2); 6
+#ln of a fraction over a power of e
+simplify; ln(1/e); -1
+simplify; ln(sqrt(e)/e); -1/2
+simplify; ln(e^2/e^3); -1
+simplify; ln(2/e); ln(2)_1
+simplify; ln(1/2); -ln(2)
+simplify; logb(1/8,2); -3
+simplify; log(1/1000); -3
+simplify; ln(1/2)+ln(2); 0
+simplify; logb(A^2,A); 2
+simplify; logb(X^4,X); 4
+simplify; cos(pi/8); sqrt(2+sqrt(2))/2
+simplify; tan(pi/8); sqrt(2)_1
+simplify; tan(3pi/8); sqrt(2)+1
+simplify; sin(pi/10)*4+1; sqrt(5)
+simplify; cos(pi/5)*4_1; sqrt(5)
+simplify; sin(3pi/8)^2+cos(3pi/8)^2; 1
+simplify; sin(pi/8)^2; 1/2_sqrt(2)/4
+simplify; ln(X/e^3); ln(X)_3
 simplify; log(5)+logb(10,3); logb(10,3)+log(5)
 
 #fractions of fractions in a sum. eval only read the tops, (1+4/9)/2+1/9 came out 119/18
@@ -969,6 +1063,9 @@ simplify; cbrt(-27); -3
 
 #limit(f, x, a): straight in, on 0/0 cancel then l'hopital. no limit (a number over 0) stays a limit
 simplify; limit(X^2,X,3); 9
+#a root past the numbers bit count cant be whole, (1/10000)^(1/10000) took 20 s of big multiplies to find that out
+simplify; limit(X^X,X,0,1); 1
+simplify; 10000^(1/10000); 2500root10
 simplify; limit((X^2_1)/(X_1),X,1); 2
 simplify; limit((X^2_4)/(X_2),X,2); 4
 simplify; limit(sin(X)/X,X,0); 1
@@ -1009,6 +1106,13 @@ simplify; limit(asec(X+2),X,-1,1); 0
 simplify; limit((3X_1)^(1/3),X,-inf); -inf
 #a sin or cos over something that goes to infinity is 0, at inf it never has to be undefined first
 simplify; limit(sin(X)/X,X,inf); 0
+simplify; limit(sin(X)/(2X),X,inf); 0
+simplify; limit((-sin(X)-cos(X))/(2e^X),X,inf); 0
+simplify; integral(e^(-X)*sin(X),X,0,inf); 1/2
+simplify; integral(sqrt(X^2),X,-1,1); 1
+simplify; integral(sqrt(1+1/(4X)),X,0,1); (2sqrt(5)+ln(sqrt(5)+2))/4
+simplify; integral(e^(-X)*cos(2X),X,0,inf); 1/5
+simplify; integral(e^(-2X)*sin(3X),X,0,inf); 3/13
 simplify; limit(sin(X)/X,X,-inf); 0
 simplify; limit(cos(X)/X^2,X,-inf); 0
 simplify; limit(3sin(2X)/(X+1),X,inf); 0
@@ -1057,7 +1161,23 @@ simplify; limit(e^(-X),X,inf); 0
 simplify; limit(e^X,X,-inf); 0
 simplify; limit(X*e^(-X),X,inf); 0
 simplify; limit(ln(X)/X,X,inf); 0
+simplify; limit(ln(2X)_ln(X),X,inf); ln(2)
+simplify; limit(ln(5X)_ln(X+1),X,inf); ln(5)
+simplify; limit(ln(X^2+X)_ln(X^2+1),X,inf); 0
+simplify; limit(ln(X)_ln(X^2),X,inf); -inf
 simplify; limit(ln(sin(X)/X)/X^2,X,0); -1/6
+simplify; limit(sin(X)/(X_sin(X)),X,0); inf
+simplify; limit(1/(X_tan(X)),X,0,1); -inf
+simplify; limit(1/(X_tan(X)),X,0,-1); inf
+simplify; limit(1/(X_sin(X)),X,0,1); inf
+simplify; limit(1/(X_sin(X)),X,0); dne
+simplify; limit(sin(1/X)/(1/X_sin(1/X)),X,inf); inf
+simplify; limit(X+sin(X),X,inf); inf
+simplify; limit(X+sin(X),X,-inf); -inf
+simplify; limit(2X+cos(X),X,inf); inf
+simplify; limit(-X+2sin(X),X,inf); -inf
+simplify; limit(ln(X)+cos(X),X,inf); inf
+simplify; limit(sin(X)+cos(X),X,inf); limit(sin(X)+cos(X),X,inf)
 simplify; limit((tan(X)/X)^(1/X^2),X,0); 3roote
 simplify; limit(ln(2^X+3^X)/X,X,inf); ln(3)
 simplify; limit((2^X+3^X)^(1/X),X,inf); 3
@@ -1071,6 +1191,11 @@ simplify; limit(tanh(X),X,inf); 1
 simplify; limit(cosh(X)/e^X,X,inf); 1/2
 simplify; limit(cosh(X)_sinh(X),X,inf); 0
 simplify; limit(X^2/e^X,X,inf); 0
+#an exponential beats any power, past what 6 l'hopital rounds reach
+simplify; limit(X^10/e^X,X,inf); 0
+simplify; limit(X^20/2^X,X,inf); 0
+simplify; limit(e^X/X^10,X,inf); inf
+simplify; limit(e^X/(-X^3),X,inf); -inf
 simplify; limit(e^X/X^3,X,inf); inf
 simplify; limit(atan(X),X,inf); pi/2
 simplify; limit(atan(X),X,-inf); -pi/2
@@ -1106,6 +1231,9 @@ simplify; limit(e^(1/X),X,0,-1); 0
 simplify; limit(e^(1/X),X,0,1); inf
 simplify; limit(sqrt(X),X,0,1); 0
 simplify; limit(1/X^2,X,0); inf
+#far only sees the right side of these, the left one comes from f(-x)
+simplify; limit((X+sin(X))/(X_sin(X)),X,0); inf
+simplify; limit(1/(X_sin(X)),X,0); dne
 simplify; limit(1/X,X,0); dne
 simplify; limit(X^2,X,3,1); 9
 simplify; limit((X^2_1)/(X_1),X,1,-1); 2
@@ -1157,7 +1285,7 @@ simplify; integral(1/X^2,X,-1,1); inf
 simplify; integral(1/X^2,X,1,2); 1/2
 simplify; integral(sqrt(X),X,0,4); 16/3
 simplify; integral(1/X,X,-2,-1); -ln(2)
-simplify; integral(tan(X),X,0,1); ln(1/abs(cos(1)))
+simplify; integral(tan(X),X,0,1); -ln(abs(cos(1)))
 #a constant like the e in e^x has no x to put the bound in, a tan next to it still gets checked
 simplify; integral(e^X+tan(X),X,0,1); e_1_ln(abs(cos(1)))
 simplify; integral(3^X+sec(X)tan(X),X,0,1); 2/ln(3)+sec(1)_1
@@ -1190,6 +1318,10 @@ simplify; integral(tan(1000X),X,0,0.00157); (-ln(abs(cos(157/100))))/1000
 #|u| to a power: u|u|^n/(n+1), on both sides of 0. a negative power with a pole inside stays an integral
 simplify; integral(abs(X)^(2/3),X); 3Xabs(X)^(2/3)/5
 simplify; integral(abs(X)^(3/2),X,-1,1); 4/5
+simplify; integral(abs(sin(X)),X,0,2pi); 4
+simplify; integral(abs(cos(X)),X,-pi,pi); 4
+simplify; integral(abs(sin(X)),X,0,10); cos(10)+7
+simplify; integral(abs(e^X_2),X,0,2); e^2+4ln(2)_7
 simplify; integral(sqrt(abs(X)),X,-4,4); 32/3
 simplify; integral(abs(X)^(-1/2),X,-1,1); 4
 #d/dx of an integral with x in a limit: f(upper)upper' - f(lower)lower'
@@ -1199,6 +1331,12 @@ simplify; deriv(integral(sqrt(5+R^3),R,4,X^2),X,X); 2Xsqrt(X^6+5)
 #tan sec cot csc of ax+b, a pole in between or not. a root of a quadratic, under 0 in between or 0 at an end of a 1/sqrt
 simplify; integral(tan(X),X,0,2); integral(tan(X),X,0,2)
 simplify; integral(csc(X)^2,X,-1,1); integral(csc(X)^2,X,-1,1)
+#|csc| and |sec| across an interval with no pole in it have one sign, the arclength of ln(sin(x)) is one of those
+simplify; integral(abs(csc(X)),X,1,2); ln(abs(csc(2)_cot(2))/abs(csc(1)_cot(1)))
+simplify; integral(sqrt(1+tan(X)^2),X,0,1); ln(abs(tan(1)+sec(1)))
+simplify; integral(abs(sec(X)),X,0,2); integral(abs(sec(X)),X,0,2)
+#an antiderivative the domain can't pin down by a bound (1 + e^x over 0) still goes through the ends
+simplify; integral(e^X*sqrt(1+e^X),X,0,1); (2(e+1)^(3/2))/3_(4sqrt(2))/3
 simplify; integral(sec(2X)^2,X,1,2); tan(4)/2_(tan(2))/2
 simplify; integral(X/sqrt(9_X^2),X,0,1); 3_2*2^(1/2)
 simplify; integral(1/sqrt(9_X^2),X,0,3); pi/2
@@ -1206,17 +1344,34 @@ simplify; integral(1/sqrt(1_X^2),X,0,1); pi/2
 simplify; integral(X/sqrt(1_X^2),X,0,1); 1
 simplify; integral(sqrt(1_X^2),X,0,2); integral((1_X^2)^(1/2),X,0,2)
 simplify; integral(2^X,X,1,2); 2/ln(2)
+#an antiderivative that still has tan(atan(x)) in it as it comes out of the substitution isn't a jump
+simplify; integral(X^2*sqrt(1+X^2),X,0,1); (3sqrt(2))/8_ln(sqrt(2)+1)/8
+simplify; integral(X^2*sqrt(4X^2+1),X,0,1); (9sqrt(5))/32_ln(sqrt(5)+2)/64
 simplify; integral(ln(X),X,0,1); -1
 #factorials with arguments a whole number apart: (k+1)!/k! is k+1 (the ratio test for a series with factorials needs it)
 simplify; (K+1)!/K!; K+1
+simplify; ((K+1)!)^2/(K!)^2; (K+1)^2
+simplify; ((K+1)!)^2*(2K)!/((K!)^2*(2K+2)!); (K+1)/(2(2K+1))
 simplify; K!/(K+1)!; 1/(K+1)
 simplify; (K+2)!/K!; (K+1)(K+2)
 simplify; (1/(K+1)!)/(1/K!); 1/(K+1)
 simplify; (2^(K+1)/(K+1)!)/(2^K/K!); 2/(K+1)
 simplify; (2K)!/(2K+2)!; 1/(4K^2+6K+2)
 simplify; (X+1)!/(X_1)!; X^2+X
+simplify; 100!/98!; 9900
+simplify; 100!/90!; 62815650955529472000
+simplify; 5!/3!; 20
+simplify; 9!/12!; 1/1320
 simplify; limit((K+1)!/K!,K,inf); inf
 simplify; limit(K!/(K+1)!,K,inf); 0
+simplify; limit(K!/2^K,K,inf); inf
+simplify; limit(2^K/K!,K,inf); 0
+simplify; limit(K!/K^K,K,inf); 0
+simplify; limit(K^K/K!,K,inf); inf
+simplify; limit(K^K/(K+1)^(K+1),K,inf); 0
+simplify; limit((K+1)^(K+1)/K^K,K,inf); inf
+simplify; limit(K^K/(K+2)^(K+1),K,inf); 0
+simplify; limit(K^5/K!,K,inf); 0
 #a letter in the top of a ratio that ends somewhere (radius of x^k/ln(k) goes through it)
 simplify; limit(X*ln(K)/ln(K+1),K,inf); X
 simplify; limit(X*ln(2K)/ln(K),K,inf); X
@@ -1227,6 +1382,18 @@ simplify; limit(e^(K^2_(K+1)^2),K,inf); 0
 simplify; limit(e^(K^2_(K+1)^2)/K,K,inf); 0
 #1 + sinh^2 is cosh^2 and cosh is over 0 (arclength of cosh)
 simplify; sinh(X)^2+1; cosh(X)^2
+simplify; cosh(X)^2_sinh(X)^2; 1
+simplify; sinh(X)^2_cosh(X)^2; -1
+simplify; sinh(X)^2_cosh(X)^2+5; 4
+#the solve family's N is a whole number
+simplify; sin(2Npi); 0
+simplify; cos(2Npi); 1
+simplify; cos(2Npi+pi/3); 1/2
+simplify; tan(Npi+pi/4); 1
+simplify; sin(Npi); 0
+simplify; sin(3Npi); 0
+simplify; cos(Npi); cos(Npi)
+simplify; sin(2Npi+pi)+X; X
 simplify; sqrt(1+sinh(X)^2); cosh(X)
 simplify; 1+sinh(X)^2+X; X+cosh(X)^2
 simplify; sinh(X)^2+2; sinh(X)^2+2
@@ -1249,6 +1416,11 @@ simplify; integral(1/sqrt(X),X,0,1); 2
 simplify; integral(1/X^2,X,0,1); inf
 simplify; integral(X*e^(-X),X,0,inf); 1
 simplify; integral(X/(1+X^2),X,-inf,inf); dne
+simplify; integral(X/(1+X^12),X,-inf,inf); 0
+simplify; integral(X^5/(1+X^8),X,-inf,inf); 0
+simplify; integral(X^5/(1+X^6),X,-inf,inf); dne
+simplify; integral(X/(1+X^6),X,-inf,inf); 0
+simplify; integral(X/(1+X^10),X,-inf,inf); 0
 simplify; integral(sin(X),X,0,inf); dne
 simplify; integral(1/X^(2/3),X,0,1); 3
 simplify; integral(e^X,X,-inf,0); 1
@@ -1286,6 +1458,9 @@ antideriv; 1/sqrt(9_4X^2); X
 antideriv; 1/(1+X^2); X
 antideriv; 1/sqrt(1_X^2); X
 simplify; integral(1/(X^2+4),X); atan(X/2)/2
+simplify; integral(1/(X^2+Y^2),X); atan(X/abs(Y))/abs(Y)
+simplify; integral(1/sqrt(Y^2_X^2),X); asin(X/abs(Y))
+simplify; integral(1/(X^2+Y),X); integral(1/(X^2+Y),X)
 simplify; integral(1/(X^2_4),X); ln(abs(-2+X)/abs(2+X))/4
 #partial fractions over distinct rational roots, and sin or cos to a power (half angle, or one left over for u-substitution)
 simplify; integral(1/(X^2_1),X); ln(abs(-1+X)/abs(1+X))/2
@@ -1316,18 +1491,32 @@ simplify; integral(X^3/(X+1),X); X^3/3_(X^2)/2+X_ln(abs(X+1))
 #square roots of c +- k u^2, abs, sec and csc, and no stray ln(2) in a log answer
 simplify; integral(sqrt(4_X^2),X); 2asin(X/2)+(Xsqrt((-X^2+4)))/2
 simplify; integral(sqrt(X^2+3),X); (Xsqrt((X^2+3)))/2+(3ln(abs(X+sqrt((X^2+3)))))/2
+#k u^2 - c under the root, same ln as the plus one
+simplify; integral(1/sqrt(X^2_9),X); ln(abs(X+sqrt((X^2_9))))
+simplify; integral(sqrt(X^2_9),X); (Xsqrt((X^2_9)))/2_(9ln(abs(X+sqrt((X^2_9)))))/2
+simplify; integral(1/sqrt(4X^2_9),X); ln(abs(2X+sqrt((4X^2_9))))/2
+simplify; integral(1/sqrt(X^2_9),X,4,5); ln(9/abs(sqrt(7)+4))
+simplify; integral(sqrt(X^2_4),X,3,4); 4sqrt(3)+2ln(abs(sqrt(5)+3)/(2abs(sqrt(3)+2)))_(3sqrt(5))/2
 simplify; integral(1/sqrt(X^2+3),X); ln(abs(X+sqrt((X^2+3))))
 simplify; integral(abs(X),X); (Xabs(X))/2
 #|q| for a quadratic or more from a to b: cut at the roots inside, a piece each with its sign. a sum, a constant multiple and a to b backwards go a term at a time
 simplify; integral(abs(X^2_1),X,0,2); 2
 simplify; integral(abs(X^2_4),X,0,3); 23/3
-simplify; integral(abs(X^2_2),X,-3,3); (16sqrt(2))/3+6
+simplify; integral(abs(X^2_2),X,-3,3); 6+(4*2^(5/2))/3
 simplify; integral(abs(X^3_X),X,-2,2); 5
 simplify; integral(abs(X^2+1),X,0,2); 14/3
 simplify; integral(abs(X^4_1),X,0,2); 6
 simplify; integral(abs(X^2_1)+X,X,0,2); 4
 simplify; integral(3*abs(X^2_1),X,0,2); 6
 simplify; integral(abs(X^2_1),X,3,0); -22/3
+simplify; integral(int(X),X,0,3); 3
+simplify; integral(int(X),X,-1,2); 0
+simplify; integral(ceil(X),X,0,3); 6
+simplify; integral(sign(X),X,-1,2); 1
+simplify; integral(int(X),X,1/2,5/2); 2
+simplify; integral(int(X),X,3,0); -3
+simplify; integral(3int(X)+1,X,0,3); 12
+simplify; integral(int(X)+abs(X),X,-1,1); 0
 simplify; integral(abs(2X_1),X); (Xabs(2X_1))/2_(abs(2X_1))/4
 simplify; integral(sec(X),X); ln(abs(tan(X)+sec(X)))
 simplify; integral(csc(2X),X); ln(abs(csc(2X)_cot(2X)))/2
@@ -1344,6 +1533,9 @@ simplify; integral(sin(X)^2*cos(X)^2,X); X/8_(sin(4X))/32
 simplify; integral(tan(3X)^2,X); -X+tan(3X)/3
 #roots of quadratics: complete the square, then x = a sin / tan / sec of u. the sec ones have abs(x) and sign(x) in them for x under -a. cos^2/sin^2 by the Pythagorean identity, 1/cos^n as sec^n
 simplify; integral(1/sqrt(X^2+2X+5),X); ln(abs(1+(4+(1+X)^2)^(1/2)+X))
+#the shifted square goes back under the root as typed
+simplify; integral(1/sqrt(X^2+2X),X); ln(abs(1+(2X+X^2)^(1/2)+X))
+simplify; integral(sqrt(X^2+4X),X); -2ln(abs(2+(4X+X^2)^(1/2)+X))+(4X+X^2)^(1/2)+((4X+X^2)^(1/2)X)/2
 simplify; integral(sqrt(X^2+2X+5),X); 2ln(abs(1+(4+(1+X)^2)^(1/2)+X))+(4+(1+X)^2)^(1/2)/2+(X(4+(1+X)^2)^(1/2))/2
 simplify; integral(X^2/sqrt(1_X^2),X); asin(X)/2_(X(1_X^2)^(1/2))/2
 simplify; integral(1/(X^2*sqrt(4_X^2)),X); (-(1_(X^2)/4)^(1/2))/(2X)
@@ -1501,6 +1693,7 @@ simplify; integral(sin(X)/(X^2_1),X); integral(sin(X)/(X^2_1),X)
 #inverse trig powers go first in by parts too, x^2 asin(x) leaves x^3/sqrt(1-x^2) so it gets the trig substitution retry, and acos(sin(u)) doesn't simplify so trig substitution waits for it
 simplify; integral(asin(X)^2,X); Xasin(X)^2_2X+2sqrt((-X^2+1))asin(X)
 simplify; integral(asin(X)*X^2,X); (asin(X)X^3)/3+(X^2sqrt((-X^2+1)))/9+(2sqrt((-X^2+1)))/9
+simplify; integral(acos(X)*sqrt(3_X^2),X); integral(sqrt((-X^2+3))acos(X),X)
 simplify; integral(acos(X)*X^2,X); (acos(X)X^3)/3_(X^2sqrt((-X^2+1)))/9_(2sqrt((-X^2+1)))/9
 simplify; integral(X*acos(X)*sqrt(1_X^2),X); X^3/9_(X)/3_(acos(X)(-X^2+1)^(3/2))/3
 #acos(sin(u)) is pi/2 - u in the trig substitution, so the answer has asin and pi in it
@@ -1537,11 +1730,11 @@ simplify; integral(e^(3X)/sqrt(25+16e^(2X)),X); (5(1+(16e^(2X))/25)^(1/2)e^X)/32
 simplify; integral((sec(X)_cos(X))^2,X); tan(X)+sin(2X)/4_(3X)/2
 simplify; integral(1/(csc(X)_sin(X))^4,X); tan(X)^7/7+tan(X)^5/5
 simplify; integral(sec(X)*cos(X),X); X
-simplify; integral(1/((1+X)^(5/2)*(1_X)^(3/2)),X); ((1+X)/(1_X))^(1/2)/4_1/(2((1+X)/(1_X))^(1/2))_1/(((1+X)/(1_X))^(1/2)(12+12X))+X/(((1+X)/(1_X))^(1/2)(12+12X))
+simplify; integral(1/((1+X)^(5/2)*(1_X)^(3/2)),X); -1/(12((1+X)/(1_X))^(1/2)+12((1+X)/(1_X))^(1/2)X)+X/(12((1+X)/(1_X))^(1/2)+12((1+X)/(1_X))^(1/2)X)+((1+X)/(1_X))^(1/2)/4_1/(2((1+X)/(1_X))^(1/2))
 simplify; integral((1+X)^(3/2)/(1_X)^(3/2),X); -6atan(((1+X)/(1_X))^(1/2))+4((1+X)/(1_X))^(1/2)+(4((1+X)/(1_X))^(1/2))/(2+(2X)/(1_X)+2/(1_X))
-simplify; integral((1_X)^(3/2)/(1+X)^(5/2),X); 2atan(((1+X)/(1_X))^(1/2))+2/((1+X)/(1_X))^(1/2)_2/((3+3X)((1+X)/(1_X))^(1/2))+(2X)/((3+3X)((1+X)/(1_X))^(1/2))
-simplify; integral(sqrt(1+X)*(1_X)^(3/2),X); atan(((1+X)/(1_X))^(1/2))+(8((1+X)/(1_X))^(1/2))/(8+8/(1_X)+(8X)/(1_X))+(2((1+X)/(1_X))^(1/2))/(3(1+1/(1_X)+X/(1_X))^2)_(8((1+X)/(1_X))^(1/2))/((1+1/(1_X)+X/(1_X))^2(3+3/(1_X)+(3X)/(1_X)))
-simplify; integral(1/(X^2+1)^7,X); (77X)/(512(1+X^2)^2)+(33X)/(320(1+X^2)^4)+(231atan(X))/1024+(11X)/(120(1+X^2)^5)+(231X)/(1024+1024X^2)+(308X)/((4(1+X^2)^2+4(1+X^2)^2X^2)(640+640X^2))+(308X^3)/((4(1+X^2)^2+4(1+X^2)^2X^2)(640+640X^2))+(4X)/((1+X^2)^4(48(1+X^2)^2+48(1+X^2)^2X^2))+(4X^3)/((1+X^2)^4(48(1+X^2)^2+48(1+X^2)^2X^2))
+simplify; integral((1_X)^(3/2)/(1+X)^(5/2),X); -2/(3((1+X)/(1_X))^(1/2)+3((1+X)/(1_X))^(1/2)X)+(2X)/(3((1+X)/(1_X))^(1/2)+3((1+X)/(1_X))^(1/2)X)+2atan(((1+X)/(1_X))^(1/2))+2/((1+X)/(1_X))^(1/2)
+simplify; integral(sqrt(1+X)*(1_X)^(3/2),X); atan(((1+X)/(1_X))^(1/2))+(16((1+X)/(1_X))^(1/2))/(16+(16X)/(1_X)+16/(1_X))+(2((1+X)/(1_X))^(1/2))/(3(1+1/(1_X)+X/(1_X))^2)_(8((1+X)/(1_X))^(1/2))/((3(1+1/(1_X)+X/(1_X))^2X)/(1_X)+3(1+1/(1_X)+X/(1_X))^2+(3(1+1/(1_X)+X/(1_X))^2)/(1_X))
+simplify; integral(1/(X^2+1)^7,X); (77X)/(512(1+X^2)^2)+(33X)/(320(1+X^2)^4)+(231atan(X))/1024+(11X)/(120(1+X^2)^5)+(231X)/(1024+1024X^2)+(308X)/((640+640X^2)(4(1+X^2)^2+4(1+X^2)^2X^2))+(308X^3)/((640+640X^2)(4(1+X^2)^2+4(1+X^2)^2X^2))+X/((1+X^2)^4(12(1+X^2)^2+12(1+X^2)^2X^2))+X^3/((1+X^2)^4(12(1+X^2)^2+12(1+X^2)^2X^2))
 simplify; integral(sqrt(X)*ln(X),X); (2X^(3/2)ln(abs(X)))/3_(4X^(3/2))/9
 simplify; integral(asinh(X),X); asinh(X)X_(1+X^2)^(1/2)
 simplify; integral(acosh(X),X); acosh(X)X_(-1+X^2)^(1/2)
@@ -1554,7 +1747,7 @@ simplify; integral(cos(X)*tan(2X),X); -cos(X)_(ln(abs(-2^(1/2)+2cos(X))/abs(2^(1
 simplify; integral(sin(X)*tan(2X),X); -sin(X)+ln(abs(-2^(1/2)_2sin(X))/abs(2^(1/2)_2sin(X)))/2^(3/2)
 simplify; integral(cos(1/X)/X^5,X); (-sin(1/X))/X^3_(3cos(1/X))/X^2+(6sin(1/X))/X+6cos(1/X)
 simplify; integral((1+1/tanh(X))^4,X); -12/(-1+e^(2X))^2+8ln(abs(-1+e^(2X)))_8/(3(-1+e^(2X))^3)_24/(-1+e^(2X))
-simplify; integral(X^4/(X^12+3X^8+3X^4+1),X); X/(32+32X^4)+(3atan(-1+X2^(1/2)))/(64*2^(1/2))_(X)/(8(1+X^4)^2)_(3ln(abs(1+X^2_X2^(1/2))))/(64*2^(3/2))+(3atan(1+X2^(1/2)))/(32*2^(3/2))+(3ln(abs(1+X^2+2^(1/2)X)))/(32*2^(5/2))
+simplify; integral(X^4/(X^12+3X^8+3X^4+1),X); X/(32+32X^4)+(3atan(-1+X2^(1/2)))/(64*2^(1/2))_(X)/(8(1+X^4)^2)_(3ln(abs(1+X^2_X2^(1/2))))/(64*2^(3/2))+(3atan(1+X2^(1/2)))/(32*2^(3/2))+(3ln(abs(1+X^2+2^(1/2)X)))/(64*2^(3/2))
 simplify; integral(e^X*tanh(X)/cosh(X)^2,X); atan(e^X)_(6e^X)/(2+2e^(2X))+(2e^X)/(1+e^(2X))^2
 simplify; integral(X/cos(X)^2,X); Xtan(X)+ln(abs(cos(X)))
 simplify; integral(X/sin(X)^4,X); (2ln(abs(sin(X))))/3_(csc(X)^2)/6_(2Xcot(X))/3_(Xcot(X)csc(X)^2)/3
@@ -1569,21 +1762,21 @@ simplify; integral(cosh(X)*sin(2X),X); (e^Xsin(2X))/10_(e^Xcos(2X))/5_(sin(2X))/
 simplify; integral(X*sinh(X)*cos(X),X); (Xcos(X)e^X)/4_(sin(X)e^X)/4+(cos(X)X)/(4e^X)_(sin(X))/(4e^X)+(sin(X)e^XX)/4_(sin(X)X)/(4e^X)
 simplify; integral(1/(X^4_2),X); (-atan(X/2^(1/4)))/2^(7/4)+ln(abs(-1+X/2^(1/4))/abs(1+X/2^(1/4)))/2^(11/4)
 simplify; integral(X/(5X^4_2),X); ln(abs(-10^(1/2)+5X^2)/abs(10^(1/2)+5X^2))/(4*10^(1/2))
-simplify; integral(X/(X^5+1),X); (-ln(abs(1_(X)/2_(X5^(1/2))/2+X^2))5^(1/2))/20+(5^(1/2)ln(abs(1_(X)/2+(X5^(1/2))/2+X^2)))/20+atan((2X)/(4_(-1/2_(5^(1/2))/2)^2)^(1/2)_1/(2(4_(-1/2_(5^(1/2))/2)^2)^(1/2))_(5^(1/2))/(2(4_(-1/2_(5^(1/2))/2)^2)^(1/2)))/((4_(-1/2_(5^(1/2))/2)^2)^(1/2)*5^(1/2))_(atan((2X)/(4_(-1/2+5^(1/2)/2)^2)^(1/2)_1/(2(4_(-1/2+5^(1/2)/2)^2)^(1/2))+5^(1/2)/(2(4_(-1/2+5^(1/2)/2)^2)^(1/2))))/((4_(-1/2+5^(1/2)/2)^2)^(1/2)*5^(1/2))_(ln(abs(1+X)))/5+ln(abs(1_(X)/2+(X5^(1/2))/2+X^2)abs(1_(X)/2_(X5^(1/2))/2+X^2))/20
-simplify; integral(1/(X^4+X^3+X^2+X+1),X); (-atan(5^(1/2)/(2(4_(-1/2+5^(1/2)/2)^2)^(1/2))_(2X)/(4_(-1/2+5^(1/2)/2)^2)^(1/2)_1/(2(4_(-1/2+5^(1/2)/2)^2)^(1/2))))/(2(4_(-1/2+5^(1/2)/2)^2)^(1/2))+atan(5^(1/2)/(2(4_(-1/2+5^(1/2)/2)^2)^(1/2))_(2X)/(4_(-1/2+5^(1/2)/2)^2)^(1/2)_1/(2(4_(-1/2+5^(1/2)/2)^2)^(1/2)))/(2(4_(-1/2+5^(1/2)/2)^2)^(1/2)*5^(1/2))+ln(abs(1+(5^(1/2)X)/2+X^2+X/2)/abs(1_(X5^(1/2))/2+X^2+X/2))/(2*5^(1/2))_(atan((-5^(1/2))/(2(4_(-1/2_(5^(1/2))/2)^2)^(1/2))_(2X)/(4_(-1/2_(5^(1/2))/2)^2)^(1/2)_1/(2(4_(-1/2_(5^(1/2))/2)^2)^(1/2))))/(2(4_(-1/2_(5^(1/2))/2)^2)^(1/2))_(atan((-5^(1/2))/(2(4_(-1/2_(5^(1/2))/2)^2)^(1/2))_(2X)/(4_(-1/2_(5^(1/2))/2)^2)^(1/2)_1/(2(4_(-1/2_(5^(1/2))/2)^2)^(1/2))))/(2*5^(1/2)(4_(-1/2_(5^(1/2))/2)^2)^(1/2))
+simplify; integral(X/(X^5+1),X); (-ln(abs(1+X)))/5+ln(abs(2+X5^(1/2)_X+2X^2))/(4*5^(1/2))_(atan((4X)/(16_(-1+5^(1/2))^2)^(1/2)_1/(16_(-1+5^(1/2))^2)^(1/2)+5^(1/2)/(16_(-1+5^(1/2))^2)^(1/2))5^(1/2))/(10(16_(-1+5^(1/2))^2)^(1/2))+ln(abs(2+X5^(1/2)_X+2X^2))/20+ln(abs(2_X5^(1/2)_X+2X^2))/20_(ln(abs(2_X5^(1/2)_X+2X^2)))/(4*5^(1/2))_(3atan((4X)/(16_(-1+5^(1/2))^2)^(1/2)_1/(16_(-1+5^(1/2))^2)^(1/2)+5^(1/2)/(16_(-1+5^(1/2))^2)^(1/2)))/(2*5^(1/2)(16_(-1+5^(1/2))^2)^(1/2))+(2atan((4X)/(16_(-1_5^(1/2))^2)^(1/2)_1/(16_(-1_5^(1/2))^2)^(1/2)_(5^(1/2))/(16_(-1_5^(1/2))^2)^(1/2)))/((16_(-1_5^(1/2))^2)^(1/2)*5^(1/2))
+simplify; integral(1/(X^4+X^3+X^2+X+1),X); atan((-4X)/(16_(-1+5^(1/2))^2)^(1/2)_1/(16_(-1+5^(1/2))^2)^(1/2)+5^(1/2)/(16_(-1+5^(1/2))^2)^(1/2))/(5^(1/2)(16_(-1+5^(1/2))^2)^(1/2))+ln(abs(2+5^(1/2)X+X+2X^2)/abs(2_5^(1/2)X+X+2X^2))/(2*5^(1/2))_(atan((-4X)/(16_(-1+5^(1/2))^2)^(1/2)_1/(16_(-1+5^(1/2))^2)^(1/2)+5^(1/2)/(16_(-1+5^(1/2))^2)^(1/2)))/(16_(-1+5^(1/2))^2)^(1/2)_(atan((-4X)/(16_(-1_5^(1/2))^2)^(1/2)_1/(16_(-1_5^(1/2))^2)^(1/2)_(5^(1/2))/(16_(-1_5^(1/2))^2)^(1/2)))/(16_(-1_5^(1/2))^2)^(1/2)_(atan((-4X)/(16_(-1_5^(1/2))^2)^(1/2)_1/(16_(-1_5^(1/2))^2)^(1/2)_(5^(1/2))/(16_(-1_5^(1/2))^2)^(1/2)))/(5^(1/2)(16_(-1_5^(1/2))^2)^(1/2))
 simplify; integral(ln(X+sqrt(X^2_1)),X); Xacosh(X)_sqrt(X^2_1)
 simplify; integral(ln(X+sqrt(X^2+1)),X); Xasinh(X)_sqrt(X^2+1)
 simplify; integral(abs(X^5),X); (Xabs(X)^5)/6
 simplify; integral(abs((2X+1)^3),X); (Xabs(2X+1)^3)/4+abs(2X+1)^3/8
 simplify; integral(sqrt(1+cos(X)),X); sign(cos(X/2))sin(X/2)2^(3/2)
-simplify; integral(sqrt(1_cos(X)),X); -sign(sin(X/2))cos(X/2)2^(3/2)
+simplify; integral(sqrt(1_cos(X)),X); -2*2^(1/2)sign(sin(X/2))cos(X/2)
 simplify; integral(sin(X)^2/2^X,X); -1/(ln(2)2^(1+X))+(cos(2X)ln(2))/(4*2^(1+X)+ln(2)^2*2^(1+X))_(2sin(2X))/(4*2^(1+X)+ln(2)^2*2^(1+X))
 simplify; integral((X^2+X_5)*e^X/(X_1)^2,X); e^X+(3e^X)/(X_1)
 simplify; integral(X*e^X/(X+1)^2,X); e^X/(X+1)
 simplify; cos(2asin(X)); 1_2X^2
 simplify; sin(2atan(X)); (2X)/(1+X^2)
 simplify; integral(X^2*sqrt(1_X^2),X); asin(X)/8_((1_X^2)^(1/2)X)/8+((1_X^2)^(1/2)X^3)/4
-simplify; integral(1/(X^8+1),X); atan((2X)/(2_2^(1/2))^(1/2)_((2+2^(1/2))^(1/2))/(2_2^(1/2))^(1/2))/(4(2_2^(1/2))^(1/2))_(ln(abs(1+X^2_X(2_2^(1/2))^(1/2)))(2_2^(1/2))^(1/2))/16+(ln(abs(1+X^2+(2_2^(1/2))^(1/2)X))(2_2^(1/2))^(1/2))/16+atan((2X)/(2+2^(1/2))^(1/2)+(2_2^(1/2))^(1/2)/(2+2^(1/2))^(1/2))/(4*2^(1/2)(2+2^(1/2))^(1/2))+atan((2X)/(2_2^(1/2))^(1/2)+(2+2^(1/2))^(1/2)/(2_2^(1/2))^(1/2))/(4(2_2^(1/2))^(1/2))+atan((2X)/(2+2^(1/2))^(1/2)_((2_2^(1/2))^(1/2))/(2+2^(1/2))^(1/2))/(4(2+2^(1/2))^(1/2))_(atan((2X)/(2_2^(1/2))^(1/2)+(2+2^(1/2))^(1/2)/(2_2^(1/2))^(1/2)))/(4*2^(1/2)(2_2^(1/2))^(1/2))+(ln(abs(1+X^2+(2+2^(1/2))^(1/2)X))(2+2^(1/2))^(1/2))/16+atan((2X)/(2+2^(1/2))^(1/2)+(2_2^(1/2))^(1/2)/(2+2^(1/2))^(1/2))/(4(2+2^(1/2))^(1/2))_(ln(abs(1+X^2_X(2+2^(1/2))^(1/2)))(2+2^(1/2))^(1/2))/16_(atan((2X)/(2_2^(1/2))^(1/2)_((2+2^(1/2))^(1/2))/(2_2^(1/2))^(1/2)))/(4(2_2^(1/2))^(1/2)*2^(1/2))+atan((2X)/(2+2^(1/2))^(1/2)_((2_2^(1/2))^(1/2))/(2+2^(1/2))^(1/2))/(4(2+2^(1/2))^(1/2)*2^(1/2))
+simplify; integral(1/(X^8+1),X); atan((2X)/(2_2^(1/2))^(1/2)_((2+2^(1/2))^(1/2))/(2_2^(1/2))^(1/2))/(4(2_2^(1/2))^(1/2))_(ln(abs(1+X^2_X(2_2^(1/2))^(1/2)))(2_2^(1/2))^(1/2))/16+(ln(abs(1+X^2+(2_2^(1/2))^(1/2)X))(2_2^(1/2))^(1/2))/16+(atan((2X)/(2+2^(1/2))^(1/2)+(2_2^(1/2))^(1/2)/(2+2^(1/2))^(1/2))2^(1/2))/(8(2+2^(1/2))^(1/2))+atan((2X)/(2_2^(1/2))^(1/2)+(2+2^(1/2))^(1/2)/(2_2^(1/2))^(1/2))/(4(2_2^(1/2))^(1/2))+atan((2X)/(2+2^(1/2))^(1/2)_((2_2^(1/2))^(1/2))/(2+2^(1/2))^(1/2))/(4(2+2^(1/2))^(1/2))+atan((2X)/(2+2^(1/2))^(1/2)+(2_2^(1/2))^(1/2)/(2+2^(1/2))^(1/2))/(4(2+2^(1/2))^(1/2))_(ln(abs(1+X^2_X(2+2^(1/2))^(1/2)))(2+2^(1/2))^(1/2))/16_(atan((2X)/(2_2^(1/2))^(1/2)_((2+2^(1/2))^(1/2))/(2_2^(1/2))^(1/2)))/(4(2_2^(1/2))^(1/2)*2^(1/2))+atan((2X)/(2+2^(1/2))^(1/2)_((2_2^(1/2))^(1/2))/(2+2^(1/2))^(1/2))/(4(2+2^(1/2))^(1/2)*2^(1/2))_(atan((2X)/(2_2^(1/2))^(1/2)+(2+2^(1/2))^(1/2)/(2_2^(1/2))^(1/2))2^(1/2))/(8(2_2^(1/2))^(1/2))+(ln(abs(1+X^2+(2+2^(1/2))^(1/2)X))(2+2^(1/2))^(1/2))/16
 simplify; integral(X^4/(1+X^8),X); (-(2+2^(1/2))^(1/2)ln(abs(8_8X(2_2^(1/2))^(1/2)+8X^2)))/16+((2_2^(1/2))^(1/2)ln(abs(8_8X(2+2^(1/2))^(1/2)+8X^2)))/16+((2+2^(1/2))^(1/2)ln(abs(8+8(2_2^(1/2))^(1/2)X+8X^2)))/16+((2+2^(1/2))^(1/2)(2_2^(1/2))^(1/2)atan((16X)/(128_64*2^(1/2))^(1/2)_(8(2+2^(1/2))^(1/2))/(128_64*2^(1/2))^(1/2)))/(128_64*2^(1/2))^(1/2)_((2_2^(1/2))^(1/2)ln(abs(8+8(2+2^(1/2))^(1/2)X+8X^2)))/16+((2_2^(1/2))^(1/2)atan((16X)/(128_64*2^(1/2))^(1/2)+(8(2+2^(1/2))^(1/2))/(128_64*2^(1/2))^(1/2))(2+2^(1/2))^(1/2))/(128_64*2^(1/2))^(1/2)_((2_2^(1/2))^(1/2)(2+2^(1/2))^(1/2)atan((16X)/(128+64*2^(1/2))^(1/2)_(8(2_2^(1/2))^(1/2))/(128+64*2^(1/2))^(1/2)))/(128+64*2^(1/2))^(1/2)_((2_2^(1/2))^(1/2)(2+2^(1/2))^(1/2)atan((16X)/(128+64*2^(1/2))^(1/2)+(8(2_2^(1/2))^(1/2))/(128+64*2^(1/2))^(1/2)))/(128+64*2^(1/2))^(1/2)
 simplify; integral(1/(X^4+3),X); (-ln(abs(X^2+3^(1/2)_3^(1/4)X2^(1/2))))/(3^(3/4)*2^(5/2))+atan(-1+(X2^(1/2))/3^(1/4))/(2^(3/2)*3^(3/4))+ln(abs(X^2+3^(1/2)+3^(1/4)X2^(1/2)))/(3^(3/4)*2^(5/2))+atan(1+(X2^(1/2))/3^(1/4))/(2^(3/2)*3^(3/4))
 simplify; integral(X^2/(1+(X^2_1)^2),X); ln(abs(2^(3/2)+2X^2_2X(2+2^(3/2))^(1/2))/abs(2^(3/2)+2X^2+2X(2+2^(3/2))^(1/2)))/(4(2+2^(3/2))^(1/2))+atan((4X)/(-8+8*2^(1/2))^(1/2)+(2(2+2^(3/2))^(1/2))/(-8+8*2^(1/2))^(1/2))/(-8+8*2^(1/2))^(1/2)+atan((4X)/(-8+8*2^(1/2))^(1/2)_(2(2+2^(3/2))^(1/2))/(-8+8*2^(1/2))^(1/2))/(-8+8*2^(1/2))^(1/2)
@@ -1591,7 +1784,7 @@ simplify; integral(sqrt(X)/(1+X^(1/3)),X); 6atan(6rootX)+(6X^(7/6))/7+2sqrt(X)_(
 simplify; integral(sqrt(X)/(X^(1/3)+X^(1/4)),X); X+12ln(abs(12rootX+1))+(3X^(2/3))/2+(6X^(5/6))/5+(6X^(7/6))/7+2sqrt(X)+3(3rootX)+6(6rootX)_(12X^(5/12))/5_(12X^(13/12))/13_(4X^(3/4))/3_(12X^(11/12))/11_(12X^(7/12))/7_4(4rootX)_12(12rootX)
 simplify; integral(1/(X^6+1)^2,X); (5ln(abs(1+X^2+3^(1/2)X)))/(24*3^(1/2))+(5atan(2X+3^(1/2)))/36+X/(6+6X^6)_(5ln(abs(1+X^2_X3^(1/2))))/(24*3^(1/2))+(5atan(2X_3^(1/2)))/36+(5atan(X))/18
 simplify; integral(tanh(3X)^2*e^X,X); e^X_(atan(2e^X_3^(1/2)))/9+(2e^X)/(3+3e^(6X))+ln(abs(1+e^(2X)_e^X3^(1/2)))/(2*3^(3/2))_(atan(2e^X+3^(1/2)))/9_(ln(abs(1+e^(2X)+3^(1/2)e^X)))/(2*3^(3/2))_(2atan(e^X))/9
-simplify; integral((X^3+2X^2+1)/(2X^4+2),X); ln(abs(1+X^2+2^(1/2)X)abs(1+X^2_X2^(1/2)))/8_(ln(abs(1+X^2+2^(1/2)X)))/2^(7/2)+(3atan(1+X2^(1/2)))/2^(5/2)+ln(abs(1+X^2_X2^(1/2)))/(8*2^(1/2))+(3atan(-1+X2^(1/2))2^(1/2))/8
+simplify; integral((X^3+2X^2+1)/(2X^4+2),X); (3*2^(1/2)atan(-1+X2^(1/2)))/8+(3*2^(1/2)atan(1+X2^(1/2)))/8+ln(abs(1+X^2_X2^(1/2))abs(1+X^2+2^(1/2)X))/8+ln(abs(1+X^2_X2^(1/2))/abs(1+X^2+2^(1/2)X))/(8*2^(1/2))
 simplify; integral(1/(X^4_X^2+1),X); (-ln(abs(1+X^2_X3^(1/2))))/(4*3^(1/2))+atan(2X_3^(1/2))/2+ln(abs(1+X^2+3^(1/2)X))/(4*3^(1/2))+atan(2X+3^(1/2))/2
 #k under 0 (roots that aren't rational) keeps a ln of the roots in place of the atan, values checked with mpmath
 simplify; integral(1/(X^2_3)^2,X); X/(18_6X^2)_(ln(abs(-3^(1/2)+X)/abs(3^(1/2)+X)))/(12*3^(1/2))
@@ -1689,29 +1882,29 @@ steps; -2X^2+1=4; X; -2X^2+1=4 | _1 | -2X^2=3 | /-2 | X^2=-3/2 | r | X=+-sqrt((-
 steps; 2X^2+8X_7=0; Xformula; 2X^2+8X_7=0 | A=2, B=8, C=-7 | X=(-8+-sqrt((8^2_4*2*-7)))/2*2 | X=(-8+-sqrt(120))/4 | X=(-8+-2sqrt(30))/4 | X=sqrt(30)/2_2 or X=(-sqrt(30))/2_2
 steps; X^2+3X+1=0; Xsquare; X^2+3X+1=0 | _1 | X^2+3X=-1 | +9/4 | X^2+3X+9/4=5/4 | (X+3/2)^2=5/4 | r | X+3/2=+-sqrt((5/4)) | X+3/2=+-sqrt(5)/2 | _3/2 | X=-3/2+-sqrt(5)/2 | X=sqrt(5)/2_3/2 or X=-3/2_(sqrt(5))/2
 #derivatives, steps; deriv(f,X,X); X; lines | the rules used | lines. every d/dx left gets one rule a line, d/dx of a constant or of ax+b goes quietly
-steps; deriv(X^2,X,X); X;deriv(X^2,X,X)|(x^n)'=nx^(n-1)|2deriv(X,X,X)X^(2_)|(x^n)'=nx^(n-1)|2X^(2_)|1u=u,u+u=2u|2X
+steps; deriv(X^2,X,X); X;deriv(X^2,X,X)|(x^n)'=nx^(n-1)|2deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|2X^(2_1)|1u=u,u+u=2u|2X
 steps; deriv(X,X,X); X;deriv(X,X,X)|(x^n)'=nx^(n-1)|1
 steps; deriv(sin(X),X,X); X;deriv(sin(X),X,X)|(sinx)'=cosx|deriv(X,X,X)cos(X)|(x^n)'=nx^(n-1)|cos(X)
 steps; deriv(e^X,X,X); X;deriv(e^X,X,X)|(e^x)'=e^x|deriv(X,X,X)e^X|(x^n)'=nx^(n-1)|e^X
 steps; deriv(abs(X),X,X); X;deriv(abs(X),X,X)|(|x|)'=x/|x||(Xderiv(X,X,X))/abs(X)|(x^n)'=nx^(n-1)|(X)/abs(X)|1u=u,u+u=2u|X/abs(X)
 #a bottom with no x is a constant multiple, no quotient rule
-steps; deriv(X^2/2,X,X); X;deriv(X^2/2,X,X)|(cu)'=cu'|deriv(X^2,X,X)/2|(x^n)'=nx^(n-1)|(2deriv(X,X,X)X^(2_))/2|(x^n)'=nx^(n-1)|(2X^(2_))/2|1u=u,u+u=2u|X
-steps; deriv(sin(X)/3,X,X); X;deriv(sin(X)/3,X,X)|(cu)'=cu'|deriv(sin(X),X,X)/3|(sinx)'=cosx|(deriv(X,X,X)cos(X))/3|(x^n)'=nx^(n-1)|(cos(X))/3|1u=u,u+u=2u|cos(X)/3
+steps; deriv(X^2/2,X,X); X;deriv(X^2/2,X,X)|(cu)'=cu'|deriv(X^2,X,X)/2|(x^n)'=nx^(n-1)|X^(2_1)deriv(X,X,X)|(x^n)'=nx^(n-1)|X^(2_1)|1u=u,u+u=2u|X
+steps; deriv(sin(X)/3,X,X); X;deriv(sin(X)/3,X,X)|(cu)'=cu'|deriv(sin(X),X,X)/3|(sinx)'=cosx|(deriv(X,X,X)cos(X))/3|(x^n)'=nx^(n-1)|cos(X)/3
 steps; deriv(log(X),X,X); X;deriv(log(X),X,X)|(log_ax)'=1/(xln(a))|deriv(ln(X)/ln(10),X,X)|(cu)'=cu'|deriv(ln(X),X,X)/ln(10)|(lnx)'=1/x|(deriv(X,X,X)/X)/ln(10)|(x^n)'=nx^(n-1)|(1/X)/ln(10)|1u=u,u+u=2u|1/(Xln(10))
-steps; deriv(X^2sin(piX/180),X,X); X;deriv(X^2sin((Xpi)/180),X,X)|(uv)'=u'v+uv'|X^2deriv(sin((Xpi)/180),X,X)+deriv(X^2,X,X)sin((Xpi)/180)|(x^n)'=nx^(n-1),(sinx)'=cosx,(f(g))'=f'(g)g'|X^2deriv((Xpi)/180,X,X)cos((Xpi)/180)+2deriv(X,X,X)X^(2_)sin((Xpi)/180)|(x^n)'=nx^(n-1),(cu)'=cu'|X^2deriv(Xpi,X,X)/180cos((Xpi)/180)+2X^(2_)sin((Xpi)/180)|(cu)'=cu'|X^2(pideriv(X,X,X))/180cos((Xpi)/180)+2X^(2_)sin((Xpi)/180)|(x^n)'=nx^(n-1)|X^2(pi)/180cos((Xpi)/180)+2X^(2_)sin((Xpi)/180)|1u=u,u+u=2u|(picos((Xpi)/180)X^2)/180+2Xsin((Xpi)/180)
-steps; deriv(3X^2+2X+1,X,X); X;deriv(3X^2+2X+1,X,X)|(u+v)'=u'+v'|deriv(1,X,X)+deriv(3X^2,X,X)+deriv(2X,X,X)|c'=0,(cu)'=cu'|3deriv(X^2,X,X)+2deriv(X,X,X)+0|(x^n)'=nx^(n-1)|6deriv(X,X,X)X^(2_)+0+2|(x^n)'=nx^(n-1)|6X^(2_)+0+2|1u=u,u+u=2u|6X+2
-steps; deriv(X^2sin(X),X,X); X;deriv(X^2sin(X),X,X)|(uv)'=u'v+uv'|X^2deriv(sin(X),X,X)+deriv(X^2,X,X)sin(X)|(x^n)'=nx^(n-1),(sinx)'=cosx|X^2deriv(X,X,X)cos(X)+2deriv(X,X,X)X^(2_)sin(X)|(x^n)'=nx^(n-1)|X^2cos(X)+2X^(2_)sin(X)|1u=u,u+u=2u|X^2cos(X)+2Xsin(X)
-steps; deriv(sin(X^2),X,X); X;deriv(sin(X^2),X,X)|(sinx)'=cosx,(f(g))'=f'(g)g'|deriv(X^2,X,X)cos(X^2)|(x^n)'=nx^(n-1)|2deriv(X,X,X)X^(2_)cos(X^2)|(x^n)'=nx^(n-1)|2X^(2_)cos(X^2)|1u=u,u+u=2u|2Xcos(X^2)
+steps; deriv(X^2sin(piX/180),X,X); X;deriv(X^2sin((Xpi)/180),X,X)|(uv)'=u'v+uv'|X^2deriv(sin((Xpi)/180),X,X)+deriv(X^2,X,X)sin((Xpi)/180)|(x^n)'=nx^(n-1),(sinx)'=cosx,(f(g))'=f'(g)g'|X^2deriv((Xpi)/180,X,X)cos((Xpi)/180)+2deriv(X,X,X)X^(2_1)sin((Xpi)/180)|(x^n)'=nx^(n-1),(cu)'=cu'|X^2(pideriv(X,X,X))/180cos((Xpi)/180)+2X^(2_1)sin((Xpi)/180)|(x^n)'=nx^(n-1)|X^2(pi)/180cos((Xpi)/180)+2X^(2_1)sin((Xpi)/180)|1u=u,u+u=2u|(picos((Xpi)/180)X^2)/180+2Xsin((Xpi)/180)
+steps; deriv(3X^2+2X+1,X,X); X;deriv(3X^2+2X+1,X,X)|(u+v)'=u'+v'|deriv(1,X,X)+deriv(3X^2,X,X)+deriv(2X,X,X)|c'=0,(cu)'=cu'|3deriv(X^2,X,X)+2deriv(X,X,X)+0|(x^n)'=nx^(n-1)|6deriv(X,X,X)X^(2_1)+0+2|(x^n)'=nx^(n-1)|6X^(2_1)+0+2|1u=u,u+u=2u|6X+2
+steps; deriv(X^2sin(X),X,X); X;deriv(X^2sin(X),X,X)|(uv)'=u'v+uv'|X^2deriv(sin(X),X,X)+deriv(X^2,X,X)sin(X)|(x^n)'=nx^(n-1),(sinx)'=cosx|X^2deriv(X,X,X)cos(X)+2deriv(X,X,X)X^(2_1)sin(X)|(x^n)'=nx^(n-1)|X^2cos(X)+2X^(2_1)sin(X)|1u=u,u+u=2u|X^2cos(X)+2Xsin(X)
+steps; deriv(sin(X^2),X,X); X;deriv(sin(X^2),X,X)|(sinx)'=cosx,(f(g))'=f'(g)g'|deriv(X^2,X,X)cos(X^2)|(x^n)'=nx^(n-1)|2deriv(X,X,X)X^(2_1)cos(X^2)|(x^n)'=nx^(n-1)|2X^(2_1)cos(X^2)|1u=u,u+u=2u|2Xcos(X^2)
 steps; deriv(e^(3X),X,X); X;deriv(e^(3X),X,X)|(e^x)'=e^x,(f(g))'=f'(g)g'|deriv(3X,X,X)e^(3X)|(cu)'=cu'|3deriv(X,X,X)e^(3X)|(x^n)'=nx^(n-1)|3e^(3X)
 steps; deriv(ln(X)/X,X,X); X;deriv(ln(X)/X,X,X)|(u/v)'=(u'v-uv')/v^2|(Xderiv(ln(X),X,X)_ln(X)deriv(X,X,X))/X^2|(x^n)'=nx^(n-1),(lnx)'=1/x|(Xderiv(X,X,X)/X_ln(X))/X^2|(x^n)'=nx^(n-1)|(X1/X_ln(X))/X^2|1u=u,u+u=2u|(1_ln(X))/X^2
-steps; deriv(sqrt(X),X,X); X;deriv(sqrt(X),X,X)|(x^n)'=nx^(n-1)|X^(1/2_)1/2deriv(X,X,X)|(x^n)'=nx^(n-1)|X^(1/2_)1/2|1u=u,u+u=2u|sqrt(X)/(2X)
+steps; deriv(sqrt(X),X,X); X;deriv(sqrt(X),X,X)|(x^n)'=nx^(n-1)|(X^(1/2_1)deriv(X,X,X))/2|(x^n)'=nx^(n-1)|(X^(1/2_1))/2|1u=u,u+u=2u|sqrt(X)/(2X)
 #at a value, the rules on d/dx at x then the value plugged in
-steps; deriv(X^2,X,3); X;deriv(X^2,X,3)|(x^n)'=nx^(n-1)|2deriv(X,X,X)X^(2_)|(x^n)'=nx^(n-1)|2X^(2_)|1u=u,u+u=2u|2X|x=a|2*3|6
-steps; deriv(X^2sin(X),X,pi); X;deriv(X^2sin(X),X,pi)|(uv)'=u'v+uv'|X^2deriv(sin(X),X,X)+deriv(X^2,X,X)sin(X)|(x^n)'=nx^(n-1),(sinx)'=cosx|X^2deriv(X,X,X)cos(X)+2deriv(X,X,X)X^(2_)sin(X)|(x^n)'=nx^(n-1)|X^2cos(X)+2X^(2_)sin(X)|1u=u,u+u=2u|X^2cos(X)+2Xsin(X)|x=a|2pisin(pi)+pi^2cos(pi)|-pi^2
-steps; deriv(3X^2+2X+1,X,1); X;deriv(3X^2+2X+1,X,1)|(u+v)'=u'+v'|deriv(1,X,X)+deriv(3X^2,X,X)+deriv(2X,X,X)|c'=0,(cu)'=cu'|3deriv(X^2,X,X)+2deriv(X,X,X)+0|(x^n)'=nx^(n-1)|6deriv(X,X,X)X^(2_)+0+2|(x^n)'=nx^(n-1)|6X^(2_)+0+2|1u=u,u+u=2u|6X+2|x=a|2+6|8
+steps; deriv(X^2,X,3); X;deriv(X^2,X,3)|(x^n)'=nx^(n-1)|2deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|2X^(2_1)|1u=u,u+u=2u|2X|x=a|2*3|6
+steps; deriv(X^2sin(X),X,pi); X;deriv(X^2sin(X),X,pi)|(uv)'=u'v+uv'|X^2deriv(sin(X),X,X)+deriv(X^2,X,X)sin(X)|(x^n)'=nx^(n-1),(sinx)'=cosx|X^2deriv(X,X,X)cos(X)+2deriv(X,X,X)X^(2_1)sin(X)|(x^n)'=nx^(n-1)|X^2cos(X)+2X^(2_1)sin(X)|1u=u,u+u=2u|X^2cos(X)+2Xsin(X)|x=a|2pisin(pi)+pi^2cos(pi)|-pi^2
+steps; deriv(3X^2+2X+1,X,1); X;deriv(3X^2+2X+1,X,1)|(u+v)'=u'+v'|deriv(1,X,X)+deriv(3X^2,X,X)+deriv(2X,X,X)|c'=0,(cu)'=cu'|3deriv(X^2,X,X)+2deriv(X,X,X)+0|(x^n)'=nx^(n-1)|6deriv(X,X,X)X^(2_1)+0+2|(x^n)'=nx^(n-1)|6X^(2_1)+0+2|1u=u,u+u=2u|6X+2|x=a|2+6|8
 steps; deriv(3X,X,5); X;deriv(3X,X,5)|(cu)'=cu'|3deriv(X,X,X)|(x^n)'=nx^(n-1)|3
-steps; deriv(X^2,X,Y); X;deriv(X^2,X,Y)|(x^n)'=nx^(n-1)|2deriv(X,X,X)X^(2_)|(x^n)'=nx^(n-1)|2X^(2_)|1u=u,u+u=2u|2X|x=a|2Y
-steps; deriv((2X+1)^3,X,X); X;deriv((2X+1)^3,X,X)|(x^n)'=nx^(n-1),(f(g))'=f'(g)g'|3deriv(2X+1,X,X)(2X+1)^(3_)|(u+v)'=u'+v'|3(deriv(1,X,X)+deriv(2X,X,X))(2X+1)^(3_)|c'=0,(cu)'=cu'|3(2deriv(X,X,X)+0)(2X+1)^(3_)|(x^n)'=nx^(n-1)|3(0+2)(2X+1)^(3_)|1u=u,u+u=2u|6(2X+1)^2
+steps; deriv(X^2,X,Y); X;deriv(X^2,X,Y)|(x^n)'=nx^(n-1)|2deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|2X^(2_1)|1u=u,u+u=2u|2X|x=a|2Y
+steps; deriv((2X+1)^3,X,X); X;deriv((2X+1)^3,X,X)|(x^n)'=nx^(n-1),(f(g))'=f'(g)g'|3deriv(2X+1,X,X)(2X+1)^(3_1)|(u+v)'=u'+v'|3(deriv(1,X,X)+deriv(2X,X,X))(2X+1)^(3_1)|c'=0,(cu)'=cu'|3(2deriv(X,X,X)+0)(2X+1)^(3_1)|(x^n)'=nx^(n-1)|3(0+2)(2X+1)^(3_1)|1u=u,u+u=2u|6(2X+1)^2
 steps; deriv(Xe^X,X,X); X;deriv(Xe^X,X,X)|(uv)'=u'v+uv'|Xderiv(e^X,X,X)+e^Xderiv(X,X,X)|(x^n)'=nx^(n-1),(e^x)'=e^x|Xderiv(X,X,X)e^X+e^X|(x^n)'=nx^(n-1)|Xe^X+e^X
 #limits shown like on paper, same steps type: the rules between are plug in, one fraction, 0/0 cancel or 0/0 l'Hopital
 steps; limit(X^2+1,X,3); X; limit(X^2+1,X,3) | x = a |3^2+1 | 10
@@ -1742,7 +1935,9 @@ steps; limit(sqrt(X^2+3X)_X,X,inf); X;limit(-X+sqrt((X^2+3X)),X,inf)|(a-b)(a+b)=
 steps; limit(sqrt(X+1)_sqrt(X),X,inf); X;limit(sqrt((X+1))_sqrt(X),X,inf)|(a-b)(a+b)=a^2-b^2|limit(1/(sqrt((X+1))+sqrt(X)),X,inf)|1/x->0|0
 steps; limit(sqrt(4X^2+X)_2X,X,inf); X;limit(-2X+sqrt((4X^2+X)),X,inf)|(a-b)(a+b)=a^2-b^2|limit(X/(2X+sqrt((4X^2+X))),X,inf)|f/g=(f/x^n)/(g/x^n)|limit((1)/(sqrt((1/X+4))+2),X,inf)|1/x->0|1/4
 steps; limit(X*e^(-X),X,inf); X; limit(X/e^X,X,inf)|inf/inf,limf/g=limf'/g'|limit(1/e^X,X,inf)|x=inf|0
-steps; limit(ln(X)/X,X,inf); X; limit(ln(X)/X,X,inf)|inf/inf,limf/g=limf'/g'|limit(1/X,X,inf)|x=inf|0
+steps; limit(X^10/e^X,X,inf); X; limit(X^10/e^X,X,inf)|e^xbeatsx^n,x=inf|0
+steps; limit(e^X/X^5,X,inf); X; limit(e^X/X^5,X,inf)|e^xbeatsx^n,x=inf|inf
+steps; limit(ln(X)/X,X,inf); X;limit(ln(X)/X,X,inf)|inf/inf,limf/g=limf'/g'|limit(1/X,X,inf)|x=inf|0
 steps; limit(X^2/e^X,X,inf); X; limit(X^2/e^X,X,inf)|inf/inf,limf/g=limf'/g'|limit((2X)/e^X,X,inf)|inf/inf,limf/g=limf'/g'|limit(2/e^X,X,inf)|x=inf|0
 steps; limit(e^X/X^3,X,inf); X; limit(e^X/X^3,X,inf)|inf/inf,limf/g=limf'/g'|limit(e^X/(3X^2),X,inf)|inf/inf,limf/g=limf'/g'|limit(e^X/(6X),X,inf)|inf/inf,limf/g=limf'/g'|limit(e^X/6,X,inf)|x=inf|inf
 steps; limit(ln(X)/sqrt(X),X,inf); X; limit((sqrt(X)ln(X))/X,X,inf)|inf/inf,limf/g=limf'/g'|limit((2sqrt(X))/X,X,inf)|x=inf|0
@@ -1750,7 +1945,7 @@ steps; limit(ln(X)/sqrt(X),X,inf); X; limit((sqrt(X)ln(X))/X,X,inf)|inf/inf,limf
 steps; integral(3X^2+2X,X); X;integral(3X^2+2X,X)|int(u+v)dx=intudx+intvdx|integral(3X^2,X)+integral(2X,X)|intcudx=cintudx|3integral(X^2,X)+integral(2X,X)|intcudx=cintudx|3integral(X^2,X)+2integral(X,X)|intx^ndx=x^(n+1)/(n+1)|3X^(1+2)/(1+2)+2integral(X,X)|intx^ndx=x^(n+1)/(n+1)|2X^2/2+3X^(1+2)/(1+2)|1u=u,u+u=2u|X^3+X^2|+C|X^3+X^2+C
 steps; integral(2Xcos(X^2),X); X;integral(2Xcos(X^2),X)|intcudx=cintudx|2integral(Xcos(X^2),X)|u=g(x),du=g'(x)dx,u=g(x)|~U=X^2|~2integral(cos(U)/2,U)|intcudx=cintudx|~2integral(cos(U),U)/2|1u=u,u+u=2u|~integral(cos(U),U)|intcosxdx=sinx|~sin(U)|sin(X^2)|+C|sin(X^2)+C
 #improper, one infinite end: the integral up to t, F(t) - F(a), the limit
-steps; integral(1/X^2,X,1,inf); X; integral(1/X^2,X,1,inf)|improper,alimitattheend|limit(integral(1/X^2,X,1,T),T,inf)|intfdx=F(t)-F(a)|~integral(1/X^2,X)|intx^ndx=x^(n+1)/(n+1)|~X^(1_2)/(1_2)|1u=u,u+u=2u|~-1/X|limit(-1/T_-1/1,T,inf)|thelimitattheend|1
+steps; integral(1/X^2,X,1,inf); X; integral(1/X^2,X,1,inf)|improper,alimitattheend|limit(integral(1/X^2,X,1,T),T,inf)|intfdx=F(t)-F(a)|~integral(1/X^2,X)|intx^ndx=x^(n+1)/(n+1)|~X^(1_2)/(1_2)|1u=u,u+u=2u|~-1/X|limit(-1/T_-1,T,inf)|thelimitattheend|1
 steps; integral(e^X,X,-inf,0); X; integral(e^X,X,-inf,0)|improper,alimitattheend|limit(integral(e^X,X,T,0),T,-inf)|intfdx=F(b)-F(t)|~integral(e^X,X)|inte^xdx=e^x|~e^X|limit(e^0_e^T,T,-inf)|thelimitattheend|1
 #a hole at one end is the same page, the limit from the side f lives on
 steps; integral(1/sqrt(X),X,0,1); X; integral(sqrt(X)/X,X,0,1)|improper,alimitattheend|limit(integral(sqrt(X)/X,X,T,1),T,0,1)|intfdx=F(b)-F(t)|~integral(sqrt(X)/X,X)|intx^ndx=x^(n+1)/(n+1)|~X^(1_1/2)/(1_1/2)|1u=u,u+u=2u|~2sqrt(X)|limit(2sqrt(1)_2sqrt(T),T,0,1)|thelimitattheend|2
@@ -1758,6 +1953,37 @@ steps; integral(1/X^2,X,0,1); X; integral(1/X^2,X,0,1)|improper,alimitattheend|l
 steps; integral(ln(X),X,0,1); X; integral(ln(X),X,0,1)|improper,alimitattheend|limit(integral(ln(X),X,T,1),T,0,1)|intfdx=F(b)-F(t)|~integral(ln(X),X)|intlnxdx=xlnx-x|~Xln(X)_X|limit(ln(1)__(Tln(T)_T),T,0,1)|thelimitattheend|-1
 #from -inf to inf: split at 0, each half is its own working
 steps; integral(1/(1+X^2),X,-inf,inf); X; integral(1/(X^2+1),X,-inf,inf)|improper,splitat0|integral(1/(X^2+1),X,-inf,0)+integral(1/(X^2+1),X,0,inf)|eachendonitsown|~integral(1/(X^2+1),X,-inf,0)|improper,alimitattheend|~limit(integral(1/(X^2+1),X,T,0),T,-inf)|intfdx=F(b)-F(t)|~~integral(1/(X^2+1),X)|int1/(1+x^2)dx=atanx|~~atan(X)/1|1u=u,u+u=2u|~~atan(X)|~limit(atan(0)_atan(T),T,-inf)|thelimitattheend|~pi/2|~integral(1/(X^2+1),X,0,inf)|improper,alimitattheend|~limit(integral(1/(X^2+1),X,0,T),T,inf)|intfdx=F(t)-F(a)|~~integral(1/(X^2+1),X)|int1/(1+x^2)dx=atanx|~~atan(X)/1|1u=u,u+u=2u|~~atan(X)|~limit(atan(T)_atan(0),T,inf)|thelimitattheend|~pi/2|pi/2+pi/2|addthehalves|pi
+#a hole family of the function (tan's pi/2 + pi N) only at an end is a limit there
+simplify; integral(tan(X),X,0,pi/2); inf
+simplify; integral(sec(X)^2,X,0,pi/2); inf
+simplify; integral(cot(X),X,0,1); inf
+simplify; integral(tan(X),X,-pi/2,0); -inf
+simplify; integral(tan(X),X,-pi/2,pi/2); dne
+simplify; integral(sin(X)/cos(X)^2,X,0,pi/2); inf
+simplify; integral(1/(1+cos(X)),X,0,pi); inf
+simplify; integral(e^(-X^2),X,-inf,inf); sqrt(pi)
+simplify; integral(e^(-X^2),X,0,inf); sqrt(pi)/2
+simplify; integral(3e^(-X^2/2),X,-inf,inf); 3sqrt((2pi))
+simplify; integral(e^(-(X_1)^2),X,-inf,inf); sqrt(pi)
+simplify; integral(e^(-X^2+X),X,-inf,inf); sqrt(pi)(4roote)
+simplify; integral(5/e^(X^2),X,-inf,0); (5sqrt(pi))/2
+simplify; integral(X^2*e^(-X^2),X,-inf,inf); sqrt(pi)/2
+simplify; integral(X^2*e^(-X^2),X,0,inf); sqrt(pi)/4
+simplify; integral(X^4*e^(-X^2),X,-inf,inf); (3sqrt(pi))/4
+simplify; integral(3X^2/e^(X^2),X,-inf,inf); (3sqrt(pi))/2
+simplify; integral(X^3*e^(-X^2),X,-inf,inf); 0
+simplify; integral(sin(X)/X,X,0,inf); pi/2
+simplify; integral(sin(X)/X,X,-inf,inf); pi
+simplify; integral(sin(3X)/X,X,0,inf); pi/2
+simplify; integral(sin(X)^2/X^2,X,0,inf); pi/2
+simplify; integral(sin(2X)^2/X^2,X,-inf,inf); 2pi
+
+#a letter at an end, fine when the integrand has no holes or ends
+simplify; integral(X^2,X,0,T); T^3/3
+simplify; integral(X^2,X,A,B); (B^3_A^3)/3
+simplify; integral(sin(X),X,0,A); 1_cos(A)
+simplify; integral(1/(X^2+1),X,0,T); atan(T)
+simplify; integral(1/X,X,1,A); integral(1/X,X,1,A)
 steps; integral(1/X,X,1,inf); X; integral(1/X,X,1,inf)|improper,alimitattheend|limit(integral(1/X,X,1,T),T,inf)|intfdx=F(t)-F(a)|~integral(1/X,X)|int1/xdx=ln|x||~ln(abs(X))|limit(ln(abs(T))_ln(abs(1)),T,inf)|thelimitattheend|inf
 steps; integral(X^2,X,0,3); X;integral(X^2,X,0,3)|intx^ndx=x^(n+1)/(n+1)|X^(1+2)/(1+2)|1u=u,u+u=2u|[X^3/3]0..3|F(b)-F(a)|3^3/3_0^3/3|9_0|9
 steps; integral(ln(X),X); X;integral(ln(X),X)|intlnxdx=xlnx-x|Xln(X)_X|+C|Xln(X)_X+C
@@ -1765,7 +1991,7 @@ steps; integral(log(X),X); X;integral(log(X),X)|intlog_ax dx=(xlnx-x)/ln(a)|(Xln
 steps; integral(1/(2+cos(X)),X,-2pi,2pi); X; none
 steps; integral(1/(3+sin(X)),X,-6,-2); X; none
 steps; integral(cos(3X),X); X;integral(cos(3X),X)|intcosxdx=sinx|sin(3X)/3|+C|sin(3X)/3+C
-steps; integral(sin(X)^2,X); X;integral(sin(X)^2,X)|sin(x)^2=(1-cos(2x))/2|integral(1/2,X)+integral((-cos(2X))/2,X)|intcdx=cx|X1/2+integral((-cos(2X))/2,X)|intcudx=cintudx|X1/2+integral(-cos(2X),X)/2|1u=u,u+u=2u|X/2+integral(-cos(2X),X)/2|intcudx=cintudx|X/2_(integral(cos(2X),X))/2|intcosxdx=sinx|X/2_(sin(2X)/2)/2|1u=u,u+u=2u|X/2_(sin(2X))/4|+C|X/2_(sin(2X))/4+C
+steps; integral(sin(X)^2,X); X;integral(sin(X)^2,X)|sin(x)^2=(1-cos(2x))/2|integral(1/2,X)+integral((-cos(2X))/2,X)|intcdx=cx|X/2+integral((-cos(2X))/2,X)|intcudx=cintudx|X/2_(integral(cos(2X),X))/2|intcosxdx=sinx|X/2_(sin(2X))/4|+C|X/2_(sin(2X))/4+C
 steps; integral(X*e^X,X); X;integral(Xe^X,X)|intudv=uv-intvdu|~U=X,DV=e^XDX|~DU=DX,V=e^X|Xe^X_integral(e^X,X)|inte^xdx=e^x|Xe^X_e^X|+C|Xe^X_e^X+C
 steps; integral(X^2*sin(X),X); X;integral(X^2sin(X),X)|intudv=uv-intvdu|~U=X^2,DV=sin(X)DX|~DU=2X*DX,V=-cos(X)|-X^2cos(X)_integral(-2Xcos(X),X)|intcudx=cintudx|-X^2cos(X)+2integral(Xcos(X),X)|intudv=uv-intvdu|~U=X,DV=cos(X)DX|~DU=DX,V=sin(X)|-X^2cos(X)+2Xsin(X)_2integral(sin(X),X)|intsinxdx=-cosx|-X^2cos(X)+2Xsin(X)+2cos(X)|+C|-cos(X)X^2+2Xsin(X)+2cos(X)+C
 steps; integral(X^6*e^X,X); X; integral(X^6e^X,X) | intudv=uv-intvdu | ~U=X^6,DV=e^XDX | ~DU=6X^5*DX,V=e^X | X^6e^X_integral(6X^5e^X,X) | intcudx=cintudx | X^6e^X_6integral(X^5e^X,X) | intudv=uv-intvdu | ~U=X^5,DV=e^XDX | ~DU=5X^4*DX,V=e^X | X^6e^X_6X^5e^X+6integral(5X^4e^X,X) | intcudx=cintudx | X^6e^X_6X^5e^X+30integral(X^4e^X,X) | intudv=uv-intvdu | ~U=X^4,DV=e^XDX | ~DU=4X^3*DX,V=e^X | X^6e^X_6X^5e^X+30X^4e^X_30integral(4X^3e^X,X) | intcudx=cintudx | X^6e^X_6X^5e^X+30X^4e^X_120integral(X^3e^X,X) | intudv=uv-intvdu | ~U=X^3,DV=e^XDX | ~DU=3X^2*DX,V=e^X | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+120integral(3X^2e^X,X) | intcudx=cintudx | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360integral(X^2e^X,X) | intudv=uv-intvdu | ~U=X^2,DV=e^XDX | ~DU=2X*DX,V=e^X | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360X^2e^X_360integral(2Xe^X,X) | intcudx=cintudx | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360X^2e^X_720integral(Xe^X,X) | intudv=uv-intvdu | ~U=X,DV=e^XDX | ~DU=DX,V=e^X | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360X^2e^X_720Xe^X+720integral(e^X,X) | inte^xdx=e^x | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360X^2e^X_720Xe^X+720e^X | +C | X^6e^X_6X^5e^X+30X^4e^X_120X^3e^X+360X^2e^X_720Xe^X+720e^X+C
@@ -1774,7 +2000,7 @@ steps; integral(e^(X^2),X); X; none
 #trig substitution (U = atan(X) goes back with sin(atan(X)) folded), partial fractions with a repeated factor, the reduction formula
 steps; integral(1/(X^2*sqrt(X^2+1)),X); X;integral(sqrt((X^2+1))/(X^2(X^2+1)),X)|x=atan(u),u=g(x)|~U=atan(X)|~integral(cos(U)/sin(U)^2,U)|u=g(x),du=g'(x)dx|~W=sin(U)|~integral(1/W^2,W)|intx^ndx=x^(n+1)/(n+1)|~W^(1_2)/(1_2)|1u=u,u+u=2u|~-1/W|-1/sin(atan(X))|(-sqrt((X^2+1)))/X|+C|(-sqrt((X^2+1)))/X+C
 steps; integral(1/(X^2*(X+1)),X); X;integral(1/(X^2(X+1)),X)|P/Q=A/(x-a)^j+(Bx+C)/(x^2+b)^j|integral(-1/(X),X)+integral(1/(X^2),X)+integral(1/((X+1)),X)|1u=u,u+u=2u|integral(-1/X,X)+integral(1/X^2,X)+integral(1/(X+1),X)|intcudx=cintudx|integral(1/X^2,X)+integral(1/(X+1),X)_integral(1/X,X)|intx^ndx=x^(n+1)/(n+1)|X^(1_2)/(1_2)+integral(1/(X+1),X)_integral(1/X,X)|int1/xdx=ln|x||X^(1_2)/(1_2)+ln(abs(X+1))_integral(1/X,X)|1u=u,u+u=2u|ln(abs(X+1))_1/X_integral(1/X,X)|int1/xdx=ln|x||ln(abs(X+1))_1/X_ln(abs(X))|ln(abs(X+1)/abs(X))_1/X|+C|ln(abs(X+1)/abs(X))_1/X+C
-steps; integral(1/(X^2+1)^2,X); X; integral(1/(X^2+1)^2,X)|intdx/(x^2+k)^2=x/(2k(x^2+k))+atan(x/a)/(2ka)|((X/(2(X^2+1))+atan(X)/2)_1/(2(X^2+1))0)/1^2|1u=u,u+u=2u|X/(2X^2+2)+atan(X)/2|+C|X/(2X^2+2)+atan(X)/2+C
+steps; integral(1/(X^2+1)^2,X); X; integral(1/(X^2+1)^2,X)|intdx/(x^2+k)^2=x/(2k(x^2+k))+atan(x/a)/(2ka)|((X/(2(X^2+1))+atan(X)/2)_1/(2(X^2+1))0)/1^2|1u=u,u+u=2u|X/(2(X^2+1))+atan(X)/2|+C|X/(2(X^2+1))+atan(X)/2+C
 #a layer a line (layers.c), ending on the roots solve has. a root squared away can bring in one that doesn't fit, so those get checked
 steps; sqrt(X+3)=5; X;sqrt((X+3))=5|()^2|X+3=25|_3|X=22
 steps; 2^X=8; X;2^X=8|ln()|X=3
@@ -1788,7 +2014,7 @@ steps; 2sqrt(X_1)=6; X;2sqrt((X_1))=6|/2|sqrt((X_1))=3|()^2|X_1=9|+1|X=10
 steps; sqrt(2X+3)=X; X;sqrt((2X+3))=X|()^2|2X+3=X^2|_X^2|-X^2+2X+3=0|*-1|X^2_2X_3=0|p+q=b,pq=c|-3+1=-2,-3*=-3|(X_3)(X+1)=0|X_3=0orX+1=0|X=3orX=-1|f(x)=g(x)|X=3
 steps; sqrt(X)=X_2; X;sqrt(X)=X_2|()^2|X=(X_2)^2|X=X^2_4X+4|_X^2_4X+4|-X^2+5X_4=0|*-1|X^2_5X+4=0|p+q=b,pq=c|-4_1=-5,-4*-1=4|(X_4)(X_1)=0|X_4=0orX_1=0|X=4orX=1|f(x)=g(x)|X=4
 #fractions with an x on the bottom: times the bottom, cancelled, the top = 0 from there. solve has the last word on what's left
-steps; 1/X+1/2=3; X; 1/X+1/2=3|*2X|2X*(1/X+1/2)=32X|a(b+c)=ab+ac|2X*1/X+2X*1/2=32X|ab/(ac)=b/c|X+2=6X|_X+2|5X_2=0|+2|5X=2|/5|X=2/5
+steps; 1/X+1/2=3; X; 1/X+1/2=3|*2X|2X*(1/X+1/2)=32X|a(b+c)=ab+ac|2X*1/X+X=32X|ab/(ac)=b/c|X+2=6X|_X+2|5X_2=0|+2|5X=2|/5|X=2/5
 steps; 6/X=3; X; 6/X=3|*X|X6/X=3X|ab/(ac)=b/c|6=3X|_6|3X_6=0|+6|3X=6|/3|X=2
 steps; (X+1)/(X_1)=2; X; (X+1)/(X_1)=2|*X_1|(X_1)(X+1)/(X_1)=2(X_1)|ab/(ac)=b/c|X+1=2(X_1)|(a+b)(c+d)=ac+ad+bc+bd|X+1=2X_2|_X+1|X_3=0|+3|X=3
 steps; 1/X+1/(X+1)=3; X; 1/X+1/(X+1)=3|*X(X+1)|X(X+1)*(1/X+1/(X+1))=3X(X+1)|a(b+c)=ab+ac|X(X+1)*1/X+X(X+1)*1/(X+1)=3X(X+1)|ab/(ac)=b/c|X+X+1=3X(X+1)|(a+b)(c+d)=ac+ad+bc+bd|2X+1=3X^2+3X|_2X+1|3X^2+X_1=0|A=3,B=1,C=-1|X=(-1+-sqrt((1^2_4*3*-1)))/2*3|X=(-1+-sqrt(13))/6|X=sqrt(13)/6_1/6orX=-1/6_(sqrt(13))/6
@@ -1835,10 +2061,10 @@ steps; X^4_5X^2+4=0; X;X^4_5X^2+4=0|p(x)=(x-r)q(x)|(X_1)(X+1)(X_2)(X+2)=0|ab=0->
 steps; 2X^3_6X^2=0; X;2X^3_6X^2=0|p(x)=(x-r)q(x)|2X^2(X_3)=0|ab=0->a=0orb=0|X=0orX_3=0|x-r=0,x=r|X=0orX=3|x=r,x=s|X=0orX=3
 steps; X^3+X=0; X;X^3+X=0|p(x)=(x-r)q(x)|X(X^2+1)=0|ab=0->a=0orb=0|X=0orX^2+1=0|x-r=0,x=r|X=0|b=0|X^2+1=0|_1|~X^2=-1|r|~X=+-sqrt(-1)|~X=+-i|X=iorX=-i|x=r,x=s|X=0orX=-iorX=i
 #a cubic with no rational root, by hand: the square term out, the discriminant, then three real roots by cos or one by cube roots
-steps; X^3_3X+1=0; X;X^3_3X+1=0|D=(q/2)^2+(p/3)^3|~(1/2)^2+(-3/3)^3|-3/4|D<0,k=0,1,2|T=2*1^(1/2)*cos(acos(-1/2*1^(1/2))/3_(2piK)/3)|x=t-b/3|X=2cos((8pi)/9)orX=2cos((4pi)/9)orX=2cos((2pi)/9)
+steps; X^3_3X+1=0; X;X^3_3X+1=0|D=(q/2)^2+(p/3)^3|~(1/2)^2+(-3/3)^3|-3/4|D<0,k=0,1,2|T=2*1^(1/2)*cos(acos((-1^(1/2))/2)/3_(2piK)/3)|x=t-b/3|X=2cos((8pi)/9)orX=2cos((4pi)/9)orX=2cos((2pi)/9)
 steps; X^3+X+1=0; X;X^3+X+1=0|D=(q/2)^2+(p/3)^3|~(1/2)^2+(1/3)^3|31/108|D>0|T=3root(-1/2+(31/108)^(1/2))+3root(-1/2_(31/108)^(1/2))|x=t-b/3|X=3root(12sqrt(93)_108)/6_((3root(12sqrt(93)+108)))/6
 steps; X^3_2=0; X;X^3_2=0|D=(q/2)^2+(p/3)^3|~(-2/2)^2+(0/3)^3|1|D>0|T=3root(1+1^(1/2))+3root(1_1^(1/2))|x=t-b/3|X=3root2orX=(isqrt(3))/2^(2/3)_1/2^(2/3)orX=-1/2^(2/3)_(isqrt(3))/2^(2/3)
-steps; 2X^3_6X+2=0; X;2X^3_6X+2=0|/a|X^3_3X+1=0|D=(q/2)^2+(p/3)^3|~(1/2)^2+(-3/3)^3|-3/4|D<0,k=0,1,2|T=2*1^(1/2)*cos(acos(-1/2*1^(1/2))/3_(2piK)/3)|x=t-b/3|X=2cos((8pi)/9)orX=2cos((4pi)/9)orX=2cos((2pi)/9)
+steps; 2X^3_6X+2=0; X;2X^3_6X+2=0|/a|X^3_3X+1=0|D=(q/2)^2+(p/3)^3|~(1/2)^2+(-3/3)^3|-3/4|D<0,k=0,1,2|T=2*1^(1/2)*cos(acos((-1^(1/2))/2)/3_(2piK)/3)|x=t-b/3|X=2cos((8pi)/9)orX=2cos((4pi)/9)orX=2cos((2pi)/9)
 steps; X^3_3X+1=5; X;X^3_3X+1=5|_5|X^3_3X_4=0|D=(q/2)^2+(p/3)^3|~(-4/2)^2+(-3/3)^3|3|D>0|T=3root(2+3^(1/2))+3root(2_3^(1/2))|x=t-b/3|X=3root(sqrt(3)+2)+3root(2_sqrt(3))
 #simplify a phase at a time: cancel, multiply out and add like terms, over one bottom
 steps; simplify:(X^2_1)/(X_1); X;(X^2_1)/(X_1)|ab/(ac)=b/c|X+1
@@ -1850,7 +2076,7 @@ steps; sqrt(X)=X^3; X; none
 #a linear system by elimination, every line is the whole system. the last line has to be what solve_system says
 steps; 2X+Y=5,X_Y=1; XY;2X+Y=5,X_Y=1|R1,R2=R2,R1|X_Y=1,2X+Y=5|R2-kR1|X_Y=1,Y=1|R2-kR1|X=2,Y=1
 steps; X+2Y=3,3X_Y=2; XY;X+2Y=3,3X_Y=2|R2-kR1|X+2Y=3,-Y=-1|R2-kR1|-X=-1,-Y=-1|/a|X=1,Y=1
-steps; X/2+Y/3=1,X_Y=2; XY;X1/2+Y1/3=1,X_Y=2|*LCD|6(1/2X+1/3Y)=6*,X_Y=2|ab/(ac)=b/c|3X+2Y=6,X_Y=2|R1,R2=R2,R1|X_Y=2,3X+2Y=6|R2-kR1|X_Y=2,Y=0|R2-kR1|X=2,Y=0
+steps; X/2+Y/3=1,X_Y=2; XY;X/2+Y/3=1,X_Y=2|*LCD|6(X/2+Y/3)=6*,X_Y=2|ab/(ac)=b/c|3X+2Y=6,X_Y=2|R1,R2=R2,R1|X_Y=2,3X+2Y=6|R2-kR1|X_Y=2,Y=0|R2-kR1|X=2,Y=0
 steps; X+Y+Z=6,2X_Y+Z=3,X+2Y_Z=2; XYZ;X+Y+Z=6,2X_Y+Z=3,X+2Y_Z=2|R2-kR1|X+Y+Z=6,-3Y_Z=-9,Y_2Z=-4|R1,R2=R2,R1|X+Y+Z=6,Y_2Z=-4,-3Y_Z=-9|R2-kR1|X+3Z=10,Y_2Z=-4,-Z=-3|R2-kR1|-X=-1,-Y=-2,-Z=-3|/a|X=1,Y=2,Z=3
 steps; 2Y=4,X+Y=3; XY;2Y=4,X+Y=3|R1,R2=R2,R1|X+Y=3,2Y=4|R2-kR1|X=1,2Y=4|/a|X=1,Y=2
 #two equations where one is a line: it gives one letter, goes in the other, the quadratic steps, then the other letter for each root
@@ -1868,10 +2094,10 @@ steps; factor:X^3_2X^2_X+2; X; X^3_2X^2_X+2|p(x)=(x-r)q(x)|(X_1)(X+1)(X_2)
 steps; factor:X^2_9; X; X^2_9|p+q=b,pq=c|-3+3=0,-3*3=-9|(X_3)(X+3)
 steps; factor:2X^3_6X^2; X; 2X^3_6X^2|p(x)=(x-r)q(x)|2X^2(X_3)
 #tangent(, critical(, extrema( and inflect(: the derivative steps, then where it is 0 with the equation steps. extrema ends on f'' at each, the sign says max or min
-steps; tangent:X^2,3; X;deriv(X^2,X,3)|(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_)|(x^n)'=nx^(n-1)|~2X^(2_)|1u=u,u+u=2u|~2X|x=a|~2*3|6|f(a)|3^2|9|y-y1=m(x-x1)|Y_9=6(X_3)|y=m(x-x1)+y1|Y=6X_9
-steps; critical:X^3_3X; X;deriv(X^3_3X,X,X)|(u+v)'=u'+v'|~deriv(-3X,X,X)+deriv(X^3,X,X)|(cu)'=cu',(x^n)'=nx^(n-1)|~3deriv(X,X,X)X^(3_)_3deriv(X,X,X)|(x^n)'=nx^(n-1)|~3X^(3_)_3*|1u=u,u+u=2u|3X^2_3|f'=0|3X^2_3=0|+3|3X^2=3|/3|X^2=1|r|X=+-1|X=1orX=-1
-steps; extrema:X^2_4X; X;deriv(X^2_4X,X,X)|(u+v)'=u'+v'|~deriv(-4X,X,X)+deriv(X^2,X,X)|(cu)'=cu',(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_)_4deriv(X,X,X)|(x^n)'=nx^(n-1)|~2X^(2_)_4*|1u=u,u+u=2u|2X_4|f'=0|2X_4=0|+4|2X=4|/2|X=2|d/dx|deriv(2X_4,X,X)|(u+v)'=u'+v'|~deriv(-4,X,X)+deriv(2X,X,X)|c'=0,(cu)'=cu'|~2deriv(X,X,X)+0|(x^n)'=nx^(n-1)|~0+2|1u=u,u+u=2u|2|f''<0:max,f''>0:min|2>0|f(x)|-4*2+2^2=-4|min
-steps; implicit:X^2+Y^2_25,Y; X;deriv(X^2+Y^2_25,X,X)|(u+v)'=u'+v'|~deriv(-25,X,X)+deriv(X^2,X,X)+deriv(Y^2,X,X)|c'=0,(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_)+0+0|(x^n)'=nx^(n-1)|~2X^(2_)+0+0|1u=u,u+u=2u|2X|d/dy|deriv(X^2+Y^2_25,Y,Y)|(u+v)'=u'+v'|~deriv(-25,Y,Y)+deriv(X^2,Y,Y)+deriv(Y^2,Y,Y)|c'=0,(x^n)'=nx^(n-1)|~2deriv(Y,Y,Y)Y^(2_)+0+0|(x^n)'=nx^(n-1)|~2Y^(2_)+0+0|1u=u,u+u=2u|2Y|dy/dx=-(dF/dx)/(dF/dy)|(-X)/Y
+steps; tangent:X^2,3; X;deriv(X^2,X,3)|(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|~2X^(2_1)|1u=u,u+u=2u|~2X|x=a|~2*3|6|f(a)|3^2|9|y-y1=m(x-x1)|Y_9=6(X_3)|y=m(x-x1)+y1|Y=6X_9
+steps; critical:X^3_3X; X;deriv(X^3_3X,X,X)|(u+v)'=u'+v'|~deriv(-3X,X,X)+deriv(X^3,X,X)|(cu)'=cu',(x^n)'=nx^(n-1)|~3deriv(X,X,X)X^(3_1)_3deriv(X,X,X)|(x^n)'=nx^(n-1)|~3X^(3_1)_3*|1u=u,u+u=2u|3X^2_3|f'=0|3X^2_3=0|+3|3X^2=3|/3|X^2=1|r|X=+-1|X=1orX=-1
+steps; extrema:X^2_4X; X;deriv(X^2_4X,X,X)|(u+v)'=u'+v'|~deriv(-4X,X,X)+deriv(X^2,X,X)|(cu)'=cu',(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_1)_4deriv(X,X,X)|(x^n)'=nx^(n-1)|~2X^(2_1)_4*|1u=u,u+u=2u|2X_4|f'=0|2X_4=0|+4|2X=4|/2|X=2|d/dx|deriv(2X_4,X,X)|(u+v)'=u'+v'|~deriv(-4,X,X)+deriv(2X,X,X)|c'=0,(cu)'=cu'|~2deriv(X,X,X)+0|(x^n)'=nx^(n-1)|~0+2|1u=u,u+u=2u|2|f''<0:max,f''>0:min|2>0|f(x)|-4*2+2^2=-4|min
+steps; implicit:X^2+Y^2_25,Y; X;deriv(X^2+Y^2_25,X,X)|(u+v)'=u'+v'|~deriv(-25,X,X)+deriv(X^2,X,X)+deriv(Y^2,X,X)|c'=0,(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_1)+0+0|(x^n)'=nx^(n-1)|~2X^(2_1)+0+0|1u=u,u+u=2u|2X|d/dy|deriv(X^2+Y^2_25,Y,Y)|(u+v)'=u'+v'|~deriv(-25,Y,Y)+deriv(X^2,Y,Y)+deriv(Y^2,Y,Y)|c'=0,(x^n)'=nx^(n-1)|~2deriv(Y,Y,Y)Y^(2_1)+0+0|(x^n)'=nx^(n-1)|~2Y^(2_1)+0+0|1u=u,u+u=2u|2Y|dy/dx=-(dF/dx)/(dF/dy)|(-X)/Y
 steps; implicit:X*Y_1,Y; X;deriv(XY_1,X,X)|(u+v)'=u'+v'|~deriv(-1,X,X)+deriv(XY,X,X)|c'=0,(cu)'=cu'|~Yderiv(X,X,X)+0|(x^n)'=nx^(n-1)|~Y+0|1u=u,u+u=2u|Y|d/dy|deriv(XY_1,Y,Y)|(u+v)'=u'+v'|~deriv(-1,Y,Y)+deriv(XY,Y,Y)|c'=0,(cu)'=cu'|~Xderiv(Y,Y,Y)+0|(x^n)'=nx^(n-1)|~X+0|1u=u,u+u=2u|X|dy/dx=-(dF/dx)/(dF/dy)|(-Y)/X
 #a bare statement: true when it holds for every value of its letters. numbers decided exactly, the algebra first, a counterexample for false, sampling is only a numeric yes
 truth; 12=6*2; true,numbers
@@ -1894,6 +2120,8 @@ truth; ln(X*Y)=ln(X)+ln(Y); true,simplify
 numeric; X^5_X=1; X; 1.167304
 numeric; X^5_5X+1=0; X; -1.541652,0.2000641,1.4405
 numeric; cos(X)=X; X; 0.7390851
+numeric; ln(X)=X_2; X; 0.1585944,3.146193
+numeric; X*ln(X)=-0.3; X; 0.168413,0.6129925
 numeric; 5^X=2^(2X); X; 0
 numeric; e^X=2^X; X; 0
 numeric; tan(X)=X; X; -4.493409,0,4.493409
@@ -1902,7 +2130,12 @@ numeric; ln(X)+X^2=3; X; 1.592143
 numeric; 1/X=0; X;
 #definite integrals with no antiderivative, Romberg, 6 digits (values from scipy)
 numeric; integral(e^(X^2),X,0,1); X; 1.462652
+numeric; integral(sqrt(1+1/(4X)),X,0,4); X; 4.646788
+numeric; integral(sqrt(1+1/(4X)),X,1,4); X; 3.167841
+numeric; integral(1/sqrt(X)*e^(X),X,0,1); X; 2.925303
 numeric; integral(sin(X)/X,X,1,3); X; 0.9025695
+numeric; integral(1/(X^8_3),X,2,3); X; 0.001056887
+numeric; integral(1/(X^8_3)^2,X,2,3); X; 0.000002061365
 numeric; integral(sqrt(1+X^3),X,0,2); X; 3.241309
 numeric; integral(e^(-X^2),X,-2,2); X; 1.764163
 #int / floor goes down for a negative fraction too. round is half away from 0 like the TI, mod has the sign of the second, min and max of numbers, and the complex parts
@@ -1946,6 +2179,11 @@ simplify; re(X+Y*i); X
 simplify; im(X+Y*i); Y
 #log with a base, log(8,2) is logb(8,2)
 simplify; log(8,2); 3
+simplify; log(2,8); 1/3
+simplify; log(4,8); 2/3
+simplify; ln(8)/ln(2); 3
+simplify; ln(6)/ln(36); 1/2
+simplify; ln(5)/ln(3); ln(5)/ln(3)
 simplify; log(81,3)+1; 5
 simplify; log(X+1,2); logb(X+1,2)
 simplify; log(100); 2
@@ -1956,18 +2194,18 @@ simplify; (X^2+1)/((X_1)(X+2)); 1/(X^2+X_2)+X^2/(X^2+X_2)
 #a negative power of 0 is a 1/0
 simplify; 0^(0_1); 1/0
 simplify; 0^(0_2)+1; 1/0+1
-steps; inflect:X^3; X;deriv(X^3,X,X)|(x^n)'=nx^(n-1)|~3deriv(X,X,X)X^(3_)|(x^n)'=nx^(n-1)|~3X^(3_)|1u=u,u+u=2u|3X^2|d/dx|deriv(3X^2,X,X)|(cu)'=cu'|~3deriv(X^2,X,X)|(x^n)'=nx^(n-1)|~6deriv(X,X,X)X^(2_)|(x^n)'=nx^(n-1)|~6X^(2_)|1u=u,u+u=2u|6X|f'=0|6X=0|/6|X=0|0^3=0|inflection
+steps; inflect:X^3; X;deriv(X^3,X,X)|(x^n)'=nx^(n-1)|~3deriv(X,X,X)X^(3_1)|(x^n)'=nx^(n-1)|~3X^(3_1)|1u=u,u+u=2u|3X^2|d/dx|deriv(3X^2,X,X)|(cu)'=cu'|~3deriv(X^2,X,X)|(x^n)'=nx^(n-1)|~6deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|~6X^(2_1)|1u=u,u+u=2u|6X|f'=0|6X=0|/6|X=0|0^3=0|inflection
 steps; critical:X*e^(2X); X;deriv(Xe^(2X),X,X)|(uv)'=u'v+uv'|~Xderiv(e^(2X),X,X)+e^(2X)deriv(X,X,X)|(x^n)'=nx^(n-1),(e^x)'=e^x,(f(g))'=f'(g)g'|~Xderiv(2X,X,X)e^(2X)+e^(2X)|(cu)'=cu'|~2Xderiv(X,X,X)e^(2X)+e^(2X)|(x^n)'=nx^(n-1)|2Xe^(2X)+e^(2X)|f'=0|2Xe^(2X)+e^(2X)=0|f(x)=0|X=-1/2
 steps; tangent:sin(X),0; X;deriv(sin(X),X,0)|(sinx)'=cosx|~deriv(X,X,X)cos(X)|(x^n)'=nx^(n-1)|~cos(X)|x=a|~cos(0)|1|f(a)|sin(0)|0|y-y1=m(x-x1)|Y_0=(X_0)|y=m(x-x1)+y1|Y=X
-steps; normal:X^2,3; X;deriv(X^2,X,3)|(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_)|(x^n)'=nx^(n-1)|~2X^(2_)|1u=u,u+u=2u|~2X|x=a|~2*3|6|-1/m|-1/6|f(a)|3^2|9|y-y1=m(x-x1)|Y_9=-1/6(X_3)|y=m(x-x1)+y1|Y=(-X)/6+19/2
-steps; normal:X^2,0; X;deriv(X^2,X,0)|(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_)|(x^n)'=nx^(n-1)|~2X^(2_)|1u=u,u+u=2u|~2X|x=a|~0*2|0|m=0|X=0
+steps; normal:X^2,3; X;deriv(X^2,X,3)|(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|~2X^(2_1)|1u=u,u+u=2u|~2X|x=a|~2*3|6|-1/m|-1/6|f(a)|3^2|9|y-y1=m(x-x1)|Y_9=-1/6(X_3)|y=m(x-x1)+y1|Y=(-X)/6+19/2
+steps; normal:X^2,0; X;deriv(X^2,X,0)|(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|~2X^(2_1)|1u=u,u+u=2u|~2X|x=a|~0*2|0|m=0|X=0
 steps; normal:sin(X),0; X;deriv(sin(X),X,0)|(sinx)'=cosx|~deriv(X,X,X)cos(X)|(x^n)'=nx^(n-1)|~cos(X)|x=a|~cos(0)|1|-1/m|-1|f(a)|sin(0)|0|y-y1=m(x-x1)|Y_0=-(X_0)|y=m(x-x1)+y1|Y=-X
 steps; taylor:sin(X),0,3; X;sin(0)|f(a)|0|d/dx|deriv(sin(X),X,X)|(sinx)'=cosx|~deriv(X,X,X)cos(X)|(x^n)'=nx^(n-1)|cos(X)|x=a|1|d/dx|deriv(cos(X),X,X)|(cosx)'=-sinx|~-deriv(X,X,X)sin(X)|(x^n)'=nx^(n-1)|-sin(X)|x=a,/2|0|d/dx|deriv(-sin(X),X,X)|(cu)'=cu'|~-deriv(sin(X),X,X)|(sinx)'=cosx|~-deriv(X,X,X)cos(X)|(x^n)'=nx^(n-1)|-cos(X)|x=a,/6|-1/6|a+b|(-X^3)/6+X
 steps; taylor:e^X,0,2; X;e^0|f(a)|1|d/dx|deriv(e^X,X,X)|(e^x)'=e^x|~deriv(X,X,X)e^X|(x^n)'=nx^(n-1)|e^X|x=a|1|d/dx|deriv(e^X,X,X)|(e^x)'=e^x|~deriv(X,X,X)e^X|(x^n)'=nx^(n-1)|e^X|x=a,/2|1/2|a+b|X^2/2+X+1
-steps; taylor:X^3,2,3; X;2^3|f(a)|8|d/dx|deriv(X^3,X,X)|(x^n)'=nx^(n-1)|~3deriv(X,X,X)X^(3_)|(x^n)'=nx^(n-1)|~3X^(3_)|1u=u,u+u=2u|3X^2|x=a|12|d/dx|deriv(3X^2,X,X)|(cu)'=cu'|~3deriv(X^2,X,X)|(x^n)'=nx^(n-1)|~6deriv(X,X,X)X^(2_)|(x^n)'=nx^(n-1)|~6X^(2_)|1u=u,u+u=2u|6X|x=a,/2|6|d/dx|deriv(6X,X,X)|(cu)'=cu'|~6deriv(X,X,X)|(x^n)'=nx^(n-1)|6|x=a,/6|1|a+b|12X+(X_2)^3+6(X_2)^2+8_24
-steps; taylor:cos(X),0,8; X; cos(0) | f(a) | 1 | d/dx | deriv(cos(X),X,X) | (cosx)'=-sinx | ~-deriv(X,X,X)sin(X) | (x^n)'=nx^(n-1) | -sin(X) | x=a | 0 | d/dx | deriv(-sin(X),X,X) | (cu)'=cu' | ~-deriv(sin(X),X,X) | (sinx)'=cosx | ~-deriv(X,X,X)cos(X) | (x^n)'=nx^(n-1) | -cos(X) | x=a,/2 | -1/2 | d/dx | deriv(-cos(X),X,X) | (cu)'=cu' | ~-deriv(cos(X),X,X) | (cosx)'=-sinx | ~--deriv(X,X,X)sin(X) | (x^n)'=nx^(n-1) | ~--sin(X) | 1u=u,u+u=2u | sin(X) | x=a,/6 | 0 | d/dx | cos(X) | x=a,/24 | 1/24 | d/dx | -sin(X) | x=a,/120 | 0 | d/dx | -cos(X) | x=a,/720 | -1/720 | d/dx | sin(X) | x=a,/5040 | 0 | d/dx | cos(X) | x=a,/40320 | 1/40320 | a+b | X^8/40320_(X^6)/720+X^4/24_(X^2)/2+1
-steps; increasing:X^3_3X; X;deriv(X^3_3X,X,X)|(u+v)'=u'+v'|~deriv(-3X,X,X)+deriv(X^3,X,X)|(cu)'=cu',(x^n)'=nx^(n-1)|~3deriv(X,X,X)X^(3_)_3deriv(X,X,X)|(x^n)'=nx^(n-1)|~3X^(3_)_3*|1u=u,u+u=2u|3X^2_3|f'>0|3X^2_3>0|p(x)=(x-r)q(x)|3(X_1)(X+1)>0|f(x)=0|X=-1,X=1|f(t)>0,f>0|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|X<-1orX>1|f'<0|3X^2_3<0|p(x)=(x-r)q(x)|3(X_1)(X+1)<0|f(x)=0|X=-1,X=1|f(t)<0,f<0|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|-1<X<1
-steps; increasing:X^2; X;deriv(X^2,X,X)|(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_)|(x^n)'=nx^(n-1)|~2X^(2_)|1u=u,u+u=2u|2X|f'>0|2X>0|/2|X>0|f'<0|2X<0|/2|X<0
+steps; taylor:X^3,2,3; X;2^3|f(a)|8|d/dx|deriv(X^3,X,X)|(x^n)'=nx^(n-1)|~3deriv(X,X,X)X^(3_1)|(x^n)'=nx^(n-1)|~3X^(3_1)|1u=u,u+u=2u|3X^2|x=a|12|d/dx|deriv(3X^2,X,X)|(cu)'=cu'|~3deriv(X^2,X,X)|(x^n)'=nx^(n-1)|~6deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|~6X^(2_1)|1u=u,u+u=2u|6X|x=a,/2|6|d/dx|deriv(6X,X,X)|(cu)'=cu'|~6deriv(X,X,X)|(x^n)'=nx^(n-1)|6|x=a,/6|1|a+b|12X+(X_2)^3+6(X_2)^2_16
+steps; taylor:cos(X),0,8; X; cos(0) | f(a) | 1 | d/dx | deriv(cos(X),X,X) | (cosx)'=-sinx | ~-deriv(X,X,X)sin(X) | (x^n)'=nx^(n-1) | -sin(X) | x=a | 0 | d/dx | deriv(-sin(X),X,X) | (cu)'=cu' | ~-deriv(sin(X),X,X) | (sinx)'=cosx | ~-deriv(X,X,X)cos(X) | (x^n)'=nx^(n-1) | -cos(X) | x=a,/2 | -1/2 | d/dx | deriv(-cos(X),X,X) | (cu)'=cu' | ~-deriv(cos(X),X,X) | (cosx)'=-sinx | ~deriv(X,X,X)sin(X) | (x^n)'=nx^(n-1) | sin(X) | x=a,/6 | 0 | d/dx | cos(X) | x=a,/24 | 1/24 | d/dx | -sin(X) | x=a,/120 | 0 | d/dx | -cos(X) | x=a,/720 | -1/720 | d/dx | sin(X) | x=a,/5040 | 0 | d/dx | cos(X) | x=a,/40320 | 1/40320 | a+b | X^8/40320_(X^6)/720+X^4/24_(X^2)/2+1
+steps; increasing:X^3_3X; X;deriv(X^3_3X,X,X)|(u+v)'=u'+v'|~deriv(-3X,X,X)+deriv(X^3,X,X)|(cu)'=cu',(x^n)'=nx^(n-1)|~3deriv(X,X,X)X^(3_1)_3deriv(X,X,X)|(x^n)'=nx^(n-1)|~3X^(3_1)_3*|1u=u,u+u=2u|3X^2_3|f'>0|3X^2_3>0|p(x)=(x-r)q(x)|3(X_1)(X+1)>0|f(x)=0|X=-1,X=1|f(t)>0,f>0|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|X<-1orX>1|f'<0|3X^2_3<0|p(x)=(x-r)q(x)|3(X_1)(X+1)<0|f(x)=0|X=-1,X=1|f(t)<0,f<0|~3(-2_1)(-2+1)=9|t0|~3(0_1)(0+1)=-3|t2|~3(2_1)(2+1)=9|-1<X<1
+steps; increasing:X^2; X;deriv(X^2,X,X)|(x^n)'=nx^(n-1)|~2deriv(X,X,X)X^(2_1)|(x^n)'=nx^(n-1)|~2X^(2_1)|1u=u,u+u=2u|2X|f'>0|2X>0|/2|X>0|f'<0|2X<0|/2|X<0
 steps; increasing:X*e^X; X;deriv(Xe^X,X,X)|(uv)'=u'v+uv'|~Xderiv(e^X,X,X)+e^Xderiv(X,X,X)|(x^n)'=nx^(n-1),(e^x)'=e^x|~Xderiv(X,X,X)e^X+e^X|(x^n)'=nx^(n-1)|Xe^X+e^X|f'>0|Xe^X+e^X>0|f(x)=0|X=-1|t-2|-2e^-2+e^-2=-1/e^2|t0|0e^0+e^0=1|f>0|X>-1|f'<0|Xe^X+e^X<0|f(x)=0|X=-1|t-2|-2e^-2+e^-2=-1/e^2|t0|0e^0+e^0=1|f<0|X<-1
 steps; 2^X=-3; X; none
 steps; 3X+5=-3; Xformula; none
@@ -1975,3 +2213,52 @@ steps; 3X+5=-3; Xformula; none
 simplify; 0^(-1/2); 1/0
 simplify; 0^(-3/2); 1/0
 simplify; 0^(1/2); 0
+
+# multi-letter variables, declared ones read as one variable (RATE, TIME), the rest of the file has them
+declare; RATE;
+declare; TIME;
+simplify; RATE+RATE; 2RATE
+simplify; RATE*TIME+RATE*TIME; 2RATE*TIME
+simplify; RATE^2*RATE; RATE^3
+simplify; RATE*X; X*RATE
+solve; 2RATE=6; RATE; 3
+solve; RATE^2=4; RATE; -2,2
+solve; RATE*TIME=6; TIME; 6/RATE
+solve; RATE^2+RATE=0; RATE; -1,0
+solve; X/(2*(X+1))=0; X; 0
+#a number over something with x in it is never 0, it was 1/0
+solve; 1/(X+1)=0; X; false
+solve; 1/(2*(X+1))=0; X; false
+solve; 1/(2*sqrt(X+1))=0; X; false
+#a negative root of a fractional power, real cube root
+solve; X^(-2/3)=4; X; -1/8,1/8
+solve; X^(-1/3)=-2; X; -1/8
+solve; X/(2*(X^2+1))=0; X; 0
+deriv; RATE^3; RATE; 3RATE^2
+deriv; RATE*TIME; TIME; RATE
+factor; RATE^2_4; (RATE_2)(RATE+2)
+simplify; integral(RATE*TIME,TIME); (RATE*TIME^2)/2
+simplify; limit(RATE/TIME,TIME,inf); 0
+#sqrt of p + q sqrt(n) with p^2 - q^2 n a square and p + d even splits in two roots
+simplify; sqrt(5+2sqrt(6)); sqrt(2)+sqrt(3)
+simplify; sqrt(3+2sqrt(2)); 1+sqrt(2)
+simplify; sqrt(7_4sqrt(3)); 2_sqrt(3)
+simplify; sqrt(2+sqrt(3)); sqrt(2+sqrt(3))
+#abs of a sum of numbers well away from 0 takes its sign off, not under a ln
+simplify; abs(pi_4); 4_pi
+simplify; abs(1_sqrt(2)); sqrt(2)_1
+simplify; abs(sqrt(2)+1); sqrt(2)+1
+#a gaussian number over a gaussian number is a + bi, and re, im, arg of one read it that way
+simplifytext; 1/(2i+4); 1/5_(i)/10
+#letters are real, 1/(a + b i) is (a - b i)/(a^2 + b^2)
+simplifytext; 1/(A+Bi); (A_Bi)/(A^2+B^2)
+simplifytext; (A+Bi)/(C+Di); (AC_ADi)/(C^2+D^2)+(BCi+BD)/(C^2+D^2)
+simplifytext; 3/(2+Ai); (-3Ai+6)/(A^2+4)
+#a bottom with a letter past degree 1 stays, X^2 + Xi + 2 over its conjugate would be a quartic
+simplifytext; 1/(X^2+Xi+2); 1/(X^2+Xi+2)
+#abs(z)^2 is not z^2 for a z with an i
+simplify; abs(3+4i)^2; 25
+simplify; abs(A+Bi)^2; A^2+B^2
+simplifytext; 1/(sqrt(2)+i); sqrt(2)/3_(i)/3
+simplify; im((2+i)/(1_i)); 3/2
+simplify; arg((1+i)/(1_i)); pi/2

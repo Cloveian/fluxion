@@ -1,3 +1,5 @@
+#ifndef FLX_NO_PIECEWISE
+
 #include "core/commands/piece.h"
 
 #include "core/core.h"
@@ -216,7 +218,7 @@ static int piece_at(const cond_t *c, int pieces, pcas_ast_t *var, pcas_ast_t *v)
 /* where a piece ends: the limit from each side (pieces lp and rp, -1 for none there) and f(a) from piece mid, then what kind of break it is */
 static ans_t *edge_ans(pcas_ast_t **f, int lp, int rp, int mid, Symbol sym, pcas_ast_t *v, const char **message) {
     pcas_ast_t *left = lp >= 0 ? limit_at(f[lp], sym, v, -1) : NULL, *right = rp >= 0 ? limit_at(f[rp], sym, v, 1) : NULL, *at = NULL;
-    pcas_ast_t *var = ast_MakeSymbol((char)sym);
+    pcas_ast_t *var = ast_MakeSymbol((Symbol)sym);
     const char *verdict;
     double l, r, a;
     ans_t *col = NULL;
@@ -318,7 +320,7 @@ bool piece_run(const char *cmd, char *src) {
         int r = 0;
 
         /* the conditions only get the float of v, the piece gets v itself */
-        var = ast_MakeSymbol((char)sym);
+        var = ast_MakeSymbol((Symbol)sym);
         vn = ast_Copy(v);
         if(vn == NULL) {
             r = -1; /* oom */
@@ -370,3 +372,5 @@ bool piece_run(const char *cmd, char *src) {
     }
     return true;
 }
+
+#endif

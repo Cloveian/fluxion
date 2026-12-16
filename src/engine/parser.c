@@ -209,6 +209,15 @@ TokenType read_type(const uint8_t *equation, unsigned index, unsigned length, st
 
 Symbol read_symbol(const uint8_t *equation, unsigned index, unsigned length, struct Identifier *lookup, unsigned *consumed) {
 
+    Symbol name;
+    unsigned n;
+
+    /*Fluxion: a declared RATE is one variable, the longest one wins*/
+    if(equation[index] >= 'A' && equation[index] <= 'Z' && (n = sym_read_name((const char *)equation + index, length - index, &name)) > 0) {
+        *consumed = n;
+        return name;
+    }
+
     /*Symbol letter enum values are mapped to their ascii code (SYM_B == 'B')*/
     if(equation[index] >= 'A' && equation[index] <= 'Z') {
         *consumed = 1;
@@ -569,6 +578,8 @@ int inf_sign(pcas_ast_t *e) {
     pcas_ast_t *c;
     bool neg = false, inf = false;
 
+    if(e == NULL) /*oom*/
+        return 0;
     if(e->type == NODE_SYMBOL)
         return e->op.symbol == SYM_INF;
     if(!isoptype(e, OP_MULT) || ast_ChildLength(e) != 2)

@@ -1,3 +1,5 @@
+#ifndef FLX_NO_STEPS
+
 /* the steps page, laid out and drawn. what's on it is core/work.c */
 
 #include "work.h"
@@ -631,3 +633,23 @@ void work_draw(void) {
     if(work_softkeys() != NULL)
         menu_draw_keys(work_softkeys(), work_method(), work_off());
 }
+
+#else /* no steps in this build, no page to draw */
+
+#include "work.h"
+
+int work_take(work_line_t *out, int max) {
+    (void)out;
+    (void)max;
+    return 0;
+}
+
+bool work_act(action_t a) {
+    (void)a;
+    return false;
+}
+
+void work_draw(void) {
+}
+
+#endif

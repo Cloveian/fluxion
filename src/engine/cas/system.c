@@ -47,6 +47,10 @@ static pcas_ast_t *combine(OperatorType op, pcas_ast_t *a, pcas_ast_t *b) {
     if(e == NULL || pcas_cancelled)
         return e;
     simplify(e, SIMP_SYS);
+    if(has_symbol(e, SYM_IMAG)) { /*(1+i)(1-i)/2 has to be 1 or a 0 pivot isn't*/
+        expand(e, EXP_ALL);
+        simplify(e, SIMP_SYS);
+    }
     return e;
 }
 
@@ -234,12 +238,12 @@ static bool polynomial(pcas_ast_t *e, const Symbol *vars) {
         return true;
     if(isoptype(e, OP_POW)) {
         p = ast_ChildGet(e, 1);
-        return p->type == NODE_NUMBER && mp_rat_is_integer(p->op.num) && mp_rat_compare_zero(p->op.num) > 0
+        return p != NULL && p->type == NODE_NUMBER && mp_rat_is_integer(p->op.num) && mp_rat_compare_zero(p->op.num) > 0
             && polynomial(ast_ChildGet(e, 0), vars);
     }
     if(isoptype(e, OP_DIV)) {
         p = ast_ChildGet(e, 1);
-        return !has_symbol(p, vars[0]) && !has_symbol(p, vars[1]) && polynomial(ast_ChildGet(e, 0), vars);
+        return p != NULL && !has_symbol(p, vars[0]) && !has_symbol(p, vars[1]) && polynomial(ast_ChildGet(e, 0), vars);
     }
     if(!isoptype(e, OP_ADD) && !isoptype(e, OP_MULT))
         return false;
@@ -438,6 +442,8 @@ static void sort_sets(pcas_ast_t *out[][SYSTEM_MAX], int sets) {
 }
 
 static bool half(pcas_ast_t *e) {
+    if(e == NULL) /*oom*/
+        return false;
     if(e->type == NODE_NUMBER)
         return mp_rat_compare_value(e->op.num, 1, 2) == 0;
     return isoptype(e, OP_DIV) && is_ast_int(ast_ChildGet(e, 0), 1) && is_ast_int(ast_ChildGet(e, 1), 2);
@@ -497,7 +503,8 @@ static int solve_top(pcas_ast_t *e, Symbol var, pcas_ast_t **out) {
 /*eqs[i] solved for vars[v], each of those put into the other one, that solved for
   the other letter, and back into the first for vars[v]. every pair checked in both.
   SOLVE_UNKNOWN when solve() gives up anywhere, or on a trig family (an n in the
-  roots that the equations didn't have), the pairs would need an n each*/
+  roots that the equations didn't have) unless the first value has no other letter in it,
+  otherwise the pairs would need an n each*/
 static int by_substitution(pcas_ast_t **eqs, int i, int v, const Symbol *vars, pcas_ast_t *out[][SYSTEM_MAX]) {
     pcas_ast_t *first[SOLVE_MAX] = { NULL }, *second[SOLVE_MAX], *sv, *sw, *e, *x[2];
     int w = 1 - v, nf, ns, a, b, k, sets = 0, result = 0;
@@ -532,7 +539,7 @@ static int by_substitution(pcas_ast_t **eqs, int i, int v, const Symbol *vars, p
             result = ns;
 
         for(b = 0; b < ns && result == 0; b++) {
-            if(fam && has_symbol(second[b], SYM_N)) {
+            if(fam && has_symbol(second[b], SYM_N) && has_symbol(first[a], vars[w])) { /*fine when the first value is a plain number, y = 1/2 then sin(x) = y*/
                 result = SOLVE_UNKNOWN;
                 break;
             }
@@ -544,7 +551,7 @@ static int by_substitution(pcas_ast_t **eqs, int i, int v, const Symbol *vars, p
                 merge_roots(x[v]);
                 expand(x[v], EXP_ALL);
                 eval(x[v], EVAL_EASY | EVAL_POWERS_FIT); /*simplify leaves 1000^3 and 998^2, then like terms with a sqrt in them don't meet*/
-                simplify(x[v], SIMP_SYS);
+                simplify(x[v], SIMP_SYS | SIMP_ID_GENERAL); /*e^ln(2) is 2*/
             }
             if(x[v] == NULL || x[w] == NULL || pcas_cancelled) {
                 ast_Cleanup(x[v]);

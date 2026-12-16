@@ -1,3 +1,7 @@
+#include "steps.h"
+
+#ifndef FLX_NO_STEPS
+
 /*Fluxion: steps for a polynomial past x^2 that factors into lines and quadratics, x^3 - 2x^2 - x + 2 = 0. not in upstream PineappleCAS.*/
 
 #include "steps.h"
@@ -90,7 +94,7 @@ static bool cubic_numbers(pcas_ast_t *f, Symbol var, mp_rat *c) {
         v = ast_Copy(d);
         substitute(v, x, z);
         simplify(v, SIMP_ALL);
-        fold_fraction(v);
+        fold_number_divs(v);
         ok = v->type == NODE_NUMBER && mp_rat_div(v->op.num, fact, c[k]) == MP_OK;
         ast_Cleanup(v);
         next = ok ? slope_of(d, x) : NULL;
@@ -408,3 +412,5 @@ fail:
         steps_free(out);
     return ok;
 }
+
+#endif

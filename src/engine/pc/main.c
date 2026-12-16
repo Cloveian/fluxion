@@ -26,7 +26,7 @@ void display_help() {
     printf("Usage: ./pineapple [operation] [args]\n");
     printf("Valid operations include:\n");
     printf("\ttest [file]\t\t\tRuns all tests in file\n");
-    printf("\tbudget [file]\t\t\tWork, PC time and CE guess per test, most work first\n"); /*Fluxion*/
+    printf("\tbudget [file]\t\t\tWork, PC time and CE guess per test, slowest first\n"); /*Fluxion*/
     printf("\tsimplify [expression]\t\tSimplifies expression. Also evaluates constants.\n");
     printf("\tgcd [expression1] [expression2]\tPrints the GCD of the two expressions\n");
     printf("\tfactor [expression]\t\tFactors expression\n");
@@ -390,7 +390,7 @@ int run_test(int argc, char **argv) {
     return -1;
 }
 
-/*Fluxion: budget [file]. work = pcas_check calls, CE guess = PC time * 6500*/
+/*Fluxion: budget [file]. work = pcas_check calls, CE guess = PC time * 6500, most time first, answer checks left out of the time*/
 #define BUDGET_REPS 5   /*fastest of these, one run is mostly timer noise*/
 
 typedef struct {
@@ -399,7 +399,7 @@ typedef struct {
 } budget_row_t;
 
 static int budget_cmp(const void *a, const void *b) {
-    unsigned long x = ((const budget_row_t *)a)->work, y = ((const budget_row_t *)b)->work;
+    unsigned long x = ((const budget_row_t *)a)->us, y = ((const budget_row_t *)b)->us;
 
     return x < y ? 1 : x > y ? -1 : 0;
 }
@@ -432,9 +432,11 @@ int run_budget(int argc, char **argv) {
             unsigned long t;
 
             pcas_work = 0;
+            test_check_us = 0;
             start = clock();
             test_Run(&copy);
             t = (unsigned long)((clock() - start) * 1000000.0 / CLOCKS_PER_SEC);
+            t = t > test_check_us ? t - test_check_us : 0; /*the calculator doesn't check its own answer*/
             if(t < rows[i].us)
                 rows[i].us = t;
         }

@@ -18,11 +18,11 @@ typedef struct {
     bool funcs_known;
 } pcas_id_t;
 
-#define ID_NUM_GENERAL 17
+#define ID_NUM_GENERAL 14
 #define ID_NUM_TRIG_IDENTITIES 42
 #define ID_NUM_TRIG_INV_CONSTANTS 31
-#define ID_NUM_TRIG_CONSTANTS 75
-#define ID_NUM_HYPERBOLIC 10
+#define ID_NUM_TRIG_CONSTANTS 83
+#define ID_NUM_HYPERBOLIC 11
 #define ID_NUM_COMPLEX 14
 
 extern pcas_id_t id_general[ID_NUM_GENERAL];

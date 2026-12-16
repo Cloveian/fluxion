@@ -10,6 +10,8 @@ bool num_float(const pcas_ast_t *e, float *x) {
     const pcas_ast_t *k;
     float y;
 
+    if(e == NULL) /*oom*/
+        return false;
     if(e->type == NODE_NUMBER) {
         *x = approx_int(mp_rat_numer_ref(e->op.num)) / approx_int(mp_rat_denom_ref(e->op.num));
         return true;

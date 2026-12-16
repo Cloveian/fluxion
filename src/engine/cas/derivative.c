@@ -85,6 +85,22 @@ static pcas_ast_t *limit_term(pcas_ast_t *f, pcas_ast_t *t, pcas_ast_t *bound, p
     return ast_MakeBinary(OP_MULT, f_at, deriv_of(bound, x, at));
 }
 
+/*a fraction with a bottom that works out to 0 becomes 1/0, so the 0/abs(0) of abs(x) at 0 doesn't cancel to 1*/
+static void pin_zero_bottoms(pcas_ast_t *e) {
+    pcas_ast_t *c, *b;
+    double v;
+
+    if(e->type != NODE_OPERATOR)
+        return;
+    for(c = ast_ChildGet(e, 0); c != NULL; c = c->next)
+        pin_zero_bottoms(c);
+    if(!isoptype(e, OP_DIV) || ast_ChildLength(e) != 2)
+        return;
+    b = ast_ChildGet(e, 1);
+    if(b->type != NODE_NUMBER && approx_double(b, &v) && v == 0)
+        replace_node(e, ast_MakeBinary(OP_DIV, ast_MakeInt(1), ast_MakeInt(0)));
+}
+
 bool eval_derivative_nodes(pcas_ast_t *e) {
     pcas_ast_t *expr, *respect_to, *at;
     pcas_ast_t *child;
@@ -166,8 +182,13 @@ bool eval_derivative_nodes(pcas_ast_t *e) {
         changed |= eval_derivative_nodes(child);
 
     if(changed) {
-        if(!ast_Compare(respect_to, at))
+        if(!ast_Compare(respect_to, at)) {
+            double v;
+
             substitute(e, respect_to, at);
+            if(approx_double(at, &v)) /*a point, not another letter*/
+                pin_zero_bottoms(e);
+        }
     }
 
     ast_Cleanup(respect_to);

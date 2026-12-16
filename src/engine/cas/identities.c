@@ -33,11 +33,8 @@ pcas_id_t id_general[ID_NUM_GENERAL] = {
     {"Aroot(B^A)", "B"},
 
     {"sin(asin(X", "X"},
-    {"asin(sin(X", "X"},
     {"cos(acos(X", "X"},
-    {"acos(cos(X", "X"},
     {"tan(atan(X", "X"},
-    {"atan(tan(X", "X"},
 
     {"sinh(asinh(X", "X"},
     {"asinh(sinh(X", "X"},
@@ -108,6 +105,10 @@ pcas_id_t id_trig_constants[ID_NUM_TRIG_CONSTANTS] = {
     {"sin(0", "0"},
     {"sin(pi/6", "1/2"},
     {"sin(pi/4", "sqrt(2)/2"},
+    {"sin(pi/8", "sqrt(2_sqrt(2))/2"},
+    {"cos(pi/8", "sqrt(2+sqrt(2))/2"},
+    {"sin(3pi/8", "sqrt(2+sqrt(2))/2"},
+    {"cos(3pi/8", "sqrt(2_sqrt(2))/2"},
     {"sin(pi/3", "sqrt(3)/2"},
     {"sin(pi/2", "1"},
     {"sin(2pi/3", "sqrt(3)/2"},
@@ -143,6 +144,10 @@ pcas_id_t id_trig_constants[ID_NUM_TRIG_CONSTANTS] = {
     {"tan(pi/6", "sqrt(3)/3"},
     {"tan(pi/4", "1"},
     {"tan(pi/3", "sqrt(3)"},
+    {"tan(pi/8", "sqrt(2)_1"},
+    {"tan(3pi/8", "sqrt(2)+1"},
+    {"sin(pi/10", "(sqrt(5)_1)/4"},
+    {"cos(pi/5", "(sqrt(5)+1)/4"},
     /*Fluxion: cot sec csc, all the way round the circle (a pole has no row)*/
     {"cot(pi/4", "1"},
     {"cot(pi/6", "sqrt(3)"},
@@ -228,6 +233,7 @@ pcas_id_t id_hyperbolic[ID_NUM_HYPERBOLIC] = {
     {"cosh(X)_sinh(X)", "e^(-X"},
     {"sinh(X)/cosh(X", "tanh(X"},
     {"cosh(X)^2_sinh(X)^2+C", "1+C"},
+    {"sinh(X)^2_cosh(X)^2+C", "-1+C"}, /*Fluxion: the derivative of coth, over sinh^2*/
     {"sinh(X)^2+1+C", "cosh(X)^2+C"}, /*Fluxion: arclength of cosh, sqrt(1+sinh(x)^2)*/
     /*Fluxion: the values at 0, the catalog always said these worked*/
     {"sinh(0", "0"},
@@ -300,8 +306,8 @@ bool divide_numerical_constants(pcas_ast_t *id, pcas_ast_t *e) {
 
     for(child = ast_ChildGet(id, 0); child != NULL; child = child->next) {
         if(child->type == NODE_NUMBER) {
-            replace_node(e, ast_MakeBinary(OP_DIV, ast_Copy(e), ast_Copy(child)));
-            replace_node(id, ast_MakeBinary(OP_DIV, ast_Copy(id), ast_Copy(child)));
+            replace_node(e, ast_MakeBinary(OP_DIV, ast_Detach(e), ast_Copy(child)));
+            replace_node(id, ast_MakeBinary(OP_DIV, ast_Detach(id), ast_Copy(child)));
 
             simplify(e, SIMP_COMMUTATIVE | SIMP_EVAL);
             simplify(id, SIMP_COMMUTATIVE | SIMP_EVAL);
@@ -347,10 +353,45 @@ static bool letter_fits(Symbol s, pcas_ast_t *e) {
     return true;
 }
 
+/*Fluxion: e, a child of it or a grandchild is an operator of type t (a fraction number counts for a DIV, matches() splits it)*/
+static bool kind_under(pcas_ast_t *e, OperatorType t, int depth) {
+    pcas_ast_t *k;
+
+    if(isoptype(e, t) || (t == OP_DIV && ast_IsSplittable(e)))
+        return true;
+    if(depth > 0 && e->type == NODE_OPERATOR)
+        for(k = opbase(e); k != NULL; k = k->next)
+            if(kind_under(k, t, depth - 1))
+                return true;
+    return false;
+}
+
+/*Fluxion: a function or power in the pattern only matches its own kind, so none near the top of e means no match, checked before the copies*/
+static bool kinds_fit(pcas_ast_t *id, pcas_ast_t *e) {
+    pcas_ast_t *c;
+
+    for(c = opbase(id); c != NULL; c = c->next)
+        if(c->type == NODE_OPERATOR && !is_op_commutative(optype(c)) && !kind_under(e, optype(c), 2))
+            return false;
+    return true;
+}
+
 bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
+
+    /*Fluxion: a/b in an identity takes the top and the bottom of a fraction number, 1/2 is the 1 and the 2*/
+    if(isoptype(id, OP_DIV) && e->type == NODE_NUMBER) {
+        pcas_ast_t *split = ast_SplitFraction(e);
+        bool result;
+
+        if(split == NULL)
+            return false;
+        result = matches(id, split, dict);
+        ast_Cleanup(split);
+        return result;
+    }
 
     if(id->type == NODE_SYMBOL && id->op.symbol < SYM_IMAG) {
         if(!letter_fits(id->op.symbol, e))
@@ -369,6 +410,26 @@ bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
         /*Make a copy of the dictionary in case the children do not match
         We do not fill the dictionary with bad values*/
         pcas_ast_t *dict_copy[AMOUNT_SYMBOLS];
+
+        /*Fluxion: wrong kind of node is nearly every call, no dict copy for it*/
+        if(!is_op_commutative(optype(id)) && (e->type != NODE_OPERATOR || optype(e) != optype(id) || ast_ChildLength(e) != ast_ChildLength(id)))
+            return false;
+
+        /*Fluxion: the same child counts the copies below end up checking, a sum has no numbers divided out first. a lone letter takes whatever is left*/
+        if(optype(id) == OP_ADD) {
+            unsigned want = ast_ChildLength(id), have = isoptype(e, OP_ADD) ? ast_ChildLength(e) : 1;
+            bool lone = false;
+            pcas_ast_t *c;
+
+            for(c = ast_ChildGet(id, 0); c != NULL && !lone; c = c->next)
+                lone = c->type == NODE_SYMBOL && c->op.symbol < SYM_IMAG && c->op.symbol != 'N';
+            if(lone)
+                want--;
+            if(want > have || (!lone && want != have))
+                return false;
+        }
+        if(is_op_commutative(optype(id)) && !kinds_fit(id, e))
+            return false;
 
         dict_Copy(dict_copy, dict);
 
@@ -403,10 +464,10 @@ bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
 
             /*Make e_copy an addition or multiplication node with one child so the algorithm below works.*/
             if(!isoptype(e_copy, optype(id)))
-                replace_node(e_copy, ast_MakeUnary(id->op.operator.type, ast_Copy(e_copy)));
+                replace_node(e_copy, ast_MakeUnary(id->op.operator.type, ast_Detach(e_copy)));
 
             if(!isoptype(id_copy, optype(id)))
-                replace_node(id_copy, ast_MakeUnary(id->op.operator.type, ast_Copy(id_copy)));
+                replace_node(id_copy, ast_MakeUnary(id->op.operator.type, ast_Detach(id_copy)));
 
             /*Remove the symbol. Do not simplify commutative. id_copy may be a node with one child.*/
             for(i = 0; i < ast_ChildLength(id_copy); i++) {
@@ -557,16 +618,6 @@ bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
             /*Order and length do matter*/
             int i;
 
-            if(e->type != NODE_OPERATOR) {
-                dict_Cleanup(dict_copy);
-                return false;
-            }
-
-            if(optype(e) != optype(id) || ast_ChildLength(e) != ast_ChildLength(id)) {
-                dict_Cleanup(dict_copy);				
-                return false;
-            }
-
             /*Reverse loop to better guess variables for derivative nodes*/
             for(i = ast_ChildLength(e) - 1; i >= 0; i--) {
                 pcas_ast_t *e_child = ast_ChildGet(e, i);
@@ -595,7 +646,7 @@ bool matches(pcas_ast_t *id, pcas_ast_t *e, Dictionary dict) {
 bool id_Execute(pcas_ast_t *e, pcas_id_t *id, bool recursive) {
     pcas_ast_t *child;
     pcas_ast_t *dict[AMOUNT_SYMBOLS] = {0};
-    bool changed = false;
+    bool changed = false, matched;
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
@@ -607,7 +658,9 @@ bool id_Execute(pcas_ast_t *e, pcas_id_t *id, bool recursive) {
         }
     }
 
-    if(matches(id->from, e, dict)) {
+    matched = matches(id->from, e, dict);
+    TRACE_RULE(id->from_text, matched);
+    if(matched) {
         pcas_ast_t *to = ast_Copy(id->to);
 
         fill(to, dict);
@@ -617,14 +670,13 @@ bool id_Execute(pcas_ast_t *e, pcas_id_t *id, bool recursive) {
         /*LOG(("Matched identity from=%s to=%s", id->from_text, id->to_text));*/
 
         changed = true;
+        dict_Cleanup(dict); /*Fluxion: a failed match leaves it empty*/
     }
 
     if(recursive && e->type == NODE_OPERATOR) {
         for(child = ast_ChildGet(e, 0); child != NULL; child = child->next)
             changed |= id_Execute(child, id, recursive);
     }
-
-    dict_Cleanup(dict);
 
     return changed;
 }
@@ -644,8 +696,8 @@ bool id_Load(pcas_id_t *id) {
 
     if(id->from != NULL && id->to != NULL) {
         /*Assumes that from and to are already simplified. This just puts it into a form we can compare*/
-        simplify(id->from, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
-        simplify(id->to, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
+        simplify(id->from, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL);
+        simplify(id->to, SIMP_NORMALIZE | SIMP_COMMUTATIVE | SIMP_EVAL);
         id->funcs = func_mask(id->from);
         id->funcs_known = true;
         return true;
@@ -670,11 +722,17 @@ typedef char func_mask_fits[OP_NPR < 32 ? 1 : -1];
 /*Fluxion: bit per function operator (log, deriv and the unary functions) in e.
 matching is exact for these (see matches()), so an identity whose from has a
 function that e doesn't can never match. Add/mult/div/pow/root are left out:
-commutative patterns can match nodes of another type.*/
+commutative patterns can match nodes of another type. bit 0 is pi, so sin(pi/6) type identities skip a tree without it, bit 1 is i*/
+#define MASK_PI 1UL
+#define MASK_IMAG 2UL
+typedef char mask_pi_is_free[OP_ADD == 0 && OP_MULT == 1 ? 1 : -1];
+
 unsigned long func_mask(pcas_ast_t *e) {
     unsigned long mask = 0;
     pcas_ast_t *child;
 
+    if(e->type == NODE_SYMBOL)
+        return e->op.symbol == SYM_PI ? MASK_PI : e->op.symbol == SYM_IMAG ? MASK_IMAG : 0;
     if(e->type != NODE_OPERATOR)
         return 0;
 
@@ -723,17 +781,35 @@ unsigned long text_func_mask(const char *text) {
             }
         }
 
-        if(!found)
+        if(!found) {
+            if(text[0] == 'p' && text[1] == 'i') {
+                mask |= MASK_PI;
+                text++; /*its i isn't the imaginary one*/
+            } else if(text[0] == 'i') {
+                mask |= MASK_IMAG;
+            }
             text++;
+        }
     }
 
     return mask;
 }
 
+/*Fluxion: trees a table already went through with nothing to apply, most table runs in the test rows are on a tree that table saw before*/
+#ifndef TABLE_MEMO
+#ifdef __TICE__
+#define TABLE_MEMO 128 /*1 KB of the CE's static memory, 32 bit longs*/
+#else
+#define TABLE_MEMO 4096 /*64 KB on a 64 bit long, 20% off the whole test file (256 slots: 5%)*/
+#endif
+#endif
+static struct { unsigned long one, two; } table_memo[TABLE_MEMO];
+static unsigned table_memo_epoch;
+
 bool id_ExecuteTable(pcas_ast_t *e, pcas_id_t *table, unsigned table_len, bool recursive) {
-    unsigned i;
+    unsigned i, slot;
     bool changed = false;
-    unsigned long have;
+    unsigned long have, one, two;
 
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
@@ -743,6 +819,16 @@ bool id_ExecuteTable(pcas_ast_t *e, pcas_id_t *table, unsigned table_len, bool r
     then only after a change*/
     /*e-ffish-in-sea, where else would it be??!!?!?!!?!???!*/
     simplify(e, SIMP_COMMUTATIVE | SIMP_EVAL);
+
+    if(table_memo_epoch != sym_epoch) { /*declared names changed, which symbols count as variables*/
+        memset(table_memo, 0, sizeof table_memo);
+        table_memo_epoch = sym_epoch;
+    }
+    one = ast_Hash(e, 2166136261UL) ^ ((unsigned long)(size_t)table * 2654435761UL);
+    two = (ast_Hash(e, 0x9747b28cUL) + recursive) | 1; /*never 0, that's an empty slot*/
+    slot = (unsigned)((one ^ (two >> 7)) % TABLE_MEMO);
+    if(table_memo[slot].one == one && table_memo[slot].two == two)
+        return false;
     have = func_mask(e);
 
     for(i = 0; i < table_len && !pcas_check(); i++) {
@@ -767,6 +853,10 @@ bool id_ExecuteTable(pcas_ast_t *e, pcas_id_t *table, unsigned table_len, bool r
         }
     }
 
+    if(!changed && !pcas_cancelled) {
+        table_memo[slot].one = one;
+        table_memo[slot].two = two;
+    }
     return changed;
 }
 

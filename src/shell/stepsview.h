@@ -6,7 +6,7 @@
 
 /* the desktop's steps under an answer in the history, the same lines the steps page shows */
 
-#ifdef SCREEN_RESIZABLE
+#if defined(SCREEN_RESIZABLE) && !defined(FLX_NO_STEPS)
 /* the steps of the highlighted entry (the last one) under its answer, or gone again when they're up. says why on core.status when there are none */
 void stepsview_toggle(void);
 /* the steps are showing under entry i */

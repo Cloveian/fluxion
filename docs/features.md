@@ -92,6 +92,7 @@ Everything Fluxion does right now, as tables. Yes / partly / no first, the other
 | Linear systems       | yes\* |
 | Systems with letters | yes   |
 | Nonlinear systems    | yes\* |
+| Numeric points       | yes\* |
 
 ### Fractions
 

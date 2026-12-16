@@ -1,29 +1,33 @@
 #include "cas.h"
 
+/*child on the end of parent's list, tail is the last one so far. a NULL child (oom) is skipped like ast_ChildAppend does*/
+static void push_last(pcas_ast_t *parent, pcas_ast_t **tail, pcas_ast_t *child) {
+    if(child == NULL)
+        return;
+    child->next = NULL;
+    if(*tail == NULL)
+        opbase(parent) = child;
+    else
+        (*tail)->next = child;
+    *tail = child;
+}
+
 pcas_ast_t *combine(pcas_ast_t *add, pcas_ast_t *b) {
-    unsigned i, j;
-    pcas_ast_t *expanded = ast_MakeOperator(OP_ADD);
+    pcas_ast_t *expanded = ast_MakeOperator(OP_ADD), *tail = NULL, *pa, *pb;
+
+    if(expanded == NULL) /*oom*/
+        return NULL;
 
     if(isoptype(b, OP_ADD)) {
 
-        for(i = 0; i < ast_ChildLength(add); i++) {
-            for(j = 0; j < ast_ChildLength(b); j++) {
-
-                ast_ChildAppend(expanded, ast_MakeBinary(OP_MULT,
-                                            ast_Copy(ast_ChildGet(add, i)),
-                                            ast_Copy(ast_ChildGet(b, j))
-                                        ));
-            }
-        }
+        for(pa = ast_ChildGet(add, 0); pa != NULL; pa = pa->next)
+            for(pb = ast_ChildGet(b, 0); pb != NULL; pb = pb->next)
+                push_last(expanded, &tail, ast_MakeBinary(OP_MULT, ast_Copy(pa), ast_Copy(pb)));
 
     } else {
 
-        for(i = 0; i < ast_ChildLength(add); i++) {
-            ast_ChildAppend(expanded, ast_MakeBinary(OP_MULT,
-                                        ast_Copy(ast_ChildGet(add, i)),
-                                        ast_Copy(b)
-                                    ));
-        }
+        for(pa = ast_ChildGet(add, 0); pa != NULL; pa = pa->next)
+            push_last(expanded, &tail, ast_MakeBinary(OP_MULT, ast_Copy(pa), ast_Copy(b)));
     }
 
     return expanded;
@@ -54,7 +58,8 @@ static pcas_ast_t *split_product(pcas_ast_t *base, pcas_ast_t *power) {
         } else if(c->type == NODE_NUMBER && mp_rat_compare_zero(c->op.num) < 0) { /*-3 is 3 and a -1*/
             if(mp_rat_compare_value(c->op.num, -1, 1) != 0) {
                 p = ast_Copy(c);
-                mp_rat_abs(p->op.num, p->op.num);
+                if(p != NULL) /*oom*/
+                    mp_rat_abs(p->op.num, p->op.num);
                 ast_ChildAppend(out, ast_MakeBinary(OP_POW, p, ast_Copy(power)));
             }
             ast_ChildAppend(rest, ast_MakeNumber(num_FromInt(-1)));
@@ -84,6 +89,7 @@ static pcas_ast_t *split_product(pcas_ast_t *base, pcas_ast_t *power) {
 
 static bool _expand(pcas_ast_t *e, unsigned char flags) {
     unsigned i, j;
+    pcas_ast_t *child;
 
     bool did_change = false;
     bool intermediate_change = false;
@@ -91,9 +97,7 @@ static bool _expand(pcas_ast_t *e, unsigned char flags) {
     if(pcas_cancelled) /*Fluxion: stop here, the answer's being thrown away*/
         return false;
 
-    for(i = 0; i < ast_ChildLength(e); i++) {
-        pcas_ast_t *child = ast_ChildGet(e, i);
-
+    for(i = 0, child = ast_ChildGet(e, 0); child != NULL; i++, child = child->next) { /*by pointer, e can be a sum of thousands*/
         /*Fluxion: a fraction under a power that wont split stays one, 3*(1/X) under sqrt never joined back up*/
         if(i == 0 && isoptype(e, OP_POW) && isoptype(child, OP_DIV) && !div_splits(child, ast_ChildGet(e, 1))) {
             for(j = 0; j < ast_ChildLength(child); j++)
@@ -122,8 +126,10 @@ static bool _expand(pcas_ast_t *e, unsigned char flags) {
                             /*Yes I am sure I can do this in one line in the if statement
                             but this is clearer*/
 
-                            if(jchild->type == NODE_NUMBER)
+                            if(jchild->type == NODE_NUMBER && (mp_rat_is_integer(jchild->op.num) || is_approx(jchild)))
                                 should_expand = flags & EXP_DISTRIB_NUMBERS;
+                            else if(jchild->type == NODE_NUMBER) /*Fluxion: 1/2 goes with the other fractions*/
+                                should_expand = flags & EXP_DISTRIB_MULTIPLICATION;
                             else if(isoptype(jchild, OP_ADD))
                                 should_expand = flags & EXP_DISTRIB_ADDITION;
                             else
@@ -235,9 +241,10 @@ static bool _expand(pcas_ast_t *e, unsigned char flags) {
 
                 /*Fluxion: the power has to be a number before it's read as one
                 (sqrt(2+i) crashed here), and a huge one isn't multiplied out:
-                (X+1)^(10^9) would be 10^9 copies*/
+                (X+1)^(10^9) would be 10^9 copies, and a power <= 0 would
+                come out as an empty product*/
                 if(isoptype(base, OP_ADD) && power->type == NODE_NUMBER && mp_rat_is_integer(power->op.num)
-                   && mp_rat_compare_value(power->op.num, EXPAND_MAX_POWER, 1) <= 0) {
+                   && mp_rat_compare_zero(power->op.num) > 0 && mp_rat_compare_value(power->op.num, EXPAND_MAX_POWER, 1) <= 0) {
                     val = &power->op.num->num;
                     replacement = ast_MakeOperator(OP_MULT);
 
@@ -259,7 +266,8 @@ static bool _expand(pcas_ast_t *e, unsigned char flags) {
 
     } while(intermediate_change && !pcas_check());
 
-    simplify(e, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
+    if(did_change) /*Fluxion: a node nothing happened under was just put in order at the top of the loop*/
+        simplify(e, SIMP_NORMALIZE | SIMP_COMMUTATIVE);
 
     return did_change;
 }
@@ -269,6 +277,7 @@ bool expand(pcas_ast_t *e, unsigned char flags) {
 
     if(pcas_cancelled)
         return false;
+    TRACE_TREE("expand", e);
     /*Fluxion: the plain polynomial parts get done flat first (poly.c), the tree
     way below is minutes on the calculator for (x+1)^8*/
     if(flags & EXP_EXPAND_POWERS)

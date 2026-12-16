@@ -1,3 +1,7 @@
+#include "steps.h"
+
+#ifndef FLX_NO_STEPS
+
 /*Fluxion: steps for a linear system, elimination with the whole system on every line. not in upstream PineappleCAS.*/
 
 #include "steps.h"
@@ -21,7 +25,7 @@ static bool read_number(pcas_ast_t *e, mp_rat out) {
 
     if(c == NULL)
         return false;
-    fold_fraction(c);
+    fold_number_divs(c);
     ok = c->type == NODE_NUMBER;
     if(ok)
         mp_rat_copy(c->op.num, out);
@@ -420,3 +424,5 @@ done:
         steps_free(out);
     return ok;
 }
+
+#endif
